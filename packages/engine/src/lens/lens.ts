@@ -24,6 +24,7 @@ import type { SourceBlock, Sources } from '../synth/sources.ts';
 import type { Room, SignalBlock, Stream as SignalStream, TimeRange } from '../types.ts';
 import type { Device, Place } from './device.ts';
 import { filter, highPass, lowPass, type Section } from './filters.ts';
+import { createResampler, type Resampler } from './resample.ts';
 
 /** Seconds in a block. */
 const SPAN = BLOCK / FS;
@@ -58,6 +59,10 @@ interface Mix {
   chain: Section[];
   hum: number;
   humPhase: number;
+  /** Samples a second at which the channel is made, before the device takes its own. */
+  made: number;
+  /** For a channel the device samples at another rate than it is made at. */
+  resampler: Resampler | null;
 }
 
 export interface Lens {
@@ -117,13 +122,27 @@ export function createLens(sources: Sources, device: Device, room: Room): Lens {
 
   const quirks = stream(seed, STREAM.channels);
   const mixes: Mix[] = device.channels.map((channel, c) => {
-    const chain: Section[] = [];
-    if (channel.highPassHz !== undefined) chain.push(...highPass(channel.highPassHz, channel.rate, channel.highPassHz < 1 ? 1 : 2));
-    if (channel.lowPassHz !== undefined) chain.push(...lowPass(channel.lowPassHz, channel.rate, 2));
-    // A thermistor warms and cools slowly: it follows the air a fraction of a second late.
-    if (channel.kind === 'airflow') chain.push(...lowPass(0.9, channel.rate, 1));
-    const mix: Mix = { cortex: null, eyes: null, muscles: null, heart: 0, chain, hum: 0, humPhase: 0 };
     const electrical = channel.kind === 'head' || channel.kind === 'muscle' || channel.kind === 'heart';
+    // An electrical channel is made at the engine's own rate, filtered there as the amplifier
+    // would, and only then sampled at the device's rate.
+    const fast = electrical || channel.kind === 'snore';
+    const made = electrical ? FS : channel.rate;
+    const chain: Section[] = [];
+    if (channel.highPassHz !== undefined) chain.push(...highPass(channel.highPassHz, made, channel.highPassHz < 1 ? 1 : 2));
+    if (channel.lowPassHz !== undefined && channel.lowPassHz < made / 2) chain.push(...lowPass(channel.lowPassHz, made, 2));
+    // A thermistor warms and cools slowly: it follows the air a fraction of a second late.
+    if (channel.kind === 'airflow') chain.push(...lowPass(0.9, made, 1));
+    const mix: Mix = {
+      cortex: null,
+      eyes: null,
+      muscles: null,
+      heart: 0,
+      chain,
+      hum: 0,
+      humPhase: 0,
+      made,
+      resampler: electrical && channel.rate !== FS ? createResampler(channel.rate) : null
+    };
     if (electrical && !channel.notch) {
       mix.hum = device.mainsMicrovolts * (0.4 + 1.2 * uniform(quirks, c, 0)) * (channel.unit === 'mV' ? 0.001 : 1);
       mix.humPhase = uniform(quirks, c, 1);
@@ -149,9 +168,8 @@ export function createLens(sources: Sources, device: Device, room: Room): Lens {
     } else if (channel.kind === 'heart') {
       mix.heart = 1;
     }
-    const fast = electrical || channel.kind === 'snore';
     const wanted = fast ? FS : channel.kind === 'oximetry' || channel.kind === 'position' ? 0 : SLOW_FS;
-    if (wanted ? channel.rate !== wanted : SLOW_FS % channel.rate !== 0 && channel.rate !== 1) {
+    if (!electrical && (wanted ? channel.rate !== wanted : SLOW_FS % channel.rate !== 0 && channel.rate !== 1)) {
       throw new RangeError(`Channel ${channel.label} cannot be sampled ${channel.rate} times a second.`);
     }
     return mix;
@@ -196,7 +214,7 @@ export function createLens(sources: Sources, device: Device, room: Room): Lens {
     const source: SourceBlock = sources.block(index);
     return device.channels.map((channel, c) => {
       const mix = mixes[c]!;
-      const length = channel.rate * SPAN;
+      const length = mix.made * SPAN;
       const out = new Float32Array(length);
       const from = index * SPAN;
 
@@ -235,11 +253,11 @@ export function createLens(sources: Sources, device: Device, room: Room): Lens {
           break;
         case 'oximetry':
           // A sensor reads whole percents, and holds each for a second.
-          for (let n = 0; n < length; n += 1) out[n] = Math.round(oxygenAt(score, from + Math.floor(n / channel.rate)));
+          for (let n = 0; n < length; n += 1) out[n] = Math.round(oxygenAt(score, from + Math.floor(n / mix.made)));
           break;
         case 'position':
           for (let n = 0; n < length; n += 1)
-            out[n] = score.drivers.position[Math.min(score.seconds - 1, from + Math.floor(n / channel.rate))]!;
+            out[n] = score.drivers.position[Math.min(score.seconds - 1, from + Math.floor(n / mix.made))]!;
           break;
         default:
           break;
@@ -270,7 +288,7 @@ export function createLens(sources: Sources, device: Device, room: Room): Lens {
       if (mix.hum > 0) {
         // The mains: a steady sine, kept going by turning it a step for each sample. A block is a
         // whole number of mains cycles long, so every block starts at the same point of the cycle.
-        const step = (TAU * room.mainsHz) / channel.rate;
+        const step = (TAU * room.mainsHz) / mix.made;
         const turn = mix.humPhase * TAU;
         const [stepSin, stepCos] = [sinOf(step), cosOf(step)];
         let x = sinOf(turn);
@@ -307,14 +325,47 @@ export function createLens(sources: Sources, device: Device, room: Room): Lens {
       const before: Float32Array[][] = [];
       for (let i = first; i <= index; i += 1) before.push(keep(raw, i, 8, () => unfiltered(i)));
       const own = before[before.length - 1]!;
+      // A channel sampled at a rate of the device's own needs a little of the block after, too.
+      const needsAfter = mixes.some((mix) => mix.resampler !== null) && index + 1 < sources.blocks;
+      const after = needsAfter ? keep(raw, index + 1, 8, () => unfiltered(index + 1)) : null;
       return device.channels.map((channel, c) => {
-        const chain = mixes[c]!.chain;
-        if (chain.length === 0) return own[c]!;
-        const length = channel.rate * SPAN;
-        const run = new Float32Array(before.length * length);
-        before.forEach((blocks, i) => run.set(blocks[c]!, i * length));
-        filter(chain, run);
-        return run.slice(run.length - length);
+        const { chain, made, resampler } = mixes[c]!;
+        const length = made * SPAN;
+        let block: Float32Array;
+        if (!resampler) {
+          if (chain.length === 0) block = own[c]!;
+          else {
+            const run = new Float32Array(before.length * length);
+            before.forEach((blocks, i) => run.set(blocks[c]!, i * length));
+            filter(chain, run);
+            block = run.slice(run.length - length);
+          }
+        } else {
+          // The stretch that is filtered runs from the lead-in to a little past the block; where
+          // the night has nothing before or after, its first or last value stands in.
+          const margin = resampler.margin;
+          const lead = (before.length - 1) * length;
+          const run = new Float32Array(margin + lead + length + margin);
+          run.fill(before[0]![c]![0]!, 0, margin);
+          before.forEach((blocks, i) => run.set(blocks[c]!, margin + i * length));
+          if (after) run.set(after[c]!.subarray(0, margin), margin + lead + length);
+          else run.fill(own[c]![length - 1]!, margin + lead + length);
+          filter(chain, run);
+          block = new Float32Array(resampler.perBlock);
+          resampler.block(run.subarray(lead), block);
+        }
+        // The converter holds whole steps, between its lowest and highest.
+        if (channel.step !== undefined || resampler) {
+          const [lowest, highest] = channel.range;
+          const step = channel.step ?? 0;
+          if (block === own[c]) block = block.slice();
+          for (let n = 0; n < block.length; n += 1) {
+            let value = block[n]!;
+            if (step > 0) value = Math.round(value / step) * step;
+            block[n] = value < lowest ? lowest : value > highest ? highest : value;
+          }
+        }
+        return block;
       });
     });
   }

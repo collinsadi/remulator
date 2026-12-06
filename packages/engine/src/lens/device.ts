@@ -39,7 +39,10 @@ export interface Channel {
   muscle?: 'chin' | 'left-leg' | 'right-leg';
   /** For an effort channel. */
   belt?: 'chest' | 'abdomen';
-  /** Samples a second. */
+  /**
+   * Samples a second. An electrical channel can have any rate at which four seconds hold a whole
+   * number of samples, up to the engine's own 256.
+   */
   rate: number;
   unit: string;
   /** What the amplifier lets through. A corner left out is not applied. */
@@ -52,8 +55,10 @@ export interface Channel {
    * is the noise of the two electrodes, so channels that share an electrode share half of it.
    */
   noise: number;
-  /** The lowest and highest value a file can hold. */
+  /** The lowest and highest value the device can hold. A signal beyond them is cut off there. */
   range: readonly [number, number];
+  /** The size of one step of the device's converter, in the channel's unit. Left out, the steps are too fine to matter. */
+  step?: number;
   /** The sensor, as written to a file. */
   transducer: string;
 }
