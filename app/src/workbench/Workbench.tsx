@@ -1,11 +1,12 @@
 import { deviceById, HEARD, type Lens } from '@remulator/engine';
-import { Moon, Settings, UserRound } from 'lucide-react';
+import { Headphones, Layers2, Moon, Settings, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import type { EngineClient, OpenNight } from '@/engine/client';
 import { SceneGlassButton } from '@/glass/SceneGlass';
 import { createClock } from '@/session/clock';
-import { configOf, firstSetup, withEvent, type Setup } from '@/session/setup';
+import { configOf, firstSetup, lensOf, withEvent, type Setup } from '@/session/setup';
+import { BandSheet } from '@/sheets/BandSheet';
 import { NightSheet } from '@/sheets/NightSheet';
 import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
@@ -19,11 +20,16 @@ import { useNight } from './useNight';
 const PAGE_SECONDS = 30;
 const STAGE_WORDS: Readonly<Record<string, string>> = { W: 'wake', N1: 'N1', N2: 'N2', N3: 'N3', R: 'REM' };
 
-type SheetId = 'sleeper' | 'night' | 'settings';
+type SheetId = 'sleeper' | 'band' | 'night' | 'settings';
 const DOCK: readonly DockItem<SheetId>[] = [
   { id: 'sleeper', label: 'Sleeper', icon: UserRound },
+  { id: 'band', label: 'Band', icon: Headphones },
   { id: 'night', label: 'Night', icon: Moon }
 ];
+
+/** The laboratory's channels that a band is compared with: the front, the centre and the back of the head. */
+const REFERENCE_DEVICE = 'psg';
+const REFERENCE_CHANNELS = ['F4-M1', 'C4-M1', 'O2-M1'];
 
 /** The share of the window's height the traces take: as the visitor leaves it, between these. */
 const DECK = { least: 0.2, most: 0.7, first: 0.44, step: 0.04 } as const;
@@ -33,18 +39,33 @@ export default function Workbench() {
   const [setup, setSetup] = useState<Setup>(firstSetup);
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [deck, setDeck] = useState<number>(DECK.first);
-  const config = useMemo(() => configOf(setup), [setup]);
+  const [compare, setCompare] = useState(false);
+  // The night's configuration stays the same object until the night itself changes: a device only listens.
+  const { profile, night, seed, events, deviceId } = setup;
+  const config = useMemo(() => configOf({ sleeperId: '', profile, night, seed, events, deviceId: '' }), [profile, night, seed, events]);
   const state = useNight(config);
-  const lens = useMemo<Lens>(
-    () => ({ device: 'psg', fit: { size: 'M', heightMm: 0, tiltDeg: 0, turnDeg: 0, tension: 0.5 }, room: setup.night.room }),
-    [setup.night.room]
+  const lens = useMemo<Lens>(() => lensOf({ ...firstSetup(), night }, deviceId), [night, deviceId]);
+  const comparable = deviceId !== REFERENCE_DEVICE;
+  const reference = useMemo<Lens | null>(
+    () => (compare && comparable ? lensOf({ ...firstSetup(), night }, REFERENCE_DEVICE) : null),
+    [compare, comparable, night]
   );
   // Seeds for "another night": counted on from the one in use, so that asking twice gives two nights.
   const freshSeed = (): number => (setup.seed + 1) % 0x100000000;
 
   return (
     <>
-      <div className="absolute top-0 right-0 z-10 p-5">
+      <div className="absolute top-0 right-0 z-10 flex gap-2.5 p-5">
+        {comparable && (
+          <SceneGlassButton
+            aria-label="Compare with the sleep laboratory"
+            aria-pressed={compare}
+            onClick={() => setCompare(!compare)}
+            className={compare ? 'text-accent' : ''}
+          >
+            <Icon as={Layers2} />
+          </SceneGlassButton>
+        )}
         <SceneGlassButton
           aria-label="Settings"
           aria-haspopup="dialog"
@@ -62,6 +83,7 @@ export default function Workbench() {
         data-sleeper={setup.sleeperId}
         data-age={setup.profile.age}
         data-seed={setup.seed}
+        data-device={deviceId}
       >
         {state.status === 'ready' ? (
           <NightDeck
@@ -70,6 +92,7 @@ export default function Workbench() {
             night={state.night}
             client={state.client}
             lens={lens}
+            reference={reference}
             settled={state.settled}
             height={deck}
             onResize={setDeck}
@@ -97,6 +120,7 @@ export default function Workbench() {
       </section>
 
       <SleeperSheet open={sheet === 'sleeper'} onClose={() => setSheet(null)} setup={setup} onChange={setSetup} />
+      <BandSheet open={sheet === 'band'} onClose={() => setSheet(null)} setup={setup} onChange={setSetup} />
       <NightSheet open={sheet === 'night'} onClose={() => setSheet(null)} setup={setup} onChange={setSetup} freshSeed={freshSeed} />
       <SettingsSheet open={sheet === 'settings'} onClose={() => setSheet(null)} />
     </>
@@ -117,6 +141,8 @@ interface NightDeckProps {
   night: OpenNight;
   client: EngineClient;
   lens: Lens;
+  /** The laboratory's view of the same night, when the band is being compared with it. */
+  reference: Lens | null;
   /** False while a newer night is being made and this one is still on show. */
   settled: boolean;
   /** The share of the window's height the traces take. */
@@ -125,7 +151,7 @@ interface NightDeckProps {
   onSound(at: number, loudnessDb: number): void;
 }
 
-function NightDeck({ night, client, lens, settled, height, onResize, onSound }: NightDeckProps) {
+function NightDeck({ night, client, lens, reference, settled, height, onResize, onSound }: NightDeckProps) {
   const { view } = night;
   const clock = useRef(createClock(view.duration));
   const [time, setTime] = useState(0);
@@ -148,9 +174,20 @@ function NightDeck({ night, client, lens, settled, height, onResize, onSound }: 
   }, [playing]);
 
   const timeline = useMemo(() => view.timeline(), [view]);
+  const device = deviceById(lens.device);
   const channels = useMemo<TraceChannel[]>(
-    () => deviceById(lens.device).channels.map(({ label, kind, unit, rate }) => ({ label, kind, unit, rate })),
-    [lens.device]
+    () => device.channels.map(({ label, kind, unit, rate }) => ({ label, kind, unit, rate })),
+    [device]
+  );
+  const beside = useMemo(
+    () =>
+      reference && {
+        lens: reference,
+        channels: deviceById(reference.device)
+          .channels.filter((channel) => REFERENCE_CHANNELS.includes(channel.label))
+          .map(({ label, kind, unit, rate }): TraceChannel => ({ label, kind, unit, rate, reference: true }))
+      },
+    [reference]
   );
   const bedtime = view.config.night.bedtime;
   const epoch = Math.min(timeline.stages.length - 1, Math.floor(time / 30));
@@ -224,12 +261,13 @@ function NightDeck({ night, client, lens, settled, height, onResize, onSound }: 
             client={client}
             lens={lens}
             channels={channels}
+            reference={beside}
             from={from}
             seconds={PAGE_SECONDS}
             time={time}
             night={night}
             marks={marks}
-            summary={`Traces of ${channels.length} channels of a sleep laboratory, from ${clockText(bedtime, from)} for ${PAGE_SECONDS} seconds. Epoch ${epoch + 1}, stage ${STAGE_WORDS[stage] ?? stage}.`}
+            summary={`Traces of the ${channels.length} channels of the device (${device.name})${beside ? `, with ${beside.channels.length} channels of a sleep laboratory under them for comparison` : ''}, from ${clockText(bedtime, from)} for ${PAGE_SECONDS} seconds. Epoch ${epoch + 1}, stage ${STAGE_WORDS[stage] ?? stage}.`}
           />
         </div>
       </div>

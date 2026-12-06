@@ -103,6 +103,18 @@ describe('what the visitor has set up', () => {
     expect(withSeed(heard, -3).seed).toBe(0);
   });
 
+  it('changes the device without making another night', async () => {
+    const { configOf, firstSetup, lensOf, withDevice, withEvent } = await import('../src/session/setup.ts');
+    const heard = withEvent(firstSetup(), { kind: 'sound', at: 3600, loudnessDb: 65 });
+    const lab = withDevice(heard, 'psg');
+    expect(lab.deviceId).toBe('psg');
+    // What was done to the night stays: it is the same night, heard another way.
+    expect(lab.events).toEqual(heard.events);
+    expect(configOf(lab)).toEqual(configOf(heard));
+    expect(lensOf(lab)).toMatchObject({ device: 'psg', room: { mainsHz: 50 } });
+    expect(lensOf(lab, 'forehead-4').device).toBe('forehead-4');
+  });
+
   it('counts the hours in bed across midnight', async () => {
     const { hoursInBed, ORDINARY_NIGHT } = await import('../src/session/setup.ts');
     expect(hoursInBed({ ...ORDINARY_NIGHT, bedtime: '22:30', alarm: '06:00' })).toBe(7.5);

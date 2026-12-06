@@ -146,7 +146,7 @@ try {
     process.stdout.write(`(${(inked * 100).toFixed(1)}% of the plot is trace) `);
     assert.ok(inked > 0.01 && inked < 0.5, `the plot holds traces: ${inked}`);
     const label = await page.locator('[data-trace-deck] canvas').getAttribute('aria-label');
-    assert.match(label, /19 channels.*Epoch 1, stage wake/);
+    assert.match(label, /the 4 channels of the device \(Forehead band, 4 channels\).*Epoch 1, stage wake/);
   });
 
   await step('Playing moves through the night, and pausing stops it', async () => {
@@ -217,6 +217,7 @@ try {
     await page.getByRole('button', { name: 'Sleeper', exact: true }).click();
     await page.locator('[data-sleeper="kai"]').click();
     await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
     assert.equal(await bench.getAttribute('data-sleeper'), 'kai');
     assert.equal(await bench.getAttribute('data-age'), '74');
     await page.locator('[data-deck][aria-busy="false"]').waitFor();
@@ -234,9 +235,57 @@ try {
       await page.screenshot({ path: `${shots}/sheet-night.png` });
     }
     await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
     assert.equal(await bench.getAttribute('data-seed'), '8');
     await page.locator('[data-deck][aria-busy="false"]').waitFor();
     assert.notEqual(await ribbon(), older, 'and the next night is another again');
+  });
+
+  await step('The band can be changed, and compared with the laboratory on the same page', async () => {
+    const bench = page.locator('[data-workbench]');
+    const plot = page.locator('[data-trace-deck] canvas');
+    const ribbon = () => page.locator('[data-transport] [role="slider"] canvas').evaluate((canvas) => canvas.toDataURL());
+    const before = await ribbon();
+    await page.getByRole('button', { name: 'Band', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Band' });
+    assert.equal(await sheet.getByRole('radio').count(), 5);
+    if (shots) {
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${shots}/sheet-band.png` });
+    }
+    await sheet.locator('[data-device="dry-headband"]').click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    assert.equal(await bench.getAttribute('data-device'), 'dry-headband');
+    await page.waitForFunction(() =>
+      /the 5 channels of the device/.test(document.querySelector('[data-trace-deck] canvas').getAttribute('aria-label'))
+    );
+    // The night is the same night: a device only listens.
+    assert.equal(await ribbon(), before);
+
+    const compare = page.getByRole('button', { name: 'Compare with the sleep laboratory' });
+    await compare.click();
+    await page.locator('button[aria-label="Compare with the sleep laboratory"][aria-pressed="true"]').waitFor({ timeout: 5_000 });
+    await page.waitForFunction(() =>
+      /with 3 channels of a sleep laboratory under them/.test(document.querySelector('[data-trace-deck] canvas').getAttribute('aria-label'))
+    );
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
+    if (shots) {
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${shots}/compare.png` });
+    }
+    assert.match(await plot.getAttribute('aria-label'), /Dry headband, front and back/);
+
+    // The laboratory has nothing to be compared with but itself.
+    await page.getByRole('button', { name: 'Band', exact: true }).click();
+    await page.locator('[data-device="psg"]').click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    assert.equal(await compare.count(), 0);
+    await page.getByRole('button', { name: 'Band', exact: true }).click();
+    await page.locator('[data-device="forehead-4"]').click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
   });
 
   await step('Every style block in the page is one the policy allows by its hash', async () => {

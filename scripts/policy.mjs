@@ -35,7 +35,7 @@ try {
     // A sheet brings controls of its own, and their styles with them: each is opened in turn.
     if (path === '/') {
       await page.locator('[data-dock]').waitFor({ timeout: 30_000 });
-      for (const name of ['Sleeper', 'Night', 'Settings']) {
+      for (const name of ['Sleeper', 'Band', 'Night', 'Settings']) {
         await page.getByRole('button', { name, exact: true }).click();
         const sheet = page.getByRole('dialog', { name });
         await sheet.waitFor();

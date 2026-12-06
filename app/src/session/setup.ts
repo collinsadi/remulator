@@ -2,7 +2,7 @@
 // of the six and can then be changed, trait by trait. From the three the engine's configuration
 // follows, and the same three always give the same night.
 
-import { castMember, type NightConfig, type NightSetup, type SleeperProfile, type UserEvent } from '@remulator/engine';
+import { castMember, type Lens, type NightConfig, type NightSetup, type SleeperProfile, type UserEvent } from '@remulator/engine';
 
 export interface Setup {
   /** The sleeper of the cast the profile started from. */
@@ -10,6 +10,8 @@ export interface Setup {
   profile: SleeperProfile;
   night: NightSetup;
   seed: number;
+  /** The device the night is recorded with. */
+  deviceId: string;
   /** What the visitor has done to this night so far: sounds dropped into it, and the like. */
   events: readonly UserEvent[];
 }
@@ -25,7 +27,7 @@ export const ORDINARY_NIGHT: NightSetup = {
 
 /** What a first visit opens on. */
 export function firstSetup(): Setup {
-  return { sleeperId: 'sam', profile: castMember('sam').profile, night: ORDINARY_NIGHT, seed: 7, events: [] };
+  return { sleeperId: 'sam', profile: castMember('sam').profile, night: ORDINARY_NIGHT, seed: 7, deviceId: 'forehead-4', events: [] };
 }
 
 // Any change to the sleeper, the night or the seed makes another night, so what was done to the
@@ -48,6 +50,16 @@ export function withNight(setup: Setup, change: Partial<NightSetup>): Setup {
 /** Another night of the same sleeper: the seed is all that tells two of them apart. */
 export function withSeed(setup: Setup, seed: number): Setup {
   return { ...setup, seed: Math.max(0, Math.min(0xffffffff, Math.round(seed))), events: [] };
+}
+
+/** The same night through another device. The night itself is not made again: a device only listens. */
+export function withDevice(setup: Setup, deviceId: string): Setup {
+  return { ...setup, deviceId };
+}
+
+/** How a device is worn and where: as it was designed to sit, in the sleeper's room. */
+export function lensOf(setup: Setup, deviceId: string = setup.deviceId): Lens {
+  return { device: deviceId, fit: { size: 'M', heightMm: 0, tiltDeg: 0, turnDeg: 0, tension: 0.5 }, room: setup.night.room };
 }
 
 /** The same night with one more thing done to it. */

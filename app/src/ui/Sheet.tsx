@@ -29,7 +29,7 @@ export function Sheet({ open, onClose, title, about, children }: SheetProps) {
       <DialogContent
         data-sheet=""
         data-glass-skip=""
-        className="fixed inset-x-0 bottom-3 z-50 mx-auto flex max-h-[min(700px,calc(100dvh-24px))] w-[min(620px,calc(100vw-24px))] flex-col overflow-hidden rounded-sheet border border-line bg-frost text-fg shadow-[0_24px_60px_rgb(0_0_0/0.5)] outline-none backdrop-blur-frost transition-[opacity,translate] duration-300 ease-out-soft data-[ending-style]:translate-y-4 data-[ending-style]:opacity-0 data-[starting-style]:translate-y-4 data-[starting-style]:opacity-0"
+        className="fixed inset-x-0 bottom-3 z-50 mx-auto flex max-h-[min(700px,calc(100dvh-24px))] w-[min(620px,calc(100vw-24px))] flex-col overflow-hidden rounded-sheet border border-line bg-frost text-fg shadow-[0_24px_60px_rgb(0_0_0/0.5)] outline-none backdrop-blur-frost transition-[opacity,translate] duration-300 ease-out-soft data-[ending-style]:translate-y-4 data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[starting-style]:translate-y-4 data-[starting-style]:opacity-0"
       >
         <header className="flex shrink-0 items-start gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0 flex-1">
