@@ -100,6 +100,23 @@
     background: rgb(219 128 88 / 0.3);
   }
 
+  /* The plain look: for a visitor who asked their system for less transparency, more contrast or
+     forced colours, or chose plain controls. No glass is drawn, so every surface that would have
+     been glass is opaque, with an edge. */
+  [data-plain] [data-glass-host] {
+    background: var(--color-sheet) !important;
+    border: 1px solid var(--color-line-strong);
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  @media (forced-colors: active) {
+    [data-glass-host] {
+      border: 1px solid CanvasText;
+    }
+  }
+
   /* Reduced motion keeps what is not movement and drops the rest. */
   @media (prefers-reduced-motion: reduce) {
     *,
