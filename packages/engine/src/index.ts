@@ -9,6 +9,7 @@ export { CORTEX_PATCHES, emptyBrain } from './brain.ts';
 export { HEARD } from './score/drivers.ts';
 export type { EngineNight } from './night.ts';
 export { CATALOGUE, DEVICES, deviceById } from './devices.ts';
+export { AS_DESIGNED, fitFor, SIZES, sizeFor } from './lens/fit.ts';
 export { CAST, castMember, type CastMember } from './model/cast.ts';
 export { averageSleeper } from './model/sleeper.ts';
 export type { Channel, ChannelKind, Device, Place } from './lens/device.ts';

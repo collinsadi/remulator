@@ -6,6 +6,7 @@ import { bodyAt } from './body.ts';
 import { brainAt, CORTEX_PATCHES } from './brain.ts';
 import { deviceById } from './devices.ts';
 import { createContact, electrodePlaces, type Contact } from './lens/contact.ts';
+import { fitKey } from './lens/fit.ts';
 import { createLens, type Lens as DeviceLens } from './lens/lens.ts';
 import { REASONS, STAGE_NAMES } from './score/labels.ts';
 import { buildScore, type Score } from './score/score.ts';
@@ -89,6 +90,16 @@ function readers(score: Score): Reader[] {
   ];
 }
 
+/** Finds what was made for `key`, or makes it. Only the `limit` last asked for are held. */
+function kept<T>(held: Map<string, T>, key: string, limit: number, make: () => T): T {
+  let found = held.get(key);
+  if (found === undefined) found = make();
+  else held.delete(key);
+  held.set(key, found);
+  if (held.size > limit) held.delete(held.keys().next().value!);
+  return found;
+}
+
 /** What can be asked of a night without making a signal: everything a view needs on the thread that draws. */
 export type NightView = Omit<Night, 'signals' | 'branch'>;
 
@@ -142,13 +153,10 @@ function viewOf(score: Score, weights: () => EventWeights): NightView {
     patches: CORTEX_PATCHES,
     brain: (t, into) => brainAt(score, weights(), t, into),
     contact(lens, t) {
-      const key = `${lens.device} ${JSON.stringify(lens.fit)}`;
-      let made = contacts.get(key);
-      if (!made) {
+      const made = kept(contacts, `${lens.device} ${fitKey(lens.fit)}`, 24, () => {
         const device = deviceById(lens.device);
-        made = createContact(score, device, electrodePlaces(device), lens.fit);
-        contacts.set(key, made);
-      }
+        return createContact(score, device, electrodePlaces(device), lens.fit);
+      });
       const second = Math.floor(t);
       return made.places.map((place, e) => ({ place, kohm: made.kohm(e, second), state: made.state(e, second) }));
     }
@@ -179,13 +187,11 @@ function nightOf(config: NightConfig, score: Score): EngineNight {
   const getSources = (): Sources => (sources ??= createSources(score));
 
   function lensFor(lens: Lens): DeviceLens {
-    const key = `${lens.device} ${lens.room.mainsHz} ${JSON.stringify(lens.fit)}`;
-    let made = lenses.get(key);
-    if (!made) {
-      made = createLens(getSources(), deviceById(lens.device), lens.room, lens.fit);
-      lenses.set(key, made);
-    }
-    return made;
+    // A lens holds a device's filters and its last blocks. A band dragged about asks for one after
+    // another: the few last asked for are kept.
+    return kept(lenses, `${lens.device} ${lens.room.mainsHz} ${fitKey(lens.fit)}`, 6, () =>
+      createLens(getSources(), deviceById(lens.device), lens.room, lens.fit)
+    );
   }
 
   return {

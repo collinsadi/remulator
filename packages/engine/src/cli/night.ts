@@ -5,6 +5,7 @@ import { closeSync, openSync, writeFileSync, writeSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { deviceById } from '../devices.ts';
+import { fitFor } from '../lens/fit.ts';
 import { evidenceOf } from '../export/evidence.ts';
 import { recordNight, type Recording } from '../export/recording.ts';
 import { truthOf } from '../export/truth.ts';
@@ -102,7 +103,7 @@ try {
     if (read.signals) {
       const job: RecordingJob = {
         config,
-        lens: { device: device.id, fit: { size: 'M', heightMm: 0, tiltDeg: 0, turnDeg: 0, tension: 0.5 }, room: config.night.room },
+        lens: { device: device.id, fit: fitFor(config.sleeper.headCircumferenceCm), room: config.night.room },
         options: { format: /\.bdf$/i.test(read.out) ? 'bdf' : 'edf', ...(read.channels ? { channels: read.channels } : {}) }
       };
       const recording = recordNight(night, job.lens, job.options);

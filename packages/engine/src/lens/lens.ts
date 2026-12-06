@@ -24,9 +24,10 @@ import { PATCHES, patchGains } from '../synth/patches.ts';
 import type { SourceBlock, Sources } from '../synth/sources.ts';
 import { overlapping } from '../score/table.ts';
 import type { FitState, Room, SignalBlock, Stream as SignalStream, TimeRange } from '../types.ts';
-import { AS_DESIGNED, createContact, electrodePlaces, type Contact } from './contact.ts';
+import { createContact, electrodePlaces, type Contact } from './contact.ts';
 import type { Device, Place } from './device.ts';
 import { filter, highPass, lowPass, type Section } from './filters.ts';
+import { fitFor, isWorn, landing } from './fit.ts';
 import { createResampler, type Resampler } from './resample.ts';
 
 /** Seconds in a block. */
@@ -83,8 +84,13 @@ export interface Lens {
   window(range: TimeRange): SignalBlock;
 }
 
-export function createLens(sources: Sources, device: Device, room: Room, fit: FitState = AS_DESIGNED): Lens {
+/**
+ * A device on the head of a night's sleeper. Left to itself it is worn as designed, in the size
+ * that fits the head.
+ */
+export function createLens(sources: Sources, device: Device, room: Room, worn?: FitState): Lens {
   const { head, score } = sources;
+  const fit = worn ?? fitFor(score.config.sleeper.headCircumferenceCm);
   const seed = score.config.seed;
   const eyePlaces = eyesOf(head.scalpRadius);
   const directionOf = (place: Place): Vec3 => (place === 'E1' ? eyePlaces.e1 : place === 'E2' ? eyePlaces.e2 : siteDirection(place));
@@ -93,7 +99,9 @@ export function createLens(sources: Sources, device: Device, room: Room, fit: Fi
 
   const places: Place[] = electrodePlaces(device);
   const contact = createContact(score, device, places, fit);
-  const directions = places.map(directionOf);
+  // A worn device's electrodes lie where its fit has carried them.
+  const carried = isWorn(device);
+  const directions = places.map((place) => (carried ? landing(directionOf(place), fit, head.scalpRadius) : directionOf(place)));
   const cortexGain = patchGains(head, directions);
 
   // The eyes: each a dipole at its centre that points where the eye looks. Both move together, so
@@ -203,9 +211,10 @@ export function createLens(sources: Sources, device: Device, room: Room, fit: Fi
     const [firstMove, endMove] = overlapping(moves, from - POP_SECONDS, from + SPAN);
     places.forEach((_, e) => {
       const kohm = contact.kohm(e, from);
-      // A poorer contact is a noisier one, and wanders more.
-      const noisier = Math.sqrt(1 + kohm / cp.noiseKohm);
-      const wandering = 1 + kohm / cp.driftKohm;
+      // A poorer contact is a noisier one, and wanders more. The device's own figures are for
+      // electrodes that have settled on bare skin: what is made here is counted from there.
+      const noisier = Math.sqrt((1 + kohm / cp.noiseKohm) / (1 + contact.settledKohm / cp.noiseKohm));
+      const wandering = (1 + kohm / cp.driftKohm) / (1 + contact.settledKohm / cp.driftKohm);
       fillNoise(electrodes[e]!, index * BLOCK, noise, 0, BLOCK);
       const own = electrodeNoise[e]!;
       // Half the channel's noise comes from each of its two electrodes.
@@ -220,8 +229,10 @@ export function createLens(sources: Sources, device: Device, room: Room, fit: Fi
       }
       // Each movement of the body knocks the electrode: a step that settles back over a second or two.
       for (let m = firstMove; m < endMove; m += 1) {
-        const size = popSize * exp(0.6 * normal(knocks, m, 2 * e)) * (normal(knocks, m, 2 * e + 1) < 0 ? -1 : 1);
-        const begins = moves.columns.start[m]! + 0.3 * uniform(knocks, m, 1000 + e);
+        // Drawn by the second the movement begins in: a place in the night, whatever came before.
+        const second = Math.floor(moves.columns.start[m]!);
+        const size = popSize * exp(0.6 * normal(knocks, second, 3 * e)) * (normal(knocks, second, 3 * e + 1) < 0 ? -1 : 1);
+        const begins = moves.columns.start[m]! + 0.3 * uniform(knocks, second, 3 * e + 2);
         for (let n = Math.max(0, Math.ceil((begins - from) * FS)); n < BLOCK; n += 1) {
           const since = from + n / FS - begins;
           if (since >= POP_SECONDS) break;

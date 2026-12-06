@@ -80,8 +80,8 @@ export const electrodes: Readonly<Record<'gel-cup' | 'hydrogel' | 'saline-felt' 
   },
   // A felt soaked in salt water: good while wet, and it dries.
   'saline-felt': {
-    settled: p('contact.saline_felt.settled', 15, 'kΩ', 'Impedance of a saline felt while it is wet.', OWN),
-    fresh: p('contact.saline_felt.fresh', 15, 'kΩ', 'The same as it is put on.', OWN),
+    settled: p('contact.saline_felt.settled', 10, 'kΩ', 'Impedance of a saline felt while it is wet.', OWN),
+    fresh: p('contact.saline_felt.fresh', 10, 'kΩ', 'The same as it is put on.', OWN),
     settleMinutes: 1,
     hairTimes: p(
       'contact.saline_felt.hair_times',
@@ -172,10 +172,46 @@ export const contact = {
     OWN
   ),
   inputMohmDry: p('contact.input_mohm_dry', 1000, 'MΩ', 'The same for a device made for dry electrodes.', OWN),
+  reseat: p(
+    'contact.reseat',
+    0.5,
+    'share',
+    'How much of its first settling a worn electrode may have to do again after the sleeper turns over: the band shifts, and the skin under it is new.',
+    OWN
+  ),
   // The contact a visitor is told of, by how the impedance compares with the amplifier's own.
   good: p('contact.good', 0.0002, 'share', 'Impedance, as a share of the input impedance, up to which contact is good.', OWN),
   fair: p('contact.fair', 0.001, 'share', 'The same up to which it is fair.', OWN),
   poor: p('contact.poor', 0.005, 'share', 'The same up to which it is poor. Above it the electrode counts as off.', OWN)
+};
+
+/** How a band sits: the heads its sizes are made for, and how it shifts in the night. */
+export const fit = {
+  small: p('fit.small', 54, 'cm', 'Head circumference a small band is made for.', OWN),
+  medium: p('fit.medium', 56.5, 'cm', 'Head circumference a medium band is made for.', OWN),
+  large: p('fit.large', 59, 'cm', 'Head circumference a large band is made for.', OWN),
+  tightPerCm: p(
+    'fit.tight_per_cm',
+    0.06,
+    'per cm',
+    'How much tighter a band sits for each centimetre the head is larger than the band was made for, on the scale from loose (0) to tight (1).',
+    OWN
+  ),
+  slipMm: p('fit.slip', 1.5, 'mm', 'How far up or down a band shifts, typically, each time the sleeper turns over.', OWN),
+  slipKept: p(
+    'fit.slip_kept',
+    0.8,
+    'share',
+    'How much of the shift so far is still there after the next turn: a band works its way back as well as away.',
+    OWN
+  ),
+  hairlineMm: p(
+    'fit.hairline',
+    25,
+    'mm',
+    'How far above its place an electrode on bare skin has to ride before it is fully in the hair.',
+    OWN
+  )
 };
 
 /** How much of the scalp under an electrode is covered by hair, by the way the hair is worn: 0 bare to 1 thick. */
@@ -192,4 +228,24 @@ export const hairCover = {
     ETIENNE
   ),
   locs: p('hair.cover.locs', 0.85, 'share', 'The same for locs.', OWN)
+};
+
+/** How far a kind of hair holds a flat electrode off the scalp, against the same cover of another kind. */
+export const hairLift = {
+  straight: p(
+    'hair.lift.straight',
+    0.85,
+    'times',
+    'What straight hair does to the cover an electrode has to get through: it lies flat.',
+    OWN
+  ),
+  wavy: p('hair.lift.wavy', 0.95, 'times', 'The same for wavy hair.', OWN),
+  curly: p('hair.lift.curly', 1.1, 'times', 'The same for curly hair, which springs back under an electrode.', OWN),
+  coily: p(
+    'hair.lift.coily',
+    1.25,
+    'times',
+    'The same for coily hair: the hardest for a flat electrode, which standard ones were measured to touch poorly.',
+    ETIENNE
+  )
 };

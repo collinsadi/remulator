@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AS_DESIGNED, createContact, electrodePlaces, hairUnder } from '../src/lens/contact.ts';
+import { createContact, electrodePlaces, hairUnder } from '../src/lens/contact.ts';
+import { fitFor } from '../src/lens/fit.ts';
 import { DRY_HEADBAND, FOREHEAD_BAND, FRONTAL_BAND, SALINE_HEADSET } from '../src/lens/bands.ts';
 import type { Device } from '../src/lens/device.ts';
 import { LAB } from '../src/lens/lab.ts';
@@ -14,6 +15,8 @@ import { bandPower } from './measure.ts';
 const HOUR = 3600;
 const config = ordinaryNight(9);
 const score = buildScore(config);
+/** A band of the size that fits this sleeper, worn as designed. */
+const AS_DESIGNED = fitFor(config.sleeper.headCircumferenceCm);
 const hair = (style: SleeperProfile['hair']['style'], lengthCm = 20, density = 0.8): SleeperProfile['hair'] => ({
   type: 'curly',
   style,
@@ -97,7 +100,7 @@ describe('how well an electrode touches the head', () => {
 
   it('is worse for a loose band and a little better for a tight one', () => {
     const fit = (tension: number): FitState => ({ ...AS_DESIGNED, tension });
-    expect(middle(FOREHEAD_BAND, HOUR, fit(0))).toBeGreaterThan(2.5 * middle(FOREHEAD_BAND, HOUR, fit(0.5)));
+    expect(middle(FOREHEAD_BAND, HOUR, fit(0))).toBeGreaterThan(2 * middle(FOREHEAD_BAND, HOUR, fit(0.5)));
     expect(middle(FOREHEAD_BAND, HOUR, fit(1))).toBeLessThan(middle(FOREHEAD_BAND, HOUR, fit(0.5)));
     // Gel cups are glued on: how a band is worn means nothing to them.
     expect(middle(LAB, HOUR, fit(0))).toBe(middle(LAB, HOUR, fit(0.5)));

@@ -265,11 +265,15 @@ export interface ElectrodeContact {
   state: ContactState;
 }
 
+/** How a worn device sits on the head. A laboratory's electrodes are glued on, and none of it applies to them. */
 export interface FitState {
+  /** The size of the band: S, M or L. One made for a smaller head sits tighter. */
   size: string;
   /** Millimetres above the designed position. */
   heightMm: number;
+  /** Degrees the band is tilted about the axis through the ears: positive lifts its front and lowers its back. */
   tiltDeg: number;
+  /** Degrees the band is turned about the head's upright axis: positive carries its front toward the sleeper's left. */
   turnDeg: number;
   /** 0 loose to 1 tight. */
   tension: number;
