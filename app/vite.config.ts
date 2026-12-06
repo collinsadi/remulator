@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import { contentSecurityPolicy, securityHeaders } from './policy';
+import { contentSecurityPolicy, securityHeaders } from './policy.ts';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
