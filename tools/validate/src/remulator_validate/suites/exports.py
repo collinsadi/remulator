@@ -7,6 +7,7 @@ because both readers forgive a good deal.
 import functools
 import subprocess
 import tempfile
+import time
 import warnings
 from pathlib import Path
 
@@ -60,7 +61,10 @@ def _night() -> dict[str, float]:
     import edfio
     import mne
 
+    began = time.perf_counter()
     with engine.recorded_night(7, 25, "female") as (path, truth), warnings.catch_warnings():
+        # The night is written by the time the block is entered.
+        seconds_to_write = time.perf_counter() - began
         warnings.simplefilter("ignore")
         raw = mne.io.read_raw_edf(path, preload=False, verbose="error")
         file = edfio.read_edf(path)
@@ -72,6 +76,7 @@ def _night() -> dict[str, float]:
             "stages": float(len(stages)),
             "stages_wrong": float(wrong + abs(len(stages) - len(truth["stages"]))),
             "megabytes": path.stat().st_size / 1048576,
+            "seconds_to_write": seconds_to_write,
         }
 
 
@@ -88,3 +93,8 @@ def _seconds(context: RunContext) -> float:
 @suite.row("exports.night.stages_wrong", "Stage annotations of a recorded night that differ from the truth")
 def _stages_wrong(context: RunContext) -> float:
     return _night()["stages_wrong"]
+
+
+@suite.row("exports.night.seconds_to_write", "Time to make a night of 8 hours and write it as the lab records it (s)")
+def _seconds_to_write(context: RunContext) -> float:
+    return _night()["seconds_to_write"]

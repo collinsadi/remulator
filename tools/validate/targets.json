@@ -1254,6 +1254,29 @@
       "status": "cited"
     },
     {
+      "id": "exports.night.seconds_to_write",
+      "suite": "exports",
+      "metric": "Time to make a night of 8 hours and write it as the lab records it",
+      "unit": "s",
+      "comparison": "<=",
+      "value": 15,
+      "population": {
+        "seed": 7,
+        "age": 25,
+        "device": "psg",
+        "hours": 8
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Nineteen channels, 193 MB, from nothing: the score, every block of signals and the file. Measured on the machine that runs the suite, so it says more on a quiet one."
+    },
+    {
       "id": "exports.night.stages_wrong",
       "suite": "exports",
       "metric": "Stage annotations of a recorded night that differ from the truth",
