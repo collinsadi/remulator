@@ -1,11 +1,12 @@
 import { castMember, deviceById, HEARD, type Lens, type UserEvent, type UserEventKind } from '@remulator/engine';
-import { Headphones, Layers2, Moon, Settings, UserRound } from 'lucide-react';
+import { Headphones, Layers2, Link2, Moon, Settings, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import type { EngineClient, OpenNight } from '@/engine/client';
 import { SceneGlassButton } from '@/glass/SceneGlass';
 import { hasVisited, markVisited } from '@/lib/visited';
 import { createClock } from '@/session/clock';
+import { linkOf, openLink } from '@/session/link';
 import { configOf, firstSetup, lensOf, withEvent, withSleeper, type Setup } from '@/session/setup';
 import { BandSheet } from '@/sheets/BandSheet';
 import { NightSheet } from '@/sheets/NightSheet';
@@ -46,14 +47,23 @@ const FIRST_SPEED = 30;
 
 /** The workbench: the night's setup, its ribbon and a page of its traces, over the scene. */
 export default function Workbench() {
-  const [setup, setSetup] = useState<Setup>(firstSetup);
-  const [phase, setPhase] = useState<Phase>(() => (hasVisited() ? 'night' : 'sleeper'));
+  // A link to a night opens that night, and skips the steps of a first visit.
+  const [opened] = useState(() => openLink(location.hash));
+  const [setup, setSetup] = useState<Setup>(() => opened?.setup ?? firstSetup());
+  const [phase, setPhase] = useState<Phase>(() => (opened || hasVisited() ? 'night' : 'sleeper'));
+  // What the top of the page has to say: that a link was copied, or that the one opened may not give the night it was made from.
+  const [word, setWord] = useState<string | null>(() =>
+    opened?.otherModel ? 'This link was made with another version of the model. The night may not be the one that was shared.' : null
+  );
   // What the awake sleeper has been asked to do in the fitting room, and whether this is the night that followed it.
   const [asked, setAsked] = useState<readonly UserEvent[]>([]);
   const [first, setFirst] = useState(false);
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [deck, setDeck] = useState<number>(DECK.first);
-  const [compare, setCompare] = useState(false);
+  const [compare, setCompare] = useState(() => opened?.view.compare ?? false);
+  // The moment a link opens on, and the moment being looked at, as the deck last told it: a link to the night carries it.
+  const [startAt, setStartAt] = useState(() => opened?.view.time ?? 0);
+  const moment = useRef(startAt);
   // The night's configuration stays the same object until the night itself changes: a device only listens.
   const { profile, night, seed, events, deviceId } = setup;
   const fitting = phase === 'fitting';
@@ -74,12 +84,36 @@ export default function Workbench() {
     [compare, fitting, comparable, night]
   );
   const lastAsked = asked.at(-1);
+
+  /** Another setup. What was said about the last one no longer holds. */
+  const change = (next: Setup): void => {
+    setSetup(next);
+    setWord(null);
+    setStartAt(0);
+  };
+
+  /** Puts the night's link in the address bar and, where the browser allows, on the clipboard. */
+  const share = (): void => {
+    const link = linkOf(setup, { time: moment.current, compare: compare && comparable });
+    history.replaceState(null, '', link);
+    const address = location.origin + location.pathname + link;
+    setWord('The link to this night is in the address bar.');
+    navigator.clipboard?.writeText(address).then(
+      () => setWord('A link to this night was copied.'),
+      () => undefined
+    );
+  };
   // Seeds for "another night": counted on from the one in use, so that asking twice gives two nights.
   const freshSeed = (): number => (setup.seed + 1) % 0x100000000;
 
   return (
     <>
-      <div className="absolute top-0 right-0 z-10 flex gap-2.5 p-5">
+      <div className="absolute top-0 right-0 z-10 flex items-center gap-2.5 p-5">
+        {word && (
+          <p role="status" className="max-w-[340px] rounded-2xl bg-night px-3.5 py-2 text-label text-fg-soft" data-word="">
+            {word}
+          </p>
+        )}
         {comparable && phase === 'night' && (
           <SceneGlassButton
             aria-label="Compare with the sleep laboratory"
@@ -88,6 +122,11 @@ export default function Workbench() {
             className={compare ? 'text-accent' : ''}
           >
             <Icon as={Layers2} />
+          </SceneGlassButton>
+        )}
+        {phase === 'night' && (
+          <SceneGlassButton aria-label="Copy a link to this night" onClick={share}>
+            <Icon as={Link2} />
           </SceneGlassButton>
         )}
         <SceneGlassButton
@@ -132,6 +171,10 @@ export default function Workbench() {
             onResize={setDeck}
             onSound={(at, loudnessDb) => setSetup((now) => withEvent(now, { kind: 'sound', at, loudnessDb }))}
             autoplay={fitting ? 1 : first ? FIRST_SPEED : undefined}
+            startAt={fitting ? 0 : startAt}
+            onTime={(time) => {
+              if (!fitting) moment.current = time;
+            }}
             fitting={
               fitting
                 ? {
@@ -171,9 +214,9 @@ export default function Workbench() {
         )}
       </section>
 
-      <SleeperSheet open={sheet === 'sleeper'} onClose={() => setSheet(null)} setup={setup} onChange={setSetup} />
-      <BandSheet open={sheet === 'band'} onClose={() => setSheet(null)} setup={setup} onChange={setSetup} />
-      <NightSheet open={sheet === 'night'} onClose={() => setSheet(null)} setup={setup} onChange={setSetup} freshSeed={freshSeed} />
+      <SleeperSheet open={sheet === 'sleeper'} onClose={() => setSheet(null)} setup={setup} onChange={change} />
+      <BandSheet open={sheet === 'band'} onClose={() => setSheet(null)} setup={setup} onChange={change} />
+      <NightSheet open={sheet === 'night'} onClose={() => setSheet(null)} setup={setup} onChange={change} freshSeed={freshSeed} />
       <SettingsSheet open={sheet === 'settings'} onClose={() => setSheet(null)} />
     </>
   );
@@ -203,6 +246,9 @@ interface NightDeckProps {
   onSound(at: number, loudnessDb: number): void;
   /** Starts the clock running as the deck appears, at this many seconds of the night for each second. */
   autoplay?: number | undefined;
+  /** The moment the deck opens on, and where it is told of every moment it moves to. */
+  startAt: number;
+  onTime(time: number): void;
   /** In the fitting room: who sits there, what they were last asked, and how to ask and to say good night. */
   fitting: {
     name: string;
@@ -212,10 +258,24 @@ interface NightDeckProps {
   } | null;
 }
 
-function NightDeck({ night, client, lens, reference, settled, height, onResize, onSound, autoplay, fitting }: NightDeckProps) {
+function NightDeck({
+  night,
+  client,
+  lens,
+  reference,
+  settled,
+  height,
+  onResize,
+  onSound,
+  autoplay,
+  startAt,
+  onTime,
+  fitting
+}: NightDeckProps) {
   const { view } = night;
-  const clock = useRef(createClock(view.duration));
-  const [time, setTime] = useState(0);
+  const clock = useRef(createClock(view.duration, Math.min(startAt, view.duration)));
+  const [time, setTime] = useState(clock.current.time);
+  useEffect(() => onTime(time));
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
 

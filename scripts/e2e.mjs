@@ -329,6 +329,59 @@ try {
     await page.getByRole('dialog').waitFor({ state: 'detached' });
   });
 
+  await step('A shared link reopens the same night', async () => {
+    const bench = page.locator('[data-workbench]');
+    const slider = page.locator('[data-transport] [role="slider"]');
+    await slider.focus();
+    await page.keyboard.press('Home');
+    // An hour in, with the laboratory beside the band: the link carries both.
+    for (let i = 0; i < 12; i += 1) await page.keyboard.press('Shift+ArrowRight');
+    const compare = page.getByRole('button', { name: 'Compare with the sleep laboratory' });
+    if ((await compare.getAttribute('aria-pressed')) !== 'true') await compare.click();
+    await page.waitForFunction(() =>
+      /under them for comparison/.test(document.querySelector('[data-trace-deck] canvas').getAttribute('aria-label'))
+    );
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
+    await page.getByRole('button', { name: 'Copy a link to this night' }).click();
+    await page.locator('[data-word]').waitFor();
+    assert.match(page.url(), /#night=1\.[A-Za-z0-9_-]+$/);
+    const picture = (target) =>
+      Promise.all(
+        ['[data-transport] [role="slider"] canvas', '[data-trace-deck] canvas'].map((selector) =>
+          target.locator(selector).evaluate((canvas) => canvas.toDataURL())
+        )
+      );
+    const wanted = {
+      sleeper: await bench.getAttribute('data-sleeper'),
+      age: await bench.getAttribute('data-age'),
+      seed: await bench.getAttribute('data-seed'),
+      device: await bench.getAttribute('data-device')
+    };
+
+    // Someone else opens the link: no first visit to go through, and the same night to the pixel.
+    const other = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    await other.goto(page.url());
+    await other.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    const theirs = other.locator('[data-workbench]');
+    assert.deepEqual(
+      {
+        sleeper: await theirs.getAttribute('data-sleeper'),
+        age: await theirs.getAttribute('data-age'),
+        seed: await theirs.getAttribute('data-seed'),
+        device: await theirs.getAttribute('data-device')
+      },
+      wanted
+    );
+    assert.equal(await other.locator('[data-transport] [role="slider"]').getAttribute('aria-valuenow'), '3600');
+    await other.waitForTimeout(600);
+    await page.waitForTimeout(600);
+    const [theirRibbon, theirTraces] = await picture(other);
+    const [ribbon, traces] = await picture(page);
+    assert.ok(theirRibbon === ribbon, 'the ribbon is the same');
+    assert.ok(theirTraces === traces, 'the page of traces is the same');
+    await other.context().close();
+  });
+
   await step('Every style block in the page is one the policy allows by its hash', async () => {
     const blocks = await page.evaluate(() => [...document.querySelectorAll('style')].map((style) => style.textContent));
     const allowed = contentSecurityPolicy('header');

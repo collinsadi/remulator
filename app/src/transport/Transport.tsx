@@ -107,7 +107,7 @@ export function Transport({
       </button>
       <button
         type="button"
-        className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium text-fg tabular-nums hover:bg-track-raised"
+        className="h-11 w-[68px] shrink-0 rounded-full bg-track text-center text-small font-medium text-fg tabular-nums hover:bg-track-raised"
         aria-label={`Speed: ${speed} times. Change to ${nextSpeed} times`}
         onClick={() => onSpeed(nextSpeed)}
       >
