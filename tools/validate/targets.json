@@ -1052,6 +1052,52 @@
       "note": "At the back of the head single real nights lie 0.19 from the median, and at most 0.63."
     },
     {
+      "id": "night.likeness.channels_alike",
+      "suite": "night",
+      "metric": "How far the coherence of four pairs of channels lies from that of real nights",
+      "unit": "",
+      "comparison": "<=",
+      "value": 0.08,
+      "population": {
+        "nights": 6,
+        "device": "psg-m1",
+        "pairs": ["F4-C4", "F3-F4", "C4-O2", "F4-O2"],
+        "bands": ["theta", "alpha"],
+        "stage": "N2"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "For each pair, the coherence of the middle epoch of N2 in the simulated nights is set against the middle of the real nights (0.75, 0.69, 0.32 and 0.16); the row is the mean of the four differences. With rhythms shared across the whole head it was 0.2, and shared by zone 0.12; a figure under 0.08 means the simulated channels are alike in the way the real ones are, near and far, across the head and along it."
+    },
+    {
+      "id": "night.likeness.eyes_in_wake",
+      "suite": "night",
+      "metric": "Size of the difference between the two eye channels in wake, median over epochs",
+      "unit": "uV",
+      "comparison": "between",
+      "range": [11.5, 41.2],
+      "population": {
+        "nights": 6,
+        "device": "psg-m1",
+        "stage": "W"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The least and the most of the eight real nights, each by its middle epoch of wake (their middle is 15.6). Without eye movements behind closed lids the simulation gave 2.5."
+    },
+    {
       "id": "night.rules.second_reading",
       "suite": "night",
       "metric": "Epochs to which a second reading of the scoring rules gives the engine's stage and rule",

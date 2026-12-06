@@ -13,6 +13,7 @@ from collections.abc import Callable
 from typing import Any
 
 import numpy as np
+import pandas as pd
 
 from .. import engine, measure, reference
 from .registry import REGISTRY, NotRun, RunContext
@@ -323,6 +324,50 @@ suite.row("night.spectra.shape_n2_back", "Distance of the spectrum at O2-M1 in N
 
 
 # ---------------------------------------------------------------- the engine's own promises
+
+
+# The pairs of channels whose likeness is compared with the real nights': near and far, across and along the head.
+_PAIRS = ("F4_C4", "F3_F4", "C4_O2", "F4_O2")
+
+
+@functools.lru_cache(maxsize=2)
+def _likeness(quick: bool) -> dict[str, Any]:
+    """Real epochs and simulated ones, measured the same way, as the compass measures them.
+
+    The simulated nights are recorded as the real ones were (every channel against the left
+    mastoid) for sleepers of the same age and sex as the first few real ones.
+    """
+    from .. import compass
+
+    try:
+        real, people = compass.real_nights()
+    except FileNotFoundError as error:
+        raise NotRun(str(error)) from error
+    chosen = people[: 2 if quick else 6]
+    made = [compass.simulated_night(2000 + k, int(round(person["age"])), "female" if person["sex"] == "F" else "male") for k, person in enumerate(chosen)]
+    simulated = pd.concat(made, ignore_index=True)
+    return {"real": real[~real["artifact"].astype(bool)], "simulated": simulated[~simulated["artifact"].astype(bool)]}
+
+
+@suite.row("night.likeness.channels_alike", "How far the coherence of four pairs of channels lies from that of real nights (mean difference, theta and alpha, N2)")
+def _channels_alike(context: RunContext) -> float:
+    tables = _likeness(context.quick)
+    apart = []
+    for pair in _PAIRS:
+        columns = [f"coh_{pair}_theta", f"coh_{pair}_alpha"]
+        real = tables["real"][tables["real"]["stage_label"] == "N2"]
+        simulated = tables["simulated"][tables["simulated"]["stage_label"] == "N2"]
+        # The real figure is the middle of the nights, each night by its own middle epoch.
+        of_real = float(np.median([float(np.mean([night[column].median() for column in columns])) for _, night in real.groupby("night")]))
+        of_simulated = float(np.mean([simulated[column].median() for column in columns]))
+        apart.append(abs(of_simulated - of_real))
+    return float(np.mean(apart))
+
+
+@suite.row("night.likeness.eyes_in_wake", "Size of the difference between the two eye channels in wake (median over epochs, microvolts)")
+def _eyes_in_wake(context: RunContext) -> float:
+    simulated = _likeness(context.quick)["simulated"]
+    return float(simulated.loc[simulated["stage_label"] == "W", "EOG_bipolar_rms"].median())
 
 
 @functools.lru_cache(maxsize=2)
