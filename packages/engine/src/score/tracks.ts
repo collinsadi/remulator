@@ -15,6 +15,10 @@ export interface Tracks {
   tone: Float32Array;
   /** 1 while the eyes are open. */
   eyesOpen: Uint8Array;
+  /** For each arousal of the drivers, how much of its waking strength the alpha rhythm shows in it. */
+  arousalAlpha: Float32Array;
+  /** For each arousal of the drivers, how many times chin tone rises in it. */
+  arousalTone: Float32Array;
 }
 
 // Which draw of the tracks' stream is for what.
@@ -28,21 +32,28 @@ export function buildTracks(seed: number, run: DriverRun): Tracks {
   const eyesOpen = new Uint8Array(n);
 
   // The eyes open for a while in some of the longer awakenings. At lights-out they stay closed.
+  // Whether they will open, and how far in, is settled as the awakening begins; they close again
+  // after a while, or as soon as sleep nears. Nothing here looks ahead: the track up to any second
+  // depends only on the night up to that second.
   const bouts = run.wakeBouts;
   for (let i = 1; i < bouts.count; i += 1) {
     const start = bouts.columns.start[i]!;
-    const length = bouts.columns.duration[i]!;
     const key = Math.floor(start);
-    if (bouts.columns.full[i] !== 1 || length < 90 || uniform(draws, key, T.opens) > 0.5) continue;
-    const from = Math.floor(start + 5 + 15 * uniform(draws, key, T.openAfter));
-    const to = Math.min(Math.floor(start + length) - 20, from + Math.floor(8 + 40 * uniform(draws, key, T.openFor)));
-    for (let t = from; t < to && t < n; t += 1) eyesOpen[t] = 1;
+    if (bouts.columns.full[i] !== 1 || uniform(draws, key, T.opens) > 0.5) continue;
+    const from = Math.floor(start + 30 + 40 * uniform(draws, key, T.openAfter));
+    const to = from + Math.floor(8 + 40 * uniform(draws, key, T.openFor));
+    for (let t = from; t < to && t < n; t += 1) {
+      if (run.hidden[t] !== WAKE || run.drowsy[t]! > 0.6) break;
+      eyesOpen[t] = 1;
+    }
   }
 
   // Each arousal has its own strength of alpha and its own rise in muscle tone.
   const arousalAlpha = new Float32Array(n);
   const arousalTone = new Float32Array(n);
   const arousals = run.arousals;
+  const alphaOf = new Float32Array(arousals.count);
+  const toneOf = new Float32Array(arousals.count);
   const [alphaLow, alphaHigh] = alphaParams.inArousal;
   const [toneLow, toneHigh] = muscle.arousalTimes;
   for (let i = 0; i < arousals.count; i += 1) {
@@ -50,6 +61,8 @@ export function buildTracks(seed: number, run: DriverRun): Tracks {
     const key = Math.floor(start);
     const a = alphaLow + (alphaHigh - alphaLow) * uniform(draws, key, T.arousalAlpha);
     const m = toneLow + (toneHigh - toneLow) * uniform(draws, key, T.arousalTone);
+    alphaOf[i] = a;
+    toneOf[i] = m;
     const end = Math.min(n, Math.ceil(start + arousals.columns.duration[i]!));
     for (let t = key; t < end; t += 1) {
       arousalAlpha[t] = a;
@@ -87,5 +100,5 @@ export function buildTracks(seed: number, run: DriverRun): Tracks {
     tone[t] = clamp(level, 0.3, 200);
   }
 
-  return { alpha, tone, eyesOpen };
+  return { alpha, tone, eyesOpen, arousalAlpha: alphaOf, arousalTone: toneOf };
 }
