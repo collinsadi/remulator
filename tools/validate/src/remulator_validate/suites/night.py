@@ -93,8 +93,9 @@ def _n3_rule(context: RunContext) -> float:
     """Apply the rule for N3 again, in Python, to the events of the truth.
 
     An epoch of sleep is N3 when waves of 75 microvolts or more, peak to peak at a
-    frontal site, take up a fifth of it. Only epochs of NREM sleep are judged: wake
-    and REM are decided by other rules first.
+    frontal site, take up a fifth of it. A wave is judged as it reads on the trace,
+    which is larger than it was drawn by an amount the truth states. Only epochs of
+    NREM sleep are judged: wake and REM are decided by other rules first.
     """
     agree = 0
     judged = 0
@@ -103,7 +104,9 @@ def _n3_rule(context: RunContext) -> float:
         table = truth["events"]["slowWaves"]
         start, duration, amplitude = (np.array([row[table["columns"].index(name)] for row in table["rows"]]) for name in ("start", "duration", "amplitude"))
         covered = np.zeros(len(truth["stages"]))
-        for begin, length in zip(start[amplitude >= 75], duration[amplitude >= 75], strict=True):
+        rule = truth["scoring"]
+        counted = amplitude + rule["slowWaveReadsLarger"] >= rule["slowWaveMicrovolts"]
+        for begin, length in zip(start[counted], duration[counted], strict=True):
             first = int(begin // 30)
             end = begin + length
             for epoch in range(first, min(len(covered), int(end // 30) + 1)):
@@ -112,7 +115,7 @@ def _n3_rule(context: RunContext) -> float:
             if stage not in ("N1", "N2", "N3"):
                 continue
             judged += 1
-            agree += (covered[epoch] >= 6.0) == (stage == "N3")
+            agree += (covered[epoch] >= 30 * rule["slowWaveShare"]) == (stage == "N3")
     return agree / judged
 
 

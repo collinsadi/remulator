@@ -3,6 +3,7 @@
 // make the same night again. A recording holds what a device saw; this holds what happened.
 
 import type { EngineNight } from '../night.ts';
+import { slowWave as sw } from '../params/events.ts';
 import { POSITIONS } from '../score/drivers.ts';
 import { REASONS, STAGE_NAMES } from '../score/labels.ts';
 import { summarize, type NightSummary } from '../score/summary.ts';
@@ -24,6 +25,15 @@ export interface Truth {
   epochSeconds: 30;
   /** One for each epoch. */
   stages: string[];
+  /** What the scoring rules counted: enough for anyone to apply the rules again to the events below. */
+  scoring: {
+    /** The size, in microvolts, from which a slow wave counts toward N3, as it reads on the trace. */
+    slowWaveMicrovolts: number;
+    /** How much larger a slow wave reads on the trace than the size it is listed with. */
+    slowWaveReadsLarger: number;
+    /** The share of an epoch that such waves must fill for N3. */
+    slowWaveShare: number;
+  };
   /** For each epoch, which entry of `ruleTexts` decided its stage. */
   rules: number[];
   ruleTexts: string[];
@@ -68,6 +78,7 @@ export function truthOf(night: EngineNight): Truth {
     seconds: score.seconds,
     summary: summarize(score),
     epochSeconds: 30,
+    scoring: { slowWaveMicrovolts: 75, slowWaveReadsLarger: sw.readsLarger, slowWaveShare: 0.2 },
     stages: Array.from(score.labels.stages, (stage) => STAGE_NAMES[stage]!),
     rules: Array.from(score.labels.reasons),
     ruleTexts: [...REASONS],
