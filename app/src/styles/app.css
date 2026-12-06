@@ -131,8 +131,17 @@
     backdrop-filter: none !important;
   }
 
+  /* A sheet is frost. In the plain look it is opaque too. */
+  [data-plain] [data-sheet] {
+    background: var(--color-sheet);
+    border-color: var(--color-line-strong);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   @media (forced-colors: active) {
-    [data-glass-host] {
+    [data-glass-host],
+    [data-sheet] {
       border: 1px solid CanvasText;
     }
   }

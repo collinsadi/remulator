@@ -1,0 +1,26 @@
+// The settings used less often, folded away until asked for.
+import { ChevronDown } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
+import { Icon } from '@/components/Icon';
+
+export function More({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="border-t border-line-subtle pt-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        className="flex h-11 w-full items-center justify-between rounded-xl px-1 text-body font-medium text-fg hover:bg-track"
+      >
+        More
+        <Icon as={ChevronDown} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      <div id={id} hidden={!open}>
+        {children}
+      </div>
+    </div>
+  );
+}

@@ -9,3 +9,9 @@
  * a word, on one of its flat fills, is darker, so that the text holds 4.5 to 1.
  */
 export const GLASS_TINT = { symbols: 0.55, words: 0.72 } as const;
+
+/**
+ * The accent, for the parts of the glass kit that take a colour as a value and cannot read a
+ * token. A test keeps it the same as the stylesheet's.
+ */
+export const ACCENT = '#db8058';
