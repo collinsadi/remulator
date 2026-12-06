@@ -1,0 +1,244 @@
+// The engine's public types. A first sketch: each grows with the part of the engine that fills it.
+//
+// Time is in seconds from lights-out unless a name says otherwise. Severities and traits given as a
+// share run from 0 to 1.
+
+export type Seconds = number;
+
+export interface TimeRange {
+  from: Seconds;
+  to: Seconds;
+}
+
+/** Sleep stages by their AASM names. */
+export type Stage = 'W' | 'N1' | 'N2' | 'N3' | 'R';
+
+export type BodyPosition = 'back' | 'left' | 'right' | 'front' | 'upright';
+
+// ---------------------------------------------------------------- the sleeper
+
+export type Sex = 'female' | 'male';
+export type HairType = 'straight' | 'wavy' | 'curly' | 'coily';
+export type HairStyle = 'shaved' | 'short-crop' | 'loose' | 'braids' | 'cornrows' | 'locs';
+
+/** The traits that change a recording, and only those. */
+export interface SleeperProfile {
+  /** Years, 18 to 85. */
+  age: number;
+  sex: Sex;
+  headCircumferenceCm: number;
+  hair: {
+    type: HairType;
+    style: HairStyle;
+    /** 0 sparse to 1 dense. */
+    density: number;
+    lengthCm: number;
+  };
+  neckCm: number;
+  bmi: number;
+  /** Hours later (positive) or earlier (negative) than the average body clock. */
+  chronotypeHours: number;
+  sleepNeedHours: number;
+  /** How often a dream is recalled on waking, 0 to 1. */
+  dreamRecall: number;
+  /** How often a dream turns lucid, 0 to 1. */
+  lucidFrequency: number;
+}
+
+// ---------------------------------------------------------------- the night
+
+export interface Room {
+  noiseDb: number;
+  lightLux: number;
+  temperatureC: number;
+  mainsHz: 50 | 60;
+}
+
+export interface NightSetup {
+  /** Clock time of lights-out, as "23:00". */
+  bedtime: string;
+  /** Clock time of the alarm, as "07:00". */
+  alarm: string;
+  sleepDebtHours: number;
+  startingPosition: BodyPosition;
+  room: Room;
+}
+
+export type ConditionId =
+  | 'obstructive-apnea'
+  | 'central-apnea'
+  | 'insomnia'
+  | 'narcolepsy'
+  | 'rem-behaviour-disorder'
+  | 'periodic-limb-movements'
+  | 'bruxism'
+  | 'sleepwalking'
+  | 'nightmares'
+  | 'depression'
+  | 'jet-lag';
+
+export interface Condition {
+  id: ConditionId;
+  /** 0 none to 1 severe. */
+  severity: number;
+}
+
+export type SubstanceId = 'caffeine' | 'alcohol' | 'cannabis' | 'sleeping-pill' | 'antidepressant' | 'melatonin' | 'withdrawal';
+
+export interface Substance {
+  id: SubstanceId;
+  dose: number;
+  /** Clock time it was taken, as "22:00". */
+  takenAt: string;
+}
+
+/** Something the visitor drops on the timeline. */
+export type UserEventKind = 'sound' | 'apnea' | 'leg-kick' | 'teeth-grinding' | 'roll-over' | 'sleep-talking' | 'awakening';
+
+export interface UserEvent {
+  kind: UserEventKind;
+  at: Seconds;
+  /** For a sound. */
+  loudnessDb?: number;
+}
+
+export type CueKind = 'sound' | 'light' | 'vibration';
+
+/** Cues and scheduled awakenings that run by rule rather than by hand. */
+export interface Protocol {
+  cues: { kind: CueKind; at: Seconds; strength: number }[];
+  awakenings: Seconds[];
+}
+
+export interface NightConfig {
+  seed: number;
+  sleeper: SleeperProfile;
+  night: NightSetup;
+  conditions: Condition[];
+  substances: Substance[];
+  protocol?: Protocol;
+  /** What the visitor dropped on the timeline, in time order. */
+  events: UserEvent[];
+}
+
+// ---------------------------------------------------------------- the score
+
+export type EventKind =
+  | 'spindle'
+  | 'slow-oscillation'
+  | 'k-complex'
+  | 'vertex-wave'
+  | 'sawtooth-wave'
+  | 'alpha'
+  | 'eye-movement'
+  | 'blink'
+  | 'arousal'
+  | 'awakening'
+  | 'breath'
+  | 'heartbeat'
+  | 'movement'
+  | 'position-change'
+  | 'apnea'
+  | 'hypopnea'
+  | 'limb-movement'
+  | 'cue';
+
+/** One event of the ground truth. */
+export interface SleepEvent {
+  id: number;
+  kind: EventKind;
+  start: Seconds;
+  duration: Seconds;
+  /** The numbers of this kind of event: a frequency, an amplitude, a direction. */
+  values: Readonly<Record<string, number>>;
+}
+
+export interface Timeline {
+  epochSeconds: 30;
+  /** One stage for each 30-second epoch. */
+  stages: readonly Stage[];
+  /** For each epoch, the scoring rule that decided its stage. */
+  rules: readonly string[];
+  /** The slow drivers behind the night, one value a second. */
+  drivers: Readonly<Record<string, Float32Array>>;
+}
+
+// ---------------------------------------------------------------- the body
+
+/** What the body is doing at one moment. The 3D scene draws exactly this. */
+export interface BodyState {
+  stage: Stage;
+  /** 0 closed to 1 open. */
+  eyesOpen: number;
+  /** Gaze of each eye, in degrees: right and up are positive. */
+  gaze: { left: [number, number]; right: [number, number] };
+  /** Where each is in its breath (0 to 1) and how deep the breath is (0 to 1). */
+  chest: { phase: number; depth: number };
+  abdomen: { phase: number; depth: number };
+  /** 0 closed to 1 open. */
+  mouthOpen: number;
+  /** Each from 0 to 1. */
+  snoring: number;
+  jawClench: number;
+  browTension: number;
+  facialTwitch: number;
+  limbMovement: number;
+  skinFlush: number;
+  position: BodyPosition;
+  /** Head rotation in degrees: turn, nod, tilt. */
+  head: [number, number, number];
+}
+
+// ---------------------------------------------------------------- the lens
+
+export type DeviceId = string;
+
+/** Where a band sits on the head and how tight it is. */
+export interface FitState {
+  size: string;
+  /** Millimetres above the designed position. */
+  heightMm: number;
+  tiltDeg: number;
+  turnDeg: number;
+  /** 0 loose to 1 tight. */
+  tension: number;
+}
+
+export interface Lens {
+  device: DeviceId;
+  fit: FitState;
+  room: Room;
+}
+
+export interface Stream {
+  name: string;
+  channels: readonly string[];
+  /** Samples a second. */
+  rate: number;
+  unit: string;
+  /** One array per channel. */
+  data: Float32Array[];
+}
+
+/** What a device recorded over a stretch of the night. */
+export interface SignalBlock {
+  t0: Seconds;
+  streams: Stream[];
+}
+
+// ---------------------------------------------------------------- a night
+
+export interface Night {
+  readonly config: NightConfig;
+  readonly duration: Seconds;
+  /** Stages for each epoch and the slow drivers. */
+  timeline(): Timeline;
+  /** The ground truth for a stretch of the night. */
+  events(range: TimeRange, kinds?: EventKind[]): SleepEvent[];
+  /** What the 3D scene shows at one moment. */
+  body(t: Seconds): BodyState;
+  /** What a device records. Changing the lens never re-runs the night. */
+  signals(lens: Lens, range: TimeRange): SignalBlock;
+  /** A what-if: the same night with one more event. Nothing before the event changes. */
+  branch(event: UserEvent): Night;
+}

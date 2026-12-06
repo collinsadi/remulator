@@ -13,6 +13,49 @@ const localOnly = existsSync(excluded)
       .map((line) => (line.endsWith('/') ? `${line}**` : line))
   : [];
 
+// Results of these differ in the last bit between browsers and machines.
+const INEXACT_MATHS = [
+  'sin',
+  'cos',
+  'tan',
+  'asin',
+  'acos',
+  'atan',
+  'atan2',
+  'sinh',
+  'cosh',
+  'tanh',
+  'asinh',
+  'acosh',
+  'atanh',
+  'exp',
+  'expm1',
+  'log',
+  'log1p',
+  'log2',
+  'log10',
+  'pow',
+  'cbrt',
+  'hypot'
+];
+const SAME_BITS = "Not the same on every machine. Use the engine's own maths.";
+const NO_HOST = 'The engine runs the same in a Worker, in Node and in tests: nothing from a browser or from Node.';
+const HOST_GLOBALS = [
+  'window',
+  'document',
+  'navigator',
+  'localStorage',
+  'sessionStorage',
+  'fetch',
+  'performance',
+  'crypto',
+  'process',
+  'require',
+  'setTimeout',
+  'setInterval',
+  'requestAnimationFrame'
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -31,5 +74,53 @@ export default tseslint.config(
     // Configuration, scripts and tests run in Node.
     files: ['*.{js,ts}', 'scripts/**/*.{js,mjs,ts}', 'tests/**/*.ts', '**/tests/**/*.ts', '**/*.config.{js,ts}'],
     languageOptions: { globals: globals.node }
+  },
+  {
+    // The engine's core gives the same bits on every machine, and holds no browser or Node code.
+    files: ['packages/engine/src/**/*.ts'],
+    ignores: ['packages/engine/src/cli/**'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...HOST_GLOBALS.map((name) => ({ name, message: NO_HOST })),
+        { name: 'Date', message: 'The engine never reads the clock.' },
+        { name: 'Intl', message: 'Formatting by locale differs between machines.' }
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Math', property: 'random', message: 'Randomness comes from generators keyed by seed, stream and index.' },
+        ...INEXACT_MATHS.map((property) => ({ object: 'Math', property, message: SAME_BITS }))
+      ],
+      'no-restricted-syntax': [
+        'error',
+        { selector: "BinaryExpression[operator='**']", message: SAME_BITS },
+        { selector: "AssignmentExpression[operator='**=']", message: SAME_BITS },
+        { selector: 'CallExpression[callee.property.name=/^toLocale/]', message: 'Formatting by locale differs between machines.' }
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                'three',
+                'three/*',
+                'react',
+                'react/*',
+                'react-dom',
+                'react-dom/*',
+                'node:*',
+                'fs',
+                'path',
+                'os',
+                'child_process',
+                'worker_threads'
+              ],
+              message: NO_HOST
+            }
+          ]
+        }
+      ]
+    }
   }
 );
