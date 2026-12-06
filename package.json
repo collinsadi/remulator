@@ -21,6 +21,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run test:validate",
     "night": "node packages/engine/src/cli/night.ts",
+    "cohort": "node packages/engine/src/cli/cohort.ts",
     "e2e": "npm run build && node scripts/e2e.mjs",
     "poster": "npm run build && node scripts/poster.mjs && npm run build",
     "bench:glass": "npm run build:bench --workspace @remulator/app && node scripts/glass-bench.mjs",
