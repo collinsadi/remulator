@@ -18,7 +18,7 @@
 // state has not changed between them the hand-over cannot be seen at all.
 
 import { fft, fftPlan } from '../core/fft.ts';
-import { fillNormal, type Stream } from '../core/rng.ts';
+import { fillNoise, type Stream } from '../core/rng.ts';
 
 /** Samples a second of every fast source: cortex, eyes, muscle and heart. */
 export const FS = 256;
@@ -51,7 +51,7 @@ export function noiseSpectrum(stream: Stream, block: number): NoiseSpectrum {
   const re = new Float64Array(NOISE_SPAN);
   const im = new Float64Array(NOISE_SPAN);
   // Noise sample k sits at output sample 2k. The span starts two seconds before the block.
-  fillNormal(stream, (block * BLOCK - MARGIN) / 2, re);
+  fillNoise(stream, (block * BLOCK - MARGIN) / 2, re);
   fft(forward, re, im);
   return { re: re.subarray(0, BINS), im: im.subarray(0, BINS) };
 }

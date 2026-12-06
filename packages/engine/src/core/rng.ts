@@ -197,6 +197,44 @@ export function fillNormal(s: Stream, first: number, out: Float32Array | Float64
   }
 }
 
+// One sixteen-bit number, from 0 to 65535, moved to the middle and scaled to a spread of 1.
+const HALF_SPAN = 32767.5;
+const PER_SPREAD = 5.285799584260603e-5;
+
+/**
+ * White noise on a grid of samples, for where many samples are then summed: by a filter, or by a
+ * transform. `out[i]` is the value for sample `first + i` of the stream, with a mean of 0 and a
+ * spread of 1. Each value is even over its range instead of bell-shaped, which costs a quarter of
+ * the work; a sum of many of them is bell-shaped all the same. As with `fillNormal`, a sample's
+ * value depends only on its own number.
+ */
+export function fillNoise(s: Stream, first: number, out: Float32Array | Float64Array, offset = 0, count = out.length - offset): void {
+  const k0 = s.k0;
+  const k1 = s.k1;
+  const end = offset + count;
+  let i = offset;
+  let n = first;
+  // Each block serves four samples: those whose numbers share everything but their last two bits.
+  while (i < end) {
+    const quarter = n & 3;
+    block(k0, k1, (n - quarter) / 4, 0x6e6f6973);
+    if (quarter === 0 && i + 3 < end) {
+      out[i] = ((r0 & 0xffff) - HALF_SPAN) * PER_SPREAD;
+      out[i + 1] = ((r0 >>> 16) - HALF_SPAN) * PER_SPREAD;
+      out[i + 2] = ((r1 & 0xffff) - HALF_SPAN) * PER_SPREAD;
+      out[i + 3] = ((r1 >>> 16) - HALF_SPAN) * PER_SPREAD;
+      i += 4;
+      n += 4;
+      continue;
+    }
+    // The ragged start or end of a stretch: one sample at a time.
+    const word = quarter < 2 ? r0 : r1;
+    out[i] = (((quarter & 1) === 0 ? word & 0xffff : word >>> 16) - HALF_SPAN) * PER_SPREAD;
+    i += 1;
+    n += 1;
+  }
+}
+
 /**
  * The names of every stream the engine uses. A stream's number never changes once it has been
  * used, and a new use takes a new number, so adding one never changes another.
@@ -223,5 +261,11 @@ export const STREAM = {
   /** The white noise behind each rhythm that patches share. One copy for each rhythm. */
   rhythms: 14,
   /** The white noise behind each muscle. One copy for each muscle. */
-  muscleNoise: 15
+  muscleNoise: 15,
+  /** The noise of a device's own amplifier. One copy for each channel. */
+  amplifier: 16,
+  /** What differs from channel to channel in a device: how much mains hum each picks up, and the like. */
+  channels: 17,
+  /** The slow wander of the oxygen in the blood. */
+  blood: 18
 } as const;
