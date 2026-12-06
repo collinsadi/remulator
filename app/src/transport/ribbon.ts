@@ -1,0 +1,55 @@
+// The whole night as a ribbon: one mark for each 30 seconds, placed by its stage, wake at the top
+// and deep sleep at the bottom, as a hypnogram is drawn. The stage is carried by where a mark sits
+// as well as by its colour.
+
+export type StageName = 'W' | 'N1' | 'N2' | 'N3' | 'R';
+
+/** The rows of the ribbon, from the top. */
+export const RIBBON_ROWS: readonly StageName[] = ['W', 'R', 'N1', 'N2', 'N3'];
+
+export interface RibbonColours {
+  ground: string;
+  stage: Readonly<Record<StageName, string>>;
+  /** The faint lines between the rows. */
+  rule: string;
+}
+
+type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+/** Draws the ribbon. The context is taken to be scaled so that one unit is one CSS pixel. */
+export function drawRibbon(ctx: Context, stages: readonly string[], width: number, height: number, colours: RibbonColours): void {
+  ctx.fillStyle = colours.ground;
+  ctx.fillRect(0, 0, width, height);
+  const rowHeight = height / RIBBON_ROWS.length;
+  ctx.fillStyle = colours.rule;
+  for (let row = 1; row < RIBBON_ROWS.length; row += 1) ctx.fillRect(0, Math.round(row * rowHeight), width, 1);
+  if (stages.length === 0) return;
+  const cell = width / stages.length;
+  // Runs of one stage are drawn as one mark, so a long night costs a few hundred rectangles.
+  let from = 0;
+  for (let epoch = 1; epoch <= stages.length; epoch += 1) {
+    if (epoch < stages.length && stages[epoch] === stages[from]) continue;
+    const stage = stages[from] as StageName;
+    const row = RIBBON_ROWS.indexOf(stage);
+    if (row >= 0) {
+      ctx.fillStyle = colours.stage[stage];
+      const x = from * cell;
+      ctx.fillRect(x, row * rowHeight + 1, Math.max(1, (epoch - from) * cell), rowHeight - 1);
+    }
+    from = epoch;
+  }
+}
+
+/** The moment of the night under a point of the ribbon. */
+export function timeAt(x: number, width: number, duration: number): number {
+  return Math.min(duration, Math.max(0, (x / width) * duration));
+}
+
+/** The start of the next stretch of a stage after a moment, or null if there is none. */
+export function nextStart(stages: readonly string[], stage: string, after: number, epochSeconds = 30): number | null {
+  let epoch = Math.floor(after / epochSeconds) + 1;
+  // Out of the stretch the moment is in, if it is in one.
+  while (epoch < stages.length && stages[epoch] === stage && stages[epoch - 1] === stage) epoch += 1;
+  for (; epoch < stages.length; epoch += 1) if (stages[epoch] === stage && stages[epoch - 1] !== stage) return epoch * epochSeconds;
+  return null;
+}
