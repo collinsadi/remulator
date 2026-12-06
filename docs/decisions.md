@@ -400,5 +400,17 @@ were the engine being wrong, and were mended:
 - Several epochs carried the number of a rule that did not describe them. An epoch of R that holds a K-complex or spindle now has a
   rule of its own.
 
+A second round, on the engine as mended, found three more:
+
+- A spindle or a K-complex could begin later in the very second an arousal started, and so end at once the N1 the arousal should
+  have left: one scored arousal in 27. The night is now made so that none begins once an arousal has.
+- An arousal counted as sleep for the next one: in a sleeper who shows no alpha, two arousals seven seconds apart were both scored.
+  An arousal is now scored only if ten seconds have passed since the last one ended.
+- After a K-complex or spindle late in an epoch of R, an arousal did nothing unless the eyes rolled. It now interrupts the N2 that
+  had begun, as it does anywhere.
+
+The second reading agrees with the engine on every one of 192,000 epochs and 23,500 arousals, a quarter of the nights with sounds
+in them.
+
 **Also considered.** Keeping the hidden state for sleepers without alpha, and saying so on the page: it breaks the one promise the
 labels make, that they come from what a recording shows.
