@@ -1,0 +1,37 @@
+[project]
+name = "remulator-validate"
+version = "0.1.0"
+description = "Validation harness for the Remulator sleep-EEG simulator"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "edfio==0.4.18",
+    "jsonschema==4.26.0",
+    "lightgbm==4.7.0",
+    "matplotlib==3.11.2",
+    "mne==1.13.2",
+    "numpy==2.5.5",
+    "pandas==3.1.2",
+    "scikit-learn==1.9.1",
+    "scipy==1.18.1",
+    "yasa==0.8.1",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+# Second sleep stager. It runs as a separate program and is never imported by
+# this package. Not installed by default: it pulls in PyTorch.
+second-stager = ["gssc==0.0.9"]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+# What a plain `uv sync` installs besides the package. Other groups are opt-in.
+default-groups = ["dev"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# No cache folder: the tests are quick, and nothing is left behind in the tree.
+addopts = ["-p", "no:cacheprovider"]
