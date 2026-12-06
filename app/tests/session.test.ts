@@ -122,3 +122,53 @@ describe('what the visitor has set up', () => {
     expect(hoursInBed({ ...ORDINARY_NIGHT, bedtime: '23:00', alarm: '23:00' })).toBe(24);
   });
 });
+
+describe('a night as a link', () => {
+  it('opens the night it was made from', async () => {
+    const { linkOf, openLink } = await import('../src/session/link.ts');
+    const { firstSetup, withDevice, withEvent, withNight, withProfile, withSeed, withSleeper } = await import('../src/session/setup.ts');
+    let setup = withSleeper(firstSetup(), 'ada');
+    setup = withProfile(setup, { age: 66, chronotypeHours: -1.25 });
+    setup = withNight(setup, { bedtime: '22:15', sleepDebtHours: 4 });
+    setup = withSeed(setup, 123456);
+    setup = withDevice(setup, 'dry-headband');
+    setup = withEvent(setup, { kind: 'sound', at: 3600.5, loudnessDb: 65 });
+    setup = withEvent(setup, { kind: 'sound', at: 7210, loudnessDb: 58 });
+
+    const link = linkOf(setup);
+    expect(link).toMatch(/^#night=1\.[A-Za-z0-9_-]+$/);
+    expect(openLink(link)).toEqual({ setup, view: { time: 0, compare: false }, otherModel: false });
+    // Where the sender was looking, and how, travels with it.
+    expect(openLink(linkOf(setup, { time: 3612.4, compare: true }))?.view).toEqual({ time: 3612, compare: true });
+  });
+
+  it('is short for a night that is as it comes', async () => {
+    const { linkOf, openLink } = await import('../src/session/link.ts');
+    const { firstSetup } = await import('../src/session/setup.ts');
+    const link = linkOf(firstSetup());
+    expect(link.length).toBeLessThan(80);
+    expect(openLink(link)?.setup).toEqual(firstSetup());
+  });
+
+  it('says when another model made it, and refuses what is not a link', async () => {
+    const { linkOf, openLink } = await import('../src/session/link.ts');
+    const { firstSetup } = await import('../src/session/setup.ts');
+    const pack = (value: unknown): string => `#night=1.${btoa(JSON.stringify(value)).replace(/=+$/, '')}`;
+    expect(openLink(pack({ m: -1, s: 'kai', k: 3, d: 'psg' }))).toMatchObject({
+      otherModel: true,
+      setup: { sleeperId: 'kai', seed: 3, deviceId: 'psg' }
+    });
+    for (const wrong of ['', '#', '#night=2.e30', '#night=1.not-a-link', linkOf(firstSetup()).slice(0, -6)])
+      expect(openLink(wrong)).toBeNull();
+    expect(openLink(pack({ m: 0, s: 'nobody', k: 3, d: 'psg' }))).toBeNull();
+    expect(openLink(pack({ m: 0, s: 'kai', k: -3, d: 'psg' }))).toBeNull();
+    expect(openLink(pack({ m: 0, s: 'kai', k: 3, d: 'a-toaster' }))).toBeNull();
+    // What a link says of a sleeper is taken only where it names a trait, with a value of its kind.
+    const odd = openLink(
+      pack({ m: 0, s: 'kai', k: 3, d: 'psg', p: { age: 'old', sex: 'female', wings: 2, hair: { colour: 'green' } }, n: { bedtime: 7 } })
+    );
+    expect(odd?.setup.profile).toMatchObject({ age: 74, sex: 'female', hair: { style: 'short-crop' } });
+    expect(odd?.setup.profile).not.toHaveProperty('wings');
+    expect(odd?.setup.night.bedtime).toBe('23:00');
+  });
+});
