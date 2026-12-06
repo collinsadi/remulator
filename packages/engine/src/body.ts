@@ -1,0 +1,55 @@
+// What the body is doing at one moment, worked out from the score alone. The 3D scene asks for
+// this on every frame, so it allocates nothing but the record it returns.
+
+import { clamp } from './core/maths.ts';
+import { POSITIONS, WAKE } from './score/drivers.ts';
+import { EPOCH, STAGE_NAMES } from './score/labels.ts';
+import type { Score } from './score/score.ts';
+import { firstFrom, overlapping } from './score/table.ts';
+import { gazeAt } from './synth/body-sources.ts';
+import type { BodyState } from './types.ts';
+
+const scratch: [number, number, number] = [0, 0, 0];
+
+export function bodyAt(score: Score, time: number): BodyState {
+  const t = clamp(time, 0, score.seconds - 1e-6);
+  const second = Math.floor(t);
+  const run = score.drivers;
+
+  const [right, up, blink] = gazeAt(score, t, scratch);
+
+  // Where in its breath the body is. The chest and the abdomen of a healthy sleeper move together.
+  const breaths = score.breaths;
+  let phase = 0;
+  let depth = 0;
+  const breath = firstFrom(breaths, t + 1e-9) - 1;
+  if (breath >= 0) {
+    phase = clamp((t - breaths.columns.start[breath]!) / breaths.columns.duration[breath]!, 0, 1);
+    depth = clamp(breaths.columns.depth[breath]! / 2.5, 0, 1);
+  }
+
+  // A twitch of REM shows in the face; a change of position moves the limbs.
+  let twitch = 0;
+  const [firstTwitch, endTwitch] = overlapping(score.twitches, t, t);
+  for (let i = firstTwitch; i < endTwitch; i += 1) twitch = Math.max(twitch, clamp(score.twitches.columns.strength[i]! / 30, 0, 1));
+  const [firstMove, endMove] = overlapping(run.moves, t, t);
+  const moving = endMove > firstMove ? 1 : 0;
+
+  const awake = run.hidden[second] === WAKE;
+  return {
+    stage: STAGE_NAMES[score.labels.stages[Math.min(score.labels.stages.length - 1, Math.floor(t / EPOCH))]!]!,
+    eyesOpen: score.tracks.eyesOpen[second]! * (1 - blink),
+    gaze: { left: [right, up], right: [right, up] },
+    chest: { phase, depth },
+    abdomen: { phase, depth },
+    mouthOpen: 0,
+    snoring: 0,
+    jawClench: 0,
+    browTension: awake ? 0.15 : run.aroused[second]! ? 0.3 : 0,
+    facialTwitch: twitch,
+    limbMovement: moving,
+    skinFlush: 0,
+    position: POSITIONS[run.position[second]!]!,
+    head: [0, 0, 0]
+  };
+}

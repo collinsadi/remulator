@@ -2,6 +2,11 @@
 // Worker, in Node and in tests.
 
 export type * from './types.ts';
+export { createNight } from './night.ts';
+export { HEARD } from './score/drivers.ts';
+export type { EngineNight } from './night.ts';
+export { DEVICES, deviceById } from './devices.ts';
+export type { Channel, ChannelKind, Device, Place } from './lens/device.ts';
 export { parameters } from './params/index.ts';
 export type { Parameter, ParameterSource } from './params/index.ts';
 

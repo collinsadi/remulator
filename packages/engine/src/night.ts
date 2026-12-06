@@ -1,0 +1,164 @@
+// A night: the one thing the rest of the project asks questions of. It is made from a
+// configuration, holds the score, and answers with the timeline, the events, the body at a
+// moment, and the signals any device would record over any stretch.
+
+import { bodyAt } from './body.ts';
+import { deviceById } from './devices.ts';
+import { createLens, type Lens as DeviceLens } from './lens/lens.ts';
+import { REASONS, STAGE_NAMES } from './score/labels.ts';
+import { buildScore, type Score } from './score/score.ts';
+import { overlapping, type EventTable } from './score/table.ts';
+import { createSources, type Sources } from './synth/sources.ts';
+import type { EventKind, Lens, Night, NightConfig, SignalBlock, SleepEvent, TimeRange, Timeline, UserEvent } from './types.ts';
+
+/** A night, with what the engine's own tools need beside the public questions. */
+export interface EngineNight extends Night {
+  readonly score: Score;
+  /** The sources of the night. Made when first asked for. */
+  readonly sources: Sources;
+  /** The lens of a device for this night, kept once made. */
+  lensFor(lens: Lens): DeviceLens;
+  branch(event: UserEvent): EngineNight;
+}
+
+// The kinds of event, in the order their ids are numbered.
+const KINDS: readonly EventKind[] = [
+  'slow-oscillation',
+  'k-complex',
+  'spindle',
+  'vertex-wave',
+  'sawtooth-wave',
+  'eye-movement',
+  'blink',
+  'arousal',
+  'awakening',
+  'breath',
+  'heartbeat',
+  'movement',
+  'position-change',
+  'cue'
+];
+const ID_SPAN = 16777216;
+
+interface Reader {
+  table: EventTable;
+  /** The kind of row `i`, or null if the row is not an event of the ground truth. */
+  kind(i: number): EventKind | null;
+  /** The columns that go into an event's values. */
+  values: readonly string[];
+  /** Tells apart two tables that give the same kind. */
+  family: number;
+}
+
+function readers(score: Score): Reader[] {
+  const run = score.drivers;
+  const column = (table: EventTable, name: string): Float64Array => (table.columns as Record<string, Float64Array>)[name]!;
+  return [
+    {
+      table: score.slowWaves,
+      kind: (i) => (column(score.slowWaves, 'isolated')[i] ? 'k-complex' : 'slow-oscillation'),
+      values: ['amplitude', 'travel', 'evoked'],
+      family: 0
+    },
+    { table: score.spindles, kind: () => 'spindle', values: ['frequency', 'amplitude', 'fast'], family: 1 },
+    { table: score.vertexWaves, kind: () => 'vertex-wave', values: ['amplitude'], family: 2 },
+    { table: score.sawtooth, kind: () => 'sawtooth-wave', values: ['frequency', 'amplitude'], family: 3 },
+    {
+      table: score.eyes,
+      kind: (i) => (column(score.eyes, 'kind')[i] === 2 ? 'blink' : 'eye-movement'),
+      values: ['dx', 'dy', 'kind'],
+      family: 4
+    },
+    { table: run.arousals, kind: (i) => (column(run.arousals, 'awakening')[i] ? null : 'arousal'), values: ['cause'], family: 5 },
+    // The first bout of wake is the time it takes to fall asleep, which is no awakening.
+    { table: run.wakeBouts, kind: (i) => (i === 0 ? null : 'awakening'), values: ['full'], family: 6 },
+    { table: score.breaths, kind: () => 'breath', values: ['depth'], family: 7 },
+    { table: score.heartbeats, kind: () => 'heartbeat', values: ['rr'], family: 8 },
+    {
+      table: run.moves,
+      kind: (i) => (column(run.moves, 'from')[i] === column(run.moves, 'to')[i] ? 'movement' : 'position-change'),
+      values: ['from', 'to'],
+      family: 9
+    },
+    { table: run.sounds, kind: () => 'cue', values: ['at', 'loudness', 'outcome'], family: 10 }
+  ];
+}
+
+function nightOf(config: NightConfig, score: Score): EngineNight {
+  let sources: Sources | null = null;
+  const lenses = new Map<string, DeviceLens>();
+  const tables = readers(score);
+  const getSources = (): Sources => (sources ??= createSources(score));
+
+  function lensFor(lens: Lens): DeviceLens {
+    const key = `${lens.device} ${lens.room.mainsHz}`;
+    let made = lenses.get(key);
+    if (!made) {
+      made = createLens(getSources(), deviceById(lens.device), lens.room);
+      lenses.set(key, made);
+    }
+    return made;
+  }
+
+  function timeline(): Timeline {
+    const run = score.drivers;
+    return {
+      epochSeconds: 30,
+      stages: Array.from(score.labels.stages, (stage) => STAGE_NAMES[stage]!),
+      rules: Array.from(score.labels.reasons, (reason) => REASONS[reason]!),
+      drivers: {
+        depth: run.depth,
+        pressure: run.pressure,
+        clock: run.clockDrive,
+        cycle: run.cycle,
+        drowsy: run.drowsy,
+        unrest: run.unrest,
+        alpha: score.tracks.alpha,
+        tone: score.tracks.tone
+      }
+    };
+  }
+
+  function events(range: TimeRange, kinds?: EventKind[]): SleepEvent[] {
+    const found: SleepEvent[] = [];
+    for (const reader of tables) {
+      const columns = reader.table.columns as Record<string, Float64Array>;
+      const [first, end] = overlapping(reader.table, range.from, range.to);
+      for (let i = first; i < end; i += 1) {
+        const kind = reader.kind(i);
+        if (kind === null || (kinds && !kinds.includes(kind))) continue;
+        const values: Record<string, number> = {};
+        for (const name of reader.values) values[name] = columns[name]![i]!;
+        found.push({ id: reader.family * ID_SPAN + i, kind, start: columns.start![i]!, duration: columns.duration?.[i] ?? 0, values });
+      }
+    }
+    // By time; two that start together keep the order of their kinds, so the order is always the same.
+    return found.sort((a, b) => a.start - b.start || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.id - b.id);
+  }
+
+  return {
+    config,
+    duration: score.seconds,
+    score,
+    get sources() {
+      return getSources();
+    },
+    lensFor,
+    timeline,
+    events,
+    body: (t) => bodyAt(score, t),
+    signals: (lens: Lens, range: TimeRange): SignalBlock => lensFor(lens).window(range),
+    branch(event: UserEvent): EngineNight {
+      // The same night with one more event. The score is taken up from the second the event falls
+      // in, so nothing before it is made again, and nothing before it can change.
+      const next: NightConfig = { ...config, events: [...config.events, event].sort((a, b) => a.at - b.at) };
+      const from = Math.max(0, Math.min(score.seconds, Math.floor(event.at)));
+      return nightOf(next, buildScore(next, { resume: { from, score } }));
+    }
+  };
+}
+
+/** Makes a night. The same configuration always gives the same night, to the last sample. */
+export function createNight(config: NightConfig): EngineNight {
+  return nightOf(config, buildScore(config));
+}
