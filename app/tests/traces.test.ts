@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { envelope } from '../src/traces/envelope.ts';
+import { clockText, LABEL_WIDTH, layoutTraces, pageStart, roundSize } from '../src/traces/layout.ts';
+
+describe('a trace reduced to what the screen can show', () => {
+  it('keeps the lowest and the highest sample of every column', () => {
+    const samples = Float32Array.from({ length: 1000 }, (_, i) => Math.sin(i / 7) * 50 + (i === 503 ? 400 : 0));
+    const { low, high } = envelope(samples, 0, 1000, 100);
+    for (let column = 0; column < 100; column += 1) {
+      const part = Array.from(samples.subarray(column * 10, column * 10 + 10));
+      expect(high[column]).toBeGreaterThanOrEqual(Math.max(...part) - 1e-6);
+      expect(low[column]).toBeLessThanOrEqual(Math.min(...part) + 1e-6);
+    }
+    // A single sharp sample is not lost.
+    expect(high[50]).toBeCloseTo(samples[503]!, 3);
+  });
+
+  it('stays joined from one column to the next', () => {
+    const samples = Float32Array.from({ length: 640 }, (_, i) => i);
+    const { low, high } = envelope(samples, 0, 640, 64);
+    for (let column = 1; column < 64; column += 1) expect(low[column]).toBeLessThanOrEqual(high[column - 1]! + 1e-6);
+  });
+
+  it('holds its value where there are fewer samples than columns', () => {
+    const samples = Float32Array.from([1, 5, 2]);
+    const { low, high } = envelope(samples, 0, 3, 9);
+    // Each sample falls in one column; that column runs from the value before it to its own, and
+    // the columns after it hold its value.
+    expect(Array.from(high)).toEqual([1, 1, 1, 1, 1, 5, 5, 5, 5]);
+    expect(Array.from(low)).toEqual([1, 1, 1, 1, 1, 1, 5, 5, 2]);
+  });
+
+  it('shows a part of the samples, and nothing of none', () => {
+    const samples = Float32Array.from({ length: 100 }, (_, i) => i);
+    const part = envelope(samples, 40, 20, 4);
+    expect(Array.from(part.high)).toEqual([44, 49, 54, 59]);
+    expect(Array.from(envelope(samples, 0, 0, 4).high)).toEqual([0, 0, 0, 0]);
+    // The arrays it is handed are filled and handed back.
+    expect(envelope(samples, 0, 100, 4, part)).toBe(part);
+  });
+});
+
+describe('a page of traces', () => {
+  const channels = [
+    { label: 'F4-M1', kind: 'head', unit: 'uV', rate: 256 },
+    { label: 'Chin', kind: 'muscle', unit: 'uV', rate: 256 },
+    { label: 'SpO2', kind: 'oximetry', unit: '%', rate: 16 }
+  ];
+
+  it('gives every channel a row, in order, and 30 seconds the width of the plot', () => {
+    const layout = layoutTraces(channels, 1086, 300, 30);
+    expect(layout.rows.map((row) => row.channel.label)).toEqual(['F4-M1', 'Chin', 'SpO2']);
+    expect(layout.rows.map((row) => row.centre)).toEqual([50, 150, 250]);
+    expect(layout.left).toBe(LABEL_WIDTH);
+    expect(layout.perSecond).toBeCloseTo(1000 / 30, 9);
+  });
+
+  it('draws negative up for the channels on the head, and more up for the rest', () => {
+    const layout = layoutTraces(channels, 1000, 300, 30);
+    expect(layout.rows[0]!.scale).toBeGreaterThan(0);
+    expect(layout.rows[1]!.scale).toBeLessThan(0);
+    // A gain of two doubles a channel's height on the page.
+    const louder = layoutTraces(channels, 1000, 300, 30, { 'F4-M1': 2 });
+    expect(louder.rows[0]!.scale).toBeCloseTo(2 * layout.rows[0]!.scale, 9);
+    expect(louder.rows[1]!.scale).toBe(layout.rows[1]!.scale);
+  });
+
+  it('picks round sizes for a scale bar', () => {
+    expect([roundSize(75), roundSize(120), roundSize(30), roundSize(1.4), roundSize(0.06)]).toEqual([50, 100, 20, 1, 0.05]);
+  });
+
+  it('counts pages from lights-out and tells the time of day', () => {
+    expect(pageStart(95, 30)).toBe(90);
+    expect(pageStart(95, 10)).toBe(90);
+    expect(pageStart(-3, 30)).toBe(0);
+    expect(clockText('23:00', 0)).toBe('23:00:00');
+    expect(clockText('23:00', 3725.9)).toBe('00:02:05');
+    expect(clockText('22:30', 8 * 3600)).toBe('06:30:00');
+  });
+});
