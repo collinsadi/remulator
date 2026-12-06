@@ -2,6 +2,10 @@
 // publishes a figure it is used, and the device's own page of facts names where it was read.
 // Where the maker publishes none (the filters of a dry band, the noise of its amplifier), the
 // value here is a stand-in of the usual kind for such a device, and is listed as one.
+//
+// No maker publishes how far its clock runs off or how many samples its link loses. A clock within
+// 20 parts in a million is what the crystal of such a device is usually sold as; the losses of a
+// link are set so that a night shows a few, each a fraction of a second long.
 
 import type { Channel, Device, Place } from './device.ts';
 
@@ -37,6 +41,10 @@ export const FOREHEAD_BAND: Device = {
   name: 'Forehead band, 4 channels',
   electrode: 'dry-fabric',
   whenOff: 'rail',
+  // It sends twelve samples of each channel at a time to a telephone, and runs about ten hours.
+  link: { packetSamples: 12, burstsPerHour: 5, burstSeconds: 0.3 },
+  clockPpm: 20,
+  batteryHours: 10,
   mainsMicrovolts: 4,
   driftMicrovolts: 14,
   channels: [
@@ -60,6 +68,9 @@ export const FRONTAL_BAND: Device = {
   // The maker gives 0.8 to 2 gigohms.
   inputImpedanceMohm: 1000,
   whenOff: 'rail',
+  // It keeps the night on a card of its own, so nothing is lost on the way. Eleven hours, by its maker.
+  clockPpm: 20,
+  batteryHours: 11,
   mainsMicrovolts: 1.5,
   driftMicrovolts: 7,
   channels: [channel('F7-Fpz', 'F7', 'Fpz', FRONTAL), channel('F8-Fpz', 'F8', 'Fpz', FRONTAL)]
@@ -76,6 +87,9 @@ export const DRY_HEADBAND: Device = {
   name: 'Dry headband, front and back',
   electrode: 'dry-pins',
   whenOff: 'flat',
+  // It keeps the night in its own memory. Up to a day on one charge, by its maker.
+  clockPpm: 20,
+  batteryHours: 24,
   mainsMicrovolts: 5,
   driftMicrovolts: 18,
   channels: [
@@ -108,6 +122,12 @@ export const SALINE_HEADSET: Device = {
   name: 'Saline headset, 14 channels',
   electrode: 'saline-felt',
   whenOff: 'flat',
+  // One converter reads the fourteen channels in turn, 2048 times a second each, and every sample
+  // goes to the receiver by itself. Nine hours, by its maker.
+  converter: { internalHz: 2048 },
+  link: { packetSamples: 1, burstsPerHour: 8, burstSeconds: 0.25 },
+  clockPpm: 20,
+  batteryHours: 9,
   mainsMicrovolts: 2,
   driftMicrovolts: 9,
   channels: SALINE_SITES.map((site) => channel(site, site, 'P3', SALINE))

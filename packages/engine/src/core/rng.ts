@@ -269,5 +269,7 @@ export const STREAM = {
   /** The slow wander of the oxygen in the blood. */
   blood: 18,
   /** What differs from one electrode to the next: how well each sits, and how it is knocked when the sleeper moves. */
-  contact: 19
+  contact: 19,
+  /** What the way to the recorder does to a device's samples: the packets lost in the air, and how far its clock is off. */
+  link: 20
 } as const;

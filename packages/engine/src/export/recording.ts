@@ -1,6 +1,11 @@
 // A night as a recording file: what one device recorded, in EDF+ or BDF+, with the hypnogram and
 // the scored events as annotations. The bytes are made a record at a time and handed back, so the
 // same code writes a file from Node and offers a download in a browser.
+//
+// The file is the device's own. Its samples are counted by the device's clock, which runs a
+// little fast or slow, and it ends when the battery does. The annotations are the scorer's, by
+// the clock of the night: over eight hours the two drift apart by up to half a second, as a
+// band's file and a laboratory's do.
 
 import { clockHours } from '../core/time.ts';
 import { deviceById } from '../devices.ts';
@@ -30,6 +35,8 @@ export interface RecordingOptions {
 export interface Recording {
   /** The channels written, in order. */
   readonly channels: readonly Channel[];
+  /** The lens the file was recorded through: the device as worn, counted by its own clock. */
+  readonly lens: Lens;
   readonly header: Uint8Array;
   /** One-second records in the file. */
   readonly records: number;
@@ -101,18 +108,26 @@ export function recordNight(night: EngineNight, lens: Lens, options: RecordingOp
     samplesPerRecord: channel.rate
   }));
 
+  // The device's own recording: by its clock, to the end of the night or of the battery.
+  const own: Lens = { ...lens, clock: 'device' };
+  const deviceLens = night.lensFor(own);
+  const { clockPpm, endsAt } = deviceLens.recording;
+  const whole = Math.floor(night.duration * (1 + clockPpm * 1e-6));
+  const records = Math.max(1, Math.min(whole, Math.floor(endsAt)));
+  const notes = annotationsOf(night).filter((note) => note.onset < records);
+  if (records < whole) notes.push({ onset: records - 0.001, text: 'Recording ends: battery empty' });
+
   const writer = createEdfWriter({
     format: options.format ?? 'edf',
     patient: { code: `seed-${night.config.seed}`, sex: sleeper.sex === 'female' ? 'F' : 'M', name: 'Simulated sleeper' },
     // The field holds 80 characters in all, so the device goes in by its short id.
     recording: { start, admin: 'Remulator', technician: 'Simulated', equipment: `${device.id} model ${MODEL_VERSION}` },
     signals,
-    records: night.duration,
-    annotations: annotationsOf(night)
+    records,
+    annotations: notes
   });
   if (writer.leftOver.length > 0) throw new Error(`${writer.leftOver.length} annotations found no room in the file.`);
 
-  const deviceLens = night.lensFor(lens);
   function record(index: number): Uint8Array {
     const block = deviceLens.block(Math.floor(index / 4));
     const within = index % 4;
@@ -124,9 +139,10 @@ export function recordNight(night: EngineNight, lens: Lens, options: RecordingOp
 
   return {
     channels: picked.map(({ channel }) => channel),
+    lens: own,
     header: writer.header,
-    records: night.duration,
-    bytes: writer.header.length + night.duration * writer.bytesPerRecord,
+    records,
+    bytes: writer.header.length + records * writer.bytesPerRecord,
     record
   };
 }

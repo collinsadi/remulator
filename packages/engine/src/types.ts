@@ -283,6 +283,12 @@ export interface Lens {
   device: DeviceId;
   fit: FitState;
   room: Room;
+  /**
+   * Whose clock the samples are counted by. Left out, the night's own: sample i of a channel is
+   * taken i / rate seconds into the night, whatever the device. `device` counts them by the
+   * device's clock, which runs a little fast or slow, as in the file the device would write.
+   */
+  clock?: 'night' | 'device';
 }
 
 export interface Stream {

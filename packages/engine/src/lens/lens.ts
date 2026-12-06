@@ -11,7 +11,7 @@
 
 import { acos, clamp, cos as cosOf, exp, sin as sinOf, TAU } from '../core/maths.ts';
 import { wander } from '../core/noise.ts';
-import { fillNoise, normal, stream, STREAM, uniform } from '../core/rng.ts';
+import { chance, exponential, fillNoise, normal, stream, STREAM, uniform } from '../core/rng.ts';
 import { eyes as eyesOf, offsetAlongScalp, siteDirection } from '../head/sites.ts';
 import { leadField, type Dipole } from '../head/sphere.ts';
 import { dot, unit, type Vec3 } from '../head/vector.ts';
@@ -25,10 +25,10 @@ import type { SourceBlock, Sources } from '../synth/sources.ts';
 import { overlapping } from '../score/table.ts';
 import type { FitState, Room, SignalBlock, Stream as SignalStream, TimeRange } from '../types.ts';
 import { createContact, electrodePlaces, type Contact } from './contact.ts';
-import type { Device, Place } from './device.ts';
+import type { Channel, Device, Place } from './device.ts';
 import { filter, highPass, lowPass, type Section } from './filters.ts';
 import { fitFor, isWorn, landing } from './fit.ts';
-import { createResampler, type Resampler } from './resample.ts';
+import { createClockedResampler, createResampler, type ClockedResampler, type Resampler } from './resample.ts';
 
 /** Seconds in a block. */
 const SPAN = BLOCK / FS;
@@ -67,14 +67,29 @@ interface Mix {
   humPhase: number;
   /** Samples a second at which the channel is made, before the device takes its own. */
   made: number;
-  /** For a channel the device samples at another rate than it is made at. */
+  /** For a channel the device samples at another rate than it is made at, or a little late. */
   resampler: Resampler | null;
+  /** The same for samples counted by the device's own clock. */
+  clocked: ClockedResampler | null;
+}
+
+/** What became of a recording on its way from the head to the file. */
+export interface RecordingFacts {
+  /** How far the device's clock runs fast on this night, in parts in a million. Negative is slow. */
+  readonly clockPpm: number;
+  /** True when the samples are counted by that clock, and not by the night's. */
+  readonly byDeviceClock: boolean;
+  /** The second at which the battery is empty and the recording ends. Infinity for a device on mains power. */
+  readonly endsAt: number;
+  /** The stretches of a part of the recording that were lost on the way to the recorder, in seconds. */
+  dropouts(range: TimeRange): { start: number; duration: number }[];
 }
 
 export interface Lens {
   readonly device: Device;
   /** How well each of the device's electrodes touches the head, through the night. */
   readonly contact: Contact;
+  readonly recording: RecordingFacts;
   /** The samples of each channel over block `index`: four seconds at the channel's own rate. */
   block(index: number): Float32Array[];
   /**
@@ -88,9 +103,20 @@ export interface Lens {
  * A device on the head of a night's sleeper. Left to itself it is worn as designed, in the size
  * that fits the head.
  */
-export function createLens(sources: Sources, device: Device, room: Room, worn?: FitState): Lens {
+export function createLens(sources: Sources, device: Device, room: Room, worn?: FitState, clock: 'night' | 'device' = 'night'): Lens {
   const { head, score } = sources;
   const fit = worn ?? fitFor(score.config.sleeper.headCircumferenceCm);
+  // A number for the device, from its id: what is drawn for one device's way to the recorder is
+  // not drawn for another's.
+  let deviceNumber = 0x811c9dc5;
+  for (let i = 0; i < device.id.length; i += 1) deviceNumber = Math.imul(deviceNumber ^ device.id.charCodeAt(i), 0x01000193);
+  // How far this device's clock is off on this night, and whether its samples are counted by it.
+  const clockPpm = device.clockPpm ? device.clockPpm * (2 * uniform(stream(score.config.seed, STREAM.link, deviceNumber, 1), 0) - 1) : 0;
+  const clockRate = clock === 'device' ? 1 + clockPpm * 1e-6 : 1;
+  // A converter that reads the channels on the head in turn takes each a little after the one before.
+  const inTurn = device.channels.filter((channel) => channel.kind === 'head');
+  const lateBy = (channel: Channel): number =>
+    device.converter && channel.kind === 'head' ? inTurn.indexOf(channel) / (device.converter.internalHz * inTurn.length) : 0;
   const seed = score.config.seed;
   const eyePlaces = eyesOf(head.scalpRadius);
   const directionOf = (place: Place): Vec3 => (place === 'E1' ? eyePlaces.e1 : place === 'E2' ? eyePlaces.e2 : siteDirection(place));
@@ -152,8 +178,11 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
       hum: 0,
       humPhase: 0,
       made,
-      resampler: electrical && channel.rate !== FS ? createResampler(channel.rate) : null
+      resampler: null,
+      clocked: null
     };
+    if (electrical && clockRate !== 1) mix.clocked = createClockedResampler(channel.rate, clockRate, lateBy(channel));
+    else if (electrical && (channel.rate !== FS || lateBy(channel) > 0)) mix.resampler = createResampler(channel.rate, lateBy(channel));
     if (electrical && !channel.notch) {
       mix.hum = device.mainsMicrovolts * (0.4 + 1.2 * uniform(quirks, c, 0)) * (channel.unit === 'mV' ? 0.001 : 1);
       mix.humPhase = uniform(quirks, c, 1);
@@ -360,20 +389,91 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
     return found;
   };
 
+  // ---------------------------------------------------------------- the way to the recorder
+
+  // A device that sends its samples through the air loses a run of packets now and then. Whether
+  // a run begins at a packet, and how long it lasts, are drawn by the packet's number, so a
+  // stretch of the night has the same losses however it is reached.
+  const link = device.link;
+  const packets = stream(seed, STREAM.link, deviceNumber, 0);
+  const linkRate = inTurn[0]?.rate ?? 0;
+  const perPacket = link ? link.packetSamples : 1;
+  const meanPackets = link ? Math.max(1, (link.burstSeconds * linkRate) / perPacket) : 0;
+  const longest = Math.ceil(6 * meanPackets) + 1;
+  const beginsChance = link ? (link.burstsPerHour / 3600) * (perPacket / linkRate) : 0;
+  /** How many packets are lost in the run that begins at packet `p`, or 0 if none does. */
+  const lostFrom = (p: number): number => {
+    if (p < 0 || !chance(packets, beginsChance, p, 0)) return 0;
+    return Math.min(longest, 1 + Math.floor(exponential(packets, meanPackets, p, 1)));
+  };
+  /** The samples lost between two sample numbers of the recording, as runs: the first lost, and one past the last. */
+  function lostBetween(from: number, to: number): [number, number][] {
+    const runs: [number, number][] = [];
+    if (!link || to <= from) return runs;
+    const last = Math.floor((to - 1) / perPacket);
+    for (let p = Math.floor(from / perPacket) - longest; p <= last; p += 1) {
+      const length = lostFrom(p);
+      if (length === 0) continue;
+      const [start, end] = [Math.max(from, p * perPacket), Math.min(to, (p + length) * perPacket)];
+      if (end <= start) continue;
+      const before = runs[runs.length - 1];
+      if (before && start <= before[1]) before[1] = Math.max(before[1], end);
+      else runs.push([start, end]);
+    }
+    return runs;
+  }
+
+  // A recording ends when the battery is empty.
+  const endsAt = device.batteryHours ? device.batteryHours * 3600 : Infinity;
+
+  const recording: RecordingFacts = {
+    clockPpm,
+    byDeviceClock: clockRate !== 1,
+    endsAt,
+    dropouts(range) {
+      if (!link) return [];
+      const to = Math.min(range.to, endsAt);
+      return lostBetween(Math.max(0, Math.ceil(range.from * linkRate)), Math.ceil(to * linkRate)).map(([start, end]) => ({
+        start: start / linkRate,
+        duration: (end - start) / linkRate
+      }));
+    }
+  };
+
   function block(index: number): Float32Array[] {
     return keep(done, index, 40, () => {
-      const first = Math.max(0, index - LEAD);
+      // After the battery has run out there is nothing.
+      if (index * SPAN >= endsAt) return device.channels.map((channel) => new Float32Array(channel.rate * SPAN));
+      const first = Math.max(0, Math.min(index, sources.blocks - 1) - LEAD);
       const before: Float32Array[][] = [];
-      for (let i = first; i <= index; i += 1) before.push(keep(raw, i, 8, () => unfiltered(i)));
+      for (let i = first; i <= Math.min(index, sources.blocks - 1); i += 1) before.push(keep(raw, i, 8, () => unfiltered(i)));
       const own = before[before.length - 1]!;
+      const lost = link ? lostBetween(index * SPAN * linkRate, (index + 1) * SPAN * linkRate) : [];
       // A channel sampled at a rate of the device's own needs a little of the block after, too.
       const needsAfter = mixes.some((mix) => mix.resampler !== null) && index + 1 < sources.blocks;
       const after = needsAfter ? keep(raw, index + 1, 8, () => unfiltered(index + 1)) : null;
       return device.channels.map((channel, c) => {
-        const { chain, made, resampler } = mixes[c]!;
+        const { chain, made, resampler, clocked } = mixes[c]!;
         const length = made * SPAN;
         let block: Float32Array;
-        if (!resampler) {
+        if (clocked) {
+          // Counted by the device's clock, the block has slid against the night's: the stretch
+          // that is filtered runs from a lead-in before the first of the engine's samples it
+          // needs to the last of them. Where the night has nothing, its first or last value stands in.
+          const need = clocked.needs(index);
+          const [firstBlock, lastBlock] = [
+            Math.max(0, Math.min(sources.blocks - 1, Math.floor(need.from / length)) - LEAD),
+            Math.min(sources.blocks - 1, Math.floor((need.to - 1) / length))
+          ];
+          const start = Math.min(need.from, firstBlock * length);
+          const run = new Float32Array(Math.max(need.to, (lastBlock + 1) * length) - start);
+          for (let i = firstBlock; i <= lastBlock; i += 1) run.set(keep(raw, i, 8, () => unfiltered(i))[c]!, i * length - start);
+          run.fill(run[firstBlock * length - start]!, 0, firstBlock * length - start);
+          run.fill(run[(lastBlock + 1) * length - start - 1]!, (lastBlock + 1) * length - start);
+          filter(chain, run);
+          block = new Float32Array(clocked.perBlock);
+          clocked.block(index, run, start, block);
+        } else if (!resampler) {
           if (chain.length === 0) block = own[c]!;
           else {
             const run = new Float32Array(before.length * length);
@@ -407,7 +507,7 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
           }
         }
         // The converter holds whole steps, between its lowest and highest.
-        if (channel.step !== undefined || resampler) {
+        if (channel.step !== undefined || resampler || clocked) {
           const [lowest, highest] = channel.range;
           const step = channel.step ?? 0;
           if (block === own[c]) block = block.slice();
@@ -417,10 +517,28 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
             block[n] = value < lowest ? lowest : value > highest ? highest : value;
           }
         }
+        // What was lost on the way to the recorder: the line holds the last sample that arrived.
+        if (lost.length > 0 && channel.kind === 'head') {
+          if (block === own[c]) block = block.slice();
+          const origin = index * block.length;
+          for (const [start, end] of lost) {
+            let held: number;
+            if (start > origin) held = block[start - origin - 1]!;
+            else held = index > 0 ? self(index - 1)[c]![block.length - 1]! : block[0]!;
+            block.fill(held, start - origin, end - origin);
+          }
+        }
+        // The battery, emptied part of the way through the block.
+        const alive = Math.ceil((endsAt - index * SPAN) * channel.rate);
+        if (alive < block.length) {
+          if (block === own[c]) block = block.slice();
+          block.fill(0, Math.max(0, alive));
+        }
         return block;
       });
     });
   }
+  const self = block;
 
   function window(range: TimeRange): SignalBlock {
     const groups = new Map<string, SignalStream>();
@@ -446,5 +564,5 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
     return { t0: range.from, streams: [...groups.values()] };
   }
 
-  return { device, contact, block, window };
+  return { device, contact, recording, block, window };
 }

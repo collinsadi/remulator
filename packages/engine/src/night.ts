@@ -189,8 +189,9 @@ function nightOf(config: NightConfig, score: Score): EngineNight {
   function lensFor(lens: Lens): DeviceLens {
     // A lens holds a device's filters and its last blocks. A band dragged about asks for one after
     // another: the few last asked for are kept.
-    return kept(lenses, `${lens.device} ${lens.room.mainsHz} ${fitKey(lens.fit)}`, 6, () =>
-      createLens(getSources(), deviceById(lens.device), lens.room, lens.fit)
+    const clock = lens.clock ?? 'night';
+    return kept(lenses, `${lens.device} ${lens.room.mainsHz} ${fitKey(lens.fit)} ${clock}`, 6, () =>
+      createLens(getSources(), deviceById(lens.device), lens.room, lens.fit, clock)
     );
   }
 

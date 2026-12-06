@@ -76,6 +76,23 @@ export interface Device {
   inputImpedanceMohm?: number;
   /** What a channel shows once one of its electrodes has come off: the end of the converter's range, or a flat line. */
   whenOff: 'rail' | 'flat';
+  /**
+   * How its converter reads the channels on the head: left out, all at one instant. A converter
+   * that reads them one after another, `internalHz` times a second each, takes every channel a
+   * little later than the one before.
+   */
+  converter?: { internalHz: number };
+  /**
+   * How its samples reach the recorder, for a device that sends them through the air as it
+   * records: how many samples of each channel go in one packet, how often a run of packets is
+   * lost, and how long such a run lasts. A device that is wired, or that keeps the night in its
+   * own memory, loses none and leaves this out.
+   */
+  link?: { packetSamples: number; burstsPerHour: number; burstSeconds: number };
+  /** How far its clock may run fast or slow, in parts in a million. Left out for a device that keeps the laboratory's time. */
+  clockPpm?: number;
+  /** How long its battery lasts, in hours. A recording ends when it is empty. Left out for a device on mains power. */
+  batteryHours?: number;
   /** How much mains hum reaches a channel on the body before any notch, in microvolts. */
   mainsMicrovolts: number;
   /**
