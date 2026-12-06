@@ -9,6 +9,8 @@ export interface TraceColours {
   trace: string;
   /** A trace shown for comparison beside the device's own. */
   reference: string;
+  /** A contact that is no longer good. */
+  warn: string;
   /** The line at each second, and the stronger one every five. */
   grid: string;
   gridStrong: string;
@@ -79,7 +81,40 @@ export function drawTraces(ctx: Context, layout: TraceLayout, page: TracePage, c
   ctx.font = FONT;
   ctx.textBaseline = 'middle';
   ctx.fillStyle = colours.label;
-  for (const row of layout.rows) ctx.fillText(row.channel.label, 12, row.centre);
+  // Beside each label, how well the channel's electrodes touch the head: told by shape, and by
+  // colour as well. A full dot is good, a half one fair, a ring poor, a cross off.
+  const marked = layout.rows.some((row) => row.channel.contact !== undefined);
+  for (const row of layout.rows) {
+    ctx.fillStyle = colours.label;
+    ctx.fillText(row.channel.label, marked ? 24 : 12, row.centre);
+    const contact = row.channel.contact;
+    if (contact === undefined) continue;
+    const [x, y, r] = [13, row.centre, 3.5];
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = ctx.fillStyle = contact === 'good' ? colours.label : contact === 'off' ? colours.trace : colours.warn;
+    ctx.beginPath();
+    if (contact === 'off') {
+      ctx.moveTo(x - r, y - r);
+      ctx.lineTo(x + r, y + r);
+      ctx.moveTo(x + r, y - r);
+      ctx.lineTo(x - r, y + r);
+      ctx.stroke();
+    } else if (contact === 'poor') {
+      ctx.arc(x, y, r, 0, 2 * Math.PI);
+      ctx.stroke();
+    } else if (contact === 'fair') {
+      ctx.arc(x, y, r, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0.5 * Math.PI, 1.5 * Math.PI);
+      ctx.fill();
+    } else {
+      ctx.arc(x, y, r, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = colours.label;
+  ctx.lineWidth = 1;
 
   // The scale, in the corner of the label column: how tall the first row's unit is.
   const first = layout.rows[0];

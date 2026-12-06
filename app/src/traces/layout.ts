@@ -11,6 +11,8 @@ export interface TraceChannel {
   rate: number;
   /** True for a channel shown for comparison beside the device's own: it is drawn fainter. */
   reference?: boolean;
+  /** How well the worse of the channel's two electrodes touches the head. Left out, no mark is drawn. */
+  contact?: 'good' | 'fair' | 'poor' | 'off';
 }
 
 export interface TraceRow {

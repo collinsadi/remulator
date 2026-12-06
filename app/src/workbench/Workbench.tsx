@@ -1,4 +1,13 @@
-import { AS_DESIGNED, castMember, deviceById, HEARD, type Lens, type UserEvent, type UserEventKind } from '@remulator/engine';
+import {
+  AS_DESIGNED,
+  castMember,
+  deviceById,
+  HEARD,
+  type ContactState,
+  type Lens,
+  type UserEvent,
+  type UserEventKind
+} from '@remulator/engine';
 import { Headphones, Layers2, Link2, Minus, Moon, Plus, Settings, Tag, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
@@ -317,10 +326,19 @@ function NightDeck({
   const timeline = useMemo(() => view.timeline(), [view]);
   const from = pageStart(Math.min(time, view.duration - 1e-3), pageSeconds);
   const device = deviceById(lens.device);
-  const channels = useMemo<TraceChannel[]>(
-    () => device.channels.map(({ label, kind, unit, rate }) => ({ label, kind, unit, rate })),
-    [device]
-  );
+  // Each channel with the contact of the worse of its two electrodes, as the page begins.
+  const channels = useMemo<TraceChannel[]>(() => {
+    const order: ContactState[] = ['good', 'fair', 'poor', 'off'];
+    const touching = new Map(view.contact(lens, from).map((one) => [one.place, one.state]));
+    return device.channels.map(({ label, kind, unit, rate, plus, minus }) => {
+      const channel: TraceChannel = { label, kind, unit, rate };
+      if (kind === 'head' && plus && minus) {
+        const [a, b] = [touching.get(plus) ?? 'good', touching.get(minus) ?? 'good'];
+        channel.contact = order.indexOf(a) > order.indexOf(b) ? a : b;
+      }
+      return channel;
+    });
+  }, [device, view, lens, from]);
   const beside = useMemo(
     () =>
       reference && {

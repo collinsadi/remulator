@@ -58,6 +58,7 @@ function coloursOf(element: Element): TraceColours {
     ground: token('--color-night'),
     trace: token('--color-trace'),
     reference: token('--color-trace-ref'),
+    warn: token('--color-amber'),
     grid: token('--color-grid'),
     gridStrong: token('--color-line'),
     label: token('--color-fg-2')
