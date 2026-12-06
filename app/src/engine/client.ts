@@ -1,0 +1,110 @@
+// The page's side of the conversation with the engine. It asks, and gets a promise.
+//
+// The page keeps the score of the night that is open, and a view made from it: the stage of every
+// epoch, the events, the body and the brain at any moment. Those are answered here, at once, with
+// no message. Only signals are asked of the Worker, and they arrive without being copied.
+
+import {
+  viewNight,
+  type Lens,
+  type NightConfig,
+  type NightView,
+  type Score,
+  type SignalBlock,
+  type TimeRange,
+  type UserEvent
+} from '@remulator/engine';
+import type { Reply, Request } from './protocol.ts';
+
+/** The way to the engine: a Worker, or anything that stands in for one. */
+export interface Port {
+  post(request: Request): void;
+  /** Sets the one listener for answers. */
+  listen(listener: (reply: Reply) => void): void;
+  close(): void;
+}
+
+export interface OpenNight {
+  readonly view: NightView;
+  readonly score: Score;
+  /** How long the engine took to make it, in milliseconds. */
+  readonly milliseconds: number;
+}
+
+export interface EngineClient {
+  /** Makes a night and keeps it open. Any night open before is replaced. */
+  open(config: NightConfig): Promise<OpenNight>;
+  /** The open night with one more event. */
+  branch(event: UserEvent): Promise<OpenNight>;
+  /** What a device records over a stretch of the open night. */
+  signals(lens: Lens, range: TimeRange): Promise<SignalBlock>;
+  /** The night that is open, if any. */
+  readonly night: OpenNight | null;
+  close(): void;
+}
+
+/** The engine could not do what was asked. */
+export class EngineError extends Error {}
+
+export function createClient(port: Port): EngineClient {
+  let next = 1;
+  let night: OpenNight | null = null;
+  let closed = false;
+  const waiting = new Map<number, { resolve(reply: Reply): void; reject(error: Error): void }>();
+
+  port.listen((reply) => {
+    const asked = waiting.get(reply.id);
+    if (!asked) return;
+    waiting.delete(reply.id);
+    if (reply.kind === 'failed') asked.reject(new EngineError(reply.message));
+    else asked.resolve(reply);
+  });
+
+  function ask(request: Request): Promise<Reply> {
+    if (closed) return Promise.reject(new EngineError('The engine has been closed.'));
+    return new Promise((resolve, reject) => {
+      waiting.set(request.id, { resolve, reject });
+      port.post(request);
+    });
+  }
+
+  async function made(request: Request): Promise<OpenNight> {
+    const reply = await ask(request);
+    if (reply.kind !== 'night') throw new EngineError('The engine answered a different question.');
+    night = { view: viewNight(reply.score), score: reply.score, milliseconds: reply.milliseconds };
+    return night;
+  }
+
+  return {
+    open: (config) => made({ id: next++, kind: 'open', config }),
+    branch: (event) => made({ id: next++, kind: 'branch', event }),
+    async signals(lens, range) {
+      const reply = await ask({ id: next++, kind: 'signals', lens, range });
+      if (reply.kind !== 'signals') throw new EngineError('The engine answered a different question.');
+      return reply.block;
+    },
+    get night() {
+      return night;
+    },
+    close() {
+      closed = true;
+      for (const asked of waiting.values()) asked.reject(new EngineError('The engine has been closed.'));
+      waiting.clear();
+      port.close();
+    }
+  };
+}
+
+/** The way to an engine running in a Worker of its own. */
+export function workerPort(): Port {
+  const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: 'engine' });
+  return {
+    post: (request) => worker.postMessage(request),
+    listen(listener) {
+      worker.onmessage = (event: MessageEvent<Reply>) => listener(event.data);
+      // A Worker that fails to start or throws outside a question answers nothing: say so to everyone waiting.
+      worker.onerror = (event) => listener({ id: -1, kind: 'failed', message: event.message || 'The engine stopped.' });
+    },
+    close: () => worker.terminate()
+  };
+}
