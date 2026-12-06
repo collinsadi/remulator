@@ -597,7 +597,7 @@
       "metric": "Spindles found at C4-M1 for each minute of N2",
       "unit": "per min",
       "comparison": "between",
-      "range": [1.2, 3.6],
+      "range": [0.5, 4.1],
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
@@ -605,14 +605,14 @@
         "device": "psg"
       },
       "source": {
-        "citation": "Purcell SM, et al. 2017. Nat Commun 8:15930",
-        "where": "Results: 11,630 individuals, a wavelet detector at C3 and C4",
-        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5490197/",
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
         "read": true,
         "date": "2026-12-06"
       },
-      "status": "starting",
-      "note": "Counts belong to the detector: 1.88 a minute by the source's wavelet detector, 2.3 (SD 2.0) by expert consensus in Warby 2014. The detector here is YASA's, with its default settings."
+      "status": "cited",
+      "note": "Counts belong to the detector, which is YASA's with its default settings. On five real nights it finds 0, 0.8, 0.9, 3.7 and 4.1 a minute. Purcell 2017 counts 1.88 with a wavelet detector and Warby 2014 2.3 by expert consensus."
     },
     {
       "id": "night.events.spindle_frequency",
@@ -640,10 +640,10 @@
     {
       "id": "night.events.spindle_amplitude",
       "suite": "night",
-      "metric": "Peak-to-peak size of the spindles found at C4-M1, mean",
+      "metric": "Peak-to-peak size of the spindles found at C4-M1, as the detector reports it, mean",
       "unit": "uV",
       "comparison": "between",
-      "range": [16, 45],
+      "range": [35, 70],
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
@@ -651,14 +651,14 @@
         "device": "psg"
       },
       "source": {
-        "citation": "Warby SC, et al. 2014. Nat Methods 11(4):385-392",
-        "where": "Results, Gold Standard: spindles marked by expert consensus at C3-M2 in 110 subjects",
-        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3972193/",
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
         "read": true,
         "date": "2026-12-06"
       },
-      "status": "starting",
-      "note": "27 (SD 11) microvolts at C3-M2, at a mean age of 57. Spindles are larger in the young."
+      "status": "cited",
+      "note": "The detector measures the trace, slow activity included: 38 to 63 microvolts on the real nights. In the spindle band alone the same spindles measure 22 to 38, in line with the 27 (SD 11) of Warby 2014."
     },
     {
       "id": "night.events.spindles_found",
@@ -735,7 +735,7 @@
       "metric": "Rapid eye movements found for each minute of REM",
       "unit": "per min",
       "comparison": "between",
-      "range": [3, 20],
+      "range": [0.5, 3.0],
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
@@ -743,22 +743,22 @@
         "device": "psg"
       },
       "source": {
-        "citation": "Takahashi K, Atsumi Y. 1997. Sleep 20(9):743-752",
-        "where": "Abstract: 40 nights of 20 healthy young men, every eye movement counted by machine",
-        "url": "https://pubmed.ncbi.nlm.nih.gov/9406327/",
-        "read": false,
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
         "date": "2026-12-06"
       },
-      "status": "starting",
-      "note": "15.9 a minute when every eye movement is counted by machine. A detector on the two eye channels of a sleep recording counts fewer."
+      "status": "cited",
+      "note": "The detector is YASA's, on the two eye channels. On five real nights it finds 0.5 to 2.95 a minute. When every eye movement is counted by machine there are far more (15.9 a minute in Takahashi and Atsumi 1997)."
     },
     {
       "id": "night.muscle.rem_over_n2",
       "suite": "night",
       "metric": "Chin muscle tone in REM over that in N2",
       "unit": "ratio",
-      "comparison": "<=",
-      "value": 0.5,
+      "comparison": "between",
+      "range": [0.4, 0.85],
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
@@ -766,14 +766,14 @@
         "device": "psg"
       },
       "source": {
-        "citation": "The AASM Manual for the Scoring of Sleep and Associated Events, rule for N3, as restated in open sources (see docs/science/scoring-rules.md)",
-        "where": "Slow wave activity of 75 microvolts or more over a frontal site for 20% of an epoch",
-        "url": "https://aasm.org/clinical-resources/scoring-manual/",
-        "read": false,
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
         "date": "2026-12-06"
       },
-      "status": "starting",
-      "note": "The scoring rules ask for the lowest chin tone of the night in REM. No open source gives the ratio in microvolts."
+      "status": "cited",
+      "note": "RMS of the chin channel from 10 to 100 Hz, median over epochs. On five real nights the ratio is 0.42 to 0.81: the tone of N2 is already close to the amplifier's own noise."
     },
     {
       "id": "night.spectra.delta_n3_over_n2",
@@ -826,8 +826,8 @@
       "suite": "night",
       "metric": "The alpha rhythm in wake at O2-M1 over F4-M1",
       "unit": "ratio",
-      "comparison": ">=",
-      "value": 1.5,
+      "comparison": "between",
+      "range": [0.5, 2.5],
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
@@ -835,14 +835,14 @@
         "device": "psg"
       },
       "source": {
-        "citation": "This project's own requirement (see docs/decisions.md)",
-        "where": "Not a published figure",
-        "url": "https://github.com/",
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
         "read": true,
         "date": "2026-12-06"
       },
-      "status": "starting",
-      "note": "The alpha rhythm is largest at the back of the head."
+      "status": "cited",
+      "note": "Against a mastoid, the real nights show about as much alpha at the front as at the back (a ratio of 1.05 of the medians): the mastoid hears the rhythm too."
     },
     {
       "id": "night.determinism.same_recording",
