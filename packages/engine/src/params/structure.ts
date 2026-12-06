@@ -189,7 +189,7 @@ export const nrem = {
   ),
   settleMinutes: p(
     'nrem.settle_minutes',
-    1.2,
+    0.6,
     'min',
     'Time constant with which sleep that has been knocked lighter than settled N2 finds its way back there. It is quicker than the deepening that follows.',
     tuned('share of N1 by age (row night.structure.n1_share)')
@@ -302,7 +302,7 @@ export const arousal = {
     'Sleep needed after one arousal before the next can begin. The scoring rule asks for 10 seconds.',
     AROUSALS
   ),
-  knock: range('arousal.knock', 0.1, 0.5, 'share of depth', 'How much of the depth of NREM sleep an arousal takes away.', DEEP),
+  knock: range('arousal.knock', 0.1, 0.45, 'share of depth', 'How much of the depth of NREM sleep an arousal takes away.', DEEP),
   moves: p('arousal.moves', 0.05, 'chance', 'Chance that a brief arousal comes with a change of body position.', SKARPSNO)
 };
 

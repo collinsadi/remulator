@@ -26,6 +26,11 @@ const MASSIMINI = unread(
   'Where slow oscillations start and how fast they travel',
   'https://doi.org/10.1523/JNEUROSCI.1318-04.2004'
 );
+const FORGET = read(
+  'Forget D, Morin CM, Bastien CH. 2011. Sleep 34(9) (full text): 1.06 spontaneous K-complexes a minute of stage 2 (SD 0.30) in twelve good sleepers',
+  'Results',
+  'https://pmc.ncbi.nlm.nih.gov/articles/PMC3157667/'
+);
 const KOKKINOS = read(
   'Kokkinos V, Kostopoulos GK. 2011. J Sleep Res (abstract): spindles follow 72% of 1131 K-complexes in six young adults',
   'Abstract',
@@ -57,7 +62,7 @@ export const where = {
   sawtooth: byRegion('where.sawtooth', [0.75, 1, 0.6, 0.15, 0.2], 'share', 'How large sawtooth waves are on the midline.', WHERE),
   polarSlow: p(
     'where.polar_slow',
-    1.5,
+    2.2,
     'times',
     'How much larger slow waves and the slow background are at the frontal pole than over the rest of the frontal region.',
     WHERE
@@ -89,11 +94,11 @@ export const where = {
 export const slowWave = {
   /** Depth of NREM sleep, and the waves a minute that the cortex makes at that depth. */
   rateByDepth: [
-    [0.15, 0],
-    [0.25, 1.2],
-    [0.5, 3],
-    [0.58, 8],
-    [0.66, 16],
+    [0.17, 0],
+    [0.27, 1.2],
+    [0.57, 2.5],
+    [0.62, 13],
+    [0.66, 17],
     [0.8, 25],
     [1, 32]
   ] as const,
@@ -141,6 +146,20 @@ export const slowWave = {
     MASSIMINI
   ),
   frontalStart: p('slow_wave.frontal_start', 0.8, 'share', 'Share of slow waves that start at the front of the head.', MASSIMINI),
+  kComplexPerMinute: p(
+    'slow_wave.k_complex_per_minute',
+    1.1,
+    'per minute',
+    'K-complexes a minute of light sleep. Where slow waves come more often than this, only some of those that stand alone are K-complexes; the rest are small.',
+    FORGET
+  ),
+  lean: p(
+    'slow_wave.lean',
+    0.3,
+    'share',
+    'How much larger a slow wave is on the side of the head it leans to, and smaller on the other: the spread of that share from wave to wave.',
+    LOOK
+  ),
   readsLarger: p(
     'slow_wave.reads_larger',
     30,
@@ -161,11 +180,12 @@ export const slowWave = {
 export const spindle = {
   /** Depth of NREM sleep, and the spindles a minute that the thalamus sends at that depth. */
   rateByDepth: [
-    [0.12, 0],
-    [0.2, 1.8],
-    [0.3, 3.1],
+    [0.17, 0],
+    [0.27, 2.2],
+    [0.34, 3.2],
     [0.45, 3.5],
-    [0.6, 2.4],
+    [0.58, 3.3],
+    [0.66, 2.0],
     [0.8, 1.0],
     [1, 0.5]
   ] as const,
@@ -289,13 +309,21 @@ export const eyes = {
   ),
   rollSeconds: p('eyes.roll_seconds', 2.3, 's', 'Median length of one slow sweep.', EYES),
   rollDegrees: p('eyes.roll_degrees', 11, 'degrees', 'Median size of one slow sweep.', EYES),
-  rollUntilDepth: p('eyes.roll_until_depth', 0.24, '0–1', 'Depth of NREM sleep by which slow rolling eye movements have died away.', EYES),
+  rollUntilDepth: p('eyes.roll_until_depth', 0.32, '0–1', 'Depth of NREM sleep by which slow rolling eye movements have died away.', EYES),
   rollFromDrowsy: p('eyes.roll_from_drowsy', 0.6, '0–1', 'How near sleep a waking person has to be before the eyes begin to roll.', EYES),
   askedDelay: p('eyes.asked_delay', 0.25, 's', 'Time from a request to an awake sleeper (look, blink, clench) to the movement.', EYES),
   askedDegrees: p('eyes.asked_degrees', 20, 'degrees', 'How far an awake sleeper looks to the side when asked.', EYES),
   askedHoldSeconds: p('eyes.asked_hold_seconds', 1.2, 's', 'How long that look is held before the eyes come back.', EYES),
   blinkSeconds: range('eyes.blink_seconds', 0.15, 0.4, 's', 'Length of a blink.', EYES),
-  blinksPerMinute: p('eyes.blinks_per_minute', 14, 'per minute', 'Blinks a minute with the eyes open.', EYES)
+  blinksPerMinute: p('eyes.blinks_per_minute', 14, 'per minute', 'Blinks a minute with the eyes open.', EYES),
+  closedPerMinute: p(
+    'eyes.closed_per_minute',
+    14,
+    'per minute',
+    'Quick movements of the eyes a minute behind closed lids, in someone awake and not yet drowsy.',
+    LOOK
+  ),
+  closedDegrees: p('eyes.closed_degrees', 6, 'degrees', 'Median size of those movements.', LOOK)
 };
 
 /** Muscle tone at the chin, as the height of the EMG in microvolts (RMS). */

@@ -13,7 +13,8 @@ import { curve } from './curve.ts';
 import { NREM, type DriverRun } from './drivers.ts';
 import { addEvent, createTable, type EventTable } from './table.ts';
 
-export type SlowWaves = EventTable<'start' | 'duration' | 'amplitude' | 'isolated' | 'evoked' | 'travel' | 'depth'>;
+/** `lean` is how far a wave leans to one side of the head: positive toward the sleeper's right. */
+export type SlowWaves = EventTable<'start' | 'duration' | 'amplitude' | 'isolated' | 'evoked' | 'travel' | 'depth' | 'lean'>;
 export type Spindles = EventTable<'start' | 'duration' | 'frequency' | 'slowing' | 'amplitude' | 'fast' | 'phase'>;
 export type VertexWaves = EventTable<'start' | 'duration' | 'amplitude'>;
 
@@ -32,7 +33,7 @@ export const troughOf = (start: number, duration: number) => start + (sw.negativ
  */
 export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperModel, evoked: readonly number[] = []): SlowWaves {
   const draws = stream(seed, STREAM.slowWaves);
-  const table: SlowWaves = createTable(['start', 'duration', 'amplitude', 'isolated', 'evoked', 'travel', 'depth'], 4096);
+  const table: SlowWaves = createTable(['start', 'duration', 'amplitude', 'isolated', 'evoked', 'travel', 'depth', 'lean'], 4096);
   const lastSlot = Math.floor(run.seconds / SLOT);
   let nextEvoked = 0;
 
@@ -40,7 +41,7 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
     const duration = clamp(sw.seconds * exp(sw.secondsSpread * normal(draws, slot, 2)), sw.shortest, sw.longest);
     // Deeper sleep makes larger waves, and most of the growth comes as light sleep turns to deep.
     const scatter = exp(sw.amplitudeSpread * normal(draws, slot, 3));
-    const size = sleeper.slowWaveAmplitude * (0.5 + 0.5 * smoothstep(0.45, 0.68, depth)) * scatter;
+    const size = sleeper.slowWaveAmplitude * (0.5 + 0.5 * smoothstep(0.56, 0.68, depth)) * scatter;
     const frontal = uniform(draws, slot, 4) < sw.frontalStart;
     const travel = (frontal ? 1 : -1) * sw.travelMs * exp(0.4 * normal(draws, slot, 5));
     // A wave that follows no other stands out from the background: in light sleep it is a
@@ -49,15 +50,21 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
     const last = table.count - 1;
     const sinceLast = last < 0 ? Infinity : start - (table.columns.start[last]! + table.columns.duration[last]!);
     const alone = sinceLast > ALONE_AFTER && depth < K_COMPLEX_DEPTH;
+    // K-complexes come about once a minute, however many slow waves there are: where waves are
+    // more frequent than that, only some of those that stand alone are K-complexes.
+    const perMinute = curve(sw.rateByDepth, depth) * sleeper.slowWaveRate;
+    const complex = alone && (called || uniform(draws, slot, 7) * perMinute < sw.kComplexPerMinute);
     addEvent(table, {
       start,
       duration,
       // A K-complex is a large wave however light the sleep it stands in.
-      amplitude: alone ? sleeper.slowWaveAmplitude * sw.lightSleepBoost * scatter : size,
-      isolated: alone ? 1 : 0,
+      amplitude: complex ? sleeper.slowWaveAmplitude * sw.lightSleepBoost * scatter : size,
+      isolated: complex ? 1 : 0,
       evoked: called ? 1 : 0,
       travel,
-      depth
+      depth,
+      // Each wave starts somewhere, and is larger on that side of the head.
+      lean: clamp(sw.lean * normal(draws, slot, 6), -0.6, 0.6)
     });
     return start + duration;
   };

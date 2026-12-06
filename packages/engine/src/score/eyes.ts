@@ -39,7 +39,8 @@ const E = {
   twitchSize: 41,
   movement: 100,
   roll: 300,
-  open: 400
+  open: 400,
+  closed: 500
 } as const;
 // Within a movement's ten.
 const M = { size: 0, angle: 1, sideways: 2, sign: 3, gap: 4 } as const;
@@ -177,6 +178,26 @@ export function buildEyeEvents(seed: number, run: DriverRun, tracks: Tracks): Ey
         dy: 0.6 * size * sin(angle)
       });
     }
+  }
+
+  // ---------------------------------------------------------------- awake, with the eyes closed
+  // Behind closed lids the eyes of someone awake still move: small, quick, mostly sideways. They
+  // settle as drowsiness comes on, and the slow rolling takes over.
+  for (let t = 0; t < run.seconds; t += 1) {
+    if (run.hidden[t] !== WAKE || tracks.eyesOpen[t]) continue;
+    const alert = 1 - smoothstep(ey.rollFromDrowsy - 0.25, ey.rollFromDrowsy + 0.2, run.drowsy[t]!);
+    if (alert <= 0 || uniform(draws, t, E.closed) >= (ey.closedPerMinute / 60) * alert) continue;
+    const size = clamp(ey.closedDegrees * exp(0.6 * normal(draws, t, E.closed + 1)), 1, 25);
+    const sideways = uniform(draws, t, E.closed + 2) < 0.8;
+    const angle = sideways ? 0.35 * normal(draws, t, E.closed + 3) : TAU * uniform(draws, t, E.closed + 3);
+    const sign = uniform(draws, t, E.closed + 4) < 0.5 ? -1 : 1;
+    pending.push({
+      start: t + uniform(draws, t, E.closed + 5),
+      duration: 0.02 + 0.0022 * size,
+      kind: EYE.glance,
+      dx: sign * size * cos(angle),
+      dy: size * sin(angle)
+    });
   }
 
   // ---------------------------------------------------------------- what an awake sleeper was asked to do

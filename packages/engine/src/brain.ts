@@ -10,7 +10,7 @@ import { NREM, REM, WAKE } from './score/drivers.ts';
 import type { Score } from './score/score.ts';
 import { overlapping } from './score/table.ts';
 import { gazeAt } from './synth/body-sources.ts';
-import { slowWaveDelay, type EventWeights } from './synth/cortex-events.ts';
+import { slowWaveDelay, slowWaveLean, type EventWeights } from './synth/cortex-events.ts';
 import { nremLevel } from './synth/levels.ts';
 import { PATCHES } from './synth/patches.ts';
 import { createSwell, type Swell } from './synth/swell.ts';
@@ -55,12 +55,12 @@ export function brainAt(score: Score, weights: EventWeights, time: number, into:
   // Slow waves, each reaching the patches one after another.
   {
     const table = score.slowWaves;
-    const { start, duration, amplitude, isolated, travel } = table.columns;
+    const { start, duration, amplitude, isolated, travel, lean } = table.columns;
     const [first, end] = overlapping(table, t - 0.3, t);
     for (let i = first; i < end; i += 1) {
       for (let p = 0; p < count; p += 1) {
         const since = t - start[i]! - slowWaveDelay(travel[i]!, PATCHES[p]!);
-        const size = amplitude[i]! * weights.slowWave[p]!;
+        const size = amplitude[i]! * weights.slowWave[p]! * slowWaveLean(lean[i]!, PATCHES[p]!);
         slow[p] = slow[p]! + size * slowWaveAt(since, duration[i]!, isolated[i] === 1);
       }
     }

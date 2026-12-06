@@ -30,6 +30,9 @@ export function slowWaveDelay(travel: number, patch: Patch): number {
   return ((travel >= 0 ? back : 1 - back) * (travel >= 0 ? travel : -travel)) / 1000;
 }
 
+/** How much of a slow wave a patch carries for the side it lies on: `lean` is positive toward the sleeper's right. */
+export const slowWaveLean = (lean: number, patch: Patch): number => 1 + lean * patch.side;
+
 /** The lag of a spindle from patch to patch, in turns of its own rhythm. */
 export const spindleLag = (patch: Patch): number => where.spindleLagFrontToBack * backness(patch) + 0.015 * patch.side;
 
@@ -41,11 +44,11 @@ export function addCortexEvents(score: Score, patches: readonly Patch[], weights
   // Slow waves, each reaching the patches one after another as it travels.
   {
     const table = score.slowWaves;
-    const { start, duration, amplitude, isolated, travel } = table.columns;
+    const { start, duration, amplitude, isolated, travel, lean } = table.columns;
     const [first, end] = overlapping(table, from - 0.3, to);
     for (let i = first; i < end; i += 1) {
       for (let p = 0; p < patches.length; p += 1) {
-        const size = amplitude[i]! * weights.slowWave[p]!;
+        const size = amplitude[i]! * weights.slowWave[p]! * slowWaveLean(lean[i]!, patches[p]!);
         if (size === 0) continue;
         const begins = start[i]! + slowWaveDelay(travel[i]!, patches[p]!);
         const a = Math.max(0, Math.ceil((begins - from) * FS));
