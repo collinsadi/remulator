@@ -1,7 +1,9 @@
 // What a recording device is, as data: its channels, where each listens, what its amplifier does
-// to the signal. The lens reads a description like this and needs no code for a new device.
+// to the signal. The lens reads a description like this and needs no code for a new device. The
+// descriptions themselves are files of data: see `device-file.ts`.
 
 import type { SiteName } from '../head/sites.ts';
+import type { DeviceFact } from './device-file.ts';
 
 /** A place on the head: a named site, or one of the two eye electrodes of a sleep recording. */
 export type Place = SiteName | 'E1' | 'E2';
@@ -63,12 +65,23 @@ export interface Channel {
   transducer: string;
 }
 
+/** What a device can give the sleeper as a cue. */
+export type Cue = 'light' | 'sound' | 'vibration';
+
 /** What an electrode is made of, which decides how well it touches the head and for how long. */
 export type ElectrodeType = 'gel-cup' | 'hydrogel' | 'saline-felt' | 'dry-fabric' | 'dry-pins';
 
 export interface Device {
   id: string;
   name: string;
+  /** What the device is, in a line. */
+  about: string;
+  /** The device on sale whose layout it follows. Shown only where product names are. */
+  layoutAs?: { maker: string; product: string };
+  /** Where each of its figures was found. */
+  facts: readonly DeviceFact[];
+  /** What the device itself can give the sleeper as a cue. */
+  cues: readonly Cue[];
   channels: readonly Channel[];
   /** What its electrodes on the head are made of. */
   electrode: ElectrodeType;

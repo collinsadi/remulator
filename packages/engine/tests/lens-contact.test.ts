@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { DRY_HEADBAND, FOREHEAD_BAND, FRONTAL_BAND, LAB, SALINE_HEADSET } from '../src/devices.ts';
 import { createContact, electrodePlaces, hairUnder } from '../src/lens/contact.ts';
 import { fitFor } from '../src/lens/fit.ts';
-import { DRY_HEADBAND, FOREHEAD_BAND, FRONTAL_BAND, SALINE_HEADSET } from '../src/lens/bands.ts';
 import type { Device } from '../src/lens/device.ts';
-import { LAB } from '../src/lens/lab.ts';
 import { createLens } from '../src/lens/lens.ts';
 import { createNight } from '../src/night.ts';
 import { buildScore } from '../src/score/score.ts';

@@ -1,0 +1,177 @@
+{
+  "schema": 1,
+  "id": "saline-14",
+  "name": "Saline headset, 14 channels",
+  "about": "Fourteen channels over the whole head, on felts wet with salt water, sampled half as often as the others.",
+  "layoutAs": {
+    "maker": "Emotiv",
+    "product": "EPOC X"
+  },
+  "electrode": "saline-felt",
+  "whenOff": "flat",
+  "inputImpedanceMohm": null,
+  "mainsMicrovolts": 2,
+  "driftMicrovolts": 9,
+  "converter": {
+    "internalHz": 2048
+  },
+  "link": {
+    "packetSamples": 1,
+    "burstsPerHour": 8,
+    "burstSeconds": 0.25
+  },
+  "clockPpm": 20,
+  "batteryHours": 9,
+  "cues": [],
+  "defaults": {
+    "kind": "head",
+    "minus": "P3",
+    "rate": 128,
+    "unit": "uV",
+    "highPassHz": 0.2,
+    "lowPassHz": 45,
+    "notch": true,
+    "noise": 1.2,
+    "range": [-4200, 4200],
+    "step": 0.51,
+    "transducer": "Saline felt on AgAgCl"
+  },
+  "channels": [
+    {
+      "label": "AF3",
+      "plus": "AF3"
+    },
+    {
+      "label": "F7",
+      "plus": "F7"
+    },
+    {
+      "label": "F3",
+      "plus": "F3"
+    },
+    {
+      "label": "FC5",
+      "plus": "FC5"
+    },
+    {
+      "label": "T7",
+      "plus": "T7"
+    },
+    {
+      "label": "P7",
+      "plus": "P7"
+    },
+    {
+      "label": "O1",
+      "plus": "O1"
+    },
+    {
+      "label": "O2",
+      "plus": "O2"
+    },
+    {
+      "label": "P8",
+      "plus": "P8"
+    },
+    {
+      "label": "T8",
+      "plus": "T8"
+    },
+    {
+      "label": "FC6",
+      "plus": "FC6"
+    },
+    {
+      "label": "F4",
+      "plus": "F4"
+    },
+    {
+      "label": "F8",
+      "plus": "F8"
+    },
+    {
+      "label": "AF4",
+      "plus": "AF4"
+    }
+  ],
+  "facts": [
+    {
+      "about": "Where it listens",
+      "covers": ["sites"],
+      "says": "AF3, F7, F3, FC5, T7, P7, O1, O2, P8, T8, FC6, F4, F8 and AF4, against references at P3 and P4. P3 is used here.",
+      "source": "The maker's manual for the headset, technical specifications",
+      "status": "read"
+    },
+    {
+      "about": "Sampling",
+      "covers": ["rate", "converter"],
+      "says": "128 samples a second (256 can be chosen), taken from 2048 a second inside. One converter reads the channels in turn.",
+      "source": "The maker's manual for the headset, technical specifications",
+      "status": "read"
+    },
+    {
+      "about": "Range",
+      "covers": ["range"],
+      "says": "14 bits in steps of 0.51 microvolts, over 8400 microvolts.",
+      "source": "The maker's manual for the headset, technical specifications",
+      "status": "read"
+    },
+    {
+      "about": "Filters",
+      "covers": ["filters"],
+      "says": "0.2 to 45 Hz, with the mains frequency taken out at 50 and at 60 Hz.",
+      "source": "The maker's manual for the headset, technical specifications",
+      "status": "read"
+    },
+    {
+      "about": "Noise",
+      "covers": ["noise"],
+      "says": "Not published. 1.2 microvolts, and the hum and wander of wet felts, stand in.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Electrodes",
+      "covers": ["electrode"],
+      "says": "Felts soaked in salt water, on silver chloride. They want wetting again after an hour or two.",
+      "source": "The maker's manual for the headset, technical specifications; the maker's knowledge base",
+      "status": "read"
+    },
+    {
+      "about": "Input impedance",
+      "covers": ["input-impedance"],
+      "says": "Not published. A hundred megohms, usual for an amplifier made for wet electrodes, is used.",
+      "status": "not-published"
+    },
+    {
+      "about": "An electrode that has come off",
+      "covers": ["when-off"],
+      "says": "Not published. A channel is taken to go flat once one of its electrodes no longer touches.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Link",
+      "covers": ["link"],
+      "says": "By radio to a receiver, or by Bluetooth. Every sample is taken to travel by itself. How many are lost is not published: a few short losses a night stand in.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Clock",
+      "covers": ["clock"],
+      "says": "Not published. Within 20 parts in a million is what the crystal of such a device is usually sold as; the error of one night is drawn inside that.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Battery",
+      "covers": ["battery"],
+      "says": "Up to 9 hours.",
+      "source": "The maker's manual for the headset, technical specifications",
+      "status": "read"
+    },
+    {
+      "about": "Cues",
+      "covers": ["cues"],
+      "says": "None is taken: the specifications that were read list none.",
+      "status": "stand-in"
+    }
+  ]
+}

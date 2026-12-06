@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "id": "dry-headband",
+  "name": "Dry headband, front and back",
+  "about": "Dry electrodes at the front and at the back, read from one to the other: a long reach across the head.",
+  "layoutAs": {
+    "maker": "Beacon Biosignals",
+    "product": "Dreem 3S"
+  },
+  "electrode": "dry-pins",
+  "whenOff": "flat",
+  "inputImpedanceMohm": null,
+  "mainsMicrovolts": 5,
+  "driftMicrovolts": 18,
+  "converter": null,
+  "link": null,
+  "clockPpm": 20,
+  "batteryHours": 24,
+  "cues": ["sound"],
+  "defaults": {
+    "kind": "head",
+    "rate": 250,
+    "unit": "uV",
+    "highPassHz": 0.4,
+    "lowPassHz": 35,
+    "noise": 2,
+    "range": [-1500, 1500],
+    "transducer": "Dry silicone electrode"
+  },
+  "channels": [
+    {
+      "label": "F7-O1",
+      "plus": "F7",
+      "minus": "O1"
+    },
+    {
+      "label": "F7-O2",
+      "plus": "F7",
+      "minus": "O2"
+    },
+    {
+      "label": "F8-O1",
+      "plus": "F8",
+      "minus": "O1"
+    },
+    {
+      "label": "F8-O2",
+      "plus": "F8",
+      "minus": "O2"
+    },
+    {
+      "label": "F7-F8",
+      "plus": "F7",
+      "minus": "F8"
+    }
+  ],
+  "facts": [
+    {
+      "about": "Where it listens",
+      "covers": ["sites"],
+      "says": "F7, F8, O1 and O2, read as F7-O1, F7-O2, F8-O1, F8-O2 and F7-F8.",
+      "source": "FDA 510(k) summary K223539; Savietto et al. 2026, SLEEP, doi:10.1093/sleep/zsag069",
+      "url": "https://doi.org/10.1093/sleep/zsag069",
+      "status": "read"
+    },
+    {
+      "about": "Sampling",
+      "covers": ["rate"],
+      "says": "250 samples a second.",
+      "source": "Savietto et al. 2026, SLEEP, doi:10.1093/sleep/zsag069",
+      "url": "https://doi.org/10.1093/sleep/zsag069",
+      "status": "read"
+    },
+    {
+      "about": "Converter and range",
+      "covers": ["range", "converter"],
+      "says": "Not published. Plus and minus 1500 microvolts in steps too fine to matter, with every channel taken at the same instant, stand in.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Filters",
+      "covers": ["filters"],
+      "says": "The path before the converter is not published. 0.4 to 35 Hz is the band the maker gave for the model before this one.",
+      "source": "Arnal et al. 2020, Sleep 43(11):zsaa097",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7751170/",
+      "status": "secondary"
+    },
+    {
+      "about": "Noise",
+      "covers": ["noise"],
+      "says": "Not published. Two microvolts, and the hum and wander of dry electrodes, stand in.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Electrodes",
+      "covers": ["electrode"],
+      "says": "Dry electrodes. Those of the model before were silicone, with soft points that reach through hair.",
+      "source": "FDA 510(k) summary K223539; Arnal et al. 2020, Sleep 43(11):zsaa097",
+      "status": "read"
+    },
+    {
+      "about": "Input impedance",
+      "covers": ["input-impedance"],
+      "says": "Not published. A gigohm, usual for an amplifier made for dry electrodes, is used.",
+      "status": "not-published"
+    },
+    {
+      "about": "An electrode that has come off",
+      "covers": ["when-off"],
+      "says": "Not published. A channel is taken to go flat once one of its electrodes no longer touches.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Link",
+      "covers": ["link"],
+      "says": "The night is kept in the band and handed on afterwards, so the file loses nothing. Raw data are given as EDF.",
+      "source": "FDA 510(k) summary K223539",
+      "status": "secondary"
+    },
+    {
+      "about": "Clock",
+      "covers": ["clock"],
+      "says": "Not published. Within 20 parts in a million is what the crystal of such a device is usually sold as; the error of one night is drawn inside that.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Battery",
+      "covers": ["battery"],
+      "says": "Up to 24 hours of recording.",
+      "source": "FDA 510(k) summary K223539",
+      "status": "read"
+    },
+    {
+      "about": "Cues",
+      "covers": ["cues"],
+      "says": "A speaker that plays through the bone of the forehead.",
+      "source": "FDA 510(k) summary K223539",
+      "status": "read"
+    }
+  ]
+}

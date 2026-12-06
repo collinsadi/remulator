@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "id": "psg-m1",
+  "name": "Sleep laboratory, left mastoid",
+  "about": "The laboratory of the real nights the engine is set against: every channel against the left mastoid, with a slow high-pass and nothing else.",
+  "electrode": "gel-cup",
+  "whenOff": "flat",
+  "inputImpedanceMohm": null,
+  "mainsMicrovolts": 0.8,
+  "driftMicrovolts": 8,
+  "converter": null,
+  "link": null,
+  "clockPpm": null,
+  "batteryHours": null,
+  "cues": [],
+  "defaults": {
+    "rate": 256,
+    "unit": "uV",
+    "lowPassHz": 100,
+    "range": [-3200, 3200],
+    "transducer": "AgAgCl cup electrode"
+  },
+  "channels": [
+    {
+      "label": "F3-M1",
+      "kind": "head",
+      "plus": "F3",
+      "minus": "M1",
+      "highPassHz": 0.15,
+      "noise": 0.9
+    },
+    {
+      "label": "F4-M1",
+      "kind": "head",
+      "plus": "F4",
+      "minus": "M1",
+      "highPassHz": 0.15,
+      "noise": 0.9
+    },
+    {
+      "label": "C3-M1",
+      "kind": "head",
+      "plus": "C3",
+      "minus": "M1",
+      "highPassHz": 0.15,
+      "noise": 0.9
+    },
+    {
+      "label": "C4-M1",
+      "kind": "head",
+      "plus": "C4",
+      "minus": "M1",
+      "highPassHz": 0.15,
+      "noise": 0.9
+    },
+    {
+      "label": "O1-M1",
+      "kind": "head",
+      "plus": "O1",
+      "minus": "M1",
+      "highPassHz": 0.15,
+      "noise": 0.9
+    },
+    {
+      "label": "O2-M1",
+      "kind": "head",
+      "plus": "O2",
+      "minus": "M1",
+      "highPassHz": 0.15,
+      "noise": 0.9
+    },
+    {
+      "label": "E1-M1",
+      "fileLabel": "EOG E1-M1",
+      "kind": "head",
+      "plus": "E1",
+      "minus": "M1",
+      "highPassHz": 0.15,
+      "noise": 0.9
+    },
+    {
+      "label": "E2-M1",
+      "fileLabel": "EOG E2-M1",
+      "kind": "head",
+      "plus": "E2",
+      "minus": "M1",
+      "highPassHz": 0.15,
+      "noise": 0.9
+    },
+    {
+      "label": "Chin",
+      "fileLabel": "EMG chin",
+      "kind": "muscle",
+      "muscle": "chin",
+      "highPassHz": 10,
+      "notch": true,
+      "noise": 0.6
+    }
+  ],
+  "facts": [
+    {
+      "about": "Where it listens",
+      "covers": ["sites"],
+      "says": "F3, F4, C3, C4, O1, O2 and the two eyes, all against the left mastoid, and the chin.",
+      "source": "The Bitbrain Open Access Sleep dataset, OpenNeuro ds005555, version 1.1.3: its README and the files beside each recording",
+      "url": "https://openneuro.org/datasets/ds005555",
+      "status": "read"
+    },
+    {
+      "about": "Sampling",
+      "covers": ["rate"],
+      "says": "256 samples a second.",
+      "source": "The Bitbrain Open Access Sleep dataset, OpenNeuro ds005555, version 1.1.3: its README and the files beside each recording",
+      "url": "https://openneuro.org/datasets/ds005555",
+      "status": "read"
+    },
+    {
+      "about": "Filters",
+      "covers": ["filters"],
+      "says": "The recorder's own are not in the dataset's files. A high-pass at 0.15 Hz and the filter before its converter, at 100 Hz, stand in.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Electrodes",
+      "covers": ["electrode"],
+      "says": "The cups of gel of a sleep laboratory.",
+      "source": "The Bitbrain Open Access Sleep dataset, OpenNeuro ds005555, version 1.1.3: its README and the files beside each recording",
+      "status": "secondary"
+    },
+    {
+      "about": "Amplifier",
+      "covers": ["range", "noise", "input-impedance"],
+      "says": "Not in the dataset's files. The figures of the laboratory device stand in.",
+      "status": "stand-in"
+    },
+    {
+      "about": "An electrode that has come off",
+      "covers": ["when-off"],
+      "says": "Not in the dataset's files. A channel is taken to go flat once one of its electrodes no longer touches.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Converter",
+      "covers": ["converter"],
+      "says": "Not in the dataset's files. Every channel is taken at the same instant.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Link, clock and power",
+      "covers": ["link", "clock", "battery"],
+      "says": "Wired to the recorder and to the wall. Its clock is taken as the time of the night.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Cues",
+      "covers": ["cues"],
+      "says": "None: a laboratory plays its sounds into the room.",
+      "status": "stand-in"
+    }
+  ]
+}

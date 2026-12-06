@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { CATALOGUE, DEVICES, DRY_HEADBAND, FOREHEAD_BAND, LAB, SALINE_HEADSET } from '../src/devices.ts';
 import { checksum } from '../src/core/checksum.ts';
 import type { Device } from '../src/lens/device.ts';
 import { filter, highPass, lowPass, notch } from '../src/lens/filters.ts';
-import { CATALOGUE, DEVICES } from '../src/devices.ts';
-import { DRY_HEADBAND, FOREHEAD_BAND, SALINE_HEADSET } from '../src/lens/bands.ts';
-import { LAB } from '../src/lens/lab.ts';
 import { createLens, type Lens } from '../src/lens/lens.ts';
 import { REM, WAKE } from '../src/score/drivers.ts';
 import { EYE } from '../src/score/eyes.ts';

@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "id": "frontal-2",
+  "name": "Frontal band, 2 channels",
+  "about": "Two channels from the sides of the forehead, on a patch of gel. Good for slow waves and for the eye movements of REM.",
+  "layoutAs": {
+    "maker": "Hypnodyne",
+    "product": "ZMax"
+  },
+  "electrode": "hydrogel",
+  "whenOff": "rail",
+  "inputImpedanceMohm": 1000,
+  "mainsMicrovolts": 1.5,
+  "driftMicrovolts": 7,
+  "converter": null,
+  "link": null,
+  "clockPpm": 20,
+  "batteryHours": 11,
+  "cues": ["light", "vibration"],
+  "defaults": {
+    "kind": "head",
+    "minus": "Fpz",
+    "rate": 256,
+    "unit": "uV",
+    "highPassHz": 0.1,
+    "noise": 1,
+    "range": [-1976, 1976],
+    "step": 0.06,
+    "transducer": "Hydrogel electrode patch"
+  },
+  "channels": [
+    {
+      "label": "F7-Fpz",
+      "plus": "F7"
+    },
+    {
+      "label": "F8-Fpz",
+      "plus": "F8"
+    }
+  ],
+  "facts": [
+    {
+      "about": "Where it listens",
+      "covers": ["sites"],
+      "says": "F7 and F8, each against the middle of the forehead.",
+      "source": "hypnodynecorp.com, the product page and the page of technical specifications",
+      "status": "read"
+    },
+    {
+      "about": "Sampling",
+      "covers": ["rate", "range"],
+      "says": "256 samples a second, 16 bits over plus and minus 1976 microvolts, in steps of 0.06 microvolts.",
+      "source": "hypnodynecorp.com, the product page and the page of technical specifications",
+      "status": "read"
+    },
+    {
+      "about": "Filters",
+      "covers": ["filters"],
+      "says": "A band of 0.1 to 128 Hz.",
+      "source": "hypnodynecorp.com, the product page and the page of technical specifications",
+      "status": "read"
+    },
+    {
+      "about": "Noise",
+      "covers": ["noise"],
+      "says": "Not published. One microvolt, and the hum and wander of a gel patch on bare skin, stand in.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Electrodes",
+      "covers": ["electrode"],
+      "says": "Silver chloride and hydrogel, on a patch that is used several times.",
+      "source": "hypnodynecorp.com, the product page and the page of technical specifications",
+      "status": "read"
+    },
+    {
+      "about": "Input impedance",
+      "covers": ["input-impedance"],
+      "says": "0.8 to 2 gigohms. One gigohm is used.",
+      "source": "hypnodynecorp.com, the product page and the page of technical specifications",
+      "status": "read"
+    },
+    {
+      "about": "An electrode that has come off",
+      "covers": ["when-off"],
+      "says": "Not published. A channel is taken to go to the end of its range once one of its electrodes no longer touches.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Converter",
+      "covers": ["converter"],
+      "says": "Not published. Every channel is taken at the same instant.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Link",
+      "covers": ["link"],
+      "says": "It keeps the night on a card of its own, so the file loses nothing. It also sends as it records, by a radio link that is not Bluetooth.",
+      "source": "hypnodynecorp.com, the product page and the page of technical specifications",
+      "status": "read"
+    },
+    {
+      "about": "Clock",
+      "covers": ["clock"],
+      "says": "Not published. Within 20 parts in a million is what the crystal of such a device is usually sold as; the error of one night is drawn inside that.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Battery",
+      "covers": ["battery"],
+      "says": "11 hours.",
+      "source": "hypnodynecorp.com, the product page and the page of technical specifications",
+      "status": "read"
+    },
+    {
+      "about": "Cues",
+      "covers": ["cues"],
+      "says": "Two coloured lights and a vibration, driven from a computer. Sound is played by the computer; whether the band itself can make any was not found.",
+      "source": "Dreamento: an open-source dream engineering toolbox, arXiv 2207.03977",
+      "url": "https://arxiv.org/abs/2207.03977",
+      "status": "read"
+    }
+  ]
+}

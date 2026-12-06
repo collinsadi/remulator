@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { FOREHEAD_BAND, FRONTAL_BAND, LAB } from '../src/devices.ts';
 import { siteDirection } from '../src/head/sites.ts';
 import { scalpRadiusOf } from '../src/head/sphere.ts';
 import { dot } from '../src/head/vector.ts';
-import { FOREHEAD_BAND, FRONTAL_BAND } from '../src/lens/bands.ts';
 import { createContact, electrodePlaces } from '../src/lens/contact.ts';
 import type { Device } from '../src/lens/device.ts';
 import { AS_DESIGNED, fitFor, isWorn, landing, pressure, raisedMm, sizeFor } from '../src/lens/fit.ts';
-import { LAB } from '../src/lens/lab.ts';
 import { createNight } from '../src/night.ts';
 import { buildScore } from '../src/score/score.ts';
 import type { FitState, Lens, SleeperProfile } from '../src/types.ts';

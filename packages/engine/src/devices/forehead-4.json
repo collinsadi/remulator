@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "id": "forehead-4",
+  "name": "Forehead band, 4 channels",
+  "about": "Two dry electrodes on the forehead and one behind each ear. Slow waves and eye movements show well; spindles barely reach the forehead.",
+  "layoutAs": {
+    "maker": "InteraXon",
+    "product": "Muse S Athena"
+  },
+  "electrode": "dry-fabric",
+  "whenOff": "rail",
+  "inputImpedanceMohm": null,
+  "mainsMicrovolts": 4,
+  "driftMicrovolts": 14,
+  "converter": null,
+  "link": {
+    "packetSamples": 12,
+    "burstsPerHour": 5,
+    "burstSeconds": 0.3
+  },
+  "clockPpm": 20,
+  "batteryHours": 10,
+  "cues": [],
+  "defaults": {
+    "kind": "head",
+    "minus": "Fpz",
+    "rate": 256,
+    "unit": "uV",
+    "highPassHz": 0.5,
+    "noise": 1.6,
+    "range": [-725, 725],
+    "step": 0.0885,
+    "transducer": "Dry fabric electrode"
+  },
+  "channels": [
+    {
+      "label": "TP9",
+      "plus": "TP9"
+    },
+    {
+      "label": "AF7",
+      "plus": "AF7"
+    },
+    {
+      "label": "AF8",
+      "plus": "AF8"
+    },
+    {
+      "label": "TP10",
+      "plus": "TP10"
+    }
+  ],
+  "facts": [
+    {
+      "about": "Where it listens",
+      "covers": ["sites"],
+      "says": "TP9, AF7, AF8 and TP10. The reference in the middle of the forehead is that of the maker's earlier bands; it is not stated for this one.",
+      "source": "OpenMuse 0.1.8, README and decode.py",
+      "url": "https://github.com/DominiqueMakowski/OpenMuse",
+      "status": "read"
+    },
+    {
+      "about": "Sampling",
+      "covers": ["rate", "range"],
+      "says": "256 samples a second, 14 bits: 1450 microvolts in 16383 steps of about 0.0885 microvolts.",
+      "source": "OpenMuse 0.1.8, README and decode.py",
+      "url": "https://github.com/DominiqueMakowski/OpenMuse",
+      "status": "read"
+    },
+    {
+      "about": "Filters and noise",
+      "covers": ["filters", "noise"],
+      "says": "Not published. A high-pass at 0.5 Hz, 1.6 microvolts of noise, and the hum and wander of a dry band stand in.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Electrodes",
+      "covers": ["electrode"],
+      "says": "Dry fabric, as the maker describes the band. Its page was not reached this time.",
+      "source": "The maker's description of the band, as remembered",
+      "status": "secondary"
+    },
+    {
+      "about": "Input impedance",
+      "covers": ["input-impedance"],
+      "says": "Not published. A gigohm, usual for an amplifier made for dry electrodes, is used.",
+      "status": "not-published"
+    },
+    {
+      "about": "An electrode that has come off",
+      "covers": ["when-off"],
+      "says": "Not published. A channel is taken to go to the end of its range once one of its electrodes no longer touches.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Converter",
+      "covers": ["converter"],
+      "says": "Not published. Every channel is taken at the same instant.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Link",
+      "covers": ["link"],
+      "says": "Bluetooth Low Energy to a telephone, by the maker. Twelve samples to a packet is the size its earlier bands used. How many packets are lost is not published: a few short losses a night stand in.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Clock",
+      "covers": ["clock"],
+      "says": "Not published. Within 20 parts in a million is what the crystal of such a device is usually sold as; the error of one night is drawn inside that.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Battery",
+      "covers": ["battery"],
+      "says": "Up to 10 hours, by reviews of the band. The maker's page was not reached.",
+      "source": "Reviews of the band, found by search",
+      "status": "secondary"
+    },
+    {
+      "about": "Cues",
+      "covers": ["cues"],
+      "says": "None of its own is taken: its sounds come from the telephone it is paired with.",
+      "status": "stand-in"
+    }
+  ]
+}

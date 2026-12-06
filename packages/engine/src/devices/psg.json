@@ -1,0 +1,264 @@
+{
+  "schema": 1,
+  "id": "psg",
+  "name": "Sleep laboratory",
+  "about": "The full recording of a sleep laboratory: the brain at six places, the eyes, the chin, the heart, breathing, oxygen and the legs.",
+  "electrode": "gel-cup",
+  "whenOff": "flat",
+  "inputImpedanceMohm": null,
+  "mainsMicrovolts": 0.8,
+  "driftMicrovolts": 8,
+  "converter": null,
+  "link": null,
+  "clockPpm": null,
+  "batteryHours": null,
+  "cues": [],
+  "groups": {
+    "eeg": {
+      "kind": "head",
+      "rate": 256,
+      "unit": "uV",
+      "highPassHz": 0.3,
+      "lowPassHz": 35,
+      "notch": true,
+      "noise": 0.9,
+      "range": [-3200, 3200],
+      "transducer": "AgAgCl cup electrode"
+    },
+    "eye": {
+      "kind": "head",
+      "filePrefix": "EOG",
+      "rate": 256,
+      "unit": "uV",
+      "highPassHz": 0.3,
+      "lowPassHz": 35,
+      "notch": true,
+      "noise": 0.9,
+      "range": [-3200, 3200],
+      "transducer": "AgAgCl cup electrode"
+    },
+    "muscle": {
+      "kind": "muscle",
+      "rate": 256,
+      "unit": "uV",
+      "highPassHz": 10,
+      "lowPassHz": 100,
+      "notch": true,
+      "noise": 0.6,
+      "range": [-3200, 3200],
+      "transducer": "AgAgCl cup electrode"
+    },
+    "breath": {
+      "rate": 32,
+      "unit": "mV",
+      "range": [-5, 5]
+    }
+  },
+  "channels": [
+    {
+      "label": "F4-M1",
+      "group": "eeg",
+      "plus": "F4",
+      "minus": "M1"
+    },
+    {
+      "label": "C4-M1",
+      "group": "eeg",
+      "plus": "C4",
+      "minus": "M1"
+    },
+    {
+      "label": "O2-M1",
+      "group": "eeg",
+      "plus": "O2",
+      "minus": "M1"
+    },
+    {
+      "label": "F3-M2",
+      "group": "eeg",
+      "plus": "F3",
+      "minus": "M2"
+    },
+    {
+      "label": "C3-M2",
+      "group": "eeg",
+      "plus": "C3",
+      "minus": "M2"
+    },
+    {
+      "label": "O1-M2",
+      "group": "eeg",
+      "plus": "O1",
+      "minus": "M2"
+    },
+    {
+      "label": "E1-M2",
+      "group": "eye",
+      "plus": "E1",
+      "minus": "M2"
+    },
+    {
+      "label": "E2-M2",
+      "group": "eye",
+      "plus": "E2",
+      "minus": "M2"
+    },
+    {
+      "label": "Chin",
+      "group": "muscle",
+      "fileLabel": "EMG chin",
+      "muscle": "chin"
+    },
+    {
+      "label": "ECG",
+      "fileLabel": "ECG II",
+      "kind": "heart",
+      "rate": 256,
+      "unit": "mV",
+      "highPassHz": 0.3,
+      "lowPassHz": 70,
+      "notch": true,
+      "noise": 0.004,
+      "range": [-6.4, 6.4],
+      "transducer": "AgAgCl electrode"
+    },
+    {
+      "label": "Airflow",
+      "group": "breath",
+      "fileLabel": "Resp oro-nasal",
+      "kind": "airflow",
+      "noise": 0.004,
+      "transducer": "Thermistor"
+    },
+    {
+      "label": "Nasal pressure",
+      "fileLabel": "Resp nasal",
+      "kind": "nasal-pressure",
+      "rate": 32,
+      "unit": "cmH2O",
+      "noise": 0.004,
+      "range": [-10, 10],
+      "transducer": "Pressure cannula"
+    },
+    {
+      "label": "Chest",
+      "group": "breath",
+      "fileLabel": "Resp chest",
+      "kind": "effort",
+      "belt": "chest",
+      "noise": 0.003,
+      "transducer": "Inductance belt"
+    },
+    {
+      "label": "Abdomen",
+      "group": "breath",
+      "fileLabel": "Resp abdomen",
+      "kind": "effort",
+      "belt": "abdomen",
+      "noise": 0.003,
+      "transducer": "Inductance belt"
+    },
+    {
+      "label": "SpO2",
+      "fileLabel": "SaO2",
+      "kind": "oximetry",
+      "rate": 16,
+      "unit": "%",
+      "noise": 0,
+      "range": [0, 100],
+      "transducer": "Finger pulse oximeter"
+    },
+    {
+      "label": "Snore",
+      "fileLabel": "Snore",
+      "kind": "snore",
+      "rate": 256,
+      "unit": "mV",
+      "noise": 0.004,
+      "range": [-5, 5],
+      "transducer": "Throat microphone"
+    },
+    {
+      "label": "Leg L",
+      "group": "muscle",
+      "fileLabel": "EMG leg L",
+      "muscle": "left-leg"
+    },
+    {
+      "label": "Leg R",
+      "group": "muscle",
+      "fileLabel": "EMG leg R",
+      "muscle": "right-leg"
+    },
+    {
+      "label": "Position",
+      "fileLabel": "Body position",
+      "kind": "position",
+      "rate": 1,
+      "unit": "",
+      "noise": 0,
+      "range": [0, 8],
+      "transducer": "Position sensor"
+    }
+  ],
+  "facts": [
+    {
+      "about": "Where it listens",
+      "covers": ["sites"],
+      "says": "F4, C4 and O2 against the left mastoid, with F3, C3 and O1 against the right as spares; an electrode a centimetre from the outer corner of each eye; the chin, the heart, the breath four ways, oxygen, snoring, both legs and the position of the body.",
+      "source": "The AASM manual for the scoring of sleep, as restated in open sources. The manual itself was not read.",
+      "status": "secondary"
+    },
+    {
+      "about": "Sampling",
+      "covers": ["rate"],
+      "says": "256 samples a second for what is electrical, inside the 200 the manual asks for at least and the 500 it prefers. Breathing 32, oxygen 16 and position 1.",
+      "source": "The AASM manual for the scoring of sleep, as restated in open sources. The manual itself was not read.",
+      "status": "secondary"
+    },
+    {
+      "about": "Filters",
+      "covers": ["filters"],
+      "says": "The brain and the eyes 0.3 to 35 Hz, muscle 10 to 100 Hz, the heart 0.3 to 70 Hz, with the mains frequency taken out.",
+      "source": "The AASM manual for the scoring of sleep, as restated in open sources. The manual itself was not read.",
+      "status": "secondary"
+    },
+    {
+      "about": "Electrodes",
+      "covers": ["electrode"],
+      "says": "Cups of gel on prepared skin, at 5 kilohms or less.",
+      "source": "The AASM manual for the scoring of sleep, as restated in open sources. The manual itself was not read. The technical guideline of the AAST agrees.",
+      "status": "secondary"
+    },
+    {
+      "about": "Amplifier",
+      "covers": ["range", "noise", "input-impedance"],
+      "says": "No one amplifier is meant. A range of plus and minus 3200 microvolts, 0.9 microvolts of noise and an input of a hundred megohms are usual for the kind.",
+      "status": "stand-in"
+    },
+    {
+      "about": "An electrode that has come off",
+      "covers": ["when-off"],
+      "says": "No one amplifier is meant. A channel is taken to go flat once one of its electrodes no longer touches.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Converter",
+      "covers": ["converter"],
+      "says": "No one amplifier is meant. Every channel is taken at the same instant.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Link, clock and power",
+      "covers": ["link", "clock", "battery"],
+      "says": "Wired to the recorder and to the wall. Its clock is taken as the time of the night.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Cues",
+      "covers": ["cues"],
+      "says": "None: a laboratory plays its sounds into the room.",
+      "status": "stand-in"
+    }
+  ]
+}

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { DRY_HEADBAND, FOREHEAD_BAND, FRONTAL_BAND, LAB, SALINE_HEADSET } from '../src/devices.ts';
 import { recordNight } from '../src/export/recording.ts';
-import { DRY_HEADBAND, FOREHEAD_BAND, FRONTAL_BAND, SALINE_HEADSET } from '../src/lens/bands.ts';
 import type { Device } from '../src/lens/device.ts';
-import { LAB } from '../src/lens/lab.ts';
 import { createLens } from '../src/lens/lens.ts';
 import { createClockedResampler, createResampler } from '../src/lens/resample.ts';
 import { createNight } from '../src/night.ts';
