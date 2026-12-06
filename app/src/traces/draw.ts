@@ -1,0 +1,100 @@
+// Draws a page of traces on a canvas, the way a sleep laboratory's screen shows it: an opaque
+// ground, a line each second, one row a channel with its label, and a scale bar.
+
+import { envelope, type Envelope } from './envelope.ts';
+import { roundSize, type TraceLayout } from './layout.ts';
+
+export interface TraceColours {
+  ground: string;
+  trace: string;
+  /** The line at each second, and the stronger one every five. */
+  grid: string;
+  gridStrong: string;
+  label: string;
+}
+
+export interface TracePage {
+  /** Seconds of the night across the page. */
+  seconds: number;
+  /** The samples of each row's channel over the page, or null while they are on their way. */
+  data: readonly (Float32Array | null)[];
+}
+
+type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+const FONT = '500 12px "Inter Tight Variable", system-ui, sans-serif';
+const SMALL_FONT = '500 11px "Inter Tight Variable", system-ui, sans-serif';
+let scratch: Envelope | undefined;
+
+/** Draws the page. The context is taken to be scaled so that one unit is one CSS pixel. */
+export function drawTraces(ctx: Context, layout: TraceLayout, page: TracePage, colours: TraceColours, pixelRatio = 1): void {
+  const fullWidth = layout.left + layout.width;
+  ctx.fillStyle = colours.ground;
+  ctx.fillRect(0, 0, fullWidth, layout.height);
+
+  // A line each second, stronger every five.
+  ctx.lineWidth = 1;
+  for (let second = 0; second <= page.seconds; second += 1) {
+    const x = Math.round(layout.left + second * layout.perSecond) + 0.5;
+    ctx.strokeStyle = second % 5 === 0 ? colours.gridStrong : colours.grid;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, layout.height);
+    ctx.stroke();
+  }
+
+  // The traces, kept inside the plot. A large wave may reach into the rows beside its own.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(layout.left, 0, layout.width, layout.height);
+  ctx.clip();
+  ctx.strokeStyle = colours.trace;
+  ctx.lineWidth = 1;
+  ctx.lineJoin = 'round';
+  const columns = Math.max(1, Math.round(layout.width * pixelRatio));
+  layout.rows.forEach((row, index) => {
+    const samples = page.data[index];
+    if (!samples || samples.length === 0) return;
+    scratch = envelope(samples, 0, samples.length, columns, scratch);
+    const { low, high } = scratch;
+    ctx.beginPath();
+    for (let column = 0; column < columns; column += 1) {
+      const x = layout.left + (column + 0.5) / pixelRatio;
+      const a = row.centre + row.scale * (high[column]! - row.middle);
+      const b = row.centre + row.scale * (low[column]! - row.middle);
+      if (column === 0) ctx.moveTo(x, a);
+      else ctx.lineTo(x, a);
+      if (b !== a) ctx.lineTo(x, b);
+    }
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // The labels, on the ground to the left of the plot.
+  ctx.fillStyle = colours.ground;
+  ctx.fillRect(0, 0, layout.left, layout.height);
+  ctx.font = FONT;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = colours.label;
+  for (const row of layout.rows) ctx.fillText(row.channel.label, 12, row.centre);
+
+  // The scale, in the corner of the label column: how tall the first row's unit is.
+  const first = layout.rows[0];
+  if (first) {
+    const size = roundSize(first.halfRange);
+    const tall = Math.abs(first.scale) * size;
+    const x = layout.left - 9.5;
+    const y = Math.round(first.centre + tall / 2) + 0.5;
+    ctx.strokeStyle = colours.label;
+    ctx.beginPath();
+    ctx.moveTo(x - 3, y);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x, y - tall);
+    ctx.lineTo(x - 3, y - tall);
+    ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.font = SMALL_FONT;
+    ctx.fillText(`${size} ${first.channel.unit === 'uV' ? 'µV' : first.channel.unit}`, x - 6, first.centre + first.height * 0.42);
+    ctx.textAlign = 'left';
+  }
+}

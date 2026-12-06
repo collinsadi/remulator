@@ -48,7 +48,7 @@ describe('a page of traces', () => {
   ];
 
   it('gives every channel a row, in order, and 30 seconds the width of the plot', () => {
-    const layout = layoutTraces(channels, 1086, 300, 30);
+    const layout = layoutTraces(channels, 1000 + LABEL_WIDTH, 300, 30);
     expect(layout.rows.map((row) => row.channel.label)).toEqual(['F4-M1', 'Chin', 'SpO2']);
     expect(layout.rows.map((row) => row.centre)).toEqual([50, 150, 250]);
     expect(layout.left).toBe(LABEL_WIDTH);
@@ -63,6 +63,8 @@ describe('a page of traces', () => {
     const louder = layoutTraces(channels, 1000, 300, 30, { 'F4-M1': 2 });
     expect(louder.rows[0]!.scale).toBeCloseTo(2 * layout.rows[0]!.scale, 9);
     expect(louder.rows[1]!.scale).toBe(layout.rows[1]!.scale);
+    // A voltage swings about zero; oxygen is read against its usual level.
+    expect(layout.rows.map((row) => row.middle)).toEqual([0, 0, 94]);
   });
 
   it('picks round sizes for a scale bar', () => {
@@ -76,5 +78,20 @@ describe('a page of traces', () => {
     expect(clockText('23:00', 0)).toBe('23:00:00');
     expect(clockText('23:00', 3725.9)).toBe('00:02:05');
     expect(clockText('22:30', 8 * 3600)).toBe('06:30:00');
+  });
+});
+
+describe('the ribbon of the night', () => {
+  it('finds where the next stretch of a stage begins', async () => {
+    const { nextStart, timeAt } = await import('../src/transport/ribbon.ts');
+    const stages = ['W', 'N1', 'N2', 'N2', 'R', 'R', 'N2', 'R', 'W'];
+    expect(nextStart(stages, 'R', 0)).toBe(120);
+    // From inside a stretch of REM, it is the one after.
+    expect(nextStart(stages, 'R', 130)).toBe(210);
+    expect(nextStart(stages, 'R', 215)).toBeNull();
+    expect(nextStart(stages, 'N3', 0)).toBeNull();
+    expect(timeAt(50, 200, 28800)).toBe(7200);
+    expect(timeAt(-5, 200, 28800)).toBe(0);
+    expect(timeAt(900, 200, 28800)).toBe(28800);
   });
 });

@@ -1,0 +1,98 @@
+import type { Lens, SignalBlock } from '@remulator/engine';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { EngineClient } from '@/engine/client';
+import { drawTraces, type TraceColours } from './draw';
+import { layoutTraces, type TraceChannel } from './layout';
+
+interface TraceDeckProps {
+  client: EngineClient;
+  lens: Lens;
+  /** The channels to show, in order. */
+  channels: readonly TraceChannel[];
+  /** Seconds from lights-out at the left edge of the page, and the length of the page. */
+  from: number;
+  seconds: number;
+  /** The moment being played, shown as a line on the page. */
+  time: number;
+  /** What the page shows, in words, for anyone who cannot see it. */
+  summary: string;
+}
+
+/** The colours of the plot, read from the theme. */
+function coloursOf(element: Element): TraceColours {
+  const style = getComputedStyle(element);
+  const token = (name: string): string => style.getPropertyValue(name).trim();
+  return {
+    ground: token('--color-night'),
+    trace: token('--color-trace'),
+    grid: token('--color-grid'),
+    gridStrong: token('--color-line'),
+    label: token('--color-fg-2')
+  };
+}
+
+/** The samples of each channel over a page, in the order of `channels`. */
+function inOrder(block: SignalBlock, channels: readonly TraceChannel[]): (Float32Array | null)[] {
+  const found = new Map<string, Float32Array>();
+  for (const stream of block.streams) stream.channels.forEach((label, index) => found.set(label, stream.data[index]!));
+  return channels.map((channel) => found.get(channel.label) ?? null);
+}
+
+/** A page of traces on an opaque ground, drawn on a canvas of its own. */
+export function TraceDeck({ client, lens, channels, from, seconds, time, summary }: TraceDeckProps) {
+  const frame = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [page, setPage] = useState<{ from: number; seconds: number; data: (Float32Array | null)[] } | null>(null);
+
+  // The canvas follows the size of its frame.
+  useEffect(() => {
+    const element = frame.current!;
+    const observer = new ResizeObserver(() => setSize({ width: element.clientWidth, height: element.clientHeight }));
+    observer.observe(element);
+    setSize({ width: element.clientWidth, height: element.clientHeight });
+    return () => observer.disconnect();
+  }, []);
+
+  // The page's signals, asked of the engine whenever the page changes. An answer that comes after
+  // the page has moved on is dropped.
+  useEffect(() => {
+    let stale = false;
+    client.signals(lens, { from, to: from + seconds }).then(
+      (block) => {
+        if (!stale) setPage({ from, seconds, data: inOrder(block, channels) });
+      },
+      () => {
+        if (!stale) setPage({ from, seconds, data: channels.map(() => null) });
+      }
+    );
+    return () => {
+      stale = true;
+    };
+  }, [client, lens, channels, from, seconds]);
+
+  const layout = useMemo(() => layoutTraces(channels, size.width, size.height, seconds), [channels, size, seconds]);
+
+  useEffect(() => {
+    const element = canvas.current!;
+    if (size.width === 0 || size.height === 0) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    element.width = Math.round(size.width * ratio);
+    element.height = Math.round(size.height * ratio);
+    const context = element.getContext('2d', { alpha: false })!;
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    // While the next page is on its way the last one stays, so the view never blinks.
+    drawTraces(context, layout, { seconds, data: page?.data ?? channels.map(() => null) }, coloursOf(element), ratio);
+  }, [layout, page, size, seconds, channels]);
+
+  const playhead = time >= from && time <= from + seconds ? layout.left + (time - from) * layout.perSecond : null;
+
+  return (
+    <div ref={frame} className="relative h-full w-full overflow-hidden bg-night" data-trace-deck="" data-ready={page ? '' : undefined}>
+      <canvas ref={canvas} role="img" aria-label={summary} className="block h-full w-full" data-glass-skip="" />
+      {playhead !== null && (
+        <div aria-hidden className="pointer-events-none absolute top-0 bottom-0 w-px bg-accent" style={{ left: playhead }} />
+      )}
+    </div>
+  );
+}

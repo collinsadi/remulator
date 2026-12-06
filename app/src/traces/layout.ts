@@ -21,6 +21,8 @@ export interface TraceRow {
   scale: number;
   /** The value, in the channel's unit, that half a row stands for. */
   halfRange: number;
+  /** The value that sits on the middle of the row: zero for a voltage, the usual level for a reading such as oxygen. */
+  middle: number;
 }
 
 export interface TraceLayout {
@@ -40,14 +42,17 @@ const HALF_RANGE: Readonly<Record<string, number>> = {
   heart: 1.2,
   airflow: 1.4,
   'nasal-pressure': 1.6,
-  effort: 0.5,
-  oximetry: 10,
+  effort: 0.4,
+  oximetry: 8,
   snore: 0.06,
-  position: 5
+  position: 3
 };
 
+/** The value at the middle of a row, for the kinds of channel that do not swing about zero. */
+const MIDDLE: Readonly<Record<string, number>> = { oximetry: 94, position: 2, effort: 0.25 };
+
 /** The width kept for channel labels, in pixels. */
-export const LABEL_WIDTH = 86;
+export const LABEL_WIDTH = 108;
 
 export function layoutTraces(
   channels: readonly TraceChannel[],
@@ -68,7 +73,8 @@ export function layoutTraces(
       height: rowHeight,
       // On a sleep record negative is up for the head's channels; for the rest, up is more.
       scale: channel.kind === 'head' ? pixels : -pixels,
-      halfRange
+      halfRange,
+      middle: MIDDLE[channel.kind] ?? 0
     };
   });
   return { rows, left: LABEL_WIDTH, width: plotWidth, height, perSecond: plotWidth / pageSeconds };
