@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { checksum } from '../src/core/checksum.ts';
 import type { Device } from '../src/lens/device.ts';
 import { filter, highPass, lowPass, notch } from '../src/lens/filters.ts';
+import { CATALOGUE, DEVICES } from '../src/devices.ts';
+import { DRY_HEADBAND, FOREHEAD_BAND, SALINE_HEADSET } from '../src/lens/bands.ts';
 import { LAB } from '../src/lens/lab.ts';
 import { createLens, type Lens } from '../src/lens/lens.ts';
 import { REM, WAKE } from '../src/score/drivers.ts';
@@ -211,9 +213,110 @@ describe('the sleep laboratory', () => {
   });
 
   it('refuses a device it cannot be', () => {
-    const odd: Device = { ...LAB, channels: [{ ...LAB.channels[0]!, rate: 200 }] };
+    // Four seconds of the night have to hold a whole number of a channel's samples.
+    const odd: Device = { ...LAB, channels: [{ ...LAB.channels[0]!, rate: 200.1 }] };
     expect(() => make(odd)).toThrow(RangeError);
     const lost: Device = { ...LAB, channels: [{ ...LAB.channels[0]!, minus: undefined }] };
     expect(() => make(lost)).toThrow(RangeError);
+  });
+});
+
+describe('the devices worn at home', () => {
+  const config = ordinaryNight(9);
+  const score = buildScore(config);
+  const sources = createSources(score);
+  const make = (device: Device): Lens => createLens(sources, device, config.night.room);
+  const digest = (block: Float32Array[]): string => {
+    const sum = checksum();
+    for (const signal of block) sum.add(signal);
+    return sum.digest();
+  };
+  /** Blocks of the night that lie wholly in N2. */
+  const settled: number[] = [];
+  for (let index = 100; index < sources.blocks && settled.length < 30; index += 7) {
+    if (score.labels.stages[Math.floor((index * 4) / 30)] === 2 && score.labels.stages[Math.floor((index * 4 + 3) / 30)] === 2)
+      settled.push(index);
+  }
+
+  it('are five in the catalogue, each with channels a file can name', () => {
+    expect(CATALOGUE.map((device) => device.id)).toEqual(['psg', 'forehead-4', 'frontal-2', 'dry-headband', 'saline-14']);
+    expect(Object.keys(DEVICES).length).toBe(7);
+    for (const device of Object.values(DEVICES)) {
+      expect(new Set(device.channels.map((c) => c.label)).size).toBe(device.channels.length);
+      for (const c of device.channels) expect(c.fileLabel.length).toBeLessThanOrEqual(16);
+      const block = make(device).block(40);
+      device.channels.forEach((c, i) => expect(block[i]!.length, `${device.id} ${c.label}`).toBe(c.rate * 4));
+    }
+  });
+
+  it('sample at their own rate, the same by a jump as by playing through', () => {
+    for (const device of [DRY_HEADBAND, SALINE_HEADSET]) {
+      const wanted = [0, 1, 2, 900, 901, 902];
+      const jumped = wanted.map((index) => digest(make(device).block(index)));
+      const played = make(device);
+      const seen: string[] = [];
+      for (let index = 0; index <= 902; index += index < 3 || index >= 895 ? 1 : 892) {
+        const sum = digest(played.block(index));
+        if (wanted.includes(index)) seen.push(sum);
+      }
+      expect(seen, device.id).toEqual(jumped);
+    }
+  });
+
+  it('hold the signal a device sampling faster would, where both can carry it', () => {
+    // The dry headband samples 250 times a second and lets through 0.4 to 35 Hz. The same band at
+    // the engine's own rate holds the same signal: as large, over the same four seconds.
+    const fine: Device = { ...DRY_HEADBAND, id: 'fine', channels: DRY_HEADBAND.channels.map((c) => ({ ...c, rate: 256 })) };
+    const [coarse, same] = [make(DRY_HEADBAND), make(fine)];
+    for (const index of settled.slice(0, 12)) {
+      const at250 = coarse.block(index);
+      const at256 = same.block(index);
+      for (let c = 0; c < at250.length; c += 1) {
+        const ratio = variance(at250[c]!) / variance(at256[c]!);
+        expect(ratio).toBeGreaterThan(0.97);
+        expect(ratio).toBeLessThan(1.03);
+        // And the two agree moment by moment, where a sample of each falls on the same instant.
+        for (let second = 0; second < 4; second += 1) {
+          expect(at250[c]![second * 250]!).toBeCloseTo(at256[c]![second * 256]!, 0);
+        }
+      }
+    }
+  });
+
+  it('hold whole steps of their converter, between its ends', () => {
+    const block = make(FOREHEAD_BAND).block(settled[0]!);
+    const step = FOREHEAD_BAND.channels[0]!.step!;
+    for (const signal of block) {
+      for (let n = 0; n < signal.length; n += 16) {
+        const steps = signal[n]! / step;
+        expect(Math.abs(steps - Math.round(steps))).toBeLessThan(1e-3);
+        expect(Math.abs(signal[n]!)).toBeLessThanOrEqual(725);
+      }
+    }
+    // A signal past the end of the converter is cut off there.
+    const narrow: Device = {
+      ...FOREHEAD_BAND,
+      id: 'narrow',
+      channels: FOREHEAD_BAND.channels.map((c) => ({ ...c, range: [-5, 5] as const }))
+    };
+    const cut = make(narrow).block(settled[0]!)[0]!;
+    expect(Math.max(...cut)).toBeLessThanOrEqual(5);
+    expect(Math.min(...cut)).toBeGreaterThanOrEqual(-5);
+    expect(cut.filter((value) => Math.abs(value) > 4.99).length).toBeGreaterThan(10);
+  });
+
+  it('see far less of a spindle at the forehead than the laboratory sees at the centre', () => {
+    const lab = make(LAB);
+    const band = make(FOREHEAD_BAND);
+    const c4 = LAB.channels.findIndex((c) => c.label === 'C4-M1');
+    const af7 = FOREHEAD_BAND.channels.findIndex((c) => c.label === 'AF7');
+    let centre = 0;
+    let forehead = 0;
+    for (const index of settled) {
+      centre += bandPower(lab.block(index)[c4]!, 256, 11, 16);
+      forehead += bandPower(band.block(index)[af7]!, 256, 11, 16);
+    }
+    expect(forehead).toBeLessThan(0.25 * centre);
+    expect(forehead).toBeGreaterThan(0.005 * centre);
   });
 });
