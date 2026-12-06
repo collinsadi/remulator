@@ -52,7 +52,7 @@ export function Bench({ mode }: { mode: BenchMode }) {
               </button>
               {/* Where the night's hypnogram goes: data sits on an opaque ground, never on the glass. */}
               <div className="h-12 flex-1 rounded-2xl bg-night" />
-              <span className="px-3 text-[15px] font-medium tabular-nums text-fg">23:42</span>
+              <span className="px-3 text-body font-medium tabular-nums text-fg">23:42</span>
             </SceneGlass>
           </div>
 
@@ -67,7 +67,7 @@ export function Bench({ mode }: { mode: BenchMode }) {
                 <button
                   key={label}
                   type="button"
-                  className="flex h-12 items-center gap-2 rounded-full px-4 text-[15px] font-medium text-fg hover:bg-white/10"
+                  className="flex h-12 items-center gap-2 rounded-full px-4 text-body font-medium text-fg hover:bg-white/10"
                 >
                   <Glyph as={icon} />
                   {label}

@@ -6,6 +6,7 @@
 // scene moves and left alone while it rests.
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 import { GlassLayer } from '@/components/liquid-glass';
+import { GLASS_TINT } from '@/lib/surfaces';
 import { useSceneMoving } from '@/stage/activity';
 
 // What a host looks like before the glass draws, and for good when the plain look is on.
@@ -22,7 +23,7 @@ interface SurfaceProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /** One body of glass that holds a cluster of controls. It stays still under the pointer. */
-export function SceneGlass({ children, tint = 0.55, blur = 4, live, className = '', ...rest }: SurfaceProps) {
+export function SceneGlass({ children, tint = GLASS_TINT.symbols, blur = 4, live, className = '', ...rest }: SurfaceProps) {
   const moving = useSceneMoving();
   return (
     <div data-glass-host="" className={`relative isolate ${PLAIN} ${className}`} {...rest}>
@@ -40,7 +41,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** A single glass button over the scene. It swells under the pointer, as the kit's buttons do. */
-export function SceneGlassButton({ children, tint = 0.5, live, className = '', type = 'button', ...rest }: ButtonProps) {
+export function SceneGlassButton({ children, tint = GLASS_TINT.symbols, live, className = '', type = 'button', ...rest }: ButtonProps) {
   const moving = useSceneMoving();
   return (
     <button

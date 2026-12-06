@@ -40,7 +40,8 @@
 
   /* Glass floats over the scene and holds controls. Frost holds data. */
   --color-glass: rgb(255 255 255 / 0.08);
-  --color-frost: rgb(18 18 20 / 0.72);
+  /* Frost is this solid so that the quietest text on it holds 4.5 to 1 over a white scene. */
+  --color-frost: rgb(18 18 20 / 0.88);
   --blur-glass: 24px;
   --blur-frost: 28px;
   --shadow-glass: 0 8px 20px rgb(0 0 0 / 0.4), inset 0.5px 1px 1px rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.12);
@@ -51,7 +52,7 @@
   --color-stage-rem: #db8058;
   --color-stage-n1: #c9c9ce;
   --color-stage-n2: #8e8e93;
-  --color-stage-n3: #55555b;
+  --color-stage-n3: #5e5e64;
 
   /* Traces. */
   --color-trace: rgb(255 255 255 / 0.92);
@@ -59,6 +60,24 @@
   --color-grid: rgb(255 255 255 / 0.06);
 
   --font-sans: 'Inter Tight Variable', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+
+  /* The type scale. Nothing is set smaller than the caption. The display size alone may be light. */
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-small: 14px;
+  --text-small--line-height: 20px;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-lead: 17px;
+  --text-lead--line-height: 26px;
+  --text-title: 22px;
+  --text-title--line-height: 28px;
+  --text-headline: 34px;
+  --text-headline--line-height: 40px;
+  --text-display: 64px;
+  --text-display--line-height: 68px;
 
   --radius-sheet: 28px;
   --radius-tile: 18px;

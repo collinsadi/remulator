@@ -2,6 +2,7 @@ import { ChevronsRight, Pause, Play, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { SceneGlass } from '@/glass/SceneGlass';
+import { GLASS_TINT } from '@/lib/surfaces';
 import { SPEEDS } from '@/session/clock';
 import { drawRibbon, timeAt, type RibbonColours, type RibbonTick } from './ribbon';
 
@@ -96,13 +97,17 @@ export function Transport({
   const row = 'grid size-11 shrink-0 place-items-center rounded-full bg-track text-fg hover:bg-track-raised';
 
   return (
-    <SceneGlass className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-2 rounded-[30px] p-2" data-transport="">
+    <SceneGlass
+      tint={GLASS_TINT.words}
+      className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-2 rounded-[30px] p-2"
+      data-transport=""
+    >
       <button type="button" className={row} aria-label={playing ? 'Pause' : 'Play'} onClick={playing ? onPause : onPlay}>
         <Icon as={playing ? Pause : Play} />
       </button>
       <button
         type="button"
-        className="h-11 shrink-0 rounded-full bg-track px-4 text-[14px] font-medium text-fg tabular-nums hover:bg-track-raised"
+        className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium text-fg tabular-nums hover:bg-track-raised"
         aria-label={`Speed: ${speed} times. Change to ${nextSpeed} times`}
         onClick={() => onSpeed(nextSpeed)}
       >
@@ -144,7 +149,7 @@ export function Transport({
         />
       </div>
       {/* Words sit on an opaque ground of their own, as the ribbon does: glass is for symbols. */}
-      <div className="ml-auto flex h-11 w-[104px] shrink-0 flex-col justify-center rounded-[14px] bg-night px-3 text-[13px] leading-[17px] tabular-nums sm:ml-0">
+      <div className="ml-auto flex h-11 w-[104px] shrink-0 flex-col justify-center rounded-[14px] bg-night px-3 text-label leading-[17px] tabular-nums sm:ml-0">
         <div className="font-medium text-fg">{clock}</div>
         <div className="text-fg-2">{STAGE_WORDS[stage] ?? stage}</div>
       </div>
