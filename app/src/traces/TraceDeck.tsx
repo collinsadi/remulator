@@ -22,6 +22,8 @@ interface TraceDeckProps {
   night: object;
   /** What happened on the page, to mark above the traces. Left out, nothing is marked. */
   marks?: readonly TraceMark[];
+  /** True when the page is being lived, not looked back on: what lies after the moment being played is not shown. */
+  live?: boolean;
 }
 
 /** Something that happened, by the engine's own account. */
@@ -68,7 +70,19 @@ function inOrder(block: SignalBlock, channels: readonly TraceChannel[]): (Float3
 }
 
 /** A page of traces on an opaque ground, drawn on a canvas of its own. */
-export function TraceDeck({ client, lens, channels, reference = null, from, seconds, time, summary, night, marks }: TraceDeckProps) {
+export function TraceDeck({
+  client,
+  lens,
+  channels,
+  reference = null,
+  from,
+  seconds,
+  time,
+  summary,
+  night,
+  marks,
+  live = false
+}: TraceDeckProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -149,6 +163,9 @@ export function TraceDeck({ client, lens, channels, reference = null, from, seco
             </li>
           ))}
         </ul>
+      )}
+      {live && playhead !== null && (
+        <div aria-hidden className="pointer-events-none absolute top-0 right-0 bottom-0 bg-night" style={{ left: playhead + 1 }} />
       )}
       {playhead !== null && (
         <div aria-hidden className="pointer-events-none absolute top-0 bottom-0 w-px bg-accent" style={{ left: playhead }} />
