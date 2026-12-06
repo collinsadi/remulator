@@ -4,12 +4,15 @@
 // any order, by any thread, are the bytes that one thread would have written.
 
 import { parentPort, workerData } from 'node:worker_threads';
+import { addDevice } from '../devices.ts';
 import { recordNight, type RecordingOptions } from '../export/recording.ts';
 import { createNight } from '../night.ts';
 import type { Lens, NightConfig } from '../types.ts';
 
 /** What every thread is started with: enough to make the same recording. */
 export interface RecordingJob {
+  /** The file of a device that is not among the engine's own, as it was read. */
+  deviceFile?: unknown;
   config: NightConfig;
   lens: Lens;
   options: RecordingOptions;
@@ -31,6 +34,7 @@ const port = parentPort;
 if (!port) throw new Error('This file runs only as a thread of the night command.');
 
 const job = workerData as RecordingJob;
+if (job.deviceFile !== undefined) addDevice(job.deviceFile);
 const recording = recordNight(createNight(job.config), job.lens, job.options);
 const recordBytes = (recording.bytes - recording.header.length) / recording.records;
 

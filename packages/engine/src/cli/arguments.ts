@@ -3,8 +3,10 @@ import type { FitState } from '../types.ts';
 
 export interface NightArguments {
   seed: number;
-  /** A device's id, or `all` for every device a visitor can choose. */
+  /** A device's id, or `all` for every device a visitor can choose. Empty when the device comes from a file. */
   device: string;
+  /** A file that describes a device of the caller's own. */
+  deviceFile?: string;
   /** A file for one device; a folder for all of them. */
   out: string;
   /** The form the recording is written in. */
@@ -33,6 +35,7 @@ export interface NightArguments {
 
 export const USAGE = `Usage: npm run night -- --seed <whole number> --device <device id> --out <file.edf>
        npm run night -- --seed <whole number> --device all --out <folder>
+       npm run night -- --seed <whole number> --device-file <device.json> --out <file.edf>
 
 Writes one simulated night, as one device would record it, to an EDF+ file, and beside it
 <file>.truth.json: the stages, every event and the settings that make the same night again;
@@ -44,6 +47,8 @@ With --device all the same night is written through every device, one file each,
 
   --seed        the night's seed: the same seed and settings always give the same file
   --device      the device to record with, for example psg for the lab reference, or all
+  --device-file a file that describes a device of your own, in place of --device: see
+                docs/science/devices.md and the files in packages/engine/src/devices/
   --out         where to write the file; a name ending in .bdf gets the 24-bit form.
                 With --device all: a folder, which is made if it is not there
   --bdf         with --device all: write the 24-bit form
@@ -69,6 +74,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
   let values: {
     seed?: string;
     device?: string;
+    'device-file'?: string;
     out?: string;
     age?: string;
     sex?: string;
@@ -90,6 +96,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
       options: {
         seed: { type: 'string' },
         device: { type: 'string' },
+        'device-file': { type: 'string' },
         out: { type: 'string' },
         age: { type: 'string' },
         sex: { type: 'string' },
@@ -112,6 +119,10 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
   }
   if (values.help) return 'help';
 
+  if (values.device !== undefined && values['device-file'] !== undefined) {
+    throw new UsageError('Give --device or --device-file, not both.');
+  }
+  if (values['device-file'] !== undefined) values.device = '';
   const missing = (['seed', 'device', 'out'] as const).filter((name) => values[name] === undefined);
   if (missing.length) throw new UsageError(`Missing ${missing.map((name) => `--${name}`).join(', ')}.`);
 
@@ -184,6 +195,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     evidence: values.evidence === true,
     sounds
   };
+  if (values['device-file'] !== undefined) read.deviceFile = values['device-file'];
   if (values.sleeper !== undefined) {
     if (values.age !== undefined || values.sex !== undefined)
       throw new UsageError('--sleeper names a sleeper whose age and sex are their own: leave --age and --sex out.');

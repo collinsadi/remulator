@@ -2,11 +2,11 @@
 // the truth of the night and of the device as JSON. With every device at once, the same night
 // goes to a folder, one recording for each.
 
-import { closeSync, mkdirSync, openSync, writeFileSync, writeSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
-import { CATALOGUE, deviceById } from '../devices.ts';
+import { addDevice, CATALOGUE, deviceById } from '../devices.ts';
 import { deviceReportOf } from '../export/device-report.ts';
 import { fitFor } from '../lens/fit.ts';
 import { evidenceOf } from '../export/evidence.ts';
@@ -84,7 +84,18 @@ try {
     console.log(USAGE);
   } else {
     const everyDevice = read.device === 'all';
-    const devices = everyDevice ? CATALOGUE : [deviceById(read.device)];
+    // A device of the caller's own is read from its file, checked, and known from then on by its id.
+    let deviceFile: unknown;
+    if (read.deviceFile !== undefined) {
+      try {
+        deviceFile = JSON.parse(readFileSync(read.deviceFile, 'utf8'));
+      } catch (error) {
+        throw new UsageError(
+          `--device-file: ${read.deviceFile} could not be read as JSON (${error instanceof Error ? error.message : String(error)}).`
+        );
+      }
+    }
+    const devices = everyDevice ? CATALOGUE : [deviceFile === undefined ? deviceById(read.device) : addDevice(deviceFile)];
     const sleeper = read.sleeper === undefined ? averageSleeper(read.age, read.sex, read.seed) : castMember(read.sleeper).profile;
     const config: NightConfig = {
       seed: read.seed,
@@ -113,6 +124,7 @@ try {
       for (const device of devices) {
         const out = everyDevice ? join(read.out, `${device.id}.${read.format}`) : read.out;
         const job: RecordingJob = {
+          ...(deviceFile === undefined ? {} : { deviceFile }),
           config,
           lens: { device: device.id, fit: { ...fitFor(sleeper.headCircumferenceCm), ...read.fit }, room: config.night.room },
           options: { format: read.format, ...(read.channels ? { channels: read.channels } : {}) }

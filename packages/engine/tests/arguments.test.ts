@@ -108,6 +108,16 @@ describe('the night command reads its arguments', () => {
     expect(() => readArguments([...argv, '--sleeper', 'maya', '--age', '30'])).toThrow('leave --age and --sex out');
   });
 
+  it("takes a device of the caller's own from a file", () => {
+    const read = readArguments(['--seed', '7', '--device-file', 'mine.json', '--out', 'n.edf']);
+    expect(read).toMatchObject({ device: '', deviceFile: 'mine.json', out: 'n.edf' });
+    expect(readArguments(['--seed', '7', '--device', 'psg', '--out', 'n.edf'])).not.toHaveProperty('deviceFile');
+    expect(() => readArguments(['--seed', '7', '--device', 'psg', '--device-file', 'mine.json', '--out', 'n.edf'])).toThrow(
+      'Give --device or --device-file, not both.'
+    );
+    expect(() => readArguments(['--seed', '7', '--out', 'n.edf'])).toThrow('Missing --device.');
+  });
+
   it('answers --help', () => {
     expect(readArguments(['--help'])).toBe('help');
   });
