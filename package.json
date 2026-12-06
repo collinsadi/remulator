@@ -19,12 +19,14 @@
     "format": "node scripts/format.mjs",
     "format:check": "node scripts/format.mjs --check",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run test:validate",
     "night": "node packages/engine/src/cli/night.ts",
     "e2e": "npm run build && node scripts/e2e.mjs",
     "poster": "npm run build && node scripts/poster.mjs && npm run build",
     "bench:glass": "npm run build:bench --workspace @remulator/app && node scripts/glass-bench.mjs",
-    "policy": "npm run build:bench --workspace @remulator/app && node scripts/policy.mjs && npm run build"
+    "policy": "npm run build:bench --workspace @remulator/app && node scripts/policy.mjs && npm run build",
+    "validate": "uv run --project tools/validate python -m remulator_validate",
+    "test:validate": "uv run --project tools/validate pytest -q tools/validate"
   },
   "engines": {
     "node": ">=22.18.0"
