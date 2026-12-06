@@ -111,6 +111,10 @@ try {
     await still.route('**/assets/stage-*.js', (route) => route.abort());
     await still.goto(origin);
     await still.locator('[data-stage="still"]').waitFor({ timeout: 30_000 });
+    // Both pages show the same night, once it is made.
+    await still.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await still.waitForTimeout(300);
     const before = await still.screenshot();
     await still.close();
     await page.waitForTimeout(900);
@@ -126,6 +130,50 @@ try {
     const { frames } = await stageInfo();
     await page.waitForTimeout(1500);
     assert.equal((await stageInfo()).frames, frames);
+  });
+
+  await step('The night is made in a Worker, and its first page of traces is drawn', async () => {
+    await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    assert.equal(await page.locator('[data-transport]').count(), 1);
+    // The traces are marks on the ground: a fair share of the canvas is neither ground nor grid.
+    const inked = await page.evaluate(() => {
+      const canvas = document.querySelector('[data-trace-deck] canvas');
+      const { data } = canvas.getContext('2d').getImageData(120, 0, canvas.width - 160, canvas.height);
+      let bright = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] > 150) bright += 1;
+      return bright / (data.length / 4);
+    });
+    process.stdout.write(`(${(inked * 100).toFixed(1)}% of the plot is trace) `);
+    assert.ok(inked > 0.01 && inked < 0.5, `the plot holds traces: ${inked}`);
+    const label = await page.locator('[data-trace-deck] canvas').getAttribute('aria-label');
+    assert.match(label, /19 channels.*Epoch 1, stage wake/);
+  });
+
+  await step('Playing moves through the night, and pausing stops it', async () => {
+    const clock = () => page.locator('[data-transport] [role="slider"]').getAttribute('aria-valuenow').then(Number);
+    assert.equal(await clock(), 0);
+    await page.getByRole('button', { name: /^Speed/ }).click();
+    await page.getByRole('button', { name: /^Speed/ }).click();
+    await page.getByRole('button', { name: 'Play' }).click();
+    await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    const reached = await clock();
+    assert.ok(reached >= 15 && reached <= 60, `about a second at thirty times real speed: ${reached} s`);
+    await page.waitForTimeout(400);
+    assert.equal(await clock(), reached);
+  });
+
+  await step('Next REM lands in REM, and the keyboard moves the playhead', async () => {
+    await page.getByRole('button', { name: 'Next REM period' }).click();
+    const slider = page.locator('[data-transport] [role="slider"]');
+    assert.match(await slider.getAttribute('aria-valuetext'), /REM$/);
+    const before = Number(await slider.getAttribute('aria-valuenow'));
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(Number(await slider.getAttribute('aria-valuenow')), before + 30);
+    await page.keyboard.press('Home');
+    assert.equal(Number(await slider.getAttribute('aria-valuenow')), 0);
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
   });
 
   await step('Every style block in the page is one the policy allows by its hash', async () => {

@@ -1,5 +1,9 @@
+import { lazy, Suspense } from 'react';
 import { DuetMark } from '@/components/DuetMark';
 import { StageView } from '@/stage/StageView';
+
+// The workbench brings the engine with it, so it loads apart from the page.
+const Workbench = lazy(() => import('@/workbench/Workbench'));
 
 export function App() {
   return (
@@ -9,6 +13,9 @@ export function App() {
         <DuetMark />
         <span className="text-[17px] font-medium tracking-[-0.01em] text-fg">Remulator</span>
       </header>
+      <Suspense fallback={null}>
+        <Workbench />
+      </Suspense>
     </main>
   );
 }
