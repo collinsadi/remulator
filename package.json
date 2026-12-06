@@ -26,7 +26,8 @@
     "bench:glass": "npm run build:bench --workspace @remulator/app && node scripts/glass-bench.mjs",
     "policy": "npm run build:bench --workspace @remulator/app && node scripts/policy.mjs && npm run build",
     "validate": "uv run --project tools/validate python -m remulator_validate",
-    "test:validate": "uv run --project tools/validate pytest -q tools/validate"
+    "test:validate": "uv run --project tools/validate pytest -q tools/validate",
+    "engines": "node scripts/engines.mjs"
   },
   "engines": {
     "node": ">=22.18.0"
