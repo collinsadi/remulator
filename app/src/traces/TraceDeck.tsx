@@ -16,7 +16,33 @@ interface TraceDeckProps {
   time: number;
   /** What the page shows, in words, for anyone who cannot see it. */
   summary: string;
+  /** The night the page is of. When it changes (a what-if), the page is asked for again. */
+  night: object;
+  /** What happened on the page, to mark above the traces. Left out, nothing is marked. */
+  marks?: readonly TraceMark[];
 }
+
+/** Something that happened, by the engine's own account. */
+export interface TraceMark {
+  id: number;
+  kind: 'spindle' | 'k-complex' | 'arousal' | 'cue';
+  start: number;
+  duration: number;
+}
+
+const MARK_WORDS: Readonly<Record<TraceMark['kind'], string>> = {
+  spindle: 'Spindle',
+  'k-complex': 'K-complex',
+  arousal: 'Arousal',
+  cue: 'Sound'
+};
+// A cue has the cue colour and a shape of its own; the rest are told apart by their row and their word.
+const MARK_LOOK: Readonly<Record<TraceMark['kind'], string>> = {
+  spindle: 'top-0 h-[5px] rounded-full bg-fg-2',
+  'k-complex': 'top-[6px] h-[5px] rounded-full bg-fg',
+  arousal: 'top-[12px] h-[5px] rounded-full bg-amber',
+  cue: 'top-0 h-[17px] w-[3px] rounded-none bg-cue'
+};
 
 /** The colours of the plot, read from the theme. */
 function coloursOf(element: Element): TraceColours {
@@ -39,7 +65,7 @@ function inOrder(block: SignalBlock, channels: readonly TraceChannel[]): (Float3
 }
 
 /** A page of traces on an opaque ground, drawn on a canvas of its own. */
-export function TraceDeck({ client, lens, channels, from, seconds, time, summary }: TraceDeckProps) {
+export function TraceDeck({ client, lens, channels, from, seconds, time, summary, night, marks }: TraceDeckProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -69,7 +95,7 @@ export function TraceDeck({ client, lens, channels, from, seconds, time, summary
     return () => {
       stale = true;
     };
-  }, [client, lens, channels, from, seconds]);
+  }, [client, lens, channels, from, seconds, night]);
 
   const layout = useMemo(() => layoutTraces(channels, size.width, size.height, seconds), [channels, size, seconds]);
 
@@ -90,6 +116,30 @@ export function TraceDeck({ client, lens, channels, from, seconds, time, summary
   return (
     <div ref={frame} className="relative h-full w-full overflow-hidden bg-night" data-trace-deck="" data-ready={page ? '' : undefined}>
       <canvas ref={canvas} role="img" aria-label={summary} className="block h-full w-full" data-glass-skip="" />
+      {marks && marks.length > 0 && (
+        <ul
+          aria-label="What happened on this page"
+          className="absolute top-1 right-0 h-[18px]"
+          style={{ left: layout.left }}
+          data-trace-marks=""
+        >
+          {marks.map((mark) => (
+            <li
+              key={mark.id}
+              title={MARK_WORDS[mark.kind]}
+              className={`absolute ${MARK_LOOK[mark.kind]}`}
+              style={{
+                left: Math.max(0, (mark.start - from) * layout.perSecond),
+                width: mark.kind === 'cue' ? undefined : Math.max(3, mark.duration * layout.perSecond)
+              }}
+            >
+              <span className="sr-only">
+                {MARK_WORDS[mark.kind]} at {(mark.start - from).toFixed(1)} seconds
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {playhead !== null && (
         <div aria-hidden className="pointer-events-none absolute top-0 bottom-0 w-px bg-accent" style={{ left: playhead }} />
       )}
