@@ -203,5 +203,19 @@ export function fillNormal(s: Stream, first: number, out: Float32Array | Float64
  */
 export const STREAM = {
   /** Used only by tests. */
-  test: 1
+  test: 1,
+  /** The slow drivers of the night: one set of draws for each second. */
+  drivers: 2,
+  /** A sleeper's own quirks. Keyed by the sleeper's signature, not by the night's seed. */
+  sleeper: 3,
+  /** The slow tracks that follow from the drivers: how strong the alpha rhythm is, muscle tone. */
+  tracks: 4,
+  slowWaves: 5,
+  spindles: 6,
+  spindleClusters: 7,
+  sharpWaves: 8,
+  eyes: 9,
+  muscle: 10,
+  breaths: 11,
+  heart: 12
 } as const;
