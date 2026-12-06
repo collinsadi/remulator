@@ -9,13 +9,15 @@
     "dev": "vite",
     "build": "vite build && node ../scripts/sizes.mjs",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "build:bench": "vite build --mode bench && node ../scripts/sizes.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter-tight": "5.3.1",
     "@remulator/engine": "0.1.0",
     "@ui-sdk/core": "0.1.0-beta.13",
     "@ui-sdk/react": "0.1.0-beta.13",
+    "lucide-react": "1.88.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.187.0"
