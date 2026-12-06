@@ -9,11 +9,14 @@ export type Request =
   /** The same night with one more event. The answer carries the new score. */
   | { id: number; kind: 'branch'; event: UserEvent }
   /** What a device records over a stretch of the night that is open. */
-  | { id: number; kind: 'signals'; lens: Lens; range: TimeRange };
+  | { id: number; kind: 'signals'; lens: Lens; range: TimeRange }
+  /** The engine's fingerprint: eight characters that are the same wherever it makes the same nights. */
+  | { id: number; kind: 'fingerprint' };
 
 export type Reply =
   | { id: number; kind: 'night'; score: Score; milliseconds: number }
   | { id: number; kind: 'signals'; block: SignalBlock }
+  | { id: number; kind: 'fingerprint'; fingerprint: string }
   /** The question could not be answered. `message` is for a person to read. */
   | { id: number; kind: 'failed'; message: string };
 

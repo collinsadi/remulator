@@ -38,6 +38,8 @@ export interface EngineClient {
   branch(event: UserEvent): Promise<OpenNight>;
   /** What a device records over a stretch of the open night. */
   signals(lens: Lens, range: TimeRange): Promise<SignalBlock>;
+  /** The engine's fingerprint: the same on every machine that makes the same nights. */
+  fingerprint(): Promise<string>;
   /** The night that is open, if any. */
   readonly night: OpenNight | null;
   close(): void;
@@ -82,6 +84,11 @@ export function createClient(port: Port): EngineClient {
       const reply = await ask({ id: next++, kind: 'signals', lens, range });
       if (reply.kind !== 'signals') throw new EngineError('The engine answered a different question.');
       return reply.block;
+    },
+    async fingerprint() {
+      const reply = await ask({ id: next++, kind: 'fingerprint' });
+      if (reply.kind !== 'fingerprint') throw new EngineError('The engine answered a different question.');
+      return reply.fingerprint;
     },
     get night() {
       return night;

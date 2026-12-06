@@ -220,7 +220,11 @@ export default function Workbench() {
       <SleeperSheet open={sheet === 'sleeper'} onClose={() => setSheet(null)} setup={setup} onChange={change} />
       <BandSheet open={sheet === 'band'} onClose={() => setSheet(null)} setup={setup} onChange={change} />
       <NightSheet open={sheet === 'night'} onClose={() => setSheet(null)} setup={setup} onChange={change} freshSeed={freshSeed} />
-      <SettingsSheet open={sheet === 'settings'} onClose={() => setSheet(null)} />
+      <SettingsSheet
+        open={sheet === 'settings'}
+        onClose={() => setSheet(null)}
+        fingerprint={state.status === 'ready' ? state.client.fingerprint : undefined}
+      />
     </>
   );
 }

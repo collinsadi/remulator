@@ -362,6 +362,18 @@ try {
     await page.waitForFunction(() => /for 30 seconds/.test(document.querySelector('[data-trace-deck] canvas').getAttribute('aria-label')));
   });
 
+  await step('The engine in the page makes the same nights as the one here', async () => {
+    const { fingerprint } = await import('../packages/engine/src/selfcheck.ts');
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    const shown = page.locator('[data-fingerprint]');
+    await shown.waitFor({ timeout: 20_000 });
+    const theirs = await shown.textContent();
+    process.stdout.write(`(${theirs}) `);
+    assert.equal(theirs, fingerprint());
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+  });
+
   await step('A shared link reopens the same night', async () => {
     const bench = page.locator('[data-workbench]');
     const slider = page.locator('[data-transport] [role="slider"]');

@@ -1,7 +1,7 @@
 // The engine's side of the conversation: it holds the night that is open and answers questions
 // about it. It knows nothing of Workers, so a test can talk to it directly.
 
-import { createNight, portableScore, type EngineNight } from '@remulator/engine';
+import { createNight, fingerprint, portableScore, type EngineNight } from '@remulator/engine';
 import { buffersOf, type Reply, type Request } from './protocol.ts';
 
 export interface Host {
@@ -21,6 +21,10 @@ export function createHost(post: (reply: Reply, transfer: ArrayBuffer[]) => void
         night = night.branch(request.event);
       }
       post({ id: request.id, kind: 'night', score: portableScore(night.score), milliseconds: now() - began }, []);
+      return;
+    }
+    if (request.kind === 'fingerprint') {
+      post({ id: request.id, kind: 'fingerprint', fingerprint: fingerprint() }, []);
       return;
     }
     if (!night) throw new Error('No night is open.');
