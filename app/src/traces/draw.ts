@@ -7,6 +7,8 @@ import { roundSize, type TraceLayout } from './layout.ts';
 export interface TraceColours {
   ground: string;
   trace: string;
+  /** A trace shown for comparison beside the device's own. */
+  reference: string;
   /** The line at each second, and the stronger one every five. */
   grid: string;
   gridStrong: string;
@@ -57,6 +59,7 @@ export function drawTraces(ctx: Context, layout: TraceLayout, page: TracePage, c
     if (!samples || samples.length === 0) return;
     scratch = envelope(samples, 0, samples.length, columns, scratch);
     const { low, high } = scratch;
+    ctx.strokeStyle = row.channel.reference ? colours.reference : colours.trace;
     ctx.beginPath();
     for (let column = 0; column < columns; column += 1) {
       const x = layout.left + (column + 0.5) / pixelRatio;

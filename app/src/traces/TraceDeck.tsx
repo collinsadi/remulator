@@ -9,6 +9,8 @@ interface TraceDeckProps {
   lens: Lens;
   /** The channels to show, in order. */
   channels: readonly TraceChannel[];
+  /** Another device's channels of the same stretch, shown under the first for comparison. */
+  reference?: { lens: Lens; channels: readonly TraceChannel[] } | null;
   /** Seconds from lights-out at the left edge of the page, and the length of the page. */
   from: number;
   seconds: number;
@@ -51,6 +53,7 @@ function coloursOf(element: Element): TraceColours {
   return {
     ground: token('--color-night'),
     trace: token('--color-trace'),
+    reference: token('--color-trace-ref'),
     grid: token('--color-grid'),
     gridStrong: token('--color-line'),
     label: token('--color-fg-2')
@@ -65,7 +68,7 @@ function inOrder(block: SignalBlock, channels: readonly TraceChannel[]): (Float3
 }
 
 /** A page of traces on an opaque ground, drawn on a canvas of its own. */
-export function TraceDeck({ client, lens, channels, from, seconds, time, summary, night, marks }: TraceDeckProps) {
+export function TraceDeck({ client, lens, channels, reference = null, from, seconds, time, summary, night, marks }: TraceDeckProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -82,22 +85,27 @@ export function TraceDeck({ client, lens, channels, from, seconds, time, summary
 
   // The page's signals, asked of the engine whenever the page changes. An answer that comes after
   // the page has moved on is dropped.
+  // Every row of the page: the device's own channels, then the reference's.
+  const rows = useMemo(() => (reference ? [...channels, ...reference.channels] : channels), [channels, reference]);
+
   useEffect(() => {
     let stale = false;
-    client.signals(lens, { from, to: from + seconds }).then(
-      (block) => {
-        if (!stale) setPage({ from, seconds, data: inOrder(block, channels) });
+    const range = { from, to: from + seconds };
+    Promise.all([client.signals(lens, range), reference ? client.signals(reference.lens, range) : null]).then(
+      ([own, other]) => {
+        if (stale) return;
+        setPage({ from, seconds, data: [...inOrder(own, channels), ...(other && reference ? inOrder(other, reference.channels) : [])] });
       },
       () => {
-        if (!stale) setPage({ from, seconds, data: channels.map(() => null) });
+        if (!stale) setPage({ from, seconds, data: rows.map(() => null) });
       }
     );
     return () => {
       stale = true;
     };
-  }, [client, lens, channels, from, seconds, night]);
+  }, [client, lens, channels, reference, rows, from, seconds, night]);
 
-  const layout = useMemo(() => layoutTraces(channels, size.width, size.height, seconds), [channels, size, seconds]);
+  const layout = useMemo(() => layoutTraces(rows, size.width, size.height, seconds), [rows, size, seconds]);
 
   useEffect(() => {
     const element = canvas.current!;
@@ -108,8 +116,10 @@ export function TraceDeck({ client, lens, channels, from, seconds, time, summary
     const context = element.getContext('2d', { alpha: false })!;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     // While the next page is on its way the last one stays, so the view never blinks.
-    drawTraces(context, layout, { seconds, data: page?.data ?? channels.map(() => null) }, coloursOf(element), ratio);
-  }, [layout, page, size, seconds, channels]);
+    // A page still on its way has another number of rows when the channels have just changed.
+    const data = page && page.data.length === rows.length ? page.data : rows.map(() => null);
+    drawTraces(context, layout, { seconds, data }, coloursOf(element), ratio);
+  }, [layout, page, size, seconds, rows]);
 
   const playhead = time >= from && time <= from + seconds ? layout.left + (time - from) * layout.perSecond : null;
 

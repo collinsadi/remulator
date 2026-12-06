@@ -9,6 +9,8 @@ export interface TraceChannel {
   unit: string;
   /** Samples a second. */
   rate: number;
+  /** True for a channel shown for comparison beside the device's own: it is drawn fainter. */
+  reference?: boolean;
 }
 
 export interface TraceRow {
