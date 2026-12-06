@@ -20,7 +20,8 @@ scene, the traces and the exported files are all views of the same night.
 
 ## Where it stands
 
-The engine makes whole nights. The site does not show them yet.
+The engine makes whole nights, five devices record them, and the site shows them. The sleeper is not drawn yet: the scene is an
+empty, lit studio.
 
 - **A night.** From a seed and a sleeper (age, sex, head size and the rest), the engine works out eight hours of sleep: the slow
   drivers, every slow wave, spindle, eye movement, breath and heartbeat, and the stage of each 30 seconds by the scoring rules sleep
@@ -28,15 +29,20 @@ The engine makes whole nights. The site does not show them yet.
 - **Any stretch, at once.** Signals are made from the night on demand, four seconds at a time. A stretch reached by a jump is
   identical to the same stretch reached by playing through.
 - **A lens.** The engine makes sources in the head (fifteen patches of cortex, the eyes, the muscles, the heart, the breath). A device
-  is a description of where it listens. The first device is a sleep laboratory's full montage of nineteen channels.
+  is a description of where it listens, how fast it samples and in what steps. There are five: a sleep laboratory's montage of
+  nineteen channels, a forehead band of four, a frontal band of two, a dry headband read from front to back, and a saline headset
+  of fourteen. Contact, fit and the faults of real hardware are not modelled yet.
 - **What if.** A sound can be dropped on the night: by its loudness and the depth of sleep it does nothing, calls up a K-complex,
   arouses or wakes the sleeper. Nothing before it changes.
 - **Awake, on request.** For fitting a band: a sleeper who sits awake and opens or closes the eyes, looks left and right, blinks and
   clenches the jaw when asked.
 - **Files.** A night is written as EDF+ or BDF+ with its hypnogram, and beside it the truth: every stage with the rule that decided
   it, and every event.
-- **The site's shell:** an empty, lit studio drawn with WebGPU (with WebGL 2 where there is none), the glass kit the controls will
-  be built from, and a plain look for anyone who asks their system for less transparency or more contrast.
+- **The site.** A first visit takes three steps: one of six sleepers, a band on their head (with a fitting room, where they do what
+  is asked and the traces answer), and good night. Then the night: its hypnogram as a ribbon, a page of traces of thirty or ten
+  seconds, the laboratory's channels beside the band's on request, marks for what happened, and sheets for the sleeper, the band
+  and the night. A link carries a night to someone else, who sees the same one. The controls are glass over the scene, with a plain
+  look for anyone who asks their system for less transparency or more contrast.
 
 ### Is it sleep?
 
@@ -48,6 +54,9 @@ The engine makes whole nights. The site does not show them yet.
   as it agrees with human scorers on real nights. Its detectors find spindles, slow waves and eye movements at the rates they find them
   in real nights.
 - The spectrum of each stage is compared with eight real nights from an open dataset, measured the same way.
+- Pairs of channels are as alike as they are in the real nights, near and far, across the head and along it.
+- The scoring rules are applied a second time, by code written from the page that states them, to 200 nights. Every epoch gets the
+  same stage and the same rule both ways.
 - A classifier is trained to tell simulated epochs from real ones and reports what it leans on (`docs/validation/compass/`). It can
   still tell. That page is the list of what to fix next.
 
