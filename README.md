@@ -11,24 +11,48 @@ One simulated sleeper is the ground truth: a night of sleep worked out from a se
 night. It decides which signals are picked up, where on the head, through what kind of contact, and with what hardware in the path. The 3D
 scene, the traces and the exported files are all views of the same night.
 
-| Folder            | What it holds                                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------------- |
-| `packages/engine` | The virtual sleeper and the devices. No browser code: it runs in a Worker, in Node and in tests |
-| `app`             | The site: the interface and the 3D stage                                                        |
-| `tools/validate`  | Python that reads what the engine exports and checks it against published numbers               |
-| `docs`            | The decisions made along the way, and a ledger of everything that came from somewhere else      |
+| Folder            | What it holds                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/engine` | The virtual sleeper and the devices. No browser code: it runs in a Worker, in Node and in tests                                 |
+| `app`             | The site: the interface and the 3D stage                                                                                        |
+| `tools/validate`  | Python that reads what the engine exports and checks it against published numbers                                               |
+| `docs`            | The science, the validation reports, the decisions made along the way, and a ledger of everything that came from somewhere else |
 
 ## Where it stands
 
-Early. Nothing here makes a signal yet. What exists today:
+The engine makes whole nights. The site does not show them yet.
 
-- the workspace, with one fast check for types, lint, formatting and unit tests
-- the engine's public types and its command line, which reads its arguments and says plainly that it cannot make a night yet
-- the site's shell: an empty, lit studio drawn with WebGPU (with WebGL 2 where there is none), shown first as a still
-- the glass kit the controls will be built from, a plain look for anyone who asks their system for less transparency or more contrast, and a
-  page that measures what the glass costs over a moving scene
-- the page's security policy, sent as response headers and written into each page
-- the validation tool, which prints its table and has no rows yet
+- **A night.** From a seed and a sleeper (age, sex, head size and the rest), the engine works out eight hours of sleep: the slow
+  drivers, every slow wave, spindle, eye movement, breath and heartbeat, and the stage of each 30 seconds by the scoring rules sleep
+  laboratories use. The same settings give the same night to the last sample, on every machine.
+- **Any stretch, at once.** Signals are made from the night on demand, four seconds at a time. A stretch reached by a jump is
+  identical to the same stretch reached by playing through.
+- **A lens.** The engine makes sources in the head (fifteen patches of cortex, the eyes, the muscles, the heart, the breath). A device
+  is a description of where it listens. The first device is a sleep laboratory's full montage of nineteen channels.
+- **What if.** A sound can be dropped on the night: by its loudness and the depth of sleep it does nothing, calls up a K-complex,
+  arouses or wakes the sleeper. Nothing before it changes.
+- **Awake, on request.** For fitting a band: a sleeper who sits awake and opens or closes the eyes, looks left and right, blinks and
+  clenches the jaw when asked.
+- **Files.** A night is written as EDF+ or BDF+ with its hypnogram, and beside it the truth: every stage with the rule that decided
+  it, and every event.
+- **The site's shell:** an empty, lit studio drawn with WebGPU (with WebGL 2 where there is none), the glass kit the controls will
+  be built from, and a plain look for anyone who asks their system for less transparency or more contrast.
+
+### Is it sleep?
+
+`docs/validation/` holds the reports. In short:
+
+- The structure of 200 nights at each of three ages is compared with published figures for healthy sleepers: total sleep, efficiency,
+  stage shares, REM latency, arousals, and how each changes with age.
+- An automatic stager trained on real nights (YASA) stages the simulated recordings and agrees with the engine's stages about as well
+  as it agrees with human scorers on real nights. Its detectors find spindles, slow waves and eye movements at the rates they find them
+  in real nights.
+- The spectrum of each stage is compared with eight real nights from an open dataset, measured the same way.
+- A classifier is trained to tell simulated epochs from real ones and reports what it leans on (`docs/validation/compass/`). It can
+  still tell. That page is the list of what to fix next.
+
+What every number in the engine is, and where it came from, is in `docs/science/parameters.md`. The scoring rules as applied, and
+where each was read, are in `docs/science/scoring-rules.md`. The head model is in `docs/science/head-model.md`.
 
 ## Run it
 
@@ -40,12 +64,19 @@ npm run dev        # http://localhost:5200
 npm run check      # types, lint, formatting, unit tests
 npm run build
 npm run e2e        # the built site, driven in Chrome
+npm run night -- --seed 7 --device psg --out night.edf    # a whole night, as a sleep laboratory records it
+npm run cohort -- --ages 25,70 --nights 5                 # the sleep reports of many nights, without their signals
 ```
+
+`npm run night` also takes `--age`, `--sex`, `--channels` and `--truth-only`. A full night is about 190 MB.
 
 The validation tool keeps its own Python environment, managed by [uv](https://docs.astral.sh/uv/):
 
 ```sh
-npm run validate -- --suite night
+npm run validate -- --suite night --quick     # two minutes; without --quick, twenty
+npm run validate -- --suite lens
+npm run validate -- --suite exports
+uv run --project tools/validate python -m remulator_validate.compass --quick
 ```
 
 ## Checks
