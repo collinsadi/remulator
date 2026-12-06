@@ -2,6 +2,7 @@
 import './structure.ts';
 import './events.ts';
 import './spectra.ts';
+import './head.ts';
 
 export { parameters } from './registry.ts';
 export type { Parameter, ParameterSource } from './types.ts';
