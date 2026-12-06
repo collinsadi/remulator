@@ -43,6 +43,12 @@ export interface SleeperProfile {
   dreamRecall: number;
   /** How often a dream turns lucid, 0 to 1. */
   lucidFrequency: number;
+  /**
+   * A whole number that sets this sleeper's own quirks: the exact frequency of their alpha rhythm and
+   * spindles, how strong their alpha is, and the like. Two sleepers with the same traits and
+   * different signatures differ as two real people of the same age do. Zero if left out.
+   */
+  signature?: number;
 }
 
 // ---------------------------------------------------------------- the night
