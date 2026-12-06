@@ -5,7 +5,7 @@
 import { clamp, cos, exp, log, sin, smoothstep, TAU } from '../core/maths.ts';
 import { normal, stream, STREAM, uniform, uniformOpen } from '../core/rng.ts';
 import { eyes as ey, muscle, sawtooth as st } from '../params/events.ts';
-import { NREM, WAKE, type DriverRun } from './drivers.ts';
+import { ASKED, NREM, WAKE, type DriverRun } from './drivers.ts';
 import { addEvent, createTable, type EventTable } from './table.ts';
 import type { Tracks } from './tracks.ts';
 
@@ -179,7 +179,27 @@ export function buildEyeEvents(seed: number, run: DriverRun, tracks: Tracks): Ey
     }
   }
 
-  // The three kinds were made apart; the table holds them in order of time.
+  // ---------------------------------------------------------------- what an awake sleeper was asked to do
+  // A look to one side and back, or a blink, a moment after the request.
+  for (let i = 0; i < run.asked.count; i += 1) {
+    const at = run.asked.columns.start[i]!;
+    const kind = run.asked.columns.kind[i]!;
+    const second = Math.floor(at);
+    if (run.hidden[second] !== WAKE) continue;
+    const begins = at + ey.askedDelay;
+    if (kind === ASKED.blink) {
+      pending.push({ start: begins, duration: 0.25, kind: EYE.blink, dx: 0, dy: 0 });
+    } else if (kind === ASKED.lookLeft || kind === ASKED.lookRight) {
+      const side = kind === ASKED.lookRight ? 1 : -1;
+      const size = ey.askedDegrees;
+      const held = ey.askedHoldSeconds;
+      pending.push({ start: begins, duration: 0.02 + 0.0022 * size, kind: EYE.glance, dx: side * size, dy: 0 });
+      // The look back: by then the eyes have drifted a part of the way home (a glance drifts back in 3 seconds).
+      pending.push({ start: begins + held, duration: 0.02 + 0.0022 * size, kind: EYE.glance, dx: -side * size * exp(-held / 3), dy: 0 });
+    }
+  }
+
+  // The kinds were made apart; the table holds them in order of time.
   pending.sort((a, b) => a.start - b.start || a.kind - b.kind);
   const movements: EyeMovements = createTable(['start', 'duration', 'kind', 'dx', 'dy'], Math.max(256, pending.length));
   for (const movement of pending) if (movement.start < run.seconds) addEvent(movements, movement);

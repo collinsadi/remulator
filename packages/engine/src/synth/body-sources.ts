@@ -6,7 +6,7 @@ import { clamp, cos, exp, sin, smoothstep, TAU } from '../core/maths.ts';
 import { wander } from '../core/noise.ts';
 import { fillNoise, stream, STREAM, type Stream } from '../core/rng.ts';
 import { blood, eyes as ey, muscle as mu, pickup } from '../params/events.ts';
-import { WAKE } from '../score/drivers.ts';
+import { ASKED, WAKE } from '../score/drivers.ts';
 import { EYE } from '../score/eyes.ts';
 import type { Score } from '../score/score.ts';
 import { firstFrom, overlapping } from '../score/table.ts';
@@ -158,6 +158,9 @@ function muscleNoise(s: Stream, index: number, out: Float32Array): void {
 /** How much tone each muscle holds, as a share of the chin's. */
 const MUSCLE_SHARE = [1, pickup.leg, pickup.leg, pickup.forehead, pickup.temple, pickup.temple, pickup.neck, pickup.neck];
 
+/** How much of a clench of the jaw each muscle takes, as a share of the temples'. */
+const CLENCH_SHARE = [0.8, 0, 0, 0.2, 1, 1, 0.15, 0.15];
+
 /** The activity of one muscle over a block, in microvolts at an electrode over it. */
 export function muscleBlock(score: Score, which: number, index: number): Float32Array {
   const out = new Float32Array(BLOCK);
@@ -193,6 +196,24 @@ export function muscleBlock(score: Score, which: number, index: number): Float32
       for (let n = a; n < b; n += 1) {
         const s = sin((TAU / 2) * ((from + n / FS - start) / length));
         level[n] = level[n]! + size * s;
+      }
+    }
+  }
+
+  // A clench of the jaw, when an awake sleeper is asked for one: the muscles of the temples most,
+  // the chin with them, the forehead and the neck a little.
+  if (CLENCH_SHARE[which]! > 0) {
+    const table = run.asked;
+    const [first, end] = overlapping(table, from - mu.clenchSeconds - 1, to);
+    for (let i = first; i < end; i += 1) {
+      const asked = table.columns.start[i]!;
+      if (table.columns.kind[i] !== ASKED.clench || run.hidden[Math.floor(asked)] !== WAKE) continue;
+      const start = asked + ey.askedDelay;
+      const stop = start + mu.clenchSeconds;
+      for (let n = 0; n < BLOCK; n += 1) {
+        const time = from + n / FS;
+        const strength = smoothstep(start, start + 0.15, time) * (1 - smoothstep(stop - 0.25, stop, time));
+        if (strength > 0) level[n] = level[n]! + mu.clench * CLENCH_SHARE[which]! * strength;
       }
     }
   }

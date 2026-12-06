@@ -28,6 +28,17 @@ export const POSITIONS = ['back', 'left', 'right', 'front', 'upright'] as const;
 /** Why an arousal happened. */
 export const CAUSE = { chance: 0, remEnd: 1, sound: 2, forced: 3 } as const;
 
+/** What an awake sleeper was asked to do, by number. */
+export const ASKED = { eyesOpen: 0, eyesClosed: 1, lookLeft: 2, lookRight: 3, blink: 4, clench: 5 } as const;
+const ASKED_BY_KIND: Readonly<Record<string, number>> = {
+  'eyes-open': ASKED.eyesOpen,
+  'eyes-closed': ASKED.eyesClosed,
+  'look-left': ASKED.lookLeft,
+  'look-right': ASKED.lookRight,
+  blink: ASKED.blink,
+  clench: ASKED.clench
+};
+
 /** What a sound did to the sleeper. */
 export const HEARD = { nothing: 0, kComplex: 1, arousal: 2, awakening: 3, awake: 4 } as const;
 
@@ -61,6 +72,10 @@ export interface DriverRun {
    * the sound was made, `outcome` one of HEARD.
    */
   sounds: EventTable<'start' | 'at' | 'loudness' | 'outcome'>;
+  /** What the sleeper was asked to do while awake: `start` is when, `kind` one of ASKED. */
+  asked: EventTable<'start' | 'kind'>;
+  /** True if the sleeper stays awake throughout: the fitting room. */
+  awake: boolean;
 
   /** The state before each second, so the loop can be taken up from any of them. */
   checkpoints: Float64Array;
@@ -191,6 +206,8 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
     nremEpisodes: earlier ? keepUpTo(earlier.nremEpisodes, from) : createTable(['start', 'duration', 'peakDepth', 'planned']),
     remPeriods: earlier ? keepUpTo(earlier.remPeriods, from) : createTable(['start', 'duration', 'index']),
     sounds: earlier ? keepUpTo(earlier.sounds, from) : createTable(['start', 'at', 'loudness', 'outcome'], 16),
+    asked: createTable(['start', 'kind'], 16),
+    awake: config.night.awake === true,
     checkpoints: new Float64Array(seconds * STATE_SIZE)
   };
 
@@ -398,6 +415,14 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
 
   // ---------------------------------------------------------------- what the visitor does
 
+  // What an awake sleeper is asked to do. Each request stands at its own moment and depends on
+  // nothing else, so the list is simply written down. Whether the sleeper is awake to hear it is
+  // judged where it is used.
+  for (const event of [...config.events].sort((a, b) => a.at - b.at)) {
+    const kind = ASKED_BY_KIND[event.kind];
+    if (kind !== undefined && event.at >= 0 && event.at < seconds) addEvent(run.asked, { start: event.at, kind });
+  }
+
   // Each sound or wake-up call takes effect a moment after it is made. When, is settled by the
   // moment it is made, so a call never changes anything before itself.
   const [soonest, latest] = sound.delay;
@@ -464,7 +489,7 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
       if (st.wakeLeft > 0) {
         st.wakeLeft -= 1;
         if (st.wakeLeft <= 0) fallAsleep(t + 1);
-      } else {
+      } else if (!run.awake) {
         const minutes = onset.minutes * exp(-onset.pressureGain * (st.s - onset.referencePressure) + onset.clockGain * push);
         st.walk += 1 / (minutes * 60) + onset.noise * SQRT_MINUTE * normal(draws, t, D.walk);
         if (st.walk < onset.floor) st.walk = 2 * onset.floor - st.walk;

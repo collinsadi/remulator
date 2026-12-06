@@ -273,6 +273,9 @@ export const eyes = {
   rollDegrees: p('eyes.roll_degrees', 11, 'degrees', 'Median size of one slow sweep.', EYES),
   rollUntilDepth: p('eyes.roll_until_depth', 0.24, '0–1', 'Depth of NREM sleep by which slow rolling eye movements have died away.', EYES),
   rollFromDrowsy: p('eyes.roll_from_drowsy', 0.6, '0–1', 'How near sleep a waking person has to be before the eyes begin to roll.', EYES),
+  askedDelay: p('eyes.asked_delay', 0.25, 's', 'Time from a request to an awake sleeper (look, blink, clench) to the movement.', EYES),
+  askedDegrees: p('eyes.asked_degrees', 20, 'degrees', 'How far an awake sleeper looks to the side when asked.', EYES),
+  askedHoldSeconds: p('eyes.asked_hold_seconds', 1.2, 's', 'How long that look is held before the eyes come back.', EYES),
   blinkSeconds: range('eyes.blink_seconds', 0.15, 0.4, 's', 'Length of a blink.', EYES),
   blinksPerMinute: p('eyes.blinks_per_minute', 14, 'per minute', 'Blinks a minute with the eyes open.', EYES)
 };
@@ -286,6 +289,8 @@ export const muscle = {
   wander: p('muscle.wander', 0.25, 'log units', 'How much chin tone drifts over a minute or so.', MUSCLE),
   arousalTimes: range('muscle.arousal_times', 1.8, 4.5, 'times', 'How much chin tone rises in an arousal.', MUSCLE),
   moveMicrovolts: p('muscle.move', 30, 'µV', 'Height of the EMG during a body movement.', MUSCLE),
+  clench: p('muscle.clench', 70, 'µV', 'Height of the EMG at the temples while an awake sleeper clenches the jaw when asked.', MUSCLE),
+  clenchSeconds: p('muscle.clench_seconds', 1.5, 's', 'How long a clench of the jaw lasts.', MUSCLE),
   twitchesPerMinute: p(
     'muscle.twitches_per_minute',
     2.5,

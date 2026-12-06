@@ -68,6 +68,11 @@ export interface NightSetup {
   sleepDebtHours: number;
   startingPosition: BodyPosition;
   room: Room;
+  /**
+   * True for the fitting room: the sleeper sits awake, eyes open, for as long as the session lasts,
+   * and does as asked (eyes open, eyes closed, look left, look right, blink, clench the jaw).
+   */
+  awake?: boolean;
 }
 
 export type ConditionId =
@@ -99,7 +104,21 @@ export interface Substance {
 }
 
 /** Something the visitor drops on the timeline. */
-export type UserEventKind = 'sound' | 'apnea' | 'leg-kick' | 'teeth-grinding' | 'roll-over' | 'sleep-talking' | 'awakening';
+export type UserEventKind =
+  | 'sound'
+  | 'apnea'
+  | 'leg-kick'
+  | 'teeth-grinding'
+  | 'roll-over'
+  | 'sleep-talking'
+  | 'awakening'
+  // What an awake sleeper can be asked to do, as when a band is being fitted.
+  | 'eyes-open'
+  | 'eyes-closed'
+  | 'look-left'
+  | 'look-right'
+  | 'blink'
+  | 'clench';
 
 export interface UserEvent {
   kind: UserEventKind;

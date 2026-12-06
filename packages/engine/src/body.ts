@@ -2,7 +2,8 @@
 // this on every frame, so it allocates nothing but the record it returns.
 
 import { clamp } from './core/maths.ts';
-import { POSITIONS, WAKE } from './score/drivers.ts';
+import { ASKED, POSITIONS, WAKE } from './score/drivers.ts';
+import { eyes as ey, muscle as mu } from './params/events.ts';
 import { EPOCH, STAGE_NAMES } from './score/labels.ts';
 import type { Score } from './score/score.ts';
 import { firstFrom, overlapping } from './score/table.ts';
@@ -36,6 +37,14 @@ export function bodyAt(score: Score, time: number): BodyState {
   const moving = endMove > firstMove ? 1 : 0;
 
   const awake = run.hidden[second] === WAKE;
+
+  // The jaw, clenched on request.
+  let clench = 0;
+  const asked = run.asked;
+  for (let i = firstFrom(asked, t - mu.clenchSeconds - ey.askedDelay); i < asked.count && asked.columns.start[i]! <= t; i += 1) {
+    const since = t - asked.columns.start[i]! - ey.askedDelay;
+    if (asked.columns.kind[i] === ASKED.clench && since >= 0 && since <= mu.clenchSeconds && awake) clench = 1;
+  }
   return {
     stage: STAGE_NAMES[score.labels.stages[Math.min(score.labels.stages.length - 1, Math.floor(t / EPOCH))]!]!,
     eyesOpen: score.tracks.eyesOpen[second]! * (1 - blink),
@@ -44,7 +53,7 @@ export function bodyAt(score: Score, time: number): BodyState {
     abdomen: { phase, depth },
     mouthOpen: 0,
     snoring: 0,
-    jawClench: 0,
+    jawClench: clench,
     browTension: awake ? 0.15 : run.aroused[second]! ? 0.3 : 0,
     facialTwitch: twitch,
     limbMovement: moving,

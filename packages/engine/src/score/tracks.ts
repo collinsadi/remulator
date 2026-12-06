@@ -6,7 +6,7 @@ import { clamp, exp, smoothstep, tanh } from '../core/maths.ts';
 import { wander } from '../core/noise.ts';
 import { stream, STREAM, uniform } from '../core/rng.ts';
 import { alpha as alphaParams, muscle } from '../params/events.ts';
-import { NREM, REM, WAKE, type DriverRun } from './drivers.ts';
+import { ASKED, NREM, REM, WAKE, type DriverRun } from './drivers.ts';
 
 export interface Tracks {
   /** Strength of the alpha rhythm, as a share of this sleeper's strength in relaxed wake. */
@@ -46,6 +46,17 @@ export function buildTracks(seed: number, run: DriverRun): Tracks {
       if (run.hidden[t] !== WAKE || run.drowsy[t]! > 0.6) break;
       eyesOpen[t] = 1;
     }
+  }
+
+  // In the fitting room the sleeper sits awake with the eyes open, and opens or closes them when
+  // asked. A request takes hold from the next whole second, while the sleeper is awake to hear it.
+  if (run.awake) eyesOpen.fill(1);
+  for (let i = 0; i < run.asked.count; i += 1) {
+    const kind = run.asked.columns.kind[i]!;
+    if (kind !== ASKED.eyesOpen && kind !== ASKED.eyesClosed) continue;
+    const from = Math.floor(run.asked.columns.start[i]!) + 1;
+    if (from >= n || run.hidden[from - 1] !== WAKE) continue;
+    for (let t = from; t < n && run.hidden[t] === WAKE; t += 1) eyesOpen[t] = kind === ASKED.eyesOpen ? 1 : 0;
   }
 
   // Each arousal has its own strength of alpha and its own rise in muscle tone.

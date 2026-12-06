@@ -97,7 +97,7 @@ export const head = {
   ),
   blinkDegrees: p(
     'head.blink_degrees',
-    11,
+    25,
     'degrees',
     'A blink shows on the eye channels as an upward turn of the eyes by this much: the lid sliding over the front of the eye.',
     EOG
