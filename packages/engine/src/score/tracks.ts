@@ -1,0 +1,91 @@
+// Slow tracks that follow from the drivers, one value a second: how strong the alpha rhythm is,
+// how much tone the chin muscle holds, whether the eyes are open. The scoring rules read them and
+// the synthesizer draws them, so what is scored is what is seen.
+
+import { clamp, exp, smoothstep, tanh } from '../core/maths.ts';
+import { wander } from '../core/noise.ts';
+import { stream, STREAM, uniform } from '../core/rng.ts';
+import { alpha as alphaParams, muscle } from '../params/events.ts';
+import { NREM, REM, WAKE, type DriverRun } from './drivers.ts';
+
+export interface Tracks {
+  /** Strength of the alpha rhythm, as a share of this sleeper's strength in relaxed wake. */
+  alpha: Float32Array;
+  /** Tone of the chin muscle: the height of its EMG in microvolts (RMS). */
+  tone: Float32Array;
+  /** 1 while the eyes are open. */
+  eyesOpen: Uint8Array;
+}
+
+// Which draw of the tracks' stream is for what.
+const T = { flicker: 0, tone: 1, arousalAlpha: 2, arousalTone: 3, opens: 4, openAfter: 5, openFor: 6 } as const;
+
+export function buildTracks(seed: number, run: DriverRun): Tracks {
+  const n = run.seconds;
+  const draws = stream(seed, STREAM.tracks);
+  const alpha = new Float32Array(n);
+  const tone = new Float32Array(n);
+  const eyesOpen = new Uint8Array(n);
+
+  // The eyes open for a while in some of the longer awakenings. At lights-out they stay closed.
+  const bouts = run.wakeBouts;
+  for (let i = 1; i < bouts.count; i += 1) {
+    const start = bouts.columns.start[i]!;
+    const length = bouts.columns.duration[i]!;
+    const key = Math.floor(start);
+    if (bouts.columns.full[i] !== 1 || length < 90 || uniform(draws, key, T.opens) > 0.5) continue;
+    const from = Math.floor(start + 5 + 15 * uniform(draws, key, T.openAfter));
+    const to = Math.min(Math.floor(start + length) - 20, from + Math.floor(8 + 40 * uniform(draws, key, T.openFor)));
+    for (let t = from; t < to && t < n; t += 1) eyesOpen[t] = 1;
+  }
+
+  // Each arousal has its own strength of alpha and its own rise in muscle tone.
+  const arousalAlpha = new Float32Array(n);
+  const arousalTone = new Float32Array(n);
+  const arousals = run.arousals;
+  const [alphaLow, alphaHigh] = alphaParams.inArousal;
+  const [toneLow, toneHigh] = muscle.arousalTimes;
+  for (let i = 0; i < arousals.count; i += 1) {
+    const start = arousals.columns.start[i]!;
+    const key = Math.floor(start);
+    const a = alphaLow + (alphaHigh - alphaLow) * uniform(draws, key, T.arousalAlpha);
+    const m = toneLow + (toneHigh - toneLow) * uniform(draws, key, T.arousalTone);
+    const end = Math.min(n, Math.ceil(start + arousals.columns.duration[i]!));
+    for (let t = key; t < end; t += 1) {
+      arousalAlpha[t] = a;
+      arousalTone[t] = m;
+    }
+  }
+
+  for (let t = 0; t < n; t += 1) {
+    const hidden = run.hidden[t]!;
+    const depth = run.depth[t]!;
+
+    // The alpha rhythm: there in relaxed wake with the eyes closed, dropping out as sleep nears,
+    // back for a moment in an arousal.
+    let strength = 0;
+    if (hidden === WAKE) {
+      const fade = smoothstep(alphaParams.fadeFrom, 0.97, run.drowsy[t]!);
+      const flicker = 0.5 + 0.5 * tanh(1.3 * wander(draws, t, 9, T.flicker));
+      strength = eyesOpen[t] ? 0.08 : 1 - fade * (0.55 + 0.45 * flicker);
+    } else if (arousalAlpha[t]! > 0) {
+      strength = arousalAlpha[t]! * (hidden === REM ? 0.7 : 1);
+    }
+    alpha[t] = strength;
+
+    // Chin tone: high awake, lower in NREM and lower still as it deepens, lowest in REM.
+    let level: number;
+    let drift = muscle.wander;
+    if (hidden === WAKE) level = muscle.wake * (1 - 0.25 * run.drowsy[t]!) * (eyesOpen[t] ? 1.3 : 1);
+    else if (hidden === NREM) level = muscle.light + (muscle.deep - muscle.light) * smoothstep(0.2, 0.8, depth);
+    else {
+      level = muscle.rem;
+      drift *= 0.4;
+    }
+    level *= exp(drift * wander(draws, t, 70, T.tone));
+    if (hidden !== WAKE && arousalTone[t]! > 0) level = Math.max(level * arousalTone[t]!, hidden === REM ? muscle.light : level);
+    tone[t] = clamp(level, 0.3, 200);
+  }
+
+  return { alpha, tone, eyesOpen };
+}

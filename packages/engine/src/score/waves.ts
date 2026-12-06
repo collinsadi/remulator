@@ -1,0 +1,185 @@
+// The events of the sleeping cortex: slow waves and K-complexes, spindles, vertex sharp waves.
+//
+// Each kind is drawn from the slow drivers. A place on a grid of short slots fires when its own
+// random number falls under the chance the drivers give it, so an event depends only on the night
+// up to its own moment, and the same night always gives the same events.
+
+import { clamp, exp, smoothstep } from '../core/maths.ts';
+import { wander } from '../core/noise.ts';
+import { normal, stream, STREAM, uniform } from '../core/rng.ts';
+import type { SleeperModel } from '../model/sleeper.ts';
+import { slowWave as sw, spindle as sp, vertex as vx } from '../params/events.ts';
+import { curve } from './curve.ts';
+import { NREM, type DriverRun } from './drivers.ts';
+import { addEvent, createTable, type EventTable } from './table.ts';
+
+export type SlowWaves = EventTable<'start' | 'duration' | 'amplitude' | 'isolated' | 'evoked' | 'travel' | 'depth'>;
+export type Spindles = EventTable<'start' | 'duration' | 'frequency' | 'slowing' | 'amplitude' | 'fast' | 'phase'>;
+export type VertexWaves = EventTable<'start' | 'duration' | 'amplitude'>;
+
+const SLOT = 0.1; // seconds
+
+/** When a slow wave's trough falls: the middle of its negative half. */
+export const troughOf = (start: number, duration: number) => start + (sw.negativeShare * duration) / 2;
+
+/**
+ * Slow waves. In deep sleep they come in trains; in light sleep one stands alone, larger and
+ * sharper, and is a K-complex. `evoked` lists the moments at which something (a sound) calls one up.
+ */
+export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperModel, evoked: readonly number[] = []): SlowWaves {
+  const draws = stream(seed, STREAM.slowWaves);
+  const table: SlowWaves = createTable(['start', 'duration', 'amplitude', 'isolated', 'evoked', 'travel', 'depth'], 4096);
+  const lastSlot = Math.floor(run.seconds / SLOT);
+  let nextEvoked = 0;
+
+  const make = (start: number, slot: number, depth: number, called: boolean): number => {
+    const duration = clamp(sw.seconds * exp(sw.secondsSpread * normal(draws, slot, 2)), sw.shortest, sw.longest);
+    // Deeper sleep makes larger waves.
+    const size = sleeper.slowWaveAmplitude * (0.55 + 0.45 * smoothstep(0.3, 0.9, depth)) * exp(sw.amplitudeSpread * normal(draws, slot, 3));
+    const frontal = uniform(draws, slot, 4) < sw.frontalStart;
+    const travel = (frontal ? 1 : -1) * sw.travelMs * exp(0.4 * normal(draws, slot, 5));
+    addEvent(table, { start, duration, amplitude: size, isolated: 0, evoked: called ? 1 : 0, travel, depth });
+    return start + duration;
+  };
+
+  let slot = 0;
+  while (slot < lastSlot) {
+    const time = slot * SLOT;
+    const second = Math.floor(time);
+
+    // A wave that was called up comes whatever the chance of one by itself.
+    if (nextEvoked < evoked.length && evoked[nextEvoked]! < time + SLOT) {
+      const at = Math.max(time, evoked[nextEvoked]!);
+      nextEvoked += 1;
+      if (run.hidden[second] === NREM) {
+        slot = Math.ceil(make(at, slot, Math.max(0.35, run.depth[second]!), true) / SLOT);
+        continue;
+      }
+    }
+
+    if (run.hidden[second] !== NREM || run.aroused[second]) {
+      slot += 1;
+      continue;
+    }
+    const depth = run.depth[second]!;
+    const perMinute = curve(sw.rateByDepth, depth) * sleeper.slowWaveRate;
+    if (perMinute <= 0) {
+      slot += 1;
+      continue;
+    }
+    // The rate fixes the mean gap from the end of one wave to the start of the next.
+    const gap = Math.max(0.08, 60 / perMinute - sw.seconds);
+    if (uniform(draws, slot, 0) < Math.min(0.9, SLOT / gap)) {
+      slot = Math.ceil(make(time + SLOT * uniform(draws, slot, 1), slot, depth, false) / SLOT);
+    } else {
+      slot += 1;
+    }
+  }
+
+  // A wave with no neighbour stands out from the background: in light sleep it is a K-complex.
+  const { start, duration, amplitude, isolated, depth } = table.columns;
+  for (let i = 0; i < table.count; i += 1) {
+    const before = i > 0 ? start[i]! - (start[i - 1]! + duration[i - 1]!) : Infinity;
+    const after = i + 1 < table.count ? start[i + 1]! - (start[i]! + duration[i]!) : Infinity;
+    if (before > 2 && after > 2) {
+      isolated[i] = 1;
+      if (depth[i]! < 0.62) amplitude[i] = amplitude[i]! * sw.lightSleepBoost;
+    }
+  }
+  return table;
+}
+
+/** Sleep spindles: clustered, with a quiet gap after each, and gathered on the rising side of slow waves. */
+export function buildSpindles(seed: number, run: DriverRun, sleeper: SleeperModel, slowWaves: SlowWaves): Spindles {
+  const draws = stream(seed, STREAM.spindles);
+  const clusters = stream(seed, STREAM.spindleClusters);
+  const table: Spindles = createTable(['start', 'duration', 'frequency', 'slowing', 'amplitude', 'fast', 'phase'], 2048);
+  const lastSlot = Math.floor(run.seconds / SLOT);
+  const [windowFrom, windowTo] = sp.upStateWindow;
+  const clusterMean = exp((sp.clusterDepth * sp.clusterDepth) / 2);
+  const waves = slowWaves.columns;
+
+  let wave = 0; // the slow wave at or after which the current moment falls
+  let quietUntil = -1e9;
+  let second = -1;
+  let base = 0; // spindles a second at this second, before the quiet gap and the slow waves have their say
+
+  let slot = 0;
+  while (slot < lastSlot) {
+    const time = slot * SLOT;
+    const now = Math.floor(time);
+    if (now !== second) {
+      second = now;
+      base = 0;
+      if (run.hidden[now] === NREM && !run.aroused[now]) {
+        const perMinute = curve(sp.rateByDepth, run.depth[now]!) * sleeper.spindleRate;
+        base = (perMinute / 60) * (exp(sp.clusterDepth * wander(clusters, now, sp.clusterSeconds)) / clusterMean);
+      }
+    }
+    if (base <= 0 || time < quietUntil) {
+      slot += 1;
+      continue;
+    }
+
+    // The quiet gap after a spindle: the chance of another comes back slowly.
+    let chance = base * 1.25 * (1 - exp(-(time - quietUntil) / sp.quietSeconds));
+
+    // On the rising side of a slow wave a spindle is far likelier; in the rest of the wave, rarer.
+    while (wave < slowWaves.count && waves.start[wave]! + waves.duration[wave]! + 1 < time) wave += 1;
+    let onUpState = false;
+    for (let i = wave; i < slowWaves.count && waves.start[i]! <= time; i += 1) {
+      const sinceTrough = time - troughOf(waves.start[i]!, waves.duration[i]!);
+      if (sinceTrough >= windowFrom && sinceTrough <= windowTo) onUpState = true;
+      else if (time < waves.start[i]! + waves.duration[i]!) chance *= sp.offStateFactor;
+    }
+    if (onUpState) chance *= sp.upStateBoost;
+
+    if (uniform(draws, slot, 0) >= chance * SLOT) {
+      slot += 1;
+      continue;
+    }
+
+    const depth = run.depth[now]!;
+    const fastShare = sp.fastShare + (sp.fastShareDeep - sp.fastShare) * smoothstep(0.6, 0.85, depth);
+    // A spindle riding a slow wave's up state is a fast one.
+    const fast = onUpState || uniform(draws, slot, 1) < fastShare;
+    const duration = clamp(sp.seconds * exp(sp.secondsSpread * normal(draws, slot, 2)), sp.shortest, sp.longest);
+    const start = time + SLOT * uniform(draws, slot, 3);
+    addEvent(table, {
+      start,
+      duration,
+      frequency: (fast ? sleeper.fastSpindleHz : sleeper.slowSpindleHz) + sp.hzWithinNight * normal(draws, slot, 4),
+      slowing: sp.slowing * (0.5 + uniform(draws, slot, 5)),
+      amplitude: sleeper.spindleAmplitude * (fast ? 1 : 0.8) * exp(sp.amplitudeSpread * normal(draws, slot, 6)),
+      fast: fast ? 1 : 0,
+      phase: uniform(draws, slot, 7)
+    });
+    quietUntil = start + duration + 0.4;
+    slot = Math.ceil(quietUntil / SLOT);
+  }
+  return table;
+}
+
+/** Vertex sharp waves, in the lightest sleep. */
+export function buildVertexWaves(seed: number, run: DriverRun): VertexWaves {
+  const draws = stream(seed, STREAM.sharpWaves);
+  const table: VertexWaves = createTable(['start', 'duration', 'amplitude'], 256);
+  const [shallow, deep] = vx.depth;
+  const [shortest, longest] = vx.seconds;
+  const step = 0.5;
+  for (let slot = 0; slot * step < run.seconds; slot += 1) {
+    const time = slot * step;
+    const second = Math.floor(time);
+    if (run.hidden[second] !== NREM || run.aroused[second]) continue;
+    const depth = run.depth[second]!;
+    // Most where sleep is light but begun; none once it has deepened.
+    const share = smoothstep(shallow, shallow + 0.05, depth) * (1 - smoothstep(deep - 0.08, deep, depth));
+    if (share <= 0 || uniform(draws, slot, 0) >= (vx.perMinute / 60) * step * share) continue;
+    addEvent(table, {
+      start: time + step * uniform(draws, slot, 1),
+      duration: shortest + (longest - shortest) * uniform(draws, slot, 2),
+      amplitude: vx.amplitude * exp(vx.amplitudeSpread * normal(draws, slot, 3))
+    });
+  }
+  return table;
+}
