@@ -2,7 +2,9 @@
 // Worker, in Node and in tests.
 
 export type * from './types.ts';
-export { createNight } from './night.ts';
+export { createNight, portableScore, viewNight } from './night.ts';
+export type { NightView } from './night.ts';
+export type { Score } from './score/score.ts';
 export { CORTEX_PATCHES, emptyBrain } from './brain.ts';
 export { HEARD } from './score/drivers.ts';
 export type { EngineNight } from './night.ts';

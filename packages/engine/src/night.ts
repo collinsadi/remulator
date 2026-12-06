@@ -9,6 +9,9 @@ import { createLens, type Lens as DeviceLens } from './lens/lens.ts';
 import { REASONS, STAGE_NAMES } from './score/labels.ts';
 import { buildScore, type Score } from './score/score.ts';
 import { overlapping, type EventTable } from './score/table.ts';
+import { createHead } from './head/sphere.ts';
+import type { EventWeights } from './synth/cortex-events.ts';
+import { eventWeights } from './synth/patches.ts';
 import { createSources, type Sources } from './synth/sources.ts';
 import type { EventKind, Lens, Night, NightConfig, SignalBlock, SleepEvent, TimeRange, Timeline, UserEvent } from './types.ts';
 
@@ -85,21 +88,11 @@ function readers(score: Score): Reader[] {
   ];
 }
 
-function nightOf(config: NightConfig, score: Score): EngineNight {
-  let sources: Sources | null = null;
-  const lenses = new Map<string, DeviceLens>();
-  const tables = readers(score);
-  const getSources = (): Sources => (sources ??= createSources(score));
+/** What can be asked of a night without making a signal: everything a view needs on the thread that draws. */
+export type NightView = Omit<Night, 'signals' | 'branch'>;
 
-  function lensFor(lens: Lens): DeviceLens {
-    const key = `${lens.device} ${lens.room.mainsHz}`;
-    let made = lenses.get(key);
-    if (!made) {
-      made = createLens(getSources(), deviceById(lens.device), lens.room);
-      lenses.set(key, made);
-    }
-    return made;
-  }
+function viewOf(score: Score, weights: () => EventWeights): NightView {
+  const tables = readers(score);
 
   function timeline(): Timeline {
     const run = score.drivers;
@@ -138,18 +131,57 @@ function nightOf(config: NightConfig, score: Score): EngineNight {
   }
 
   return {
-    config,
+    config: score.config,
     duration: score.seconds,
+    timeline,
+    events,
+    body: (t) => bodyAt(score, t),
+    patches: CORTEX_PATCHES,
+    brain: (t, into) => brainAt(score, weights(), t, into)
+  };
+}
+
+/**
+ * The view of a night from its score alone, for the thread that draws. It makes no signals, so it
+ * costs nothing to keep beside the engine that does: the body and the brain can be asked for on
+ * every frame without a message to another thread.
+ */
+export function viewNight(score: Score): NightView {
+  let weights: EventWeights | null = null;
+  return viewOf(score, () => (weights ??= eventWeights(createHead(score.config.sleeper.headCircumferenceCm / 100))));
+}
+
+/**
+ * A night's score in a form to hand to another thread: without the state saved at every second,
+ * which only a branch needs and which is most of its size.
+ */
+export function portableScore(score: Score): Score {
+  return { ...score, drivers: { ...score.drivers, checkpoints: new Float64Array(0) } };
+}
+
+function nightOf(config: NightConfig, score: Score): EngineNight {
+  let sources: Sources | null = null;
+  const lenses = new Map<string, DeviceLens>();
+  const getSources = (): Sources => (sources ??= createSources(score));
+
+  function lensFor(lens: Lens): DeviceLens {
+    const key = `${lens.device} ${lens.room.mainsHz}`;
+    let made = lenses.get(key);
+    if (!made) {
+      made = createLens(getSources(), deviceById(lens.device), lens.room);
+      lenses.set(key, made);
+    }
+    return made;
+  }
+
+  return {
+    ...viewOf(score, () => getSources().weights),
+    config,
     score,
     get sources() {
       return getSources();
     },
     lensFor,
-    timeline,
-    events,
-    body: (t) => bodyAt(score, t),
-    patches: CORTEX_PATCHES,
-    brain: (t, into) => brainAt(score, getSources().weights, t, into),
     signals: (lens: Lens, range: TimeRange): SignalBlock => lensFor(lens).window(range),
     branch(event: UserEvent): EngineNight {
       // The same night with one more event. The score is taken up from the second the event falls
