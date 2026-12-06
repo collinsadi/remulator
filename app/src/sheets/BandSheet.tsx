@@ -24,16 +24,6 @@ const PARTS: readonly { value: Part; label: string }[] = [
   { value: 'worn', label: 'How it is worn' }
 ];
 
-/** What each device is, in a line. What it says a device shows or misses is checked by the engine's own tests. */
-const ABOUT: Readonly<Record<string, string>> = {
-  psg: 'The full recording of a sleep laboratory: the brain at six places, the eyes, the chin, the heart, breathing, oxygen and the legs.',
-  'forehead-4':
-    'Two dry electrodes on the forehead and one behind each ear. Slow waves and eye movements show well; spindles barely reach the forehead.',
-  'frontal-2': 'Two channels from the sides of the forehead, on a patch of gel. Good for slow waves and for the eye movements of REM.',
-  'dry-headband': 'Dry electrodes at the front and at the back, read from one to the other: a long reach across the head.',
-  'saline-14': 'Fourteen channels over the whole head, on felts wet with salt water, sampled half as often as the others.'
-};
-
 /** What a device's electrodes are, and what that means for a night. Each line is a property the engine's tests hold it to. */
 const ELECTRODES: Readonly<Record<Device['electrode'], string>> = {
   'gel-cup':
@@ -95,7 +85,8 @@ export function BandSheet({ open, onClose, setup, onChange, contact }: BandSheet
                     {one.channels.length} channels · {rate} Hz
                   </span>
                 </span>
-                <span className="mt-1 text-label text-fg-2">{ABOUT[one.id]}</span>
+                {/* What a device is comes from its own file. What it says a device shows or misses, the engine's tests hold it to. */}
+                <span className="mt-1 text-label text-fg-2">{one.about}</span>
               </button>
             );
           })}
