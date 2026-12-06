@@ -262,3 +262,32 @@ values from each block of the keyed generator, with no further work.
 each value is. Events and the slow drivers keep the bell-shaped numbers, where the shape of a single draw matters.
 
 **Also considered.** Fewer rounds of the generator: it would change every number of every night for a smaller gain.
+
+## What the compass found first, and what was done about it
+
+6 December 2026
+
+**Decided.** A classifier is trained to tell simulated epochs from real ones, on some 320 features measured the same way on both
+(`docs/validation/compass/`). Its first reading leaned almost wholly on one thing: real channels are far more alike than the
+simulated ones were. Between F3 and F4, real nights show a coherence of 0.56 to 0.78 in every band; the simulation showed 0.22 to
+0.52. Four things were changed, each for a physical reason and not to move the number:
+
+- The alpha rhythm is mostly common to both sides of the head, more of every rhythm is shared between patches, and the background
+  stays alike over a longer reach at high frequencies.
+- Noise belongs to electrodes, not to channels. Two channels measured against the same mastoid share that electrode's noise.
+- Each electrode's potential wanders slowly, as sweat and the settling of skin and gel make it. Real recordings below 1 Hz were
+  three times as busy as the simulated ones.
+- Slow waves and the slow background are largest at the frontal pole, where two patches were added, so the eye channels carry
+  them as they do in real recordings.
+
+The levels of the background were then set again against the real spectra, since channels that are more alike add up to more.
+
+**Why.** An automatic stager forgives all of this: it agreed with the truth before and after. The compass does not, which is what
+it is for. After the changes the classifier still tells the two apart (it would tell two laboratories apart), but what it leans on
+moved from four or five spreads of the real nights to one or two, and it points at new things: coherence from the front of the head
+to the back is now too high where it had been too low between the sides, the amplifier's noise is too high above 30 Hz, and real
+wake has eye movements and fidgeting that the model lacks. Those are the next round.
+
+**Also considered.** Adding one common signal to every channel: it would have raised the coherence between any two channels by the
+same amount and fixed nothing about why they differed. Dropping coherence from the features: it is exactly what a reader of a sleep
+record sees when two channels move together.
