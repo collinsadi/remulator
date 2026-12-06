@@ -11,6 +11,8 @@ export interface NightArguments {
   channels?: string[];
   /** False to write only the truth beside where the file would be. */
   signals: boolean;
+  /** How many threads make the recording. Left out, one for each core of the machine, up to eight. */
+  threads?: number;
 }
 
 export const USAGE = `Usage: npm run night -- --seed <whole number> --device <device id> --out <file.edf>
@@ -24,7 +26,8 @@ Writes one simulated night, as one device would record it, to an EDF+ file, and 
   --age         the sleeper's age in years, 18 to 85 (25 if left out)
   --sex         female or male (female if left out)
   --channels    the channels to write, by label and separated by commas (all if left out)
-  --truth-only  write the truth and no recording`;
+  --truth-only  write the truth and no recording
+  --threads     how many threads make the recording, 1 to 64 (one for each core, up to 8, if left out)`;
 
 export class UsageError extends Error {}
 
@@ -38,6 +41,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     sex?: string;
     channels?: string;
     'truth-only'?: boolean;
+    threads?: string;
     help?: boolean;
   };
   try {
@@ -51,6 +55,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
         sex: { type: 'string' },
         channels: { type: 'string' },
         'truth-only': { type: 'boolean' },
+        threads: { type: 'string' },
         help: { type: 'boolean', short: 'h' }
       },
       strict: true
@@ -81,6 +86,13 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
       .map((label) => label.trim())
       .filter(Boolean);
     if (read.channels.length === 0) throw new UsageError('--channels names no channel.');
+  }
+  if (values.threads !== undefined) {
+    const threads = Number(values.threads);
+    if (!Number.isInteger(threads) || threads < 1 || threads > 64) {
+      throw new UsageError(`--threads must be a whole number from 1 to 64, not "${values.threads}".`);
+    }
+    read.threads = threads;
   }
   return read;
 }

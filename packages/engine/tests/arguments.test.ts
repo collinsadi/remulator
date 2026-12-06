@@ -40,6 +40,15 @@ describe('the night command reads its arguments', () => {
     });
   });
 
+  it('takes the number of threads that make the recording', () => {
+    const argv = ['--seed', '7', '--device', 'psg', '--out', 'n.edf', '--threads', '3'];
+    expect(readArguments(argv)).toMatchObject({ threads: 3 });
+    expect(readArguments(argv.slice(0, 6))).not.toHaveProperty('threads');
+    for (const wrong of ['0', '65', '2.5', 'many']) {
+      expect(() => readArguments([...argv.slice(0, 7), wrong])).toThrow(`--threads must be a whole number from 1 to 64, not "${wrong}".`);
+    }
+  });
+
   it('answers --help', () => {
     expect(readArguments(['--help'])).toBe('help');
   });

@@ -68,7 +68,7 @@ npm run night -- --seed 7 --device psg --out night.edf    # a whole night, as a 
 npm run cohort -- --ages 25,70 --nights 5                 # the sleep reports of many nights, without their signals
 ```
 
-`npm run night` also takes `--age`, `--sex`, `--channels` and `--truth-only`. A full night is about 190 MB.
+`npm run night` also takes `--age`, `--sex`, `--channels`, `--truth-only` and `--threads`. A full night is about 190 MB.
 
 The validation tool keeps its own Python environment, managed by [uv](https://docs.astral.sh/uv/):
 
