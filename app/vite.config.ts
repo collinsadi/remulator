@@ -1,14 +1,28 @@
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+import { contentSecurityPolicy, securityHeaders } from './policy';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+
+/** Writes the policy into every built page, so a copy on any static host carries it. */
+function pagePolicy(): Plugin {
+  return {
+    name: 'remulator:page-policy',
+    apply: 'build',
+    transformIndexHtml: (html) =>
+      html.replace(
+        '<!-- content-security-policy -->',
+        `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy('page')}" />`
+      )
+  };
+}
 
 export default defineConfig(({ mode }) => ({
   // Relative paths, so the build works at a domain root and in a sub-folder alike.
   base: './',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), pagePolicy()],
   resolve: {
     alias: { '@': here('./src') }
   },
@@ -22,5 +36,6 @@ export default defineConfig(({ mode }) => ({
       mode === 'bench' ? { input: { main: here('./index.html'), bench: here('./bench.html'), kit: here('./src/bench/kit.ts') } } : undefined
   },
   server: { port: 5200, strictPort: true },
-  preview: { port: 5201, strictPort: true }
+  // The local preview sends what the host will send.
+  preview: { port: 5201, strictPort: true, headers: securityHeaders() }
 }));

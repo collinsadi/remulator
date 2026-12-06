@@ -1,0 +1,47 @@
+// Brings the page policy up to date with what the built pages really carry.
+//
+// The glass kit adds its styles to the page as inline blocks. The policy allows a block only by
+// the hash of its exact contents, so this opens each built page, reads every such block, and
+// writes their hashes down. It then writes the host's configuration from the same policy.
+//
+//   npm run policy     build the pages, collect the hashes, write both files, build again
+
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
+import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+
+const PAGES = ['/', '/bench.html?glass=live'].filter((page) => page === '/' || existsSync('app/dist/bench.html'));
+
+const server = await preview({ root: 'app', preview: { port: 0, strictPort: false }, logLevel: 'silent' });
+const origin = server.resolvedUrls.local[0].replace(/\/$/, '');
+const browser = await chromium.launch({
+  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' })
+});
+
+const blocks = new Set();
+try {
+  for (const path of PAGES) {
+    const page = await browser.newPage();
+    await page.goto(origin + path);
+    await page.locator('[data-stage="live"], [data-stage="still"]').waitFor({ timeout: 30_000 });
+    await page.waitForTimeout(1500);
+    for (const text of await page.evaluate(() => [...document.querySelectorAll('style')].map((style) => style.textContent)))
+      blocks.add(text);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.httpServer.close(resolve));
+}
+
+const hashes = [...blocks].map((text) => `sha256-${createHash('sha256').update(text, 'utf8').digest('base64')}`).sort();
+const about = 'Hashes of the style blocks the glass kit adds to the page. Written by `npm run policy`; never edited by hand.';
+await writeFile('app/policy.style-hashes.json', `${JSON.stringify({ about, hashes }, null, 2)}\n`);
+
+// Read the policy only now, so it carries the hashes just written.
+const { hostConfiguration } = await import(`../app/policy.ts?now=${Date.now()}`);
+await writeFile('vercel.json', `${JSON.stringify(hostConfiguration(), null, 2)}\n`);
+
+console.log(`${hashes.length} style block${hashes.length === 1 ? '' : 's'} allowed by hash; vercel.json written.`);
