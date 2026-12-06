@@ -17,6 +17,8 @@ export interface StageOptions {
   forceWebGL?: boolean;
   /** The most device pixels drawn for one CSS pixel. */
   maxPixelRatio?: number;
+  /** Adds things to the scene, and returns what moves them: used to try the stage with a busy scene. */
+  populate?: (scene: THREE.Scene) => (seconds: number) => void;
 }
 
 export interface Stage {
@@ -42,7 +44,7 @@ function frameCamera(camera: THREE.PerspectiveCamera, aspect: number) {
   camera.updateProjectionMatrix();
 }
 
-export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 2 }: StageOptions): Promise<Stage> {
+export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 2, populate }: StageOptions): Promise<Stage> {
   const renderer = new THREE.WebGPURenderer({
     canvas,
     antialias: true,
@@ -55,6 +57,7 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
 
   const scene = new THREE.Scene();
   const studio = buildStudio(scene);
+  const advanceExtras = populate?.(scene);
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 60);
   camera.position.set(0, 1.3, 5.2);
   camera.lookAt(0, 0.85, 0);
@@ -88,6 +91,7 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       clock += last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
       studio.advance(clock);
+      advanceExtras?.(clock);
     }
     draw();
     if (moving) schedule();
