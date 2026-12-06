@@ -1054,7 +1054,7 @@
     {
       "id": "night.determinism.same_recording",
       "suite": "night",
-      "metric": "The same night recorded twice gives the same file",
+      "metric": "The same night recorded twice, by several threads and then by one, gives the same file",
       "unit": "",
       "comparison": "==",
       "value": 1,
@@ -1070,7 +1070,7 @@
         "date": "2026-12-06"
       },
       "status": "cited",
-      "note": "Compared by the SHA-256 of the two files."
+      "note": "Compared by the SHA-256 of the two files. The first is made by as many threads as the machine has cores, each making the stretches of the night it is handed; the second by one thread from start to end."
     },
     {
       "id": "night.speed.score",

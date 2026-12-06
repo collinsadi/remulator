@@ -139,8 +139,8 @@ def measure_night(seed: int, age: int, sex: str, detectors: bool) -> dict[str, A
 
 
 def recording_digest(seed: int, age: int, sex: str) -> str:
-    """Record a night again, from nothing, and return the digest of its file."""
-    with engine.recorded_night(seed, age, sex, CHANNELS) as (path, _):
+    """Record a night again, from nothing and on one thread, and return the digest of its file."""
+    with engine.recorded_night(seed, age, sex, CHANNELS, threads=1) as (path, _):
         return hashlib.sha256(path.read_bytes()).hexdigest()
 
 

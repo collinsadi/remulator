@@ -324,7 +324,7 @@ suite.row("night.spectra.shape_n2_back", "Distance of the spectrum at O2-M1 in N
 # ---------------------------------------------------------------- the engine's own promises
 
 
-@suite.row("night.determinism.same_recording", "The same night recorded twice gives the same file (1 if so)")
+@suite.row("night.determinism.same_recording", "The same night recorded twice, by several threads and then by one, gives the same file (1 if so)")
 def _same_recording(context: RunContext) -> float:
     first = measure.signal_nights(context.quick)[0]
     again = measure.recording_digest(first["seed"], first["age"], first["sex"])

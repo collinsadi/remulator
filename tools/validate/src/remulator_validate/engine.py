@@ -49,17 +49,20 @@ def cohort(ages: tuple[int, ...], nights: int) -> dict[int, list[dict[str, Any]]
 
 @contextlib.contextmanager
 def recorded_night(
-    seed: int, age: int, sex: str, channels: Sequence[str] = (), device: str = "psg"
+    seed: int, age: int, sex: str, channels: Sequence[str] = (), device: str = "psg", threads: int | None = None
 ) -> Iterator[tuple[Path, dict[str, Any]]]:
     """Write one night to a temporary EDF+ file and yield its path and its truth.
 
-    The file is large, so it lives only as long as the `with` block.
+    The file is large, so it lives only as long as the `with` block. `threads` says how many
+    threads make it; left out, the command uses one for each core.
     """
     with tempfile.TemporaryDirectory(prefix="remulator-night-") as folder:
         path = Path(folder) / f"night-{seed}.edf"
         arguments = ["--seed", str(seed), "--device", device, "--out", str(path), "--age", str(age), "--sex", sex]
         if channels:
             arguments += ["--channels", ",".join(channels)]
+        if threads is not None:
+            arguments += ["--threads", str(threads)]
         _node("night.ts", *arguments)
         truth = json.loads(path.with_suffix(".truth.json").read_text(encoding="utf-8"))
         yield path, truth
