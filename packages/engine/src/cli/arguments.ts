@@ -11,6 +11,10 @@ export interface NightArguments {
   channels?: string[];
   /** False to write only the truth beside where the file would be. */
   signals: boolean;
+  /** True to write, beside the truth, what the scoring rules read of the night. */
+  evidence: boolean;
+  /** Sounds in the sleeper's room: when each comes, in seconds from lights-out, and how loud it is. */
+  sounds: { at: number; loudnessDb: number }[];
   /** How many threads make the recording. Left out, one for each core of the machine, up to eight. */
   threads?: number;
 }
@@ -19,6 +23,8 @@ export const USAGE = `Usage: npm run night -- --seed <whole number> --device <de
 
 Writes one simulated night, as one device would record it, to an EDF+ file, and beside it
 <file>.truth.json: the stages, every event and the settings that make the same night again.
+With --evidence it also writes <file>.evidence.json: what the scoring rules read of the night,
+with nothing rounded, for anyone who wants to apply the rules again.
 
   --seed        the night's seed: the same seed and settings always give the same file
   --device      the device to record with, for example psg for the lab reference
@@ -27,6 +33,9 @@ Writes one simulated night, as one device would record it, to an EDF+ file, and 
   --sex         female or male (female if left out)
   --channels    the channels to write, by label and separated by commas (all if left out)
   --truth-only  write the truth and no recording
+  --evidence    also write what the scoring rules read of the night
+  --sounds      sounds in the room, each as seconds from lights-out, a colon and decibels,
+                separated by commas: 3600:65,3610:70
   --threads     how many threads make the recording, 1 to 64 (one for each core, up to 8, if left out)`;
 
 export class UsageError extends Error {}
@@ -41,6 +50,8 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     sex?: string;
     channels?: string;
     'truth-only'?: boolean;
+    evidence?: boolean;
+    sounds?: string;
     threads?: string;
     help?: boolean;
   };
@@ -55,6 +66,8 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
         sex: { type: 'string' },
         channels: { type: 'string' },
         'truth-only': { type: 'boolean' },
+        evidence: { type: 'boolean' },
+        sounds: { type: 'string' },
         threads: { type: 'string' },
         help: { type: 'boolean', short: 'h' }
       },
@@ -79,7 +92,28 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
   const sex = values.sex ?? 'female';
   if (sex !== 'female' && sex !== 'male') throw new UsageError(`--sex must be female or male, not "${values.sex}".`);
 
-  const read: NightArguments = { seed, device: values.device!, out: values.out!, age, sex, signals: !values['truth-only'] };
+  const sounds = (values.sounds ?? '')
+    .split(',')
+    .map((sound) => sound.trim())
+    .filter(Boolean)
+    .map((sound) => {
+      const [at, loudnessDb] = sound.split(':').map(Number);
+      if (!(at! >= 0) || !(loudnessDb! >= 0 && loudnessDb! <= 130) || sound.split(':').length !== 2) {
+        throw new UsageError(`--sounds takes seconds:decibels, such as 3600:65, not "${sound}".`);
+      }
+      return { at: at!, loudnessDb: loudnessDb! };
+    });
+
+  const read: NightArguments = {
+    seed,
+    device: values.device!,
+    out: values.out!,
+    age,
+    sex,
+    signals: !values['truth-only'],
+    evidence: values.evidence === true,
+    sounds
+  };
   if (values.channels !== undefined) {
     read.channels = values.channels
       .split(',')

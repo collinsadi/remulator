@@ -9,7 +9,9 @@ describe('the night command reads its arguments', () => {
       out: 'night.edf',
       age: 25,
       sex: 'female',
-      signals: true
+      signals: true,
+      evidence: false,
+      sounds: []
     });
   });
 
@@ -36,8 +38,27 @@ describe('the night command reads its arguments', () => {
       age: 70,
       sex: 'male',
       channels: ['C4-M1', 'Chin'],
-      signals: false
+      signals: false,
+      evidence: false,
+      sounds: []
     });
+  });
+
+  it('takes sounds for the room, and a wish for what the rules read', () => {
+    const argv = ['--seed', '7', '--device', 'psg', '--out', 'n.edf'];
+    expect(readArguments(argv)).toMatchObject({ evidence: false, sounds: [] });
+    expect(readArguments([...argv, '--evidence', '--sounds', '3600:65, 3610.5:70'])).toMatchObject({
+      evidence: true,
+      sounds: [
+        { at: 3600, loudnessDb: 65 },
+        { at: 3610.5, loudnessDb: 70 }
+      ]
+    });
+    for (const wrong of ['3600', '3600:loud', '-5:60', '10:20:30', '60:200']) {
+      expect(() => readArguments([...argv, `--sounds=${wrong}`])).toThrow(
+        `--sounds takes seconds:decibels, such as 3600:65, not "${wrong}".`
+      );
+    }
   });
 
   it('takes the number of threads that make the recording', () => {

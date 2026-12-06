@@ -5,6 +5,7 @@ import { closeSync, openSync, writeFileSync, writeSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { deviceById } from '../devices.ts';
+import { evidenceOf } from '../export/evidence.ts';
 import { recordNight, type Recording } from '../export/recording.ts';
 import { truthOf } from '../export/truth.ts';
 import { averageSleeper } from '../model/sleeper.ts';
@@ -90,12 +91,13 @@ try {
       },
       conditions: [],
       substances: [],
-      events: []
+      events: read.sounds.map(({ at, loudnessDb }) => ({ kind: 'sound' as const, at, loudnessDb }))
     };
     const began = performance.now();
     const night = createNight(config);
     const truthPath = read.out.replace(/\.(edf|bdf)$/i, '.truth.json');
     writeFileSync(truthPath, `${JSON.stringify(truthOf(night))}\n`);
+    if (read.evidence) writeFileSync(read.out.replace(/\.(edf|bdf)$/i, '.evidence.json'), `${JSON.stringify(evidenceOf(night))}\n`);
 
     if (read.signals) {
       const job: RecordingJob = {

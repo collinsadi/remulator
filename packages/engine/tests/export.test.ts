@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { evidenceOf } from '../src/export/evidence.ts';
 import { annotationsOf, recordNight } from '../src/export/recording.ts';
 import { truthOf } from '../src/export/truth.ts';
 import { createNight } from '../src/night.ts';
@@ -85,5 +86,30 @@ describe('the truth of a night', () => {
     expect(back.stages).toEqual(truth.stages);
     // The same night gives the same truth, to the letter.
     expect(JSON.stringify(truthOf(createNight(config)))).toBe(JSON.stringify(truth));
+  });
+});
+
+describe('what the scoring rules read of a night', () => {
+  const night = createNight(config);
+  const evidence = evidenceOf(night);
+
+  it('holds a value for every second, and every event in full', () => {
+    const { score } = night;
+    for (const track of [evidence.alpha, evidence.eyesOpen, evidence.tone]) expect(track.length).toBe(score.seconds);
+    expect(evidence.stages.length).toBe(score.seconds / 30);
+    expect(evidence.rules.length).toBe(evidence.stages.length);
+    expect(evidence.slowWaves.count).toBe(score.slowWaves.count);
+    expect(evidence.slowWaves.names).toContain('amplitude');
+    expect(evidence.arousals.columns.start!.length).toBe(score.drivers.arousals.count);
+    expect(evidence.arousalScored.length).toBe(score.drivers.arousals.count);
+    // Nothing is rounded: a value is the one the rules had.
+    expect(evidence.tone[1234]).toBe(score.tracks.tone[1234]);
+    expect(evidence.spindles.columns.start![3]).toBe(score.spindles.columns.start[3]);
+  });
+
+  it('holds nothing a scorer could not see, and is the same whenever it is made', () => {
+    expect(Object.keys(evidence)).not.toContain('hidden');
+    expect(Object.keys(evidence)).not.toContain('depth');
+    expect(JSON.stringify(evidenceOf(createNight(config)))).toBe(JSON.stringify(evidence));
   });
 });
