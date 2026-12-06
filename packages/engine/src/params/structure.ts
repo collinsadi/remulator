@@ -363,6 +363,36 @@ export const awakening = {
 };
 
 /** Body position. */
+const HEARING = unread(
+  'No single source. Arousal thresholds to sound in sleep are reported over a wide range: lowest in light sleep, highest in deep sleep, with REM between.',
+  'Not taken from a source that was read'
+);
+
+/** A sound in the night: what it takes to be heard through sleep. */
+export const sound = {
+  thresholdLight: p(
+    'sound.threshold_light',
+    45,
+    'dB',
+    'Loudness at which a sound is as likely as not to arouse a sleeper in the lightest NREM sleep.',
+    HEARING
+  ),
+  thresholdDeep: p('sound.threshold_deep', 75, 'dB', 'The same in the deepest NREM sleep.', HEARING),
+  thresholdRem: p('sound.threshold_rem', 58, 'dB', 'The same in REM.', HEARING),
+  scatter: p('sound.scatter', 7, 'dB', 'How much the threshold varies from one sound to the next.', HEARING),
+  awakenAbove: p('sound.awaken_above', 14, 'dB', 'How far over the threshold a sound has to be to wake the sleeper outright.', HEARING),
+  kComplexBelow: p(
+    'sound.k_complex_below',
+    22,
+    'dB',
+    'How far under the threshold a sound can be and still call up a K-complex in light NREM sleep.',
+    HEARING
+  ),
+  habituation: p('sound.habituation', 8, 'dB', 'How much a sound is dulled by another just before it.', HEARING),
+  habituationSeconds: p('sound.habituation_seconds', 90, 's', 'How long that dulling takes to fade.', HEARING),
+  delay: range('sound.delay', 0.35, 0.9, 's', 'Time from a sound to the start of what it does to the sleeper.', HEARING)
+};
+
 export const position = {
   /** Order: back, left, right, front. */
   preference: [

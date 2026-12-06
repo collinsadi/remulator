@@ -5,7 +5,7 @@
 import { sleeperModel, type SleeperModel } from '../model/sleeper.ts';
 import type { NightConfig } from '../types.ts';
 import { buildBreaths, buildHeartbeats, type Breaths, type Heartbeats } from './body.ts';
-import { runDrivers, type DriverRun } from './drivers.ts';
+import { HEARD, runDrivers, type DriverRun } from './drivers.ts';
 import { buildEyeEvents, type EyeMovements, type SawtoothWaves, type Twitches } from './eyes.ts';
 import { buildLabels, type Labels } from './labels.ts';
 import { buildTracks, type Tracks } from './tracks.ts';
@@ -44,7 +44,12 @@ export function buildScore(config: NightConfig, options: ScoreOptions = {}): Sco
   const seed = config.seed;
 
   const tracks = buildTracks(seed, drivers);
-  const slowWaves = buildSlowWaves(seed, drivers, sleeper);
+  // The K-complexes that sounds called up.
+  const called: number[] = [];
+  for (let i = 0; i < drivers.sounds.count; i += 1) {
+    if (drivers.sounds.columns.outcome[i] === HEARD.kComplex) called.push(drivers.sounds.columns.start[i]!);
+  }
+  const slowWaves = buildSlowWaves(seed, drivers, sleeper, called);
   const spindles = buildSpindles(seed, drivers, sleeper, slowWaves);
   const vertexWaves = buildVertexWaves(seed, drivers);
   const eyeEvents = buildEyeEvents(seed, drivers, tracks);

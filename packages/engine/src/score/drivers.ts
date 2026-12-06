@@ -13,7 +13,7 @@ import { clamp, cos, exp, pow, sin, smoothstep, TAU } from '../core/maths.ts';
 import { normal, stream, STREAM, uniform, uniformOpen, type Stream } from '../core/rng.ts';
 import { clockHours, secondsBetween } from '../core/time.ts';
 import { pressureAtBedtime, type SleeperModel } from '../model/sleeper.ts';
-import { arousal, awakening, clock, nrem, onset, position as positionParams, pressure, rem } from '../params/structure.ts';
+import { arousal, awakening, clock, nrem, onset, position as positionParams, pressure, rem, sound } from '../params/structure.ts';
 import type { NightConfig } from '../types.ts';
 import { addEvent, createTable, keepUpTo, type EventTable } from './table.ts';
 
@@ -27,6 +27,9 @@ export const POSITIONS = ['back', 'left', 'right', 'front', 'upright'] as const;
 
 /** Why an arousal happened. */
 export const CAUSE = { chance: 0, remEnd: 1, sound: 2, forced: 3 } as const;
+
+/** What a sound did to the sleeper. */
+export const HEARD = { nothing: 0, kComplex: 1, arousal: 2, awakening: 3, awake: 4 } as const;
 
 export interface DriverRun {
   /** Length of the night in whole seconds. Every array below holds one value for each. */
@@ -53,6 +56,11 @@ export interface DriverRun {
   moves: EventTable<'start' | 'duration' | 'from' | 'to'>;
   nremEpisodes: EventTable<'start' | 'duration' | 'peakDepth' | 'planned'>;
   remPeriods: EventTable<'start' | 'duration' | 'index'>;
+  /**
+   * What the visitor's sounds and wake-up calls did. `start` is when the effect began, `at` when
+   * the sound was made, `outcome` one of HEARD.
+   */
+  sounds: EventTable<'start' | 'at' | 'loudness' | 'outcome'>;
 
   /** The state before each second, so the loop can be taken up from any of them. */
   checkpoints: Float64Array;
@@ -77,7 +85,9 @@ const D = {
   remLength: 15,
   remEnds: 16,
   bridge: 17,
-  moveSeconds: 18
+  moveSeconds: 18,
+  soundDelay: 19,
+  soundMargin: 20
 } as const;
 
 // The fields of the saved state.
@@ -108,7 +118,8 @@ const FIELDS = [
   'bout',
   'episode',
   'remRow',
-  'skippedRem'
+  'skippedRem',
+  'lastSound'
 ] as const;
 type Field = (typeof FIELDS)[number];
 type State = Record<Field, number>;
@@ -179,6 +190,7 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
     moves: earlier ? keepUpTo(earlier.moves, from) : createTable(['start', 'duration', 'from', 'to']),
     nremEpisodes: earlier ? keepUpTo(earlier.nremEpisodes, from) : createTable(['start', 'duration', 'peakDepth', 'planned']),
     remPeriods: earlier ? keepUpTo(earlier.remPeriods, from) : createTable(['start', 'duration', 'index']),
+    sounds: earlier ? keepUpTo(earlier.sounds, from) : createTable(['start', 'at', 'loudness', 'outcome'], 16),
     checkpoints: new Float64Array(seconds * STATE_SIZE)
   };
 
@@ -210,7 +222,8 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
     bout: -1,
     episode: -1,
     remRow: -1,
-    skippedRem: 0
+    skippedRem: 0,
+    lastSound: -1e9
   };
 
   if (earlier) {
@@ -383,6 +396,51 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
   const unrestStep = arousal.swing * Math.sqrt(2 / (arousal.swingMinutes * 60));
   const unrestMean = (arousal.swing * arousal.swing) / 2;
 
+  // ---------------------------------------------------------------- what the visitor does
+
+  // Each sound or wake-up call takes effect a moment after it is made. When, is settled by the
+  // moment it is made, so a call never changes anything before itself.
+  const [soonest, latest] = sound.delay;
+  const calls = config.events
+    .filter((event) => event.kind === 'sound' || event.kind === 'awakening')
+    .map((event) => {
+      const made = Math.max(0, event.at);
+      const effect = made + soonest + (latest - soonest) * uniform(draws, Math.floor(made), D.soundDelay);
+      return { at: made, effect, second: Math.floor(effect), wakes: event.kind === 'awakening', loudness: event.loudnessDb ?? 60 };
+    })
+    .sort((a, b) => a.effect - b.effect || a.at - b.at);
+  let call = 0;
+  while (call < calls.length && calls[call]!.second < from) call += 1;
+
+  function hear(made: (typeof calls)[number], t: number): void {
+    // Strictly inside this second, like every arousal.
+    const time = clamp(made.effect, t + 0.001, t + 0.999);
+    let outcome: number = HEARD.awake;
+    if (st.hidden !== WAKE) {
+      // An arousal that has only just begun, or is still going on, takes the sound's place.
+      const busy = t < st.lastArousalEnd;
+      const asleep = st.hidden;
+      let margin = 1e9;
+      if (!made.wakes) {
+        const threshold =
+          asleep === REM
+            ? sound.thresholdRem
+            : sound.thresholdLight + (sound.thresholdDeep - sound.thresholdLight) * smoothstep(0.2, 0.9, st.depth);
+        const dulled = sound.habituation * exp(-(time - st.lastSound) / sound.habituationSeconds);
+        margin = made.loudness - threshold - dulled + sound.scatter * normal(draws, t, D.soundMargin);
+        st.lastSound = time;
+      }
+      outcome = HEARD.nothing;
+      if (margin >= 0 && !busy) {
+        arouse(time, t, margin >= sound.awakenAbove ? CAUSE.forced : CAUSE.sound);
+        outcome = st.hidden === WAKE ? HEARD.awakening : HEARD.arousal;
+      } else if (margin >= -sound.kComplexBelow && asleep === NREM && st.depth < 0.62 && !busy) {
+        outcome = HEARD.kComplex;
+      }
+    }
+    addEvent(run.sounds, { start: time, at: made.at, loudness: made.loudness, outcome });
+  }
+
   for (let t = from; t < seconds; t += 1) {
     for (let i = 0; i < STATE_SIZE; i += 1) run.checkpoints[t * STATE_SIZE + i] = st[FIELDS[i]!];
 
@@ -401,6 +459,7 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
       st.hidden === WAKE ? (st.wakeLeft > 0 ? 1 - 0.65 * smoothstep(0, awakening.alertSeconds, st.wakeLeft) : clamp(st.walk, 0, 1)) : 0;
 
     if (st.hidden === WAKE) {
+      for (; call < calls.length && calls[call]!.second === t; call += 1) hear(calls[call]!, t);
       st.s += (1 - st.s) / RISE_SECONDS;
       if (st.wakeLeft > 0) {
         st.wakeLeft -= 1;
@@ -458,6 +517,8 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
       // made from it on can always be told apart by their start.
       if (uniform(draws, t, D.arousal) < hazard) arouse(t + 0.001 + 0.998 * uniform(draws, t, D.arousalOffset), t, CAUSE.chance);
     }
+
+    for (; call < calls.length && calls[call]!.second === t; call += 1) hear(calls[call]!, t);
   }
 
   // The night ends with whatever was under way still open: close it at the last second.
