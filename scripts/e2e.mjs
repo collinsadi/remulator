@@ -176,6 +176,27 @@ try {
     await page.locator('[data-trace-deck][data-ready]').waitFor();
   });
 
+  await step('A sound dropped on the night is answered, and marked where it fell', async () => {
+    const slider = page.locator('[data-transport] [role="slider"]');
+    await slider.focus();
+    // An hour in, the sleeper is asleep.
+    for (let i = 0; i < 12; i += 1) await page.keyboard.press('Shift+ArrowRight');
+    assert.equal(Number(await slider.getAttribute('aria-valuenow')), 3600);
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
+    await page.getByRole('button', { name: 'Make a sound in the room, here' }).click();
+    const said = page.locator('[data-last-sound]');
+    await said.waitFor({ timeout: 15_000 });
+    const text = await said.textContent();
+    assert.match(
+      text,
+      /A sound of 65 dB at 00:00:00: (the sleeper did not stir|it called up a K-complex|it brought an arousal|it woke the sleeper)\./
+    );
+    process.stdout.write(`(${text.trim().replace(/^· /, '')}) `);
+    await page.locator('[data-trace-marks] li[title="Sound"]').waitFor({ timeout: 15_000 });
+    await page.keyboard.press('Home');
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
+  });
+
   await step('Every style block in the page is one the policy allows by its hash', async () => {
     const blocks = await page.evaluate(() => [...document.querySelectorAll('style')].map((style) => style.textContent));
     const allowed = contentSecurityPolicy('header');

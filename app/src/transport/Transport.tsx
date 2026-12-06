@@ -1,4 +1,4 @@
-import { ChevronsRight, Pause, Play } from 'lucide-react';
+import { ChevronsRight, Pause, Play, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { SPEEDS } from '@/session/clock';
@@ -20,6 +20,8 @@ interface TransportProps {
   onSeek(time: number): void;
   /** Jumps to the start of the next REM period. Left out when there is none ahead. */
   onNextRem?: () => void;
+  /** Makes a sound in the sleeper's room at the playhead. */
+  onSound(): void;
 }
 
 function coloursOf(element: Element): RibbonColours {
@@ -53,7 +55,8 @@ export function Transport({
   onPause,
   onSpeed,
   onSeek,
-  onNextRem
+  onNextRem,
+  onSound
 }: TransportProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -138,7 +141,10 @@ export function Transport({
         <div className="font-medium text-fg">{clock}</div>
         <div className="text-fg-2">{STAGE_WORDS[stage] ?? stage}</div>
       </div>
-      <button type="button" className={row} aria-label="Next REM period" disabled={!onNextRem} onClick={onNextRem}>
+      <button type="button" className={row} aria-label="Make a sound in the room, here" onClick={onSound}>
+        <Icon as={Volume2} />
+      </button>
+      <button type="button" className={`${row} disabled:opacity-40`} aria-label="Next REM period" disabled={!onNextRem} onClick={onNextRem}>
         <Icon as={ChevronsRight} />
       </button>
     </div>
