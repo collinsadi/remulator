@@ -140,6 +140,41 @@ type Field = (typeof FIELDS)[number];
 type State = Record<Field, number>;
 export const STATE_SIZE = FIELDS.length;
 
+/**
+ * Writes the state down, field by field in the order of FIELDS. It is done every second of the
+ * night, so each field is named outright instead of looked up by name.
+ */
+function saveState(st: State, out: Float64Array, at: number): void {
+  out[at + 0] = st.hidden;
+  out[at + 1] = st.s;
+  out[at + 2] = st.walk;
+  out[at + 3] = st.depth;
+  out[at + 4] = st.cycle;
+  out[at + 5] = st.nremPlan;
+  out[at + 6] = st.remPlan;
+  out[at + 7] = st.peakDepth;
+  out[at + 8] = st.unrest;
+  out[at + 9] = st.arousedUntil;
+  out[at + 10] = st.lastArousalEnd;
+  out[at + 11] = st.position;
+  out[at + 12] = st.wakeLeft;
+  out[at + 13] = st.wakeStart;
+  out[at + 14] = st.wakeFull;
+  out[at + 15] = st.wasRem;
+  out[at + 16] = st.remLeft;
+  out[at + 17] = st.depthBeforeWake;
+  out[at + 18] = st.bridgeLeft;
+  out[at + 19] = st.sleptOnce;
+  out[at + 20] = st.remIndex;
+  out[at + 21] = st.episodeStart;
+  out[at + 22] = st.remStart;
+  out[at + 23] = st.bout;
+  out[at + 24] = st.episode;
+  out[at + 25] = st.remRow;
+  out[at + 26] = st.skippedRem;
+  out[at + 27] = st.lastSound;
+}
+
 /** The body clock's push toward wake at a clock time: a skewed sine that peaks in the evening. */
 export function wakeDrive(hours: number): number {
   // The skewed sine rises for 8 hours and falls for 16; turned upside down it builds slowly through
@@ -467,7 +502,7 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
   }
 
   for (let t = from; t < seconds; t += 1) {
-    for (let i = 0; i < STATE_SIZE; i += 1) run.checkpoints[t * STATE_SIZE + i] = st[FIELDS[i]!];
+    saveState(st, run.checkpoints, t * STATE_SIZE);
 
     const hour = bedHour + t / 3600;
     const push = wakeDrive(hour);
