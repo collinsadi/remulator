@@ -4,7 +4,7 @@
 // largest (frontal against a mastoid for slow waves, central for spindles and vertex waves). The
 // synthesizer works back from there to the strength of the source in the cortex.
 
-import { p, range, tuned, unread } from './registry.ts';
+import { byRegion, p, range, tuned, unread } from './registry.ts';
 
 const AASM = unread(
   'The AASM Manual for the Scoring of Sleep and Associated Events (the scoring definitions, as restated in open sources)',
@@ -37,6 +37,41 @@ const MUSCLE = tuned('chin muscle tone by stage (row night.muscle.tone_by_stage)
 const HEART = tuned('heart rate and its variability by stage (rows night.heart.*)');
 const BREATH = tuned('breathing rate and regularity by stage (rows night.breathing.*)');
 const LOOK = tuned('how the event looks beside real recordings (the discriminator, and the human check)');
+
+const WHERE = tuned('how large each kind of event is on each channel of the lab montage (rows night.events.*_topography)');
+
+/**
+ * Where on the head each kind of event shows, as a share of where it is largest. The size of an
+ * event is given where a lab measures it, and these say how much of it the other regions carry.
+ */
+export const where = {
+  slowWave: byRegion('where.slow_wave', [1, 0.8, 0.55, 0.35, 0.45], 'share', 'How large a slow wave is.', WHERE),
+  fastSpindle: byRegion('where.fast_spindle', [0.45, 1, 0.95, 0.3, 0.3], 'share', 'How large a fast spindle is.', WHERE),
+  slowSpindle: byRegion('where.slow_spindle', [1, 0.6, 0.3, 0.1, 0.3], 'share', 'How large a slow spindle is.', WHERE),
+  vertex: byRegion('where.vertex', [0.45, 1, 0.5, 0.1, 0.15], 'share', 'How large a vertex sharp wave is on the midline.', WHERE),
+  sawtooth: byRegion('where.sawtooth', [0.75, 1, 0.6, 0.15, 0.2], 'share', 'How large sawtooth waves are on the midline.', WHERE),
+  vertexAside: p(
+    'where.vertex_aside',
+    0.6,
+    'share',
+    'How much of a vertex sharp wave the patches to either side of the midline carry.',
+    WHERE
+  ),
+  sawtoothAside: p(
+    'where.sawtooth_aside',
+    0.75,
+    'share',
+    'How much of a sawtooth wave the patches to either side of the midline carry.',
+    WHERE
+  ),
+  spindleLagFrontToBack: p(
+    'where.spindle_lag',
+    0.04,
+    'turns',
+    'How far behind the front of the head the back runs in a spindle, in turns of its own rhythm.',
+    WHERE
+  )
+};
 
 /** Slow waves: slow oscillations in deep sleep, and K-complexes where they stand alone. */
 export const slowWave = {
@@ -276,6 +311,35 @@ export const heart = {
   arousalRise: p('heart.arousal_rise', 9, 'beats per minute', 'Median rise in heart rate at an arousal.', HEART),
   arousalPeakSeconds: p('heart.arousal_peak_seconds', 4, 's', 'Time from the start of an arousal to the fastest beat.', HEART),
   arousalFadeSeconds: p('heart.arousal_fade_seconds', 7, 's', 'Time constant with which the heart settles after an arousal.', HEART)
+};
+
+/** What the electrodes on the head pick up of the body. */
+export const pickup = {
+  muscleReach: p(
+    'pickup.muscle_reach',
+    0.25,
+    'radians',
+    'How far over the scalp the activity of a muscle carries: it falls by e for each such stretch from the muscle.',
+    MUSCLE
+  ),
+  forehead: p('pickup.forehead', 0.7, 'times', 'Tone of the forehead muscle, as a share of the chin muscle.', MUSCLE),
+  temple: p('pickup.temple', 0.8, 'times', 'Tone of the muscles of the temples, as a share of the chin muscle.', MUSCLE),
+  neck: p('pickup.neck', 0.9, 'times', 'Tone of the neck muscles behind the ears, as a share of the chin muscle.', MUSCLE),
+  leg: p('pickup.leg', 0.35, 'times', 'Tone of the shin muscles, as a share of the chin muscle.', MUSCLE),
+  heartMicrovolts: p(
+    'pickup.heart',
+    3,
+    'µV per mV',
+    'How much of the heartbeat reaches the head: microvolts between two electrodes a head apart along the line of the heart, for each millivolt of the R wave at the chest.',
+    HEART
+  )
+};
+
+/** Oxygen in the blood, as a fingertip sensor reads it. */
+export const blood = {
+  awake: p('blood.awake', 97.2, '%', 'Oxygen saturation lying awake, in a healthy adult.', BREATH),
+  asleepDrop: p('blood.asleep_drop', 0.8, '%', 'How much lower it sits in sleep.', BREATH),
+  wander: p('blood.wander', 0.5, '%', 'How much it drifts over several minutes.', BREATH)
 };
 
 /** Breathing. */

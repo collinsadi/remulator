@@ -33,6 +33,21 @@ export function range(
   return value;
 }
 
+/** The regions of the cortex, in the order every table by region uses. */
+export const REGIONS = ['frontal', 'central', 'parietal', 'occipital', 'temporal'] as const;
+
+/** Names five numbers at once, one for each region of the cortex. Returns them in the order of `REGIONS`. */
+export function byRegion(
+  id: string,
+  values: readonly [number, number, number, number, number],
+  unit: string,
+  does: string,
+  source: ParameterSource
+): readonly number[] {
+  REGIONS.forEach((region, i) => register({ id: `${id}.${region}`, value: values[i]!, unit, does: `${does} Here: ${region}.`, source }));
+  return values;
+}
+
 /** Every parameter named so far. */
 export const parameters: readonly Parameter[] = registered;
 

@@ -5,7 +5,7 @@
 // by stage, lies with the spectra measured on real nights (tools/validate/reference): that
 // comparison, not any one paper, is their source.
 
-import { p, tuned } from './registry.ts';
+import { byRegion, p, tuned } from './registry.ts';
 
 const REAL = tuned('the spectrum of each stage at the lab derivations, against real nights (rows night.spectra.*)');
 const SPACE = tuned(
@@ -162,17 +162,16 @@ export const background = {
  * is largest. Regions in order: frontal, central, parietal, occipital, temporal.
  */
 export const topography = {
-  slow: [1, 0.85, 0.7, 0.55, 0.6],
-  fast: [1, 1, 0.95, 0.9, 0.9],
-  alpha: [0.2, 0.35, 0.8, 1, 0.45],
-  theta: [0.9, 1, 0.6, 0.4, 0.5],
-  sigma: [0.6, 1, 0.85, 0.35, 0.4],
-  beta: [1, 1, 0.7, 0.5, 0.7]
-} as const;
-p(
-  'topography.note',
-  5,
-  'regions',
-  'The number of regions the background is laid out over: frontal, central, parietal, occipital, temporal.',
-  SPACE
-);
+  slow: byRegion(
+    'topography.slow',
+    [1, 0.85, 0.7, 0.55, 0.6],
+    'share',
+    'How large the slow part of the background (below about 4 Hz) is.',
+    SPACE
+  ),
+  fast: byRegion('topography.fast', [1, 1, 0.95, 0.9, 0.9], 'share', 'How large the fast part of the background is.', SPACE),
+  alpha: byRegion('topography.alpha', [0.2, 0.35, 0.8, 1, 0.45], 'share', 'How large the alpha rhythm is.', SPACE),
+  theta: byRegion('topography.theta', [0.9, 1, 0.6, 0.4, 0.5], 'share', 'How large the theta rhythm is.', SPACE),
+  sigma: byRegion('topography.sigma', [0.6, 1, 0.85, 0.35, 0.4], 'share', 'How large the ongoing spindle-band activity is.', SPACE),
+  beta: byRegion('topography.beta', [1, 1, 0.7, 0.5, 0.7], 'share', 'How large the beta bump is.', SPACE)
+};
