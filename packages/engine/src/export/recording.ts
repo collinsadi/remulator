@@ -104,7 +104,8 @@ export function recordNight(night: EngineNight, lens: Lens, options: RecordingOp
   const writer = createEdfWriter({
     format: options.format ?? 'edf',
     patient: { code: `seed-${night.config.seed}`, sex: sleeper.sex === 'female' ? 'F' : 'M', name: 'Simulated sleeper' },
-    recording: { start, admin: 'Remulator', technician: 'Simulated', equipment: `${device.name}, model ${MODEL_VERSION}` },
+    // The field holds 80 characters in all, so the device goes in by its short id.
+    recording: { start, admin: 'Remulator', technician: 'Simulated', equipment: `${device.id} model ${MODEL_VERSION}` },
     signals,
     records: night.duration,
     annotations: annotationsOf(night)

@@ -21,7 +21,7 @@ describe('a night as a recording', () => {
     expect(recording.header.length).toBe(256 * 21);
     expect(text(recording.header, 0, 8)).toBe('0');
     expect(text(recording.header, 8, 80)).toBe('seed-4 F X Simulated_sleeper');
-    expect(text(recording.header, 88, 80)).toContain('Startdate 01-JAN-2026 Remulator Simulated Sleep_laboratory');
+    expect(text(recording.header, 88, 80)).toBe('Startdate 01-JAN-2026 Remulator Simulated psg_model_0');
     expect(text(recording.header, 168, 16)).toBe('01.01.2623.00.00');
     expect(text(recording.header, 192, 44)).toBe('EDF+C');
     expect(text(recording.header, 256, 16)).toBe('EEG F4-M1');
