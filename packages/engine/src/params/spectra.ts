@@ -9,10 +9,10 @@ import { byRegion, p, tuned } from './registry.ts';
 
 const REAL = tuned('the spectrum of each stage at the lab derivations, against real nights (rows night.spectra.*)');
 const STILL = tuned(
-  'how far the values of half a minute of trace depart from steady noise, against real nights (rows night.likeness.tails_*)'
+  'how far the values of half a minute of trace depart from steady noise, against real nights (the compass: docs/validation/compass)'
 );
 const SPACE = tuned(
-  'where on the head each rhythm is largest, and how alike neighbouring channels are (rows night.spectra.topography_*, night.spectra.coherence_*)'
+  'where on the head each rhythm is largest, and how alike channels are by their distance (rows night.spectra.* and night.likeness.alike_*)'
 );
 
 /**
@@ -193,7 +193,7 @@ export const background = {
 
   reach: p(
     'background.reach',
-    1.6,
+    1.35,
     'head radii',
     'How far across the head the background stays alike: the distance, on a head of radius one, at which two patches are alike to 1 / e. It is the same at every frequency.',
     SPACE
