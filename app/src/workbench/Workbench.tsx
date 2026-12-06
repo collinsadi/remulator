@@ -1,11 +1,12 @@
-import { deviceById, HEARD, type Lens } from '@remulator/engine';
+import { castMember, deviceById, HEARD, type Lens, type UserEvent, type UserEventKind } from '@remulator/engine';
 import { Headphones, Layers2, Moon, Settings, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import type { EngineClient, OpenNight } from '@/engine/client';
 import { SceneGlassButton } from '@/glass/SceneGlass';
+import { hasVisited, markVisited } from '@/lib/visited';
 import { createClock } from '@/session/clock';
-import { configOf, firstSetup, lensOf, withEvent, type Setup } from '@/session/setup';
+import { configOf, firstSetup, lensOf, withEvent, withSleeper, type Setup } from '@/session/setup';
 import { BandSheet } from '@/sheets/BandSheet';
 import { NightSheet } from '@/sheets/NightSheet';
 import { SettingsSheet } from '@/sheets/SettingsSheet';
@@ -15,6 +16,7 @@ import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
 import { Dock, type DockItem } from '@/ui/Dock';
+import { CHECKS, Checks, PutOnBand, WhoSleeps } from './FirstNight';
 import { useNight } from './useNight';
 
 const PAGE_SECONDS = 30;
@@ -34,29 +36,51 @@ const REFERENCE_CHANNELS = ['F4-M1', 'C4-M1', 'O2-M1'];
 /** The share of the window's height the traces take: as the visitor leaves it, between these. */
 const DECK = { least: 0.2, most: 0.7, first: 0.44, step: 0.04 } as const;
 
+/**
+ * Where a visit is. A first one goes through three steps: a sleeper, a band on their head (and the
+ * fitting room, where they sit awake with it on), and good night. After that it is the night.
+ */
+type Phase = 'sleeper' | 'band' | 'fitting' | 'night';
+/** How fast a first night starts running, in seconds of the night for each second. */
+const FIRST_SPEED = 30;
+
 /** The workbench: the night's setup, its ribbon and a page of its traces, over the scene. */
 export default function Workbench() {
   const [setup, setSetup] = useState<Setup>(firstSetup);
+  const [phase, setPhase] = useState<Phase>(() => (hasVisited() ? 'night' : 'sleeper'));
+  // What the awake sleeper has been asked to do in the fitting room, and whether this is the night that followed it.
+  const [asked, setAsked] = useState<readonly UserEvent[]>([]);
+  const [first, setFirst] = useState(false);
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [deck, setDeck] = useState<number>(DECK.first);
   const [compare, setCompare] = useState(false);
   // The night's configuration stays the same object until the night itself changes: a device only listens.
   const { profile, night, seed, events, deviceId } = setup;
-  const config = useMemo(() => configOf({ sleeperId: '', profile, night, seed, events, deviceId: '' }), [profile, night, seed, events]);
+  const fitting = phase === 'fitting';
+  const config = useMemo(
+    () =>
+      // In the fitting room the same sleeper sits awake, and what they are asked to do is all that happens.
+      fitting
+        ? configOf({ sleeperId: '', profile, night: { ...night, awake: true }, seed, events: asked, deviceId: '' })
+        : configOf({ sleeperId: '', profile, night, seed, events, deviceId: '' }),
+    [fitting, asked, profile, night, seed, events]
+  );
   const state = useNight(config);
   const lens = useMemo<Lens>(() => lensOf({ ...firstSetup(), night }, deviceId), [night, deviceId]);
   const comparable = deviceId !== REFERENCE_DEVICE;
+  // In the fitting room the laboratory is always beside the band: the back of the head is where closing the eyes shows.
   const reference = useMemo<Lens | null>(
-    () => (compare && comparable ? lensOf({ ...firstSetup(), night }, REFERENCE_DEVICE) : null),
-    [compare, comparable, night]
+    () => ((compare || fitting) && comparable ? lensOf({ ...firstSetup(), night }, REFERENCE_DEVICE) : null),
+    [compare, fitting, comparable, night]
   );
+  const lastAsked = asked.at(-1);
   // Seeds for "another night": counted on from the one in use, so that asking twice gives two nights.
   const freshSeed = (): number => (setup.seed + 1) % 0x100000000;
 
   return (
     <>
       <div className="absolute top-0 right-0 z-10 flex gap-2.5 p-5">
-        {comparable && (
+        {comparable && phase === 'night' && (
           <SceneGlassButton
             aria-label="Compare with the sleep laboratory"
             aria-pressed={compare}
@@ -84,11 +108,21 @@ export default function Workbench() {
         data-age={setup.profile.age}
         data-seed={setup.seed}
         data-device={deviceId}
+        data-phase={phase}
       >
-        {state.status === 'ready' ? (
+        {phase === 'sleeper' ? (
+          <WhoSleeps
+            onChoose={(id) => {
+              setSetup((now) => withSleeper(now, id));
+              setPhase('band');
+            }}
+          />
+        ) : phase === 'band' ? (
+          <PutOnBand setup={setup} onFit={() => setPhase('fitting')} onOtherBand={() => setSheet('band')} />
+        ) : state.status === 'ready' ? (
           <NightDeck
-            // A night of another length starts its clock again.
-            key={state.night.view.duration}
+            // The fitting room and the night each start their own clock, as does a night of another length.
+            key={`${phase} ${state.night.view.duration}`}
             night={state.night}
             client={state.client}
             lens={lens}
@@ -97,6 +131,22 @@ export default function Workbench() {
             height={deck}
             onResize={setDeck}
             onSound={(at, loudnessDb) => setSetup((now) => withEvent(now, { kind: 'sound', at, loudnessDb }))}
+            autoplay={fitting ? 1 : first ? FIRST_SPEED : undefined}
+            fitting={
+              fitting
+                ? {
+                    name: castMember(setup.sleeperId).name,
+                    last: lastAsked ? { kind: lastAsked.kind, at: lastAsked.at } : null,
+                    onAsk: (kind, at) => setAsked((now) => [...now, { kind, at }]),
+                    onGoodNight: () => {
+                      markVisited();
+                      setAsked([]);
+                      setFirst(true);
+                      setPhase('night');
+                    }
+                  }
+                : null
+            }
           />
         ) : (
           <div
@@ -114,9 +164,11 @@ export default function Workbench() {
             )}
           </div>
         )}
-        <div className="flex justify-center">
-          <Dock<SheetId> items={DOCK} open={sheet === 'settings' ? null : sheet} onOpen={setSheet} />
-        </div>
+        {phase === 'night' && (
+          <div className="flex justify-center">
+            <Dock<SheetId> items={DOCK} open={sheet === 'settings' ? null : sheet} onOpen={setSheet} />
+          </div>
+        )}
       </section>
 
       <SleeperSheet open={sheet === 'sleeper'} onClose={() => setSheet(null)} setup={setup} onChange={setSetup} />
@@ -149,14 +201,33 @@ interface NightDeckProps {
   height: number;
   onResize(height: number): void;
   onSound(at: number, loudnessDb: number): void;
+  /** Starts the clock running as the deck appears, at this many seconds of the night for each second. */
+  autoplay?: number | undefined;
+  /** In the fitting room: who sits there, what they were last asked, and how to ask and to say good night. */
+  fitting: {
+    name: string;
+    last: { kind: UserEventKind; at: number } | null;
+    onAsk(kind: UserEventKind, at: number): void;
+    onGoodNight(): void;
+  } | null;
 }
 
-function NightDeck({ night, client, lens, reference, settled, height, onResize, onSound }: NightDeckProps) {
+function NightDeck({ night, client, lens, reference, settled, height, onResize, onSound, autoplay, fitting }: NightDeckProps) {
   const { view } = night;
   const clock = useRef(createClock(view.duration));
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
+
+  // In the fitting room time runs as it does on the wall, from the moment the band is on; and a
+  // first night starts running by itself.
+  useEffect(() => {
+    if (autoplay === undefined) return;
+    clock.current.setSpeed(autoplay);
+    clock.current.play();
+    setSpeed(autoplay);
+    setPlaying(true);
+  }, [autoplay]);
 
   // While the night plays, the clock is told how much real time has passed, once a frame. At rest
   // nothing runs.
@@ -248,6 +319,13 @@ function NightDeck({ night, client, lens, reference, settled, height, onResize, 
         </div>
         <p className="shrink-0 border-b border-line-subtle px-3 pb-1.5 text-label text-fg-2" data-epoch-rule="">
           <span className="font-medium text-fg tabular-nums">Epoch {epoch + 1}</span> · {timeline.rules[epoch]}
+          {fitting?.last && (
+            <span data-last-asked="">
+              {' '}
+              · Asked at {clockText(bedtime, fitting.last.at)}: {fitting.name}{' '}
+              {CHECKS.find((check) => check.kind === fitting.last!.kind)?.done}.
+            </span>
+          )}
           {lastSound && (
             <span data-last-sound="">
               {' '}
@@ -267,36 +345,41 @@ function NightDeck({ night, client, lens, reference, settled, height, onResize, 
             time={time}
             night={night}
             marks={marks}
+            live={fitting !== null}
             summary={`Traces of the ${channels.length} channels of the device (${device.name})${beside ? `, with ${beside.channels.length} channels of a sleep laboratory under them for comparison` : ''}, from ${clockText(bedtime, from)} for ${PAGE_SECONDS} seconds. Epoch ${epoch + 1}, stage ${STAGE_WORDS[stage] ?? stage}.`}
           />
         </div>
       </div>
-      <Transport
-        stages={timeline.stages}
-        ticks={ticks}
-        duration={view.duration}
-        time={time}
-        playing={playing}
-        speed={speed}
-        clock={clockText(bedtime, time)}
-        stage={stage}
-        onPlay={() => {
-          clock.current.play();
-          setTime(clock.current.time);
-          setPlaying(true);
-        }}
-        onPause={() => {
-          clock.current.pause();
-          setPlaying(false);
-        }}
-        onSpeed={(next) => {
-          clock.current.setSpeed(next);
-          setSpeed(next);
-        }}
-        onSeek={seek}
-        onNextRem={nextRem === null ? undefined : () => seek(nextRem)}
-        onSound={() => onSound(time, SOUND_DB)}
-      />
+      {fitting ? (
+        <Checks name={fitting.name} onAsk={(kind) => fitting.onAsk(kind, time)} onGoodNight={fitting.onGoodNight} />
+      ) : (
+        <Transport
+          stages={timeline.stages}
+          ticks={ticks}
+          duration={view.duration}
+          time={time}
+          playing={playing}
+          speed={speed}
+          clock={clockText(bedtime, time)}
+          stage={stage}
+          onPlay={() => {
+            clock.current.play();
+            setTime(clock.current.time);
+            setPlaying(true);
+          }}
+          onPause={() => {
+            clock.current.pause();
+            setPlaying(false);
+          }}
+          onSpeed={(next) => {
+            clock.current.setSpeed(next);
+            setSpeed(next);
+          }}
+          onSeek={seek}
+          onNextRem={nextRem === null ? undefined : () => seek(nextRem)}
+          onSound={() => onSound(time, SOUND_DB)}
+        />
+      )}
     </>
   );
 }

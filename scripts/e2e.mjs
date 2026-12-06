@@ -111,9 +111,9 @@ try {
     await still.route('**/assets/stage-*.js', (route) => route.abort());
     await still.goto(origin);
     await still.locator('[data-stage="still"]').waitFor({ timeout: 30_000 });
-    // Both pages show the same night, once it is made.
-    await still.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
-    await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    // Both pages open on the same first step, once the workbench has loaded.
+    await still.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
+    await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
     await still.waitForTimeout(300);
     const before = await still.screenshot();
     await still.close();
@@ -130,6 +130,47 @@ try {
     const { frames } = await stageInfo();
     await page.waitForTimeout(1500);
     assert.equal((await stageInfo()).frames, frames);
+  });
+
+  await step('A first visit reaches a running night in three steps', async () => {
+    await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
+    if (shots) await page.screenshot({ path: `${shots}/first-sleeper.png` });
+    await page.locator('button[data-sleeper="sam"]').click();
+    if (shots) await page.screenshot({ path: `${shots}/first-band.png` });
+    await page.getByRole('button', { name: 'Fit the band' }).click();
+    await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+
+    // In the fitting room the sleeper sits awake with the band on, and does what is asked.
+    assert.equal(await page.locator('[data-workbench]').getAttribute('data-phase'), 'fitting');
+    await page.getByRole('button', { name: 'Close your eyes' }).click();
+    const said = page.locator('[data-last-asked]');
+    await said.waitFor();
+    assert.match(await said.textContent(), /Asked at 23:00:0\d: Sam closed the eyes\./);
+    if (shots) {
+      await page.waitForTimeout(3000);
+      await page.screenshot({ path: `${shots}/first-fitting.png` });
+    }
+
+    const slide = page.getByRole('slider', { name: 'Slide to say good night' });
+    await slide.focus();
+    await page.keyboard.press('End');
+    await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 15_000 });
+    await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    // The night runs by itself.
+    await page.waitForFunction(
+      () => Number(document.querySelector('[data-transport] [role="slider"]')?.getAttribute('aria-valuenow')) > 30
+    );
+    await page.getByRole('button', { name: 'Pause' }).click();
+
+    // Back to lights-out at real speed, for the steps that follow.
+    const speed = page.getByRole('button', { name: /^Speed/ });
+    for (let i = 0; i < 6 && !/^Speed: 1 times/.test(await speed.getAttribute('aria-label')); i += 1) await speed.click();
+    await page.locator('[data-transport] [role="slider"]').focus();
+    await page.keyboard.press('Home');
+  });
+
+  await step('A visit after the first opens on the workbench', async () => {
+    assert.equal(await page.evaluate(() => localStorage.getItem('remulator:visited')), 'yes');
   });
 
   await step('The night is made in a Worker, and its first page of traces is drawn', async () => {
@@ -203,7 +244,7 @@ try {
     const sheet = page.getByRole('dialog', { name: 'Sleeper' });
     await sheet.waitFor();
     assert.equal(await sheet.getByRole('radio').count(), 6);
-    assert.equal(await sheet.locator('[data-sleeper="sam"]').getAttribute('aria-checked'), 'true');
+    assert.equal(await sheet.locator('button[data-sleeper="sam"]').getAttribute('aria-checked'), 'true');
     if (shots) await page.screenshot({ path: `${shots}/sheet-sleeper.png` });
     await page.keyboard.press('Escape');
     await sheet.waitFor({ state: 'detached' });
@@ -215,7 +256,7 @@ try {
     const ribbon = () => page.locator('[data-transport] [role="slider"] canvas').evaluate((canvas) => canvas.toDataURL());
     const before = await ribbon();
     await page.getByRole('button', { name: 'Sleeper', exact: true }).click();
-    await page.locator('[data-sleeper="kai"]').click();
+    await page.locator('button[data-sleeper="kai"]').click();
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({ state: 'detached' });
     assert.equal(await bench.getAttribute('data-sleeper'), 'kai');

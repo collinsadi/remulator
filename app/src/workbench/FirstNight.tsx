@@ -1,0 +1,102 @@
+// A first visit, in three steps: who sleeps, a band on their head, and good night. Between the
+// second and the third the sleeper sits awake with the band on, and can be asked to do what a
+// technician asks before lights-out, to see that every channel answers.
+import { castMember, deviceById, type UserEventKind } from '@remulator/engine';
+import { GlassSlideToConfirm } from '@/components/liquid-glass';
+import { SleeperCards } from '@/sheets/SleeperCards';
+import type { Setup } from '@/session/setup';
+
+const PANEL =
+  'mx-auto w-[min(620px,100%)] rounded-sheet border border-line bg-frost p-5 text-fg shadow-[0_24px_60px_rgb(0_0_0/0.5)] backdrop-blur-frost';
+
+/** The first step: one of the six. */
+export function WhoSleeps({ onChoose }: { onChoose(id: string): void }) {
+  return (
+    <div className={PANEL} data-sheet="" data-first-night="sleeper">
+      <h2 className="text-title font-medium">Who sleeps tonight?</h2>
+      <p className="mt-0.5 mb-4 text-small text-fg-2">Six sleepers to start from. Anything about them can be changed later.</p>
+      <SleeperCards chosen={null} onChoose={onChoose} />
+    </div>
+  );
+}
+
+/** The second step: the band goes on. */
+export function PutOnBand({ setup, onFit, onOtherBand }: { setup: Setup; onFit(): void; onOtherBand(): void }) {
+  const device = deviceById(setup.deviceId);
+  const sleeper = castMember(setup.sleeperId);
+  return (
+    <div className={PANEL} data-sheet="" data-first-night="band">
+      <h2 className="text-title font-medium">Put a band on {sleeper.name}</h2>
+      <p className="mt-0.5 mb-4 text-small text-fg-2">
+        The night will be recorded with it. A sleep laboratory records the same night beside it, to compare.
+      </p>
+      <div className="flex items-center justify-between gap-3 rounded-tile border border-line bg-tile p-3">
+        <div className="min-w-0">
+          <div className="text-body font-medium">{device.name}</div>
+          <div className="text-label text-fg-2 tabular-nums">
+            {device.channels.length} channels · {device.channels[0]!.rate} Hz
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onOtherBand}
+          className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium hover:bg-track-raised"
+        >
+          Another band
+        </button>
+      </div>
+      <button
+        type="button"
+        onClick={onFit}
+        className="mt-4 h-12 w-full rounded-full bg-accent text-body font-medium text-on-accent hover:bg-accent-hover"
+      >
+        Fit the band
+      </button>
+    </div>
+  );
+}
+
+/** What an awake sleeper can be asked to do, in the order a technician asks. */
+export const CHECKS: readonly { kind: UserEventKind; label: string; done: string }[] = [
+  { kind: 'eyes-closed', label: 'Close your eyes', done: 'closed the eyes' },
+  { kind: 'eyes-open', label: 'Open them', done: 'opened the eyes' },
+  { kind: 'look-left', label: 'Look left', done: 'looked left' },
+  { kind: 'look-right', label: 'Look right', done: 'looked right' },
+  { kind: 'blink', label: 'Blink', done: 'blinked' },
+  { kind: 'clench', label: 'Clench your jaw', done: 'clenched the jaw' }
+];
+
+interface ChecksProps {
+  name: string;
+  onAsk(kind: UserEventKind): void;
+  onGoodNight(): void;
+}
+
+/** The third step, and the checks before it. */
+export function Checks({ name, onAsk, onGoodNight }: ChecksProps) {
+  return (
+    <div
+      className="flex w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-[30px] border border-line bg-frost p-3 backdrop-blur-frost"
+      data-sheet=""
+      data-first-night="checks"
+    >
+      <div role="group" aria-label={`Ask ${name} to`} className="flex flex-wrap gap-2">
+        {CHECKS.map((check) => (
+          <button
+            key={check.kind}
+            type="button"
+            onClick={() => onAsk(check.kind)}
+            className="h-11 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised"
+          >
+            {check.label}
+          </button>
+        ))}
+      </div>
+      <div className="ml-auto w-[min(320px,100%)]">
+        <GlassSlideToConfirm onConfirm={onGoodNight} size="lg" fillClassName="bg-accent text-on-accent" resetAfter={0}>
+          Slide to say good night
+        </GlassSlideToConfirm>
+      </div>
+    </div>
+  );
+}

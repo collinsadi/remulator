@@ -1,10 +1,11 @@
 // The Sleeper sheet: whose night it is. One of six to start from, and then their traits, each
 // with a line that says what it does to the night.
-import { CAST, castMember } from '@remulator/engine';
+import { castMember } from '@remulator/engine';
 import { isChanged, withProfile, withSleeper, type Setup } from '@/session/setup';
 import { ChoiceRow, SliderRow } from '@/ui/controls';
 import { More } from '@/ui/More';
 import { Sheet } from '@/ui/Sheet';
+import { SleeperCards } from './SleeperCards';
 
 interface SleeperSheetProps {
   open: boolean;
@@ -35,28 +36,7 @@ export function SleeperSheet({ open, onClose, setup, onChange }: SleeperSheetPro
       title="Sleeper"
       about="Whose night it is. Start from one of the six, then change anything about them."
     >
-      <div role="radiogroup" aria-label="The six sleepers" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {CAST.map((one) => {
-          const chosen = one.id === setup.sleeperId;
-          return (
-            <button
-              key={one.id}
-              type="button"
-              role="radio"
-              aria-checked={chosen}
-              data-sleeper={one.id}
-              onClick={() => onChange(withSleeper(setup, one.id))}
-              className={`flex min-h-[116px] flex-col rounded-tile border p-3 text-left ${chosen ? 'border-accent bg-tile-raised' : 'border-line bg-tile hover:bg-tile-raised'}`}
-            >
-              <span className="flex items-baseline justify-between gap-2">
-                <span className="text-body font-medium text-fg">{one.name}</span>
-                <span className="text-small text-fg-2 tabular-nums">{one.profile.age}</span>
-              </span>
-              <span className="mt-1 text-label text-fg-2">{one.about}</span>
-            </button>
-          );
-        })}
-      </div>
+      <SleeperCards chosen={setup.sleeperId} onChoose={(id) => onChange(withSleeper(setup, id))} />
 
       <div className="mt-2">
         <SliderRow
