@@ -159,3 +159,106 @@ another origin.
 **Why.** It is the typeface of the Duet site, and a page that asks no third party for anything leaks nothing about its visitors.
 
 **Also considered.** Onest, the typeface of the Duet app.
+
+## A night is a score first, and its signals are made from the score block by block
+
+6 December 2026
+
+**Decided.** The engine works in two steps. The score is the whole night as data: the slow drivers, one value a second, and every
+event with its time, size and place. It takes a fraction of a second. The signals are made from the score on demand, four seconds at a
+time. Each source of ongoing activity has white noise keyed by the night's seed and by the sample's place in the night. For a block,
+eight seconds of that noise are transformed, shaped to the spectrum of the sleeper's state, and brought back; events are then drawn on
+top in the time domain at their exact moments. A shaping is tapered so that it reaches no further than a second and a half each way,
+which makes two neighbouring blocks agree exactly where they overlap, and the first half second of a block is cross-faded with the
+block before it.
+
+**Why.** Three promises follow from it without any bookkeeping: the same night always gives the same samples, a stretch reached by a
+jump is identical to the same stretch reached by playing, and nothing is carried from block to block that could differ. All three are
+tested by comparing hashes of samples made in different orders.
+
+**Also considered.** Noise through filters that keep their state: it needs either playing through from the start or a lead-in before
+every stretch, and the lead-in would have to be long for the slowest activity. Independent chunks overlapped and added: the seams show
+in the spectrum.
+
+## Nothing in a night looks ahead
+
+6 December 2026
+
+**Decided.** Every event is settled at its own moment, from the night up to that moment and nothing after it. The state of a second
+is reached over that second, from the state of the second before. A device's filters look only backward, and each block is filtered
+from rest over a lead-in of the eight seconds before it. Where an earlier draft looked ahead (a slow wave judged to stand alone by what
+followed it, sawtooth waves placed before a burst of eye movements that was decided later, eyes opening by the length of an awakening
+still to come), the rule was turned round so that it reads the past only.
+
+**Why.** A visitor can drop an event on the night: a sound, a wake-up call. The night is then taken up from the second of the event
+and what follows is made again. If anything looked ahead, the event could change what had already been seen. A test adds a loud
+sound at several moments and compares every event and every sample of every channel before it: none changes. Events added in any
+order give the same night as all of them given at once.
+
+**Also considered.** Recomputing a margin before each event: it hides the problem and shows the visitor a past that flickers.
+
+## Sources in the head, heard through a lens
+
+6 December 2026
+
+**Decided.** The engine makes sources, not channels: fifteen patches of cortex under the usual sites (two at the frontal pole, three
+frontal, three central, three parietal, two occipital, two temporal), the direction of the eyes, eight muscles, the heart, the breath.
+A device is a description: where its electrodes are and what its amplifier does. The lens works out, once for a device, how much of
+each source each channel hears, through a head of four concentric shells whose series is summed exactly (checked against MNE-Python to
+0.5% and against brute force to 1e-13). The eyes are two dipoles in the same head, taken as one conductor. A muscle is heard by how
+near it is. Sizes of events are given as a lab reads them (a slow wave at F4 against M1, a spindle at C4 against M1) and worked back
+through the head to the strength of the source.
+
+**Why.** Changing the device, or moving it on the head, must not make a new night. With sources and a lens it cannot: the night is
+the same, and only the listening changes. Giving sizes at the lab's own derivations keeps every published amplitude usable as it is.
+
+**Also considered.** Making channels directly: every device would need its own model of the night. More patches: the lab montage and
+the real nights it is compared with cannot tell more apart, and each patch costs time in every block.
+
+## The scoring rules judge a slow wave as it reads on the trace
+
+6 December 2026
+
+**Decided.** The rule for N3 counts slow waves of 75 microvolts or more. The engine adds 25 microvolts to the size a wave was drawn
+with before it applies the rule.
+
+**Why.** A scorer measures the trace, and on the trace the background adds to the wave. Measured on the frontal channel of the lab
+montage, a wave reads 29 microvolts larger than drawn in light sleep and more in deep sleep. With the drawn size, a third of the
+epochs the rules called N2 were called N3 by an automatic stager trained on human scoring, and its agreement with the truth was 0.74
+(Cohen's kappa). With the trace size the same stager agrees at 0.78 to 0.82 on the same nights, and its hits and misses by stage are
+those it has on real nights: nearly all of wake, N3 and REM, three quarters of N2, half of N1.
+
+**Also considered.** Measuring every wave on the synthesized trace before scoring: exact, but the score would then need the signals,
+and it is made before them. A larger allowance in deep sleep: there the rule is met many times over either way.
+
+## The model is set against real nights measured the same way
+
+6 December 2026
+
+**Decided.** The numbers of the cortical background, where each rhythm and event shows on the head, the tone of the chin muscle and
+the amplifier's noise are set by comparing simulated nights with real ones through one pipeline: the same spectra, the same stager, the
+same detectors. The real nights are from the Bitbrain Open Access Sleep dataset (OpenNeuro ds005555, version 1.1.3, CC0). Only
+measurements are kept; the recordings are deleted once measured. Where a first target for a detector had been taken from a paper that
+used another detector, it is replaced by the range the same detector gives on the real nights: spindles a minute of N2 (0.5 to 4.1,
+in place of 1.2 to 3.6), their peak-to-peak size as the detector reports it (35 to 70 microvolts, in place of 16 to 45), rapid eye
+movements a minute of REM (0.5 to 3.0, in place of 3 to 20), chin tone in REM over N2 (0.4 to 0.85, in place of at most 0.5), and the
+alpha rhythm in wake at the back over the front, against a mastoid (0.5 to 2.5, in place of at least 1.5).
+
+**Why.** Counts belong to the detector: the same real night gives 0.9 or 4 spindles a minute depending on who counts. A simulated
+night can only be compared with a real one when both are measured alike. The replaced targets were first guesses and were marked as
+such; none had been met and then moved.
+
+**Also considered.** Tuning each number to its own paper: the papers disagree with each other by more than the model is off. Keeping
+a real recording in the repository for comparison: the measurements are enough, and they are small.
+
+## A cheaper noise where many values are summed
+
+6 December 2026
+
+**Decided.** The white noise behind the cortex, the muscles and the amplifiers is even over its range instead of bell-shaped: four
+values from each block of the keyed generator, with no further work.
+
+**Why.** It is the largest single cost of a block, and it goes into a transform or a filter, whose sums are bell-shaped whatever
+each value is. Events and the slow drivers keep the bell-shaped numbers, where the shape of a single draw matters.
+
+**Also considered.** Fewer rounds of the generator: it would change every number of every night for a smaller gain.
