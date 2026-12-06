@@ -468,7 +468,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -491,7 +491,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -513,7 +513,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -535,7 +535,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -557,7 +557,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -579,7 +579,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -601,7 +601,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 9,
+        "nights": 12,
         "device": "psg"
       },
       "source": {
@@ -624,7 +624,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 9,
+        "nights": 12,
         "device": "psg"
       },
       "source": {
@@ -647,7 +647,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 9,
+        "nights": 12,
         "device": "psg"
       },
       "source": {
@@ -663,14 +663,14 @@
     {
       "id": "night.events.spindles_found",
       "suite": "night",
-      "metric": "Fast spindles of the truth in N2, of half a second and 10 microvolts or more, that the detector finds",
+      "metric": "Fast spindles of the truth in N2 that stand clear of slow waves, of half a second and 10 microvolts or more, that the detector finds",
       "unit": "share",
       "comparison": ">=",
       "value": 0.5,
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 9,
+        "nights": 12,
         "device": "psg"
       },
       "source": {
@@ -681,7 +681,7 @@
         "date": "2026-12-06"
       },
       "status": "starting",
-      "note": "A spindle that was made and cannot be found was not worth making. The other half are lost in the background, as they are in real nights."
+      "note": "A spindle that was made and cannot be found was not worth making. Those that ride a slow wave of 60 microvolts or more are left out: the detector asks for the spindle band to hold a fifth of the power, which it cannot on a K-complex. The rest that are missed are lost in the background, as they are in real nights."
     },
     {
       "id": "night.events.slow_wave_density_n3",
@@ -693,7 +693,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 9,
+        "nights": 12,
         "device": "psg"
       },
       "source": {
@@ -716,7 +716,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 9,
+        "nights": 12,
         "device": "psg"
       },
       "source": {
@@ -730,6 +730,52 @@
       "note": "163 microvolts at 20 to 30 years, 134 at 50 to 70."
     },
     {
+      "id": "night.coupling.spindle_phase_n2",
+      "suite": "night",
+      "metric": "Phase of a slow wave at C4-M1 in N2 when the spindle band is fullest",
+      "unit": "degrees",
+      "comparison": "between",
+      "range": [-60, 15],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 12,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "0 is the positive peak of the slow wave, and a negative phase comes before it. On eight real nights the mean phase is -13 degrees (from -82 to 6): spindles ride the rise to the up state, as Mölle 2011 and Helfrich 2018 describe."
+    },
+    {
+      "id": "night.coupling.spindle_locking_n2",
+      "suite": "night",
+      "metric": "How tightly the spindle band keeps to that phase",
+      "unit": "length of the mean vector",
+      "comparison": "between",
+      "range": [0.13, 0.57],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 12,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "On eight real nights 0.29 (from 0.14 to 0.56)."
+    },
+    {
       "id": "night.eyes.movements_in_rem",
       "suite": "night",
       "metric": "Rapid eye movements found for each minute of REM",
@@ -739,7 +785,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 9,
+        "nights": 12,
         "device": "psg"
       },
       "source": {
@@ -762,7 +808,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -785,7 +831,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -808,7 +854,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -831,7 +877,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -854,7 +900,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -877,7 +923,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -900,7 +946,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -923,7 +969,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -946,7 +992,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -969,7 +1015,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {
@@ -992,7 +1038,7 @@
       "population": {
         "ages": [25, 45, 70],
         "sexes": "both",
-        "nights": 30,
+        "nights": 50,
         "device": "psg"
       },
       "source": {

@@ -184,8 +184,13 @@ def _spindle_amplitude(context: RunContext) -> float:
     return float(np.concatenate([night["spindles"]["amplitude"] for night in _detected(context)]).mean())
 
 
-@suite.row("night.events.spindles_found", "Spindles of the truth, of half a second and 10 microvolts or more, that the detector finds (share)")
+@suite.row("night.events.spindles_found", "Spindles of the truth that stand clear of slow waves, of half a second and 10 microvolts or more, that the detector finds (share)")
 def _spindles_found(context: RunContext) -> float:
+    """How many of the spindles a detector could be expected to find, it finds.
+
+    A spindle that rides a large slow wave is left out: the detector asks for the spindle band to
+    hold a fifth of the power, and on a K-complex it cannot.
+    """
     found = 0
     wanted = 0
     for night in _detected(context):
@@ -194,10 +199,17 @@ def _spindles_found(context: RunContext) -> float:
         rows = np.array(table["rows"])
         stages = night["true"]
         detected = night["spindles"]["start"]
+        waves = night["truth"]["events"]["slowWaves"]
+        wave_rows = np.array(waves["rows"])
+        large = wave_rows[wave_rows[:, waves["columns"].index("amplitude")] >= 60]
+        wave_start = large[:, waves["columns"].index("start")]
+        wave_end = wave_start + large[:, waves["columns"].index("duration")]
         for row in rows:
             start, duration, amplitude, fast = (row[columns.index(name)] for name in ("start", "duration", "amplitude", "fast"))
             epoch = int(start // 30)
             if epoch >= len(stages) or stages[epoch] != "N2" or duration < 0.5 or amplitude < 10 or not fast:
+                continue
+            if np.any((wave_start < start + duration) & (wave_end > start - 0.2)):
                 continue
             wanted += 1
             found += bool(np.any((detected > start - 0.5) & (detected < start + duration)))
@@ -213,6 +225,29 @@ def _slow_wave_density(context: RunContext) -> float:
 @suite.row("night.events.slow_wave_amplitude", "Peak-to-peak size of the slow waves a detector finds at F4-M1 in N3 (mean, microvolts)")
 def _slow_wave_amplitude(context: RunContext) -> float:
     return float(np.concatenate([night["slow_waves"]["ptp"] for night in _detected(context)]).mean())
+
+
+def _sigma_phase(context: RunContext) -> list[complex]:
+    """For each night, the mean direction of the slow wave's phase at the moment the spindle band is fullest.
+
+    The real nights are measured night by night, so the simulated ones are too: a night's mean
+    vector, then the middle of the nights.
+    """
+    means = [complex(np.exp(1j * night["sigma_phase"]).mean()) for night in _detected(context) if len(night["sigma_phase"]) >= 30]
+    if not means:
+        raise NotRun("too few slow waves were found in N2")
+    return means
+
+
+@suite.row("night.coupling.spindle_phase_n2", "Phase of a slow wave at C4-M1 in N2 when the spindle band is fullest (degrees, 0 at its positive peak; the nights' mean)")
+def _spindle_phase(context: RunContext) -> float:
+    directions = [mean / abs(mean) for mean in _sigma_phase(context)]
+    return float(np.degrees(np.angle(sum(directions))))
+
+
+@suite.row("night.coupling.spindle_locking_n2", "How tightly the spindle band keeps to that phase (length of a night's mean vector, 0 to 1; the nights' median)")
+def _spindle_locking(context: RunContext) -> float:
+    return float(np.median([abs(mean) for mean in _sigma_phase(context)]))
 
 
 @suite.row("night.eyes.movements_in_rem", "Rapid eye movements a detector finds for each minute of REM")

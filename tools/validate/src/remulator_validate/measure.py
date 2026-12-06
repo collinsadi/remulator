@@ -125,6 +125,13 @@ def measure_night(seed: int, age: int, sex: str, detectors: bool) -> dict[str, A
             result["slow_waves"] = (
                 {"start": np.array([]), "ptp": np.array([])} if found is None else {"start": found["Start"].to_numpy(), "ptp": found["PTP"].to_numpy()}
             )
+            # Where in a slow wave the spindle band is at its fullest, in N2 at the centre of the head:
+            # the phase of the slow wave (0 at its positive peak) when the 12 to 16 Hz activity peaks.
+            coupled = yasa.sw_detect(
+                microvolts[eeg], rate, hypno=padded, include=(2,), coupling=True, coupling_params={"freq_sp": (12, 16), "time": 1, "p": 0.05}, verbose="error"
+            )
+            phases = np.array([]) if coupled is None else coupled.summary()["PhaseAtSigmaPeak"].to_numpy(dtype=float)
+            result["sigma_phase"] = phases[np.isfinite(phases)]
             eyes = yasa.rem_detect(microvolts[left], microvolts[right], rate, hypno=padded, include=4, verbose="error")
             result["eye_movements"] = 0 if eyes is None else len(eyes.summary())
             result["minutes"] = minutes
@@ -139,6 +146,6 @@ def recording_digest(seed: int, age: int, sex: str) -> str:
 
 def signal_nights(quick: bool) -> list[dict[str, Any]]:
     """Every measured night of a run. Fewer in a quick run."""
-    plan = night_plan(3 if quick else 30)
-    with_detectors = 3 if quick else 9
+    plan = night_plan(3 if quick else 50)
+    with_detectors = 3 if quick else 12
     return [measure_night(seed, age, sex, k < with_detectors) for k, (seed, age, sex) in enumerate(plan)]
