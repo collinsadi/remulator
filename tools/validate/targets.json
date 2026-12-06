@@ -1048,6 +1048,232 @@
       },
       "status": "cited",
       "note": "Measured on the machine that runs the suite, so it says more on a quiet one."
+    },
+    {
+      "id": "lens.head.sites_failed",
+      "suite": "lens",
+      "metric": "Checks of the electrode sites that fail",
+      "unit": "",
+      "comparison": "==",
+      "value": 0,
+      "population": {
+        "head_circumference_m": 0.57,
+        "shells": 4
+      },
+      "source": {
+        "citation": "MNE-Python 1.13.2: make_sphere_model and make_forward_solution, and the montage spherical_1005",
+        "where": "Computed on the day by tools/validate/checks/head/",
+        "url": "https://mne.tools/1.13/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited"
+    },
+    {
+      "id": "lens.head.site_error",
+      "suite": "lens",
+      "metric": "Largest distance of a generated site from the spherical 10-05 table",
+      "unit": "degrees",
+      "comparison": "<=",
+      "value": 2,
+      "population": {
+        "head_circumference_m": 0.57,
+        "shells": 4
+      },
+      "source": {
+        "citation": "MNE-Python 1.13.2: make_sphere_model and make_forward_solution, and the montage spherical_1005",
+        "where": "Computed on the day by tools/validate/checks/head/",
+        "url": "https://mne.tools/1.13/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The table is in another convention, so its angles from the vertex are stretched to this one first."
+    },
+    {
+      "id": "lens.head.potentials_failed",
+      "suite": "lens",
+      "metric": "Checks of the scalp potentials that fail",
+      "unit": "",
+      "comparison": "==",
+      "value": 0,
+      "population": {
+        "head_circumference_m": 0.57,
+        "shells": 4
+      },
+      "source": {
+        "citation": "MNE-Python 1.13.2: make_sphere_model and make_forward_solution, and the montage spherical_1005",
+        "where": "Computed on the day by tools/validate/checks/head/",
+        "url": "https://mne.tools/1.13/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited"
+    },
+    {
+      "id": "lens.head.mne_error",
+      "suite": "lens",
+      "metric": "Largest difference between the shell series and MNE-Python's forward solution",
+      "unit": "% of a pattern's peak",
+      "comparison": "<=",
+      "value": 2,
+      "population": {
+        "head_circumference_m": 0.57,
+        "shells": 4
+      },
+      "source": {
+        "citation": "MNE-Python 1.13.2: make_sphere_model and make_forward_solution, and the montage spherical_1005",
+        "where": "Computed on the day by tools/validate/checks/head/",
+        "url": "https://mne.tools/1.13/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "162 dipoles from 0.3 to 0.95 of the brain's radius. MNE replaces the shells by three dipoles in one sphere; the difference is that approximation's."
+    },
+    {
+      "id": "lens.head.series_error",
+      "suite": "lens",
+      "metric": "Largest difference between the shell series and 400 terms summed by brute force",
+      "unit": "share of a pattern's peak",
+      "comparison": "<=",
+      "value": 1e-10,
+      "population": {
+        "head_circumference_m": 0.57,
+        "shells": 4
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited"
+    },
+    {
+      "id": "exports.edf.sample_failed",
+      "suite": "exports",
+      "metric": "Checks of a sample EDF+ file that fail",
+      "unit": "",
+      "comparison": "==",
+      "value": 0,
+      "population": {
+        "file": "a sample of one minute, four signals at three rates, forty annotations"
+      },
+      "source": {
+        "citation": "Kemp B, Olivan J. 2003. European data format 'plus' (EDF+), an EDF alike standard format for the exchange of physiological data. Clin Neurophysiol 114:1755-1761, and the specification at edfplus.info",
+        "where": "The layout of the header, the records and the annotations",
+        "url": "https://www.edfplus.info/specs/edfplus.html",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "cited"
+    },
+    {
+      "id": "exports.edf.sample_passed",
+      "suite": "exports",
+      "metric": "Checks of a sample EDF+ file that pass",
+      "unit": "",
+      "comparison": ">=",
+      "value": 21,
+      "population": {
+        "file": "a sample of one minute, four signals at three rates, forty annotations"
+      },
+      "source": {
+        "citation": "Kemp B, Olivan J. 2003. European data format 'plus' (EDF+), an EDF alike standard format for the exchange of physiological data. Clin Neurophysiol 114:1755-1761, and the specification at edfplus.info",
+        "where": "The layout of the header, the records and the annotations",
+        "url": "https://www.edfplus.info/specs/edfplus.html",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Read with MNE-Python and with edfio, and the bytes inspected."
+    },
+    {
+      "id": "exports.bdf.sample_failed",
+      "suite": "exports",
+      "metric": "Checks of a sample BDF+ file that fail",
+      "unit": "",
+      "comparison": "==",
+      "value": 0,
+      "population": {
+        "file": "a sample of one minute, four signals at three rates, forty annotations"
+      },
+      "source": {
+        "citation": "Kemp B, Olivan J. 2003. European data format 'plus' (EDF+), an EDF alike standard format for the exchange of physiological data. Clin Neurophysiol 114:1755-1761, and the specification at edfplus.info",
+        "where": "The layout of the header, the records and the annotations",
+        "url": "https://www.edfplus.info/specs/edfplus.html",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "cited"
+    },
+    {
+      "id": "exports.night.channels",
+      "suite": "exports",
+      "metric": "Channels in a night recorded with the lab device",
+      "unit": "",
+      "comparison": "==",
+      "value": 19,
+      "population": {
+        "seed": 7,
+        "age": 25,
+        "device": "psg",
+        "hours": 8
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited"
+    },
+    {
+      "id": "exports.night.seconds",
+      "suite": "exports",
+      "metric": "Length of a recorded night",
+      "unit": "s",
+      "comparison": "==",
+      "value": 28800,
+      "population": {
+        "seed": 7,
+        "age": 25,
+        "device": "psg",
+        "hours": 8
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited"
+    },
+    {
+      "id": "exports.night.stages_wrong",
+      "suite": "exports",
+      "metric": "Stage annotations of a recorded night that differ from the truth",
+      "unit": "",
+      "comparison": "==",
+      "value": 0,
+      "population": {
+        "seed": 7,
+        "age": 25,
+        "device": "psg",
+        "hours": 8
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited"
     }
   ]
 }
