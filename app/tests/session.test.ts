@@ -66,3 +66,47 @@ describe('a store', () => {
     expect(told).toBe(2);
   });
 });
+
+describe('what the visitor has set up', () => {
+  it('opens on a sleeper of the cast and an ordinary night', async () => {
+    const { configOf, firstSetup, hoursInBed, isChanged } = await import('../src/session/setup.ts');
+    const setup = firstSetup();
+    expect(setup.sleeperId).toBe('sam');
+    expect(isChanged(setup)).toBe(false);
+    expect(hoursInBed(setup.night)).toBe(8);
+    expect(configOf(setup)).toMatchObject({
+      seed: 7,
+      sleeper: { age: 31, sex: 'male' },
+      night: { bedtime: '23:00', alarm: '07:00' },
+      events: []
+    });
+  });
+
+  it('makes another night of any change, and keeps what was done only to the same night', async () => {
+    const { firstSetup, isChanged, withEvent, withNight, withProfile, withSeed, withSleeper } = await import('../src/session/setup.ts');
+    const sound = { kind: 'sound' as const, at: 3600, loudnessDb: 65 };
+    const heard = withEvent(firstSetup(), sound);
+    expect(heard.events).toEqual([sound]);
+    // The original is left as it was: every change gives a new value.
+    expect(firstSetup().events).toEqual([]);
+
+    const older = withProfile(heard, { age: 60 });
+    expect(older.profile.age).toBe(60);
+    expect(older.profile.sex).toBe('male');
+    expect(older.events).toEqual([]);
+    expect(isChanged(older)).toBe(true);
+
+    expect(withSleeper(older, 'kai')).toMatchObject({ sleeperId: 'kai', profile: { age: 74 }, events: [] });
+    expect(isChanged(withSleeper(older, 'sam'))).toBe(false);
+    expect(withNight(heard, { bedtime: '22:30' })).toMatchObject({ night: { bedtime: '22:30', alarm: '07:00' }, events: [] });
+    expect(withSeed(heard, 12.4)).toMatchObject({ seed: 12, events: [] });
+    expect(withSeed(heard, -3).seed).toBe(0);
+  });
+
+  it('counts the hours in bed across midnight', async () => {
+    const { hoursInBed, ORDINARY_NIGHT } = await import('../src/session/setup.ts');
+    expect(hoursInBed({ ...ORDINARY_NIGHT, bedtime: '22:30', alarm: '06:00' })).toBe(7.5);
+    expect(hoursInBed({ ...ORDINARY_NIGHT, bedtime: '01:00', alarm: '09:00' })).toBe(8);
+    expect(hoursInBed({ ...ORDINARY_NIGHT, bedtime: '23:00', alarm: '23:00' })).toBe(24);
+  });
+});
