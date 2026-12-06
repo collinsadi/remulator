@@ -35,7 +35,13 @@ const LAYOUT: readonly (readonly [SiteName, number, number])[] = [
   ['T8', 4, 1]
 ];
 
-export const PATCHES: readonly Patch[] = LAYOUT.map(([name, region, side]) => ({ name, region, side, direction: siteDirection(name) }));
+export const PATCHES: readonly Patch[] = LAYOUT.map(([name, region, side]) => ({
+  name,
+  region,
+  side,
+  polar: name === 'Fp1' || name === 'Fp2',
+  direction: siteDirection(name)
+}));
 
 /** The sources of one patch: one at its centre, and two rings round it, all pointing outward. */
 function dipolesOf(patch: Patch, head: Head): Dipole[] {
@@ -106,7 +112,7 @@ export function eventWeights(head: Head): EventWeights {
     return weights;
   };
   return {
-    slowWave: scaled((patch) => where.slowWave[patch.region]!, 0),
+    slowWave: scaled((patch) => where.slowWave[patch.region]! * (patch.polar ? where.polarSlow : 1), 0),
     fastSpindle: scaled((patch) => where.fastSpindle[patch.region]!, 1),
     slowSpindle: scaled((patch) => where.slowSpindle[patch.region]!, 0),
     vertex: scaled((patch) => where.vertex[patch.region]! * (patch.side === 0 ? 1 : where.vertexAside), 2),

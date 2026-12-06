@@ -8,6 +8,7 @@
 
 import { acos, clamp, exp, log, pow, smoothstep } from '../core/maths.ts';
 import { stream, STREAM } from '../core/rng.ts';
+import { where } from '../params/events.ts';
 import { background as bg, topography, type Aperiodic } from '../params/spectra.ts';
 import { curve } from '../score/curve.ts';
 import { NREM, REM, WAKE } from '../score/drivers.ts';
@@ -22,6 +23,8 @@ export interface Patch {
   region: number;
   /** -1 left, 0 midline, 1 right. */
   side: number;
+  /** True for the patches at the frontal pole, where slow activity is largest. */
+  polar?: boolean;
   /** The direction of its centre from the centre of the head: a unit vector. */
   direction: readonly [number, number, number];
 }
@@ -34,8 +37,8 @@ const DREAM = 3;
 const BASES = 4;
 
 /** The rhythms that patches share, by number: each has a stream of noise of its own. */
-const RHYTHM = { alphaLeft: 0, alphaRight: 1, theta: 2, sigma: 3, beta: 4 } as const;
-const RHYTHMS = 5;
+const RHYTHM = { alphaLeft: 0, alphaRight: 1, theta: 2, sigma: 3, beta: 4, alphaBoth: 5 } as const;
+const RHYTHMS = 6;
 
 const DEPTH_STEPS = 50;
 
@@ -118,7 +121,20 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
   // ---------------------------------------------------------------- the shaping of each background
 
   const shapings = new Map<number, Shaping>();
-  const sharedShare = [bg.shared.alpha, bg.shared.alpha, bg.shared.theta, bg.shared.sigma, bg.shared.beta];
+  // The alpha rhythm is shared in two ways: a part is common to the whole head, a part to one side
+  // of it, and the rest is each patch's own. The part common to the whole head is all shared; the
+  // rest splits between the side and the patch.
+  const alphaBoth = bg.shared.alpha * bg.shared.alphaBothSides;
+  const alphaSide = (bg.shared.alpha - alphaBoth) / (1 - alphaBoth);
+  const sharedShare = [alphaSide, alphaSide, bg.shared.theta, bg.shared.sigma, bg.shared.beta, 1];
+  /** Splits the power of an alpha rhythm at a patch among the streams it is made from. */
+  const splitAlpha = (rhythm: number[], power: number, side: number): void => {
+    rhythm[RHYTHM.alphaBoth] = power * alphaBoth;
+    const rest = power * (1 - alphaBoth);
+    // The midline hears both sides.
+    if (side <= 0) rhythm[RHYTHM.alphaLeft] = side === 0 ? rest / 2 : rest;
+    if (side >= 0) rhythm[RHYTHM.alphaRight] = side === 0 ? rest / 2 : rest;
+  };
 
   function shapingFor(basis: number, depthStep: number): Shaping {
     const key = basis === SLEEP ? BASES + depthStep : basis;
@@ -129,25 +145,24 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
     const shared: Float32Array[][] = [];
 
     for (let p = 0; p < count; p += 1) {
-      const { region, side } = patches[p]!;
+      const { region, side, polar } = patches[p]!;
+      const slowHere = topography.slow[region]! * (polar ? where.polarSlow : 1);
       const ownGain = new Float32Array(BINS);
       const sharedGain = Array.from({ length: RHYTHMS }, () => new Float32Array(BINS));
       for (let m = 0; m < BINS; m += 1) {
         const hz = m * BIN_HZ;
         // How much of the background is slow activity, which is largest at the front, at this frequency.
         const slowShare = 1 / (1 + (hz / 4) * (hz / 4));
-        const place = topography.slow[region]! * slowShare + topography.fast[region]! * (1 - slowShare);
+        const place = slowHere * slowShare + topography.fast[region]! * (1 - slowShare);
 
         let flat: number; // power with no rhythm in it
-        const rhythm = [0, 0, 0, 0, 0]; // power of each shared rhythm at this bin
+        const rhythm = [0, 0, 0, 0, 0, 0]; // power of each shared rhythm at this bin
         if (basis === ALPHA) {
           flat = aperiodic(hz, bg.alpha.aperiodic, bg.kneeAwakeHz);
           const power =
             bg.alpha.rhythm * sleeper.alphaStrength * sleeper.alphaStrength * topography.alpha[region]! * topography.alpha[region]!;
           const alpha = bump(hz, sleeper.alphaHz, bg.alpha.rhythmWidth, power);
-          // The two sides of the head each have an alpha of their own; the midline hears both.
-          if (side <= 0) rhythm[RHYTHM.alphaLeft] = side === 0 ? alpha / 2 : alpha;
-          if (side >= 0) rhythm[RHYTHM.alphaRight] = side === 0 ? alpha / 2 : alpha;
+          splitAlpha(rhythm, alpha, side);
           rhythm[RHYTHM.beta] = bump(hz, 17, 5, bg.alpha.beta * topography.beta[region]! * topography.beta[region]!);
         } else if (basis === DROWSY) {
           flat = aperiodic(hz, bg.drowsy.aperiodic, bg.kneeAwakeHz);
@@ -181,8 +196,7 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
           flat = aperiodic(hz, bg.rem.aperiodic, bg.kneeAwakeHz);
           rhythm[RHYTHM.theta] = bump(hz, 6.2, 1.4, bg.rem.theta * topography.theta[region]! * topography.theta[region]!);
           const slowAlpha = bump(hz, sleeper.alphaHz - 1.3, 0.9, bg.rem.alpha * topography.alpha[region]! * topography.alpha[region]!);
-          if (side <= 0) rhythm[RHYTHM.alphaLeft] = side === 0 ? slowAlpha / 2 : slowAlpha;
-          if (side >= 0) rhythm[RHYTHM.alphaRight] = side === 0 ? slowAlpha / 2 : slowAlpha;
+          splitAlpha(rhythm, slowAlpha, side);
           rhythm[RHYTHM.beta] = bump(hz, 14, 3, bg.rem.beta * topography.beta[region]! * topography.beta[region]!);
         }
 

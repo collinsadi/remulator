@@ -39,8 +39,7 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
   const make = (start: number, slot: number, depth: number, called: boolean): number => {
     const duration = clamp(sw.seconds * exp(sw.secondsSpread * normal(draws, slot, 2)), sw.shortest, sw.longest);
     // Deeper sleep makes larger waves, and most of the growth comes as light sleep turns to deep.
-    const size =
-      sleeper.slowWaveAmplitude * (0.55 + 0.45 * smoothstep(0.45, 0.75, depth)) * exp(sw.amplitudeSpread * normal(draws, slot, 3));
+    const size = sleeper.slowWaveAmplitude * (0.5 + 0.5 * smoothstep(0.45, 0.68, depth)) * exp(sw.amplitudeSpread * normal(draws, slot, 3));
     const frontal = uniform(draws, slot, 4) < sw.frontalStart;
     const travel = (frontal ? 1 : -1) * sw.travelMs * exp(0.4 * normal(draws, slot, 5));
     // A wave that follows no other stands out from the background: in light sleep it is a
@@ -62,6 +61,8 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
   };
 
   let slot = 0;
+  let chanceSecond = -1;
+  let chance = 0;
   while (slot < lastSlot) {
     const time = slot * SLOT;
     const second = Math.floor(time);
@@ -81,14 +82,18 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
       continue;
     }
     const depth = run.depth[second]!;
-    const perMinute = curve(sw.rateByDepth, depth) * sleeper.slowWaveRate;
-    if (perMinute <= 0) {
+    // The chance of a wave in a slot holds for the whole second, so it is worked out once for it.
+    if (second !== chanceSecond) {
+      chanceSecond = second;
+      const perMinute = curve(sw.rateByDepth, depth) * sleeper.slowWaveRate;
+      // The rate fixes the mean gap from the end of one wave to the start of the next.
+      chance = perMinute <= 0 ? 0 : Math.min(0.9, SLOT / Math.max(0.08, 60 / perMinute - sw.seconds));
+    }
+    if (chance <= 0) {
       slot += 1;
       continue;
     }
-    // The rate fixes the mean gap from the end of one wave to the start of the next.
-    const gap = Math.max(0.08, 60 / perMinute - sw.seconds);
-    if (uniform(draws, slot, 0) < Math.min(0.9, SLOT / gap)) {
+    if (uniform(draws, slot, 0) < chance) {
       slot = Math.ceil(make(time + SLOT * uniform(draws, slot, 1), slot, depth, false) / SLOT);
     } else {
       slot += 1;
@@ -131,7 +136,9 @@ export function buildSpindles(seed: number, run: DriverRun, sleeper: SleeperMode
     }
 
     // The quiet gap after a spindle: the chance of another comes back slowly.
-    let chance = base * 1.25 * (1 - exp(-(time - quietUntil) / sp.quietSeconds));
+    // Long after the last spindle the gap has nothing left to say, and the exponential need not be taken.
+    const since = time - quietUntil;
+    let chance = base * 1.25 * (since > 12 * sp.quietSeconds ? 1 : 1 - exp(-since / sp.quietSeconds));
 
     // On the rising side of a slow wave a spindle is far likelier; in the rest of the wave, rarer.
     while (wave < slowWaves.count && waves.start[wave]! + waves.duration[wave]! + 1 < time) wave += 1;

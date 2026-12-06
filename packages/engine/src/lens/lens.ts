@@ -10,6 +10,7 @@
 // which the filters of sleep recording forget everything, and only the block itself is kept.
 
 import { acos, clamp, cos as cosOf, exp, sin as sinOf, TAU } from '../core/maths.ts';
+import { wander } from '../core/noise.ts';
 import { fillNoise, stream, STREAM, uniform } from '../core/rng.ts';
 import { eyes as eyesOf, offsetAlongScalp, siteDirection } from '../head/sites.ts';
 import { leadField, type Dipole } from '../head/sphere.ts';
@@ -26,6 +27,8 @@ import { filter, highPass, lowPass, type Section } from './filters.ts';
 
 /** Seconds in a block. */
 const SPAN = BLOCK / FS;
+/** Samples between two readings of an electrode's drift: an eighth of a second. */
+const DRIFT_STEP = 32;
 /** Blocks of lead-in before a block is filtered. */
 const LEAD = 2;
 const RADIANS = TAU / 360;
@@ -158,6 +161,36 @@ export function createLens(sources: Sources, device: Device, room: Room): Lens {
 
   const noise = new Float64Array(BLOCK);
   const amplifiers = device.channels.map((_, c) => stream(seed, STREAM.amplifier, c));
+  // Each electrode on the head has noise of its own and a potential that wanders. A channel shows
+  // the difference of its two electrodes, so channels that share one (a mastoid, say) share that
+  // much of their noise and their drift.
+  const electrodes = places.map((_, e) => stream(seed, STREAM.amplifier, 1000 + e));
+  const electrodeNoise = places.map(() => new Float32Array(BLOCK));
+  const electrodeDrift = places.map(() => new Float32Array(BLOCK));
+  let electrodesAt = -1;
+
+  /** The noise and the drift of every electrode over a block. */
+  function electrodesOver(index: number): void {
+    if (index === electrodesAt) return;
+    electrodesAt = index;
+    const from = index * SPAN;
+    places.forEach((_, e) => {
+      fillNoise(electrodes[e]!, index * BLOCK, noise, 0, BLOCK);
+      const own = electrodeNoise[e]!;
+      // Half the channel's noise comes from each of its two electrodes.
+      for (let n = 0; n < BLOCK; n += 1) own[n] = noise[n]! * 0.7071067811865476;
+      // The drift is slow: worked out eight times a second and joined by straight lines.
+      const drift = electrodeDrift[e]!;
+      let last = driftAt(e, from);
+      for (let k = 0; k < BLOCK / DRIFT_STEP; k += 1) {
+        const next = driftAt(e, from + ((k + 1) * DRIFT_STEP) / FS);
+        for (let n = 0; n < DRIFT_STEP; n += 1) drift[k * DRIFT_STEP + n] = last + ((next - last) * n) / DRIFT_STEP;
+        last = next;
+      }
+    });
+  }
+  const driftAt = (e: number, time: number): number =>
+    device.driftMicrovolts * (0.8 * wander(electrodes[e]!, time, 2.5, 1) + 0.6 * wander(electrodes[e]!, time, 8, 2));
 
   function unfiltered(index: number): Float32Array[] {
     const source: SourceBlock = sources.block(index);
@@ -212,7 +245,16 @@ export function createLens(sources: Sources, device: Device, room: Room): Lens {
           break;
       }
 
-      if (channel.noise > 0) {
+      if (channel.kind === 'head') {
+        electrodesOver(index);
+        const plus = places.indexOf(channel.plus!);
+        const minus = places.indexOf(channel.minus!);
+        const [noisePlus, noiseMinus] = [electrodeNoise[plus]!, electrodeNoise[minus]!];
+        const [driftPlus, driftMinus] = [electrodeDrift[plus]!, electrodeDrift[minus]!];
+        for (let n = 0; n < BLOCK; n += 1) {
+          out[n] = out[n]! + channel.noise * (noisePlus[n]! - noiseMinus[n]!) + driftPlus[n]! - driftMinus[n]!;
+        }
+      } else if (channel.noise > 0) {
         fillNoise(amplifiers[c]!, index * length, noise, 0, length);
         if (channel.kind === 'snore') {
           // A healthy sleeper is all but silent: the hiss of the microphone, and the faint rush of each breath in.

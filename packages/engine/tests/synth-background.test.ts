@@ -142,18 +142,22 @@ describe('the background of the cortex', () => {
     expect(atEdge / inside).toBeGreaterThan(0.85);
   });
 
-  it('carries the alpha rhythm in relaxed wake, more at the back than at the front, and not in sleep', () => {
+  it('carries the alpha rhythm in relaxed wake, standing clearer at the back than at the front, and not in sleep', () => {
     const cortex = createCortex(score, ROUGH_PATCHES);
-    const alphaAt = (stage: number, name: string): number => {
+    const bandAt = (stage: number, name: string, from: number, to: number): number => {
       const found = blocksOf(stage, 30);
       let power = 0;
-      for (const index of found) power += bandPower(cortex.block(index)[patch(name)]!, FS, 8, 12);
+      for (const index of found) power += bandPower(cortex.block(index)[patch(name)]!, FS, from, to);
       return power / found.length;
     };
-    // Measured against a mastoid, real nights show about as much alpha at the front as at the back,
-    // so the patches differ by less than a textbook map of the rhythm would suggest.
-    expect(alphaAt(STAGE.W, 'O1')).toBeGreaterThan(1.1 * alphaAt(STAGE.W, 'Fz'));
-    expect(alphaAt(STAGE.W, 'O1')).toBeGreaterThan(1.3 * alphaAt(STAGE.N2, 'O1'));
+    // How far the rhythm stands above the activity either side of it.
+    const peak = (stage: number, name: string): number =>
+      bandAt(stage, name, 9, 11.5) / (bandAt(stage, name, 6, 8) + bandAt(stage, name, 13, 15));
+    // Measured against a mastoid, real nights show about as much power from 8 to 12 Hz at the front
+    // as at the back, so the patches differ less than a textbook map of the rhythm would suggest.
+    // The rhythm itself still stands clearer at the back.
+    expect(peak(STAGE.W, 'O1')).toBeGreaterThan(1.2 * peak(STAGE.W, 'Fz'));
+    expect(peak(STAGE.W, 'O1')).toBeGreaterThan(2 * peak(STAGE.N2, 'O1'));
   });
 
   it('has more slow activity the deeper the sleep, and most of it at the front', () => {

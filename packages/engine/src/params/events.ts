@@ -45,11 +45,18 @@ const WHERE = tuned('how large each kind of event is on each channel of the lab 
  * event is given where a lab measures it, and these say how much of it the other regions carry.
  */
 export const where = {
-  slowWave: byRegion('where.slow_wave', [1, 0.72, 0.5, 0.36, 0.4], 'share', 'How large a slow wave is.', WHERE),
+  slowWave: byRegion('where.slow_wave', [1, 0.82, 0.5, 0.36, 0.4], 'share', 'How large a slow wave is.', WHERE),
   fastSpindle: byRegion('where.fast_spindle', [0.45, 1, 0.95, 0.3, 0.3], 'share', 'How large a fast spindle is.', WHERE),
   slowSpindle: byRegion('where.slow_spindle', [1, 0.6, 0.3, 0.1, 0.3], 'share', 'How large a slow spindle is.', WHERE),
   vertex: byRegion('where.vertex', [0.45, 1, 0.5, 0.1, 0.15], 'share', 'How large a vertex sharp wave is on the midline.', WHERE),
   sawtooth: byRegion('where.sawtooth', [0.75, 1, 0.6, 0.15, 0.2], 'share', 'How large sawtooth waves are on the midline.', WHERE),
+  polarSlow: p(
+    'where.polar_slow',
+    1.5,
+    'times',
+    'How much larger slow waves and the slow background are at the frontal pole than over the rest of the frontal region.',
+    WHERE
+  ),
   vertexAside: p(
     'where.vertex_aside',
     0.6,
@@ -80,21 +87,21 @@ export const slowWave = {
     [0.15, 0],
     [0.25, 1.2],
     [0.5, 3],
-    [0.58, 6],
+    [0.58, 8],
     [0.66, 16],
-    [0.8, 32],
-    [1, 42]
+    [0.8, 25],
+    [1, 32]
   ] as const,
   rateNote: p(
     'slow_wave.rate',
-    42,
+    32,
     'per minute',
     'Slow waves a minute in the deepest sleep. The rate at lesser depths is a curve up to this.',
     SLOW
   ),
   amplitude: p(
     'slow_wave.amplitude',
-    105,
+    88,
     'µV',
     'Median peak-to-peak size of a slow wave in deep sleep, at a frontal site, in a 25-year-old.',
     SLOW
@@ -131,7 +138,7 @@ export const slowWave = {
   frontalStart: p('slow_wave.frontal_start', 0.8, 'share', 'Share of slow waves that start at the front of the head.', MASSIMINI),
   readsLarger: p(
     'slow_wave.reads_larger',
-    25,
+    30,
     'µV',
     'How much larger a slow wave reads on the trace than it was drawn, because the background adds to it. A scorer measures the trace, so the scoring rules add this to the size of a wave before they judge it. Measured on the frontal channel of the lab montage: 29 µV in light sleep, more in deep sleep.',
     SLOW
@@ -212,7 +219,7 @@ export const spindle = {
 export const vertex = {
   perMinute: p('vertex.per_minute', 5, 'per minute', 'Vertex sharp waves a minute in the lightest sleep.', LOOK),
   depth: range('vertex.depth', 0.06, 0.26, '0–1', 'The depths of NREM sleep between which vertex sharp waves appear.', LOOK),
-  amplitude: p('vertex.amplitude', 60, 'µV', 'Median size of a vertex sharp wave at the centre of the head.', LOOK),
+  amplitude: p('vertex.amplitude', 48, 'µV', 'Median size of a vertex sharp wave at the centre of the head.', LOOK),
   amplitudeSpread: p('vertex.amplitude_spread', 0.4, 'log units', 'Spread of the size of vertex sharp waves.', LOOK),
   seconds: range('vertex.seconds', 0.12, 0.26, 's', 'Length of a vertex sharp wave. The scoring definition puts it under 0.5 s.', AASM)
 };

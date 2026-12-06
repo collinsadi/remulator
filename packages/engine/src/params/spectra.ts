@@ -56,43 +56,43 @@ export const background = {
   /** Relaxed wake with the eyes closed, when the alpha rhythm is in. */
   alpha: {
     aperiodic: {
-      at1Hz: p('background.alpha.at_1hz', 7.5, 'µV²/Hz', 'Background power at 1 Hz in relaxed wake.', REAL),
+      at1Hz: p('background.alpha.at_1hz', 5.2, 'µV²/Hz', 'Background power at 1 Hz in relaxed wake.', REAL),
       slope: p('background.alpha.slope', 1.2, 'exponent', 'How fast the background falls with frequency in relaxed wake.', REAL),
       cornerHz: 45,
       extraSlope: p('background.alpha.extra_slope', 0.3, 'exponent', 'How much faster it falls above 45 Hz in relaxed wake.', REAL)
     },
     rhythm: p(
       'background.alpha.rhythm',
-      11,
+      7,
       'µV²',
       'Power of the alpha rhythm at the back of the head, in a person of usual alpha strength.',
       REAL
     ),
     rhythmWidth: p('background.alpha.rhythm_width', 1.0, 'Hz', 'Width of the alpha peak.', REAL),
-    beta: p('background.alpha.beta', 9, 'µV²', 'Power of the broad beta bump (about 17 Hz) in relaxed wake.', REAL)
+    beta: p('background.alpha.beta', 5, 'µV²', 'Power of the broad beta bump (about 17 Hz) in relaxed wake.', REAL)
   },
 
   /** Wake without alpha (eyes open, or drowsing), and the lightest sleep: low voltage, mixed frequency. */
   drowsy: {
     aperiodic: {
-      at1Hz: p('background.drowsy.at_1hz', 7.5, 'µV²/Hz', 'Background power at 1 Hz in drowsy wake.', REAL),
+      at1Hz: p('background.drowsy.at_1hz', 5.2, 'µV²/Hz', 'Background power at 1 Hz in drowsy wake.', REAL),
       slope: p('background.drowsy.slope', 1.2, 'exponent', 'How fast the background falls with frequency in drowsy wake.', REAL),
       cornerHz: 45,
       extraSlope: p('background.drowsy.extra_slope', 0.3, 'exponent', 'How much faster it falls above 45 Hz in drowsy wake.', REAL)
     },
     theta: p('background.drowsy.theta', 1.5, 'µV²', 'Power of the theta rhythm (4 to 7 Hz) in drowsy wake.', REAL),
-    beta: p('background.drowsy.beta', 7, 'µV²', 'Power of the beta bump in drowsy wake.', REAL)
+    beta: p('background.drowsy.beta', 4, 'µV²', 'Power of the beta bump in drowsy wake.', REAL)
   },
 
   /** NREM sleep: the numbers at the lightest and at the deepest, between which depth moves it. */
   nrem: {
     /** Depth of NREM sleep, and the background power at 1 Hz at that depth, slow waves apart. Between them it is read on a logarithmic scale. */
     at1HzByDepth: [
-      [0.05, p('background.nrem.at_1hz_onset', 7, 'µV²/Hz', 'Background power at 1 Hz as NREM sleep begins (depth 0.05).', REAL)],
-      [0.25, p('background.nrem.at_1hz_light', 24, 'µV²/Hz', 'The same in light NREM sleep (depth 0.25).', REAL)],
+      [0.05, p('background.nrem.at_1hz_onset', 3.5, 'µV²/Hz', 'Background power at 1 Hz as NREM sleep begins (depth 0.05).', REAL)],
+      [0.25, p('background.nrem.at_1hz_light', 15, 'µV²/Hz', 'The same in light NREM sleep (depth 0.25).', REAL)],
       [0.4, p('background.nrem.at_1hz_settled', 62, 'µV²/Hz', 'The same in settled N2 (depth 0.4).', REAL)],
-      [0.58, p('background.nrem.at_1hz_turning', 85, 'µV²/Hz', 'The same as light sleep turns to deep (depth 0.58).', REAL)],
-      [0.9, p('background.nrem.at_1hz_deep', 330, 'µV²/Hz', 'The same in deep sleep (depth 0.9).', REAL)]
+      [0.58, p('background.nrem.at_1hz_turning', 68, 'µV²/Hz', 'The same as light sleep turns to deep (depth 0.58).', REAL)],
+      [0.9, p('background.nrem.at_1hz_deep', 290, 'µV²/Hz', 'The same in deep sleep (depth 0.9).', REAL)]
     ] as const,
     slopeLight: p(
       'background.nrem.slope_light',
@@ -114,7 +114,7 @@ export const background = {
     ),
     sigma: p(
       'background.nrem.sigma',
-      2.5,
+      1.8,
       'µV²',
       'Power of the ongoing spindle-band activity in N2, apart from the spindles themselves.',
       REAL
@@ -124,8 +124,8 @@ export const background = {
   /** REM sleep. */
   rem: {
     aperiodic: {
-      at1Hz: p('background.rem.at_1hz', 11, 'µV²/Hz', 'Background power at 1 Hz in REM.', REAL),
-      slope: p('background.rem.slope', 1.2, 'exponent', 'How fast the background falls with frequency in REM.', REAL),
+      at1Hz: p('background.rem.at_1hz', 9, 'µV²/Hz', 'Background power at 1 Hz in REM.', REAL),
+      slope: p('background.rem.slope', 1.35, 'exponent', 'How fast the background falls with frequency in REM.', REAL),
       cornerHz: 18,
       extraSlope: p(
         'background.rem.extra_slope',
@@ -135,33 +135,40 @@ export const background = {
         REAL
       )
     },
-    theta: p('background.rem.theta', 1.5, 'µV²', 'Power of the theta rhythm in REM.', REAL),
-    alpha: p('background.rem.alpha', 1.5, 'µV²', 'Power of the slow alpha of REM, a hertz or so below the waking rhythm.', REAL),
-    beta: p('background.rem.beta', 1.8, 'µV²', 'Power of the faster activity of REM, a broad bump about 14 Hz.', REAL)
+    theta: p('background.rem.theta', 1.0, 'µV²', 'Power of the theta rhythm in REM.', REAL),
+    alpha: p('background.rem.alpha', 0.8, 'µV²', 'Power of the slow alpha of REM, a hertz or so below the waking rhythm.', REAL),
+    beta: p('background.rem.beta', 0.6, 'µV²', 'Power of the faster activity of REM, a broad bump about 14 Hz.', REAL)
   },
 
   /** How much of each rhythm is shared across the head, the rest being each patch's own. */
   shared: {
     alpha: p(
       'background.shared.alpha',
-      0.75,
+      0.85,
       'share',
       'Share of the alpha rhythm that the patches of one side of the head have in common.',
       SPACE
     ),
-    theta: p('background.shared.theta', 0.5, 'share', 'Share of the theta rhythm that all patches have in common.', SPACE),
-    sigma: p('background.shared.sigma', 0.4, 'share', 'Share of the spindle-band activity that all patches have in common.', SPACE),
-    beta: p('background.shared.beta', 0.15, 'share', 'Share of the beta bump that all patches have in common.', SPACE)
+    alphaBothSides: p(
+      'background.shared.alpha_both_sides',
+      0.7,
+      'share',
+      'Share of that common alpha rhythm which the two sides of the head have in common with each other.',
+      SPACE
+    ),
+    theta: p('background.shared.theta', 0.75, 'share', 'Share of the theta rhythm that all patches have in common.', SPACE),
+    sigma: p('background.shared.sigma', 0.6, 'share', 'Share of the spindle-band activity that all patches have in common.', SPACE),
+    beta: p('background.shared.beta', 0.55, 'share', 'Share of the beta bump that all patches have in common.', SPACE)
   },
 
   /** How far across the head the background stays alike, in radians of arc, from slow activity to fast. */
   reach: [
-    [2, p('background.reach.below_2hz', 1.4, 'radians', 'Distance over which the background stays alike below 2 Hz.', SPACE)],
-    [4, p('background.reach.below_4hz', 1.1, 'radians', 'The same from 2 to 4 Hz.', SPACE)],
-    [8, p('background.reach.below_8hz', 0.8, 'radians', 'The same from 4 to 8 Hz.', SPACE)],
-    [13, p('background.reach.below_13hz', 0.6, 'radians', 'The same from 8 to 13 Hz.', SPACE)],
-    [20, p('background.reach.below_20hz', 0.45, 'radians', 'The same from 13 to 20 Hz.', SPACE)],
-    [Infinity, p('background.reach.above_20hz', 0.35, 'radians', 'The same above 20 Hz.', SPACE)]
+    [2, p('background.reach.below_2hz', 1.6, 'radians', 'Distance over which the background stays alike below 2 Hz.', SPACE)],
+    [4, p('background.reach.below_4hz', 1.4, 'radians', 'The same from 2 to 4 Hz.', SPACE)],
+    [8, p('background.reach.below_8hz', 1.2, 'radians', 'The same from 4 to 8 Hz.', SPACE)],
+    [13, p('background.reach.below_13hz', 1.0, 'radians', 'The same from 8 to 13 Hz.', SPACE)],
+    [20, p('background.reach.below_20hz', 0.9, 'radians', 'The same from 13 to 20 Hz.', SPACE)],
+    [Infinity, p('background.reach.above_20hz', 0.8, 'radians', 'The same above 20 Hz.', SPACE)]
   ] as const
 };
 
@@ -177,9 +184,9 @@ export const topography = {
     'How large the slow part of the background (below about 4 Hz) is.',
     SPACE
   ),
-  fast: byRegion('topography.fast', [0.8, 1, 0.95, 0.9, 0.9], 'share', 'How large the fast part of the background is.', SPACE),
+  fast: byRegion('topography.fast', [0.65, 1, 0.85, 0.55, 0.75], 'share', 'How large the fast part of the background is.', SPACE),
   alpha: byRegion('topography.alpha', [0.6, 0.9, 0.85, 0.8, 0.85], 'share', 'How large the alpha rhythm is.', SPACE),
   theta: byRegion('topography.theta', [0.9, 1, 0.6, 0.4, 0.5], 'share', 'How large the theta rhythm is.', SPACE),
-  sigma: byRegion('topography.sigma', [0.8, 1, 0.85, 0.35, 0.4], 'share', 'How large the ongoing spindle-band activity is.', SPACE),
-  beta: byRegion('topography.beta', [1, 1, 0.7, 0.5, 0.7], 'share', 'How large the beta bump is.', SPACE)
+  sigma: byRegion('topography.sigma', [0.6, 1, 0.85, 0.35, 0.4], 'share', 'How large the ongoing spindle-band activity is.', SPACE),
+  beta: byRegion('topography.beta', [0.65, 1, 0.7, 0.35, 0.6], 'share', 'How large the beta bump is.', SPACE)
 };

@@ -49,6 +49,8 @@ const wide = (label: string, family: 'EEG' | 'EOG', plus: Channel['plus']): Chan
   rate: 256,
   unit: 'uV',
   highPassHz: 0.15,
+  // The recorder's own anti-alias filter.
+  lowPassHz: 100,
   noise: 1.6,
   range: [-3200, 3200],
   transducer: CUP
@@ -63,6 +65,7 @@ export const REFERENCE_LAB: Device = {
   id: 'psg-m1',
   name: 'Sleep laboratory, left mastoid',
   mainsMicrovolts: 0.8,
+  driftMicrovolts: 8,
   channels: [
     wide('F3-M1', 'EEG', 'F3'),
     wide('F4-M1', 'EEG', 'F4'),
@@ -80,6 +83,7 @@ export const LAB: Device = {
   id: 'psg',
   name: 'Sleep laboratory',
   mainsMicrovolts: 0.8,
+  driftMicrovolts: 8,
   channels: [
     head('F4-M1', 'EEG', 'F4', 'M1'),
     head('C4-M1', 'EEG', 'C4', 'M1'),

@@ -47,7 +47,10 @@ export interface Channel {
   lowPassHz?: number;
   /** True if the amplifier takes the mains frequency out. */
   notch?: boolean;
-  /** The amplifier's own noise before its filters, as a spread in the channel's unit. */
+  /**
+   * The noise of the channel before its filters, as a spread in the channel's unit. On the head it
+   * is the noise of the two electrodes, so channels that share an electrode share half of it.
+   */
   noise: number;
   /** The lowest and highest value a file can hold. */
   range: readonly [number, number];
@@ -61,4 +64,9 @@ export interface Device {
   channels: readonly Channel[];
   /** How much mains hum reaches a channel on the body before any notch, in microvolts. */
   mainsMicrovolts: number;
+  /**
+   * How much the potential of each electrode on the head wanders, over seconds, in microvolts:
+   * sweat and the slow settling of skin and gel. A channel shows the difference of two of them.
+   */
+  driftMicrovolts: number;
 }
