@@ -1,0 +1,472 @@
+// The night in the large: a handful of slow drivers, stepped once a second.
+//
+// Sleep pressure and the body clock set when sleep comes and how deep it goes. A cycle of NREM and
+// REM turns over about every hour and a half. Within each NREM episode sleep deepens and lightens.
+// Arousals and awakenings come by chance, or are caused by what happens to the sleeper. Body
+// position changes a few times a night.
+//
+// Everything a later second depends on is in one small record of state, saved at every step, so
+// the loop can be taken up again from any second and gives the same night as running straight
+// through. That is what lets a what-if branch recompute only what follows the change.
+
+import { clamp, cos, exp, pow, sin, smoothstep, TAU } from '../core/maths.ts';
+import { normal, stream, STREAM, uniform, uniformOpen, type Stream } from '../core/rng.ts';
+import { clockHours, secondsBetween } from '../core/time.ts';
+import { pressureAtBedtime, type SleeperModel } from '../model/sleeper.ts';
+import { arousal, awakening, clock, nrem, onset, position as positionParams, pressure, rem } from '../params/structure.ts';
+import type { NightConfig } from '../types.ts';
+import { addEvent, createTable, keepUpTo, type EventTable } from './table.ts';
+
+/** The hidden state of the sleeper: what is really going on, before anyone scores it. */
+export const WAKE = 0;
+export const NREM = 1;
+export const REM = 2;
+
+/** Body positions, by number. */
+export const POSITIONS = ['back', 'left', 'right', 'front', 'upright'] as const;
+
+/** Why an arousal happened. */
+export const CAUSE = { chance: 0, remEnd: 1, sound: 2, forced: 3 } as const;
+
+export interface DriverRun {
+  /** Length of the night in whole seconds. Every array below holds one value for each. */
+  seconds: number;
+  hidden: Uint8Array;
+  /** Depth of NREM sleep, 0 to 1. Zero in wake and REM. */
+  depth: Float32Array;
+  /** Sleep pressure, 0 to 1. */
+  pressure: Float32Array;
+  /** The body clock's push toward wake, -1 to 1. */
+  clockDrive: Float32Array;
+  /** Where the NREM-REM cycle stands: rising through an NREM episode, falling through a REM period. */
+  cycle: Float32Array;
+  /** While awake, how near sleep is: 0 alert, 1 on the brink. */
+  drowsy: Float32Array;
+  /** 1 during a brief arousal from which sleep continues. */
+  aroused: Uint8Array;
+  position: Uint8Array;
+  /** The swell and ebb of the arousal rate, as a logarithm. */
+  unrest: Float32Array;
+
+  arousals: EventTable<'start' | 'duration' | 'awakening' | 'cause' | 'from'>;
+  wakeBouts: EventTable<'start' | 'duration' | 'full'>;
+  moves: EventTable<'start' | 'duration' | 'from' | 'to'>;
+  nremEpisodes: EventTable<'start' | 'duration' | 'peakDepth' | 'planned'>;
+  remPeriods: EventTable<'start' | 'duration' | 'index'>;
+
+  /** The state before each second, so the loop can be taken up from any of them. */
+  checkpoints: Float64Array;
+}
+
+// Which draw a random number is for, within one second of the drivers' stream.
+const D = {
+  walk: 0,
+  depth: 1,
+  unrest: 2,
+  arousal: 3,
+  arousalOffset: 4,
+  arousalSeconds: 5,
+  awakens: 6,
+  wakeSeconds: 7,
+  skipsRem: 8,
+  knock: 10,
+  moves: 11,
+  moveTo: 12,
+  nremLength: 13,
+  nremDepth: 14,
+  remLength: 15,
+  remEnds: 16,
+  bridge: 17,
+  moveSeconds: 18
+} as const;
+
+// The fields of the saved state.
+const FIELDS = [
+  'hidden',
+  's',
+  'walk',
+  'depth',
+  'cycle',
+  'nremPlan',
+  'remPlan',
+  'peakDepth',
+  'unrest',
+  'arousedUntil',
+  'lastArousalEnd',
+  'position',
+  'wakeLeft',
+  'wakeStart',
+  'wakeFull',
+  'wasRem',
+  'remLeft',
+  'depthBeforeWake',
+  'bridgeLeft',
+  'sleptOnce',
+  'remIndex',
+  'episodeStart',
+  'remStart',
+  'bout',
+  'episode',
+  'remRow',
+  'skippedRem'
+] as const;
+type Field = (typeof FIELDS)[number];
+type State = Record<Field, number>;
+export const STATE_SIZE = FIELDS.length;
+
+/** The body clock's push toward wake at a clock time: a skewed sine that peaks in the evening. */
+export function wakeDrive(hours: number): number {
+  // The skewed sine rises for 8 hours and falls for 16; turned upside down it builds slowly through
+  // the day and falls away fast in the night. Its upside-down peak sits 1.045 radians before zero.
+  const theta = (TAU * (hours - clock.wakePeak)) / 24 - 1.045;
+  let value = 0;
+  for (let k = 0; k < clock.harmonics.length; k += 1) value += clock.harmonics[k]! * sin((k + 1) * theta);
+  return -value;
+}
+
+/** How much longer or shorter the body clock makes a REM period at a clock time. */
+export function remDrive(hours: number): number {
+  return 1 + clock.remSwing * cos((TAU * (hours - clock.remPeak)) / 24);
+}
+
+/** Where an NREM episode is taking the depth of sleep, as a share of its deepest point. */
+function episodeShape(cycle: number): number {
+  const start = nrem.startShare;
+  if (cycle < nrem.riseUntil) return start + (1 - start) * smoothstep(0, nrem.riseUntil, cycle);
+  if (cycle < nrem.holdUntil) return 1;
+  return 1 - (1 - nrem.endShare) * smoothstep(nrem.holdUntil, 1, cycle);
+}
+
+/** How many times likelier than in N2 an arousal is, at a depth of NREM sleep. */
+function arousalFactor(depth: number): number {
+  if (depth < 0.25) return arousal.inN1 + (1 - arousal.inN1) * smoothstep(0.1, 0.25, depth);
+  return 1 + (arousal.inN3 - 1) * smoothstep(0.5, 0.7, depth);
+}
+
+const SQRT_MINUTE = 0.12909944487358055; // √(1/60): a second, in the square root of minutes
+const RISE_SECONDS = pressure.riseHours * 3600;
+const FALL_SECONDS = pressure.fallHours * 3600;
+
+export interface DriverOptions {
+  /** Take the loop up from this second of an earlier run of the same night, instead of from the start. */
+  resume?: { from: number; run: DriverRun };
+}
+
+/**
+ * Runs the slow drivers for a night. With `resume`, everything before that second is taken from
+ * the earlier run as it stands, and the loop goes on from the state saved there.
+ */
+export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: DriverOptions = {}): DriverRun {
+  const seconds = secondsBetween(config.night.bedtime, config.night.alarm);
+  const bedHour = clockHours(config.night.bedtime) - sleeper.clockShift;
+  const draws: Stream = stream(config.seed, STREAM.drivers);
+  const from = options.resume ? Math.min(options.resume.from, seconds) : 0;
+  const earlier = options.resume?.run;
+
+  const run: DriverRun = {
+    seconds,
+    hidden: new Uint8Array(seconds),
+    depth: new Float32Array(seconds),
+    pressure: new Float32Array(seconds),
+    clockDrive: new Float32Array(seconds),
+    cycle: new Float32Array(seconds),
+    drowsy: new Float32Array(seconds),
+    aroused: new Uint8Array(seconds),
+    position: new Uint8Array(seconds),
+    unrest: new Float32Array(seconds),
+    arousals: earlier ? keepUpTo(earlier.arousals, from) : createTable(['start', 'duration', 'awakening', 'cause', 'from']),
+    wakeBouts: earlier ? keepUpTo(earlier.wakeBouts, from) : createTable(['start', 'duration', 'full']),
+    moves: earlier ? keepUpTo(earlier.moves, from) : createTable(['start', 'duration', 'from', 'to']),
+    nremEpisodes: earlier ? keepUpTo(earlier.nremEpisodes, from) : createTable(['start', 'duration', 'peakDepth', 'planned']),
+    remPeriods: earlier ? keepUpTo(earlier.remPeriods, from) : createTable(['start', 'duration', 'index']),
+    checkpoints: new Float64Array(seconds * STATE_SIZE)
+  };
+
+  const startPosition = POSITIONS.indexOf(config.night.startingPosition);
+  const st: State = {
+    hidden: WAKE,
+    s: pressureAtBedtime(config.night.sleepDebtHours),
+    walk: 0,
+    depth: 0,
+    cycle: 0,
+    nremPlan: 1,
+    remPlan: 1,
+    peakDepth: 0,
+    unrest: 0,
+    arousedUntil: -1,
+    lastArousalEnd: -1e9,
+    position: startPosition < 0 ? 0 : startPosition,
+    wakeLeft: 0,
+    wakeStart: 0,
+    wakeFull: 1,
+    wasRem: 0,
+    remLeft: 0,
+    depthBeforeWake: 0,
+    bridgeLeft: 0,
+    sleptOnce: 0,
+    remIndex: -1,
+    episodeStart: -1,
+    remStart: -1,
+    bout: -1,
+    episode: -1,
+    remRow: -1,
+    skippedRem: 0
+  };
+
+  if (earlier) {
+    // Everything before the second to resume from stands as it was.
+    // Events made before that second start at or before it, and are kept; later ones are made again.
+    for (const name of ['depth', 'pressure', 'clockDrive', 'cycle', 'drowsy', 'unrest'] as const)
+      run[name].set(earlier[name].subarray(0, from));
+    for (const name of ['hidden', 'aroused', 'position'] as const) run[name].set(earlier[name].subarray(0, from));
+    run.checkpoints.set(earlier.checkpoints.subarray(0, from * STATE_SIZE));
+    if (from < seconds) for (let i = 0; i < STATE_SIZE; i += 1) st[FIELDS[i]!] = earlier.checkpoints[from * STATE_SIZE + i]!;
+  } else {
+    st.bout = addEvent(run.wakeBouts, { start: 0, duration: 0, full: 1 });
+  }
+
+  const lognormal = (median: number, spread: number, t: number, draw: number) => median * exp(spread * normal(draws, t, draw));
+
+  // ---------------------------------------------------------------- transitions
+
+  function planEpisode(t: number): void {
+    st.cycle = 0;
+    st.nremPlan =
+      (nrem.minMinutes + nrem.pressureMinutes * st.s * sleeper.remHold) * 60 * exp(nrem.spread * normal(draws, t, D.nremLength));
+    st.peakDepth = clamp(nrem.peakDepthBase + nrem.peakDepthGain * st.s + nrem.peakDepthSpread * normal(draws, t, D.nremDepth), 0.2, 1);
+    st.episodeStart = t;
+    st.episode = addEvent(run.nremEpisodes, { start: t, duration: 0, peakDepth: st.peakDepth, planned: st.nremPlan });
+  }
+
+  function closeEpisode(t: number): void {
+    if (st.episode >= 0) run.nremEpisodes.columns.duration[st.episode] = t - st.episodeStart;
+    st.episode = -1;
+  }
+
+  function fallAsleep(t: number): void {
+    const awakeFor = t - st.wakeStart;
+    run.wakeBouts.columns.duration[st.bout] = awakeFor;
+    st.bout = -1;
+    st.hidden = NREM;
+    st.walk = 0;
+    st.wakeLeft = 0;
+    // An arousal needs a stretch of sleep to interrupt.
+    st.lastArousalEnd = t;
+    if (!st.sleptOnce || awakeFor > nrem.restartAfterMinutes * 60) {
+      // The first sleep of the night, or sleep after a long stretch of wake: the cycle starts afresh.
+      st.sleptOnce = 1;
+      closeEpisode(t);
+      planEpisode(t);
+      st.depth = onset.firstDepth;
+    } else if (st.wasRem && st.remLeft > rem.resumeAbove) {
+      // A REM period was broken off with much of it left: a short stretch of light sleep leads back in.
+      st.bridgeLeft = Math.max(60, lognormal(rem.bridgeMinutes * 60, 0.5, t, D.bridge));
+      st.depth = 0.15;
+    } else if (st.wasRem) {
+      planEpisode(t);
+      st.depth = nrem.afterWake;
+    } else {
+      st.depth = Math.min(nrem.afterWake, Math.max(onset.firstDepth, st.depthBeforeWake));
+    }
+    st.wasRem = 0;
+  }
+
+  function enterRem(t: number, takenUpAgain: boolean): void {
+    closeEpisode(t);
+    st.hidden = REM;
+    st.depth = 0;
+    if (takenUpAgain) {
+      st.cycle = st.remLeft;
+    } else {
+      st.remIndex += 1;
+      st.cycle = 1;
+      const hour = bedHour + t / 3600;
+      const room = Math.max(0, 1 - st.s / rem.pressureLimit);
+      const first = st.remIndex === 0 ? rem.firstShare : 1;
+      const minutes = rem.longestMinutes * room * remDrive(hour) * first * exp(rem.spread * normal(draws, t, D.remLength));
+      st.remPlan = Math.max(rem.minMinutes, minutes) * 60;
+    }
+    st.remStart = t;
+    st.remRow = addEvent(run.remPeriods, { start: t, duration: 0, index: st.remIndex });
+  }
+
+  function closeRem(t: number): void {
+    if (st.remRow >= 0) run.remPeriods.columns.duration[st.remRow] = t - st.remStart;
+    st.remRow = -1;
+  }
+
+  function maybeMove(time: number, t: number, chance: number): void {
+    if (uniform(draws, t, D.moves) >= chance) return;
+    // A new position, by preference, that is not the one already held.
+    const weights = positionParams.preference;
+    const total = 1 - (st.position < weights.length ? weights[st.position]! : 0);
+    let pick = uniform(draws, t, D.moveTo) * total;
+    let to = st.position;
+    for (let i = 0; i < weights.length; i += 1) {
+      if (i === st.position) continue;
+      to = i;
+      pick -= weights[i]!;
+      if (pick < 0) break;
+    }
+    addEvent(run.moves, { start: time, duration: 2 + 5 * uniform(draws, t, D.moveSeconds), from: st.position, to });
+    st.position = to;
+  }
+
+  function awaken(time: number, t: number, cause: number, arousalSeconds: number): void {
+    const late = exp(awakening.latePressure * Math.max(0, onset.referencePressure - st.s));
+    addEvent(run.arousals, { start: time, duration: arousalSeconds, awakening: 1, cause, from: st.hidden });
+    st.lastArousalEnd = time + arousalSeconds;
+    st.arousedUntil = -1;
+    if (st.hidden === REM) {
+      st.wasRem = 1;
+      st.remLeft = st.cycle;
+      closeRem(time);
+    } else {
+      st.wasRem = st.bridgeLeft > 0 ? 1 : 0;
+      st.depthBeforeWake = st.depth;
+      st.bridgeLeft = 0;
+    }
+    st.hidden = WAKE;
+    st.depth = 0;
+    st.wakeStart = time;
+    // How long it lasts: mostly under a minute, now and then far longer. Longer with age, and
+    // toward morning as sleep pressure runs out.
+    const length = awakening.shortest * pow(uniformOpen(draws, t, D.wakeSeconds), -1 / awakening.tail) * sleeper.wakeLength * late;
+    st.wakeLeft = Math.min(awakening.longest * 60, cause === CAUSE.forced ? Math.max(length, 120) : length);
+    st.wakeFull = st.wakeLeft > 90 ? 1 : 0;
+    st.walk = 0;
+    st.bout = addEvent(run.wakeBouts, { start: time, duration: 0, full: st.wakeFull });
+    maybeMove(time, t, st.wakeFull ? awakening.movesWhenLong : awakening.movesWhenBrief);
+  }
+
+  function arouse(time: number, t: number, cause: number): void {
+    const length = clamp(lognormal(arousal.seconds, arousal.secondsSpread, t, D.arousalSeconds), arousal.shortest, arousal.longest);
+    const late = exp(awakening.latePressure * Math.max(0, onset.referencePressure - st.s));
+    const chance = Math.min(0.95, sleeper.awakeningChance * late);
+    if (cause === CAUSE.forced || uniform(draws, t, D.awakens) < chance) {
+      awaken(time, t, cause, length);
+      return;
+    }
+    addEvent(run.arousals, { start: time, duration: length, awakening: 0, cause, from: st.hidden });
+    st.arousedUntil = time + length;
+    st.lastArousalEnd = time + length;
+    if (st.hidden === NREM) {
+      const [low, high] = arousal.knock;
+      st.depth *= 1 - (low + (high - low) * uniform(draws, t, D.knock));
+    }
+    maybeMove(time, t, arousal.moves);
+  }
+
+  function leaveRem(t: number): void {
+    closeRem(t);
+    st.hidden = NREM;
+    planEpisode(t);
+    st.depth = rem.endDepth;
+    const late = exp(awakening.latePressure * Math.max(0, onset.referencePressure - st.s));
+    if (t >= st.lastArousalEnd + arousal.gap && uniform(draws, t, D.remEnds) < Math.min(0.9, rem.endsAwake * late)) {
+      st.wasRem = 0;
+      awaken(
+        t,
+        t,
+        CAUSE.remEnd,
+        clamp(lognormal(arousal.seconds, arousal.secondsSpread, t, D.arousalSeconds), arousal.shortest, arousal.longest)
+      );
+      // The REM period is over: sleep takes up the next NREM episode when it returns.
+      st.wasRem = 0;
+      st.depthBeforeWake = rem.endDepth;
+    }
+  }
+
+  // ---------------------------------------------------------------- the loop
+
+  const unrestKeep = 1 - 1 / (arousal.swingMinutes * 60);
+  const unrestStep = arousal.swing * Math.sqrt(2 / (arousal.swingMinutes * 60));
+  const unrestMean = (arousal.swing * arousal.swing) / 2;
+
+  for (let t = from; t < seconds; t += 1) {
+    for (let i = 0; i < STATE_SIZE; i += 1) run.checkpoints[t * STATE_SIZE + i] = st[FIELDS[i]!];
+
+    const hour = bedHour + t / 3600;
+    const push = wakeDrive(hour);
+    run.hidden[t] = st.hidden;
+    run.depth[t] = st.depth;
+    run.pressure[t] = st.s;
+    run.clockDrive[t] = push;
+    run.cycle[t] = st.cycle;
+    run.position[t] = st.position;
+    run.unrest[t] = st.unrest;
+    run.aroused[t] = st.hidden !== WAKE && t < st.arousedUntil ? 1 : 0;
+    // In an awakening the sleeper is alert at first and drowses again as sleep comes back.
+    run.drowsy[t] =
+      st.hidden === WAKE ? (st.wakeLeft > 0 ? 1 - 0.65 * smoothstep(0, awakening.alertSeconds, st.wakeLeft) : clamp(st.walk, 0, 1)) : 0;
+
+    if (st.hidden === WAKE) {
+      st.s += (1 - st.s) / RISE_SECONDS;
+      if (st.wakeLeft > 0) {
+        st.wakeLeft -= 1;
+        if (st.wakeLeft <= 0) fallAsleep(t + 1);
+      } else {
+        const minutes = onset.minutes * exp(-onset.pressureGain * (st.s - onset.referencePressure) + onset.clockGain * push);
+        st.walk += 1 / (minutes * 60) + onset.noise * SQRT_MINUTE * normal(draws, t, D.walk);
+        if (st.walk < onset.floor) st.walk = 2 * onset.floor - st.walk;
+        if (st.walk >= 1) fallAsleep(t + 1);
+      }
+      continue;
+    }
+
+    st.unrest = st.unrest * unrestKeep + unrestStep * normal(draws, t, D.unrest);
+    const arousedNow = t < st.arousedUntil;
+
+    if (st.hidden === NREM) {
+      st.s -= st.s / FALL_SECONDS;
+      if (st.bridgeLeft > 0) {
+        // Light sleep on the way back into a REM period that was broken off.
+        st.bridgeLeft -= 1;
+        st.depth += (0.3 - st.depth) / 120;
+        if (st.bridgeLeft <= 0) enterRem(t + 1, true);
+      } else {
+        st.cycle += 1 / st.nremPlan;
+        const target = Math.max(nrem.lightest, st.peakDepth * episodeShape(st.cycle < 1 ? st.cycle : 1));
+        if (target < st.depth) st.depth += (target - st.depth) / (nrem.lightenMinutes * 60);
+        else if (!arousedNow) {
+          // Back to settled N2 quickly; deeper than that, slowly.
+          const settled = Math.min(target, nrem.lightest);
+          if (st.depth < settled) st.depth += (settled - st.depth) / (nrem.settleMinutes * 60);
+          st.depth += (target - st.depth) / (nrem.deepenMinutes * 60);
+        }
+        st.depth = clamp(st.depth + nrem.depthNoise * normal(draws, t, D.depth), 0.02, 1);
+        if (st.cycle >= 1 && st.depth <= nrem.remGateDepth && !arousedNow) {
+          if (st.remIndex < 0 && !st.skippedRem && uniform(draws, t, D.skipsRem) < rem.firstSkipped) {
+            // The first REM period does not come: the NREM episode runs on into the next.
+            st.skippedRem = 1;
+            closeEpisode(t + 1);
+            planEpisode(t + 1);
+          } else enterRem(t + 1, false);
+        }
+      }
+    } else {
+      st.s -= (st.s * pressure.remFallShare) / FALL_SECONDS;
+      st.cycle -= 1 / st.remPlan;
+      if (st.cycle <= 0) leaveRem(t + 1);
+    }
+
+    // An arousal by chance. It needs sleep to interrupt, and a stretch of sleep since the last one.
+    if (st.hidden !== WAKE && t >= st.lastArousalEnd + arousal.gap) {
+      const factor = st.hidden === REM ? arousal.inRem : arousalFactor(st.depth);
+      const hazard = sleeper.arousalRate * factor * exp(st.unrest - unrestMean);
+      // It starts strictly inside this second, so that what was made before a second and what is
+      // made from it on can always be told apart by their start.
+      if (uniform(draws, t, D.arousal) < hazard) arouse(t + 0.001 + 0.998 * uniform(draws, t, D.arousalOffset), t, CAUSE.chance);
+    }
+  }
+
+  // The night ends with whatever was under way still open: close it at the last second.
+  if (st.bout >= 0) run.wakeBouts.columns.duration[st.bout] = seconds - st.wakeStart;
+  if (st.episode >= 0) run.nremEpisodes.columns.duration[st.episode] = seconds - st.episodeStart;
+  if (st.remRow >= 0) run.remPeriods.columns.duration[st.remRow] = seconds - st.remStart;
+  // Anything that would have begun exactly as the night ended did not happen.
+  for (const table of [run.wakeBouts, run.nremEpisodes, run.remPeriods] as EventTable<'start'>[]) {
+    while (table.count > 0 && table.columns.start[table.count - 1]! >= seconds) table.count -= 1;
+  }
+  return run;
+}
