@@ -291,3 +291,32 @@ wake has eye movements and fidgeting that the model lacks. Those are the next ro
 **Also considered.** Adding one common signal to every channel: it would have raised the coherence between any two channels by the
 same amount and fixed nothing about why they differed. Dropping coherence from the features: it is exactly what a reader of a sleep
 record sees when two channels move together.
+
+## The second round: alike from side to side, and spindles on the rise of a slow wave
+
+6 December 2026
+
+**Decided.** Three more changes to the engine, each from a measurement of real nights.
+
+- **Rhythms are shared by zone, not by side.** After the first round the simulated channels were too alike from the front of the
+  head to the back (coherence of the alpha band between C4 and O2: 0.5 to 0.7, against 0.3 in real nights) and still not alike enough
+  from side to side (F3 and F4: 0.5, against 0.8). A shared rhythm is now common in small part to the whole head and for the rest to
+  one zone of it (front, middle or back), which both sides share. The background counts two patches as nearer when they lie across
+  the midline from each other than when they lie along it.
+- **A slow wave has no corners.** It was drawn as two half-sines, which meet and end at an angle. An angle is a burst of fast
+  activity. A detector that asks where in a slow wave the spindle band is fullest found it at the end of the wave, where the corner
+  was. The wave is now two smooth humps eased to rest.
+- **A K-complex is large, and usually carries a spindle.** K-complexes were drawn at 60 microvolts, where real ones measure 100
+  to 200, so a detector found a third of the slow waves in N2 that it finds in real nights. They are now as large as the slow waves
+  of deep sleep and half as large again. A fast spindle begins at the trough of a slow wave, so that it is fullest on the rise to the
+  up state, and a K-complex carries one 72% of the time (Kokkinos and Kostopoulos 2011).
+
+The amplifier's noise came down from 1.6 to 0.9 microvolts: real recordings fall away steeply above 30 Hz, and the simulated ones
+were flat there.
+
+**Why.** Two rows were added to the validation: the phase of a slow wave at which the spindle band peaks, and how tightly it keeps
+to that phase. Real nights give -13 degrees (just before the positive peak) and 0.29. The simulation gave +57 degrees and 0.12, and
+after these changes -9 degrees and 0.21. The stager's agreement with the truth rose with the lower noise (0.80, from 0.77).
+
+**Also considered.** Making coupled spindles larger than others so that the detector finds them: there is no measurement behind
+it. Leaving the corners and filtering the output: the corners are wrong at the source.
