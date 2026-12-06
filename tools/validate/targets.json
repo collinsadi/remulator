@@ -1,1 +1,892 @@
-{ "version": 1, "targets": [] }
+{
+  "version": 1,
+  "targets": [
+    {
+      "id": "night.structure.total_sleep_time_25",
+      "suite": "night",
+      "metric": "Total sleep time, mean",
+      "unit": "min",
+      "comparison": "between",
+      "range": [400, 455],
+      "population": {
+        "age": 25,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Robbins R, et al. 2024. Sensors 24(20):6532",
+        "where": "Table 4, polysomnography column: 35 healthy adults aged 20 to 50, one laboratory night of 8 h in bed",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11511193/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The source gives 430 (SD 41). Chinoy 2021 gives 418 (SD 41) for adults of 28 years. The range is about half a standard deviation either side of the two."
+    },
+    {
+      "id": "night.structure.sleep_efficiency_25",
+      "suite": "night",
+      "metric": "Sleep efficiency, mean",
+      "unit": "%",
+      "comparison": "between",
+      "range": [85, 94],
+      "population": {
+        "age": 25,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Robbins R, et al. 2024. Sensors 24(20):6532",
+        "where": "Table 4, polysomnography column: 35 healthy adults aged 20 to 50, one laboratory night of 8 h in bed",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11511193/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The source gives 90 (SD 9); Chinoy 2021 gives 87.1 (SD 8.5)."
+    },
+    {
+      "id": "night.structure.sleep_onset_latency_25",
+      "suite": "night",
+      "metric": "Sleep onset latency, mean",
+      "unit": "min",
+      "comparison": "between",
+      "range": [6, 18],
+      "population": {
+        "age": 25,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Robbins R, et al. 2024. Sensors 24(20):6532",
+        "where": "Table 4, polysomnography column: 35 healthy adults aged 20 to 50, one laboratory night of 8 h in bed",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11511193/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The source gives 13 (SD 22); Chinoy 2021 gives 9.7 (SD 8.5); Montini 2024 a median of 11.0 at 20 to 29 years."
+    },
+    {
+      "id": "night.structure.waso_25",
+      "suite": "night",
+      "metric": "Wake after sleep onset, mean",
+      "unit": "min",
+      "comparison": "between",
+      "range": [22, 58],
+      "population": {
+        "age": 25,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Robbins R, et al. 2024. Sensors 24(20):6532",
+        "where": "Table 4, polysomnography column: 35 healthy adults aged 20 to 50, one laboratory night of 8 h in bed",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11511193/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The source gives 38 (SD 37); Chinoy 2021 gives 52.5 (SD 39.5)."
+    },
+    {
+      "id": "night.structure.n1_share_25",
+      "suite": "night",
+      "metric": "N1 as a share of sleep, mean",
+      "unit": "%",
+      "comparison": "between",
+      "range": [3.5, 10],
+      "population": {
+        "age": 25,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Montini A, et al. 2024. Sleep 47(9):zsae138",
+        "where": "Table 1: 10 healthy adults in each decade from 20 to 70, medians and interquartile ranges",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11381566/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Median 6.3 (4.1 to 11.7) at 20 to 29 years."
+    },
+    {
+      "id": "night.structure.n2_share_25",
+      "suite": "night",
+      "metric": "N2 as a share of sleep, mean",
+      "unit": "%",
+      "comparison": "between",
+      "range": [39, 53],
+      "population": {
+        "age": 25,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Montini A, et al. 2024. Sleep 47(9):zsae138",
+        "where": "Table 1: 10 healthy adults in each decade from 20 to 70, medians and interquartile ranges",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11381566/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Median 45.5 (37.6 to 50.7) at 20 to 29 years."
+    },
+    {
+      "id": "night.structure.n3_share_25",
+      "suite": "night",
+      "metric": "N3 as a share of sleep, mean",
+      "unit": "%",
+      "comparison": "between",
+      "range": [18, 29],
+      "population": {
+        "age": 25,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Montini A, et al. 2024. Sleep 47(9):zsae138",
+        "where": "Table 1: 10 healthy adults in each decade from 20 to 70, medians and interquartile ranges",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11381566/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Median 27.5 (23.1 to 29.5) at 20 to 29 years. Robbins 2024 gives 95 of 430 minutes, 22%."
+    },
+    {
+      "id": "night.structure.rem_share_25",
+      "suite": "night",
+      "metric": "REM as a share of sleep, mean",
+      "unit": "%",
+      "comparison": "between",
+      "range": [17, 26],
+      "population": {
+        "age": 25,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Robbins R, et al. 2024. Sensors 24(20):6532",
+        "where": "Table 4, polysomnography column: 35 healthy adults aged 20 to 50, one laboratory night of 8 h in bed",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11511193/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "96 of 430 minutes, 22%. Montini 2024 gives a median of 17.4 (15.3 to 25.0) at 20 to 29 years; Chinoy 2021, 107 of 425 minutes, 25%."
+    },
+    {
+      "id": "night.structure.n3_share_70",
+      "suite": "night",
+      "metric": "N3 as a share of sleep, mean",
+      "unit": "%",
+      "comparison": "between",
+      "range": [8, 20],
+      "population": {
+        "age": 70,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Mitterling T, et al. 2015. Sleep 38(6):867-875",
+        "where": "Abstract: healthy sleepers over 60 years, of 100 aged 19 to 77",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/25515109/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The source gives 14.9 (2.4 to 35.6) over 60 years."
+    },
+    {
+      "id": "night.structure.rem_periods_25",
+      "suite": "night",
+      "metric": "REM periods in a night, mean",
+      "unit": "",
+      "comparison": "between",
+      "range": [3.8, 5.4],
+      "population": {
+        "age": 25,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Rosenblum Y, et al. 2025. eLife, doi 10.7554/eLife.96784",
+        "where": "Methods, section 4-8, and Table 1: 205 healthy adults aged 18 to 75",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11717360/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "4.7 (SD 0.9) NREM-REM cycles in nights of 438 (SD 51) minutes of sleep."
+    },
+    {
+      "id": "night.structure.rem_latency_25",
+      "suite": "night",
+      "metric": "REM latency, median",
+      "unit": "min",
+      "comparison": "between",
+      "range": [63, 110],
+      "population": {
+        "age": 25,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Montini A, et al. 2024. Sleep 47(9):zsae138",
+        "where": "Table 1: 10 healthy adults in each decade from 20 to 70, medians and interquartile ranges",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11381566/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Median 88.5 (63.5 to 132.0) at 20 to 29 years."
+    },
+    {
+      "id": "night.structure.arousal_index_25",
+      "suite": "night",
+      "metric": "Arousals an hour of sleep, mean",
+      "unit": "per h",
+      "comparison": "between",
+      "range": [10, 19],
+      "population": {
+        "age": 25,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Boselli M, et al. 1998. Sleep 21(4):361",
+        "where": "Abstract: 10 healthy sound sleepers in each age group",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/9646379/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "14.7 at 20 to 39 years."
+    },
+    {
+      "id": "night.structure.arousal_index_45",
+      "suite": "night",
+      "metric": "Arousals an hour of sleep, mean",
+      "unit": "per h",
+      "comparison": "between",
+      "range": [13, 23],
+      "population": {
+        "age": 45,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Boselli M, et al. 1998. Sleep 21(4):361",
+        "where": "Abstract: 10 healthy sound sleepers in each age group",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/9646379/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "17.8 at 40 to 59 years."
+    },
+    {
+      "id": "night.structure.arousal_index_70",
+      "suite": "night",
+      "metric": "Arousals an hour of sleep, mean",
+      "unit": "per h",
+      "comparison": "between",
+      "range": [19, 31],
+      "population": {
+        "age": 70,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Boselli M, et al. 1998. Sleep 21(4):361",
+        "where": "Abstract: 10 healthy sound sleepers in each age group",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/9646379/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "27.1 at 60 years and over."
+    },
+    {
+      "id": "night.structure.total_sleep_time_per_decade",
+      "suite": "night",
+      "metric": "Change in total sleep time for each decade of age",
+      "unit": "min",
+      "comparison": "between",
+      "range": [-15, -6],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Boulos MI, et al. 2019. Lancet Respir Med 7:533",
+        "where": "Abstract: meta-regression over 169 studies and 5273 healthy adults, slope for each decade of age with its 95% interval",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31006560/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The source gives -10.1 (-12.8 to -7.5)."
+    },
+    {
+      "id": "night.structure.sleep_efficiency_per_decade",
+      "suite": "night",
+      "metric": "Change in sleep efficiency for each decade of age",
+      "unit": "%",
+      "comparison": "between",
+      "range": [-3.2, -1.2],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Boulos MI, et al. 2019. Lancet Respir Med 7:533",
+        "where": "Abstract: meta-regression over 169 studies and 5273 healthy adults, slope for each decade of age with its 95% interval",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31006560/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The source gives -2.1 (-2.6 to -1.5)."
+    },
+    {
+      "id": "night.structure.waso_per_decade",
+      "suite": "night",
+      "metric": "Change in wake after sleep onset for each decade of age",
+      "unit": "min",
+      "comparison": "between",
+      "range": [6, 15],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Boulos MI, et al. 2019. Lancet Respir Med 7:533",
+        "where": "Abstract: meta-regression over 169 studies and 5273 healthy adults, slope for each decade of age with its 95% interval",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31006560/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The source gives +9.7 (6.9 to 12.4)."
+    },
+    {
+      "id": "night.structure.arousal_index_per_decade",
+      "suite": "night",
+      "metric": "Change in arousals an hour for each decade of age",
+      "unit": "per h",
+      "comparison": "between",
+      "range": [1.2, 3.2],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Boulos MI, et al. 2019. Lancet Respir Med 7:533",
+        "where": "Abstract: meta-regression over 169 studies and 5273 healthy adults, slope for each decade of age with its 95% interval",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31006560/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The source gives +2.1 (1.5 to 2.6)."
+    },
+    {
+      "id": "night.structure.first_rem_skipped",
+      "suite": "night",
+      "metric": "Nights whose first REM period is skipped",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.1, 0.36],
+      "population": {
+        "age": 25,
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "Rosenblum Y, et al. 2025. eLife, doi 10.7554/eLife.96784",
+        "where": "Methods, section 4-8, and Table 1: 205 healthy adults aged 18 to 75",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11717360/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "The source finds the first REM period skipped in 23% of nights."
+    },
+    {
+      "id": "night.rules.n3_follows_slow_waves",
+      "suite": "night",
+      "metric": "NREM epochs whose N3 label agrees with slow waves of 75 microvolts filling a fifth of them",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.97,
+      "population": {
+        "nights": 3
+      },
+      "source": {
+        "citation": "The AASM Manual for the Scoring of Sleep and Associated Events, rule for N3, as restated in open sources (see docs/science/scoring-rules.md)",
+        "where": "Slow wave activity of 75 microvolts or more over a frontal site for 20% of an epoch",
+        "url": "https://aasm.org/clinical-resources/scoring-manual/",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The rule is applied a second time, in Python, to the events of the truth."
+    },
+    {
+      "id": "night.stager.kappa",
+      "suite": "night",
+      "metric": "Agreement of an automatic stager with the truth, all nights pooled",
+      "unit": "Cohen's kappa",
+      "comparison": ">=",
+      "value": 0.75,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Vallat R, Walker MP. 2021. eLife 10:e70092",
+        "where": "The stager used here, and its reported agreement with human scoring (85.9% of epochs)",
+        "url": "https://elifesciences.org/articles/70092",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "The stager is YASA 0.8.1, on C4-M1 with the left eye channel and the chin. It was trained on real nights, so agreement near its agreement with human scorers says the recording reads as sleep."
+    },
+    {
+      "id": "night.stager.accuracy",
+      "suite": "night",
+      "metric": "Epochs the stager gives the true stage, all nights pooled",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.82,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Vallat R, Walker MP. 2021. eLife 10:e70092",
+        "where": "The stager used here, and its reported agreement with human scoring (85.9% of epochs)",
+        "url": "https://elifesciences.org/articles/70092",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "starting"
+    },
+    {
+      "id": "night.stager.kappa_worst_night",
+      "suite": "night",
+      "metric": "The same agreement on the night it is lowest",
+      "unit": "Cohen's kappa",
+      "comparison": ">=",
+      "value": 0.6,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Vallat R, Walker MP. 2021. eLife 10:e70092",
+        "where": "The stager used here, and its reported agreement with human scoring (85.9% of epochs)",
+        "url": "https://elifesciences.org/articles/70092",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "starting"
+    },
+    {
+      "id": "night.stager.rem_found",
+      "suite": "night",
+      "metric": "Epochs of REM that the stager calls REM",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.85,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Vallat R, Walker MP. 2021. eLife 10:e70092",
+        "where": "The stager used here, and its reported agreement with human scoring (85.9% of epochs)",
+        "url": "https://elifesciences.org/articles/70092",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "starting"
+    },
+    {
+      "id": "night.stager.n3_found",
+      "suite": "night",
+      "metric": "Epochs of N3 that the stager calls N3",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.75,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Vallat R, Walker MP. 2021. eLife 10:e70092",
+        "where": "The stager used here, and its reported agreement with human scoring (85.9% of epochs)",
+        "url": "https://elifesciences.org/articles/70092",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "starting"
+    },
+    {
+      "id": "night.stager.wake_found",
+      "suite": "night",
+      "metric": "Epochs of wake that the stager calls wake",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.75,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Vallat R, Walker MP. 2021. eLife 10:e70092",
+        "where": "The stager used here, and its reported agreement with human scoring (85.9% of epochs)",
+        "url": "https://elifesciences.org/articles/70092",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "starting"
+    },
+    {
+      "id": "night.events.spindle_density_n2",
+      "suite": "night",
+      "metric": "Spindles found at C4-M1 for each minute of N2",
+      "unit": "per min",
+      "comparison": "between",
+      "range": [1.2, 3.6],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 9,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Purcell SM, et al. 2017. Nat Commun 8:15930",
+        "where": "Results: 11,630 individuals, a wavelet detector at C3 and C4",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5490197/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "Counts belong to the detector: 1.88 a minute by the source's wavelet detector, 2.3 (SD 2.0) by expert consensus in Warby 2014. The detector here is YASA's, with its default settings."
+    },
+    {
+      "id": "night.events.spindle_frequency",
+      "suite": "night",
+      "metric": "Frequency of the spindles found at C4-M1, mean",
+      "unit": "Hz",
+      "comparison": "between",
+      "range": [12.5, 14.1],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 9,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Warby SC, et al. 2014. Nat Methods 11(4):385-392",
+        "where": "Results, Gold Standard: spindles marked by expert consensus at C3-M2 in 110 subjects",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3972193/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "13.3 (SD 1.0) Hz."
+    },
+    {
+      "id": "night.events.spindle_amplitude",
+      "suite": "night",
+      "metric": "Peak-to-peak size of the spindles found at C4-M1, mean",
+      "unit": "uV",
+      "comparison": "between",
+      "range": [16, 45],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 9,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Warby SC, et al. 2014. Nat Methods 11(4):385-392",
+        "where": "Results, Gold Standard: spindles marked by expert consensus at C3-M2 in 110 subjects",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3972193/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "27 (SD 11) microvolts at C3-M2, at a mean age of 57. Spindles are larger in the young."
+    },
+    {
+      "id": "night.events.spindles_found",
+      "suite": "night",
+      "metric": "Fast spindles of the truth in N2, of half a second and 10 microvolts or more, that the detector finds",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.5,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 9,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "A spindle that was made and cannot be found was not worth making. The other half are lost in the background, as they are in real nights."
+    },
+    {
+      "id": "night.events.slow_wave_density_n3",
+      "suite": "night",
+      "metric": "Slow waves found at F4-M1 for each minute of N3",
+      "unit": "per min",
+      "comparison": "between",
+      "range": [8, 32],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 9,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Dubé J, et al. 2015. J Neurosci 35(20):7795-7807",
+        "where": "Table 2: frontal slow waves in 30 adults aged 20 to 30 and 33 aged 50 to 70",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6795194/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "11.41 (SD 3.90) a minute over NREM sleep at 20 to 30 years with a criterion of 75 microvolts; Massimini 2004 counts 12.6 to 21 a minute in deep sleep with a stricter one. The detector here is YASA's."
+    },
+    {
+      "id": "night.events.slow_wave_amplitude",
+      "suite": "night",
+      "metric": "Peak-to-peak size of the slow waves found at F4-M1 in N3, mean",
+      "unit": "uV",
+      "comparison": "between",
+      "range": [110, 190],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 9,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Dubé J, et al. 2015. J Neurosci 35(20):7795-7807",
+        "where": "Table 2: frontal slow waves in 30 adults aged 20 to 30 and 33 aged 50 to 70",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6795194/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "163 microvolts at 20 to 30 years, 134 at 50 to 70."
+    },
+    {
+      "id": "night.eyes.movements_in_rem",
+      "suite": "night",
+      "metric": "Rapid eye movements found for each minute of REM",
+      "unit": "per min",
+      "comparison": "between",
+      "range": [3, 20],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 9,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Takahashi K, Atsumi Y. 1997. Sleep 20(9):743-752",
+        "where": "Abstract: 40 nights of 20 healthy young men, every eye movement counted by machine",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/9406327/",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "15.9 a minute when every eye movement is counted by machine. A detector on the two eye channels of a sleep recording counts fewer."
+    },
+    {
+      "id": "night.muscle.rem_over_n2",
+      "suite": "night",
+      "metric": "Chin muscle tone in REM over that in N2",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.5,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "The AASM Manual for the Scoring of Sleep and Associated Events, rule for N3, as restated in open sources (see docs/science/scoring-rules.md)",
+        "where": "Slow wave activity of 75 microvolts or more over a frontal site for 20% of an epoch",
+        "url": "https://aasm.org/clinical-resources/scoring-manual/",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "The scoring rules ask for the lowest chin tone of the night in REM. No open source gives the ratio in microvolts."
+    },
+    {
+      "id": "night.spectra.delta_n3_over_n2",
+      "suite": "night",
+      "metric": "Slow activity at F4-M1 in N3 over that in N2",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [2.5, 12],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "A first figure to work from. It is replaced by the comparison with real nights once those are measured."
+    },
+    {
+      "id": "night.spectra.sigma_n2_over_rem",
+      "suite": "night",
+      "metric": "Spindle-band activity at C4-M1 in N2 over that in REM",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [1.5, 10],
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "A first figure to work from. It is replaced by the comparison with real nights once those are measured."
+    },
+    {
+      "id": "night.spectra.alpha_wake_back_over_front",
+      "suite": "night",
+      "metric": "The alpha rhythm in wake at O2-M1 over F4-M1",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.5,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "The alpha rhythm is largest at the back of the head."
+    },
+    {
+      "id": "night.determinism.same_recording",
+      "suite": "night",
+      "metric": "The same night recorded twice gives the same file",
+      "unit": "",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "nights": 1,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Compared by the SHA-256 of the two files."
+    },
+    {
+      "id": "night.speed.score",
+      "suite": "night",
+      "metric": "Time to work out the score of a night, median",
+      "unit": "ms",
+      "comparison": "<=",
+      "value": 100,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 200,
+        "time_in_bed_h": 8
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Measured on the machine that runs the suite, so it says more on a quiet one."
+    }
+  ]
+}
