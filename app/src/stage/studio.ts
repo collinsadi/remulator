@@ -1,0 +1,56 @@
+// The fitting room before anyone is in it: a dark, plain studio with one soft light.
+import * as THREE from 'three/webgpu';
+
+export interface Studio {
+  /** Moves what moves to where it is at `seconds`. */
+  advance(seconds: number): void;
+  dispose(): void;
+}
+
+export function buildStudio(scene: THREE.Scene): Studio {
+  scene.background = new THREE.Color(0x060607);
+
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(40, 40),
+    new THREE.MeshStandardNodeMaterial({ color: 0x1d1d20, roughness: 0.92, metalness: 0 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+
+  // A curved wall with no corner, so the light falls away instead of meeting an edge.
+  const wall = new THREE.Mesh(
+    new THREE.CylinderGeometry(7, 7, 9, 96, 1, true, Math.PI * 0.5, Math.PI),
+    new THREE.MeshStandardNodeMaterial({ color: 0x17171a, roughness: 1, metalness: 0, side: THREE.BackSide })
+  );
+  wall.position.set(0, 4.5, 1.2);
+
+  // One soft lamp from the upper left, where a sitter's face will be turned to it.
+  const key = new THREE.SpotLight(0xfff0e2, 300, 0, 0.6, 0.95, 2);
+  key.position.set(-2.4, 3.6, 2.8);
+  key.target.position.set(0.1, 0.3, -1.1);
+
+  // A wide, weak wash on the wall, so the room has a far side.
+  const wash = new THREE.SpotLight(0xe6ebff, 150, 0, 0.95, 1, 2);
+  wash.position.set(1.5, 6.5, 0.5);
+  wash.target.position.set(0, 1.6, -5.8);
+
+  const fill = new THREE.HemisphereLight(0x2c2e36, 0x0b0b0c, 0.7);
+
+  scene.add(floor, wall, key, key.target, wash, wash.target, fill);
+
+  return {
+    advance(seconds) {
+      // The light drifts a little, as a lamp on a long arm would.
+      key.position.x = -2.4 + Math.sin(seconds * 0.5) * 0.9;
+      key.position.z = 2.8 + Math.cos(seconds * 0.37) * 0.5;
+    },
+    dispose() {
+      for (const mesh of [floor, wall]) {
+        mesh.geometry.dispose();
+        (mesh.material as THREE.Material).dispose();
+      }
+      key.dispose();
+      wash.dispose();
+      fill.dispose();
+    }
+  };
+}

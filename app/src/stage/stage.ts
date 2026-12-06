@@ -1,0 +1,137 @@
+// The stage: one canvas, and a frame only when something has changed.
+//
+// It is a plain module with a small handle. The page hands it a canvas and tells it what to show;
+// nothing in here decides that. Drawn with WebGPU where the browser has it, with WebGL 2 where not.
+import * as THREE from 'three/webgpu';
+import { buildStudio } from './studio';
+
+/** The poster is this wide for its height. The camera is framed so a still of it fits any window. */
+export const POSTER_ASPECT = 2.4;
+const FIELD_OF_VIEW = 26;
+
+export type StageBackend = 'webgpu' | 'webgl2';
+
+export interface StageOptions {
+  canvas: HTMLCanvasElement;
+  /** Takes the WebGL 2 path even where WebGPU exists, to test it. */
+  forceWebGL?: boolean;
+  /** The most device pixels drawn for one CSS pixel. */
+  maxPixelRatio?: number;
+}
+
+export interface Stage {
+  readonly backend: StageBackend;
+  /** Frames drawn since the stage was made. */
+  readonly framesDrawn: number;
+  /** Asks for a frame. Nothing is drawn unless something asks. */
+  invalidate(): void;
+  /** Keeps the scene moving, or lets it rest. At rest no frame is drawn. */
+  setMotion(moving: boolean): void;
+  /** Runs after each frame, in the same task, while the canvas still holds it. */
+  onFrame(listener: () => void): () => void;
+  /** The scene as an image, taken straight after a fresh frame. */
+  capture(type?: string, quality?: number): Promise<Blob>;
+  dispose(): void;
+}
+
+/** Frames the camera so that the poster, cropped to cover a window, is what the camera sees in it. */
+function frameCamera(camera: THREE.PerspectiveCamera, aspect: number) {
+  const half = THREE.MathUtils.degToRad(FIELD_OF_VIEW) / 2;
+  camera.aspect = aspect;
+  camera.fov = aspect <= POSTER_ASPECT ? FIELD_OF_VIEW : THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(half) * POSTER_ASPECT) / aspect));
+  camera.updateProjectionMatrix();
+}
+
+export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 2 }: StageOptions): Promise<Stage> {
+  const renderer = new THREE.WebGPURenderer({
+    canvas,
+    antialias: true,
+    // Asking for WebGPU where there is none makes the renderer warn before it falls back.
+    forceWebGL: forceWebGL || !('gpu' in navigator)
+  });
+  await renderer.init();
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1;
+
+  const scene = new THREE.Scene();
+  const studio = buildStudio(scene);
+  const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 60);
+  camera.position.set(0, 1.3, 5.2);
+  camera.lookAt(0, 0.85, 0);
+
+  const listeners = new Set<() => void>();
+  let frames = 0;
+  let request = 0;
+  let moving = false;
+  let disposed = false;
+  let clock = 0;
+  let last = 0;
+
+  function resize() {
+    const width = Math.max(1, canvas.clientWidth);
+    const height = Math.max(1, canvas.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
+    renderer.setSize(width, height, false);
+    frameCamera(camera, width / height);
+  }
+
+  function draw() {
+    renderer.render(scene, camera);
+    frames += 1;
+    for (const listener of listeners) listener();
+  }
+
+  function tick(now: number) {
+    request = 0;
+    if (disposed) return;
+    if (moving) {
+      clock += last ? Math.min(0.1, (now - last) / 1000) : 0;
+      last = now;
+      studio.advance(clock);
+    }
+    draw();
+    if (moving) schedule();
+  }
+
+  function schedule() {
+    if (!request && !disposed) request = requestAnimationFrame(tick);
+  }
+
+  const watch = new ResizeObserver(() => {
+    resize();
+    schedule();
+  });
+  watch.observe(canvas);
+  resize();
+
+  return {
+    backend: (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2',
+    get framesDrawn() {
+      return frames;
+    },
+    invalidate: schedule,
+    setMotion(next) {
+      moving = next;
+      last = 0;
+      if (moving) schedule();
+    },
+    onFrame(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    capture(type = 'image/png', quality) {
+      draw();
+      return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The canvas gave no image.'))), type, quality);
+      });
+    },
+    dispose() {
+      disposed = true;
+      cancelAnimationFrame(request);
+      watch.disconnect();
+      listeners.clear();
+      studio.dispose();
+      renderer.dispose();
+    }
+  };
+}
