@@ -55,7 +55,7 @@ export function buildScore(config: NightConfig, options: ScoreOptions = {}): Sco
   const eyeEvents = buildEyeEvents(seed, drivers, tracks);
   const breaths = buildBreaths(seed, drivers);
   const heartbeats = buildHeartbeats(seed, drivers, sleeper, breaths);
-  const labels = buildLabels({ run: drivers, tracks, sleeper, slowWaves, spindles, eyes: eyeEvents.movements });
+  const labels = buildLabels({ run: drivers, tracks, sleeper, slowWaves, spindles, vertexWaves, eyes: eyeEvents.movements });
 
   return {
     config,

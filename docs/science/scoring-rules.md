@@ -31,48 +31,82 @@ every sleeper; and N2 begins with one spindle, where the first edition asked for
 ## What a scorer can see
 
 The rules speak of things a scorer sees. The engine decides what is visible with these thresholds, which are its own and not the
-manual's:
+manual's. Everything is read at one value a second, or from the events of the night with their own times.
 
-| What                 | Counts when                                                                                                                                                     |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The alpha rhythm     | Its strength is 0.3 or more of the sleeper's own in relaxed wake. About one sleeper in ten shows little or none, and is scored by the eye signs instead.        |
-| A K-complex          | A slow wave of 60 microvolts or more. One in a train counts as well as one that stands alone: either marks N2.                                                  |
-| A spindle            | Half a second or longer and 6 microvolts or more in height.                                                                                                     |
-| A slow wave, for N3  | 75 microvolts or more as it reads on the trace. The engine adds 25 microvolts to the size a wave was drawn with, because the background adds to it (see below). |
-| A rapid eye movement | 3 degrees or more.                                                                                                                                              |
-| Low chin tone        | No more than 1.8 times the fifth percentile of the night's chin tone.                                                                                           |
-| An arousal           | 3 seconds or longer, after 10 seconds or more of sleep.                                                                                                         |
-| Tied to an arousal   | A K-complex or spindle whose end comes no more than a second before the arousal starts.                                                                         |
+| What                     | Counts when                                                                                                                                                                                                                                          |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The alpha rhythm         | Its strength is 0.3 or more of what the usual sleeper shows in relaxed wake. A sleeper whose own alpha is weaker than that (about one in ten) shows none at any time, and is scored by the eye signs instead.                                        |
+| A K-complex              | A slow wave of 60 microvolts or more as it was drawn; what the trace adds to a slow wave for N3 is not added here. One in a train counts as well as one that stands alone: either marks N2.                                                          |
+| A spindle                | Half a second or longer and 6 microvolts or more in height.                                                                                                                                                                                          |
+| A slow wave, for N3      | 75 microvolts or more as it reads on the trace. The engine adds 30 microvolts to the size a wave was drawn with, because the background adds to it (see below). Each wave counts for the part of it that lies in the epoch.                          |
+| A quick eye movement     | A change of gaze of 3 degrees or more, sideways and upward together. A scorer cannot tell a waking glance from a rapid eye movement of REM by its shape: with low chin tone in the second it starts in it counts toward R, and without, toward wake. |
+| Slow rolling of the eyes | Any slow eye movement, whatever its size, from its start to its end.                                                                                                                                                                                 |
+| Low chin tone            | No more than 1.8 times the fifth percentile of the night's chin tone: the value at place floor(0.05 × seconds), counting from 0, of the seconds sorted by tone.                                                                                      |
+| An arousal               | 3 seconds or longer, with no sign of wake in the 10 seconds before it. Only an arousal that is scored counts in the rules.                                                                                                                           |
+| Tied to an arousal       | A K-complex during which an arousal starts, or whose end comes less than a second before one starts. It then counts for nothing: it does not begin N2 and does not speak against R. A spindle is never tied.                                         |
+| Rolling after an arousal | The eyes roll at some time from the start of the arousal until 20 seconds after it.                                                                                                                                                                  |
+| An event's place         | An event belongs to the epoch, and to the half of an epoch, in which it starts.                                                                                                                                                                      |
+
+**The signs of wake.** In a sleeper who shows alpha, a second shows wake if the eyes are open or the alpha rhythm is visible. In one
+who does not, wake is read from the eyes alone: the night begins awake; the sleeper is awake from any second in which the eyes are
+open, or in which they move quickly while the chin is not slack; and asleep from the first thing that shows sleep, which is a slow
+rolling of the eyes, a vertex wave, a spindle, a slow wave of 60 microvolts or more, or a quick eye movement with the chin slack, as
+in REM. So a stretch of wake with the eyes closed and still is missed in such a sleeper, as it would be by a scorer.
 
 **A slow wave is judged as it reads on the trace.** The rule for N3 speaks of the size of a wave as measured on the recording. On
-the frontal channel of the lab montage a wave reads 29 microvolts larger than the engine drew it in light sleep, and more in deep
-sleep, because the ongoing activity adds to it. With the drawn size, an automatic stager trained on human scoring called N3 a third
-of the epochs the engine had called N2. `docs/decisions.md` has the measurement.
+the frontal channel of the lab montage a wave reads about 30 microvolts larger than the engine drew it in light sleep, and more in
+deep sleep, because the ongoing activity adds to it. With the drawn size, an automatic stager trained on human scoring called N3 a
+third of the epochs the engine had called N2. `docs/decisions.md` has the measurement.
 
 ## The rules
 
 Each rule has the number the engine reports with a stage (the `rules` of a night's truth).
 
-| No. | Stage | The rule, in this project's words                                                                                                                                                                                           | Read in                          |
-| --- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-|     | all   | Sleep is scored in consecutive epochs of 30 seconds from the start of the recording. An epoch that holds more than one stage takes the one that fills most of it.                                                           | Tripathi 2008; StatPearls        |
-| 0   | W     | More than half the epoch shows the alpha rhythm, or the eye signs of wake (blinks, the eyes open), or both.                                                                                                                 | Summary v2.1; Tripathi 2008      |
-| 1   | N1    | In a sleeper who shows alpha: it has given way to low, mixed activity for more than half the epoch. In one who does not: from the first slow rolling of the eyes. Later epochs stay N1 until something shows another stage. | Tripathi 2008; Summary v2.1      |
-| 2   | N1    | An arousal has interrupted N2: the record after it is N1 until a K-complex or spindle that is not tied to an arousal.                                                                                                       | Summary v2.0; Summary v2.1       |
-| 3   | N2    | N2 begins with a K-complex not tied to an arousal, or a spindle, in the first half of the epoch or the second half of the one before.                                                                                       | Summary v2.1; FAQ                |
-| 4   | N2    | N2 goes on through epochs without K-complexes or spindles, as long as no arousal has come since the last one.                                                                                                               | Tripathi 2008; Summary v2.1      |
-| 5   | N2    | Epochs that follow N3 and no longer meet its rule are N2, if no arousal has come and the epoch is not W or R.                                                                                                               | Summary v2.1                     |
-| 6   | N3    | Slow waves (0.5 to 2 Hz, more than 75 microvolts peak to peak over the front of the head) fill a fifth of the epoch or more.                                                                                                | Tripathi 2008; FAQ; Summary v2.1 |
-| 7   | R     | Definite R: rapid eye movements, low chin tone at the time of them and for most of the epoch, and low, mixed EEG with no K-complexes or spindles.                                                                           | Summary v2.1; Tripathi 2008      |
-| 8   | R     | R goes on without rapid eye movements while chin tone stays low, the EEG keeps no K-complexes or spindles, and no arousal has come.                                                                                         | Summary v2.1                     |
-| 9   | R     | R reaches back from a definite R epoch over the sleep joined to it, as far as chin tone is low and there is no K-complex or spindle, no arousal, and no slow eye movement after an arousal or wake.                         | Summary v2.1; FAQ                |
-| 10  | N2    | R ends when a K-complex or spindle comes with no rapid eye movements after it.                                                                                                                                              | Summary v2.1; FAQ                |
-| 11  | N1    | R ends when chin tone rises above its level in R, or when an arousal is followed by slow eye movements.                                                                                                                     | Summary v2.1                     |
-| 12  | N2    | With low chin tone, rapid eye movements and K-complexes or spindles in one epoch: the stretches between K-complexes or spindles are N2, those with eye movements are R, and the epoch takes whichever is longer.            | Summary v2.1                     |
+| No. | Stage | The rule, in this project's words                                                                                                                                                                                                                           | Read in                          |
+| --- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+|     | all   | Sleep is scored in consecutive epochs of 30 seconds from the start of the recording. An epoch that holds more than one stage takes the one that fills most of it.                                                                                           | Tripathi 2008; StatPearls        |
+| 0   | W     | More than half the epoch (more than 15 of its seconds) shows the signs of wake: the alpha rhythm, or the eye signs of wake, or both.                                                                                                                        | Summary v2.1; Tripathi 2008      |
+| 1   | N1    | The signs of wake fill half the epoch or less, and nothing yet marks another stage. Later epochs stay N1 until something does.                                                                                                                              | Tripathi 2008; Summary v2.1      |
+| 2   | N1    | An arousal has interrupted N2 or N3: the record after it is N1 until a spindle, or a K-complex that is not tied to an arousal.                                                                                                                              | Summary v2.0; Summary v2.1       |
+| 3   | N2    | N2 begins with a K-complex not tied to an arousal, or a spindle, in the first half of the epoch or the second half of the one before.                                                                                                                       | Summary v2.1; FAQ                |
+| 4   | N2    | N2 goes on from an epoch of N2, with K-complexes and spindles in the epoch or without, as long as no arousal has come since the last one.                                                                                                                   | Tripathi 2008; Summary v2.1      |
+| 5   | N2    | The first epoch that follows N3 and no longer meets its rule is N2, if no arousal has come and the epoch is not W or R.                                                                                                                                     | Summary v2.1                     |
+| 6   | N3    | Slow waves (more than 75 microvolts peak to peak over the front of the head) fill a fifth of the epoch or more.                                                                                                                                             | Tripathi 2008; FAQ; Summary v2.1 |
+| 7   | R     | Definite R: quick eye movements with low chin tone at the time of them, low chin tone for more than half the epoch, and no K-complex or spindle in it. Nothing else in the epoch, an arousal or rolling eyes, takes definite R away.                        | Summary v2.1; Tripathi 2008      |
+| 8   | R     | R runs on into an epoch without eye movements while chin tone stays low for more than half of it, no K-complex or spindle starts in its first half, and no arousal in it is followed by rolling eyes. An arousal alone does not end R.                      | Summary v2.1                     |
+| 9   | R     | R reaches back from a definite R epoch, one whole epoch at a time, over N1 and N2 (see below).                                                                                                                                                              | Summary v2.1; FAQ                |
+| 10  | N2    | R ends when a K-complex or spindle comes with no rapid eye movements after it: in the first half of an epoch R ran into, which is then N2; or late in an epoch of R, and the next is N2.                                                                    | Summary v2.1; FAQ                |
+| 11  | N1    | R ends when chin tone is low for half the epoch or less, or when an arousal is followed by rolling eyes. N1 epochs after it carry this rule until something shows another stage.                                                                            | Summary v2.1                     |
+| 12  | N2    | With low chin tone, quick eye movements and K-complexes or spindles in one epoch: the time between two K-complexes or spindles that follow each other with no eye movement between them is N2, and the rest is R. With more than 15 seconds of N2 it is N2. | Summary v2.1                     |
+| 13  | R     | The same epoch with 15 seconds of N2 or fewer: it is R, and counts as definite R.                                                                                                                                                                           | Summary v2.1                     |
+
+**The order.** An epoch is first judged alone. It is W (rule 0) if wake shows in more than 15 of its seconds; if not, N3 (rule 6) if
+slow waves fill a fifth of it; if not, and chin tone is low in more than 15 of its seconds and a quick eye movement counts toward R,
+it is R by rule 7 or 13, or N2 by rule 12. The other epochs are then taken in order of time, each from what sleep was as the epoch
+before ended. Rule 9 comes last, and may turn N1 or N2 into R.
+
+**Inside an epoch of light sleep.** Sleep is N2 from the start of a K-complex or spindle until the start of the next arousal, and N1
+from an arousal until the next K-complex or spindle. The epoch is N2 if N2 fills more than 15 of its seconds and N1 if not. If N2
+began inside the epoch it carries rule 3. If N2 came into it from the epoch before, it carries rule 5 after N3, rule 4 after N2,
+rule 10 after R, and rule 3 after N1 or W, where a K-complex or spindle late in that epoch began it. An N1 epoch carries rule 2 once
+an arousal has interrupted N2 or N3, rule 11 once R has ended without a K-complex or spindle, and rule 1 otherwise: at sleep onset,
+after a W epoch, and once an epoch has ended in N2.
+
+**What an epoch hands on.** Sleep after a W epoch starts as N1; a K-complex or spindle in the second half of the W epoch, after its
+last second of wake, has already begun N2. Sleep after an N3 epoch goes on as N2. If an arousal starts in the N3 epoch, sleep leaves
+it as N1, until a K-complex or spindle begins N2 again. A definite R epoch hands on R; a K-complex or spindle after its last eye
+movement hands on N2, and an arousal after it that is followed by rolling eyes hands on N1. An epoch R ran into hands on N2 if a
+K-complex or spindle starts anywhere in it.
+
+**The reach of rule 9.** R reaches back from a definite R epoch over the epochs before it, one whole epoch at a time. It stops at
+the first epoch that is W, N3 or already R; in which chin tone is low for 15 seconds or fewer; in which a K-complex, a spindle or an
+arousal starts; in which the eyes roll in any second; or that follows an epoch with a K-complex or spindle in its second half, where
+N2 began or went on. It does not start if the first event of the definite R epoch is a K-complex, a spindle or an arousal.
 
 An arousal is an abrupt change of the EEG to faster activity (alpha, theta or faster, but not spindles) that lasts 3 seconds or
 more after 10 seconds or more of sleep; in R it also needs chin tone to rise for a second or more (Chylinski 2020; Tripathi 2008).
-Sleep onset is the start of the first epoch that is not W (Tripathi 2008).
+The scoring tests the 3 seconds and the 10 seconds of sleep. The rise of chin tone in R holds by the way arousals are made, and is
+not tested. Sleep onset is the start of the first epoch that is not W (Tripathi 2008).
 
 ## What the engine leaves out, for now
 
@@ -80,11 +114,15 @@ Sleep onset is the start of the first epoch that is not W (Tripathi 2008).
   sleeper and does not hide half an epoch.
 - **Epochs with three or more stretches of different stages.** A rule for these was added in version 2.3; its text is in no open
   source, and the engine gives such an epoch the stage that fills most of it.
+- **The length of a slow wave.** The rule for N3 speaks of waves of 0.5 to 2 Hz. Slow waves are made 0.6 to 2 seconds long, so the
+  scoring does not test it.
+- **Part of an epoch before definite R.** R reaches back over whole epochs only. An epoch whose last K-complex or spindle comes in
+  its first half stays N2, though most of it lies after that.
 - **Breathing events and limb movements.** Their rules belong with the conditions that cause them, which are not simulated yet.
 
 ## What could not be confirmed without the manual
 
-- Whether "for most of the epoch" belongs to the rise of chin tone that ends R (rule 11).
+- Whether "for most of the epoch" belongs to the rise of chin tone that ends R (rule 11). The engine applies it.
 - The wording, since version 2.6, of what follows an arousal that interrupts R.
 - Whether every definition taken from the 2007 restatement (K-complex, spindle, vertex sharp wave, sawtooth wave, the two kinds of
   eye movement, low chin tone) still reads the same in version 3. The free summaries record no change to them, and they list key
@@ -96,7 +134,9 @@ Sleep onset is the start of the first epoch that is not W (Tripathi 2008).
 
 - `packages/engine/tests/score.test.ts`: every epoch has a stage and the rule that decided it; spindles and slow waves fall in
   NREM sleep and rapid eye movements in REM; the same night is scored the same.
-- The validation suite applies the rule for N3 a second time, in Python, to the events of the truth, and compares
-  (`night.rules.n3_follows_slow_waves`).
+- **The rules are applied twice.** A second implementation, in Python, was written from this page alone before the engine's code
+  was read, and then brought to exact agreement with it. Where the two differed, either this page was unclear and was made
+  clearer, or the engine was wrong and was mended. The validation suite scores 200 nights both ways and requires the same stage and
+  the same rule for every epoch (`night.rules.second_reading`).
 - An automatic stager trained on human scoring stages the simulated recordings, and its agreement with the engine's stages is a row
   of the validation suite (`night.stager.*`). It is necessary and not sufficient: the stager forgives a great deal.
