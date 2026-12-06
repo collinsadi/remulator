@@ -10,8 +10,8 @@ export type { Channel, ChannelKind, Device, Place } from './lens/device.ts';
 export { parameters } from './params/index.ts';
 export type { Parameter, ParameterSource } from './params/index.ts';
 
-/**
- * The version of the model behind a night. A shared night carries it, so a link made with one model
- * is never silently replayed on another.
- */
-export const MODEL_VERSION = 0;
+export { MODEL_VERSION } from './version.ts';
+export { recordNight, annotationsOf } from './export/recording.ts';
+export type { Recording, RecordingOptions } from './export/recording.ts';
+export { truthOf } from './export/truth.ts';
+export type { Truth, TruthTable } from './export/truth.ts';
