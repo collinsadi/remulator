@@ -217,5 +217,11 @@ export const STREAM = {
   eyes: 9,
   muscle: 10,
   breaths: 11,
-  heart: 12
+  heart: 12,
+  /** The white noise behind each patch of cortex. One copy for each patch. */
+  cortex: 13,
+  /** The white noise behind each rhythm that patches share. One copy for each rhythm. */
+  rhythms: 14,
+  /** The white noise behind each muscle. One copy for each muscle. */
+  muscleNoise: 15
 } as const;

@@ -1,6 +1,7 @@
 // Every parameter of the engine, gathered. Each area's file names its numbers as it loads.
 import './structure.ts';
 import './events.ts';
+import './spectra.ts';
 
 export { parameters } from './registry.ts';
 export type { Parameter, ParameterSource } from './types.ts';
