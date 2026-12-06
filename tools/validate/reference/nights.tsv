@@ -1,0 +1,11 @@
+night	pid	age	sex	eye_channels	use	traces	note
+sub-103	71	25	F	two	yes	yes	age 20-25; all five stages present; two eye channels, so eye movements can be detected
+sub-126	106	24	M	two	yes	no	age 20-25; all five stages present; two eye channels; takes the place of sub-127
+sub-123	102	30	F	two	yes	no	age 30-35; two eye channels; long sleep latency (94 min) but all stages present
+sub-9	90	32	M	one	yes	no	age 30-35; chosen over the two men of this age with two eye channels (sub-124, sub-125), who have no N3 at all
+sub-76	41	51	F	one	yes	no	age 45-55; no night in this age band has two eye channels; N3 present; a long stretch of wake in the night; takes the place of sub-77
+sub-97	64	45	M	one	yes	no	age 45-55; the only man in this age band; no N3 was scored
+sub-109	96	70	M	two	yes	no	age 65 or older; two eye channels; N3 present
+sub-112	97	73	F	two	yes	no	age 65 or older; two eye channels; no N3 was scored, as in most nights of this age in the dataset
+sub-77	42	50	F	one	no	no	left out: the lab's eye channel sits at the limits of its range in 14 % of the scored epochs (139 of them in N2), and the band is flat or over the amplitude limit in 29 % of the night; EEG and chin EMG were fine
+sub-127	107	22	M	two	no	no	left out: the chin EMG turns to noise about 1.5 hours into the night (above 45 uV in 10-100 Hz for most of the rest, with a strong 50 Hz line); EEG and eye channels were fine

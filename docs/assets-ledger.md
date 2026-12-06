@@ -20,16 +20,19 @@ credit. Nothing non-commercial, nothing for personal use only.
 
 ## Pictures, models and data
 
-| What                                                            | From                                                    | Licence           | Changed | Credit |
-| --------------------------------------------------------------- | ------------------------------------------------------- | ----------------- | ------- | ------ |
-| The Duet mark                                                   | This project                                            | The project's own |         |        |
-| `app/public/poster.webp`, the still shown before the live scene | Drawn by this project's own scene with `npm run poster` | The project's own |         |        |
+| What                                                                                                                                                                               | From                                                                                                                     | Licence                                                                  | Changed                                                                      | Credit                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| The Duet mark                                                                                                                                                                      | This project                                                                                                             | The project's own                                                        |                                                                              |                                                                |
+| `app/public/poster.webp`, the still shown before the live scene                                                                                                                    | Drawn by this project's own scene with `npm run poster`                                                                  | The project's own                                                        |                                                                              |                                                                |
+| `tools/validate/reference/reference.json`, measurements of eight recorded nights of sleep (spectra, events found by detectors, an automatic stager's agreement with human scoring) | The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3, doi 10.18112/openneuro.ds005555.v1.1.3 | CC0, read in the dataset's `dataset_description.json` on 6 December 2026 | Measured, not copied: no recording and no sample of one is in the repository | The Bitbrain Open Access Sleep dataset, Bitbrain and OpenNeuro |
 
-No model, texture, recording or dataset from elsewhere is in the repository yet.
+No model, texture or recording from elsewhere is in the repository yet. Of the dataset above, only measurements are.
 
 ## Raw downloads
 
 Raw downloads (datasets, source textures, bake caches) are deleted once what is needed has been taken from them. Each deletion is noted
 here, with the date and what was kept.
 
-None yet.
+| When            | What was downloaded                                                                                      | What was kept                                                                                                                                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 6 December 2026 | Ten nights of the BOAS dataset (lab recording, forehead-band recording and scoring), one night at a time | The measurements of eight of them, in `tools/validate/reference/reference.json`. Two were left out after measuring: a failing chin channel, and an eye channel at its limits. Every recording was deleted as soon as it was measured. |
