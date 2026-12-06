@@ -320,3 +320,56 @@ after these changes -9 degrees and 0.21. The stager's agreement with the truth r
 
 **Also considered.** Making coupled spindles larger than others so that the detector finds them: there is no measurement behind
 it. Leaving the corners and filtering the output: the corners are wrong at the source.
+
+## The third round: one process for each patch, and a night that is less tidy
+
+6 December 2026
+
+**Decided.** Six changes, each from a table of the real nights' own measurements beside the simulation's.
+
+- **One process for each patch of cortex.** The rhythms had noise of their own, shared across the head, so that channels were
+  alike in the alpha band in a way they were not in the others. Real channels are about as alike in one band as in another: F4
+  and C4 at 0.75, F3 and F4 at 0.73, C4 and O2 at 0.33, F4 and O2 at 0.19, from delta to beta. That is what the head and a shared
+  reference do to any activity, whatever its frequency. So a patch now has one spectrum, its background with its rhythms on it,
+  and patches are alike by nearness alone, with one reach at every frequency. The simulated channels come out at 0.70, 0.73, 0.43
+  and 0.21. It also halves the noise to be made, and a night is recorded a fifth faster.
+- **The lightest sleep looks like drowsy wake.** Epochs scored N1 had the steep spectrum of settled sleep. Now the background is
+  flat until sleep settles, and spindles and K-complexes begin as it does, so that the label and the look of an epoch change
+  together. Between settled N2 and N3 the background holds still and the slow waves do the changing.
+- **The level of the background swells and ebbs** over seconds, partly over the whole head and partly in each patch. Half a
+  minute of real trace has heavier tails than steady noise (excess kurtosis 0.6 to 2); the simulation had none.
+- **K-complexes come about once a minute** (1.06 a minute in good sleepers, Forget and others 2011). Every slow wave that stood
+  alone in light sleep had been made one, so the deeper part of N2 held five large waves a minute and a stager called it N3.
+- **A slow wave leans to one side of the head,** by a share that differs from wave to wave. The two eye channels of real
+  recordings agree less with each other in deep sleep than the simulated ones did.
+- **The eyes of someone awake move behind closed lids.** The real eye channels are busiest in wake (18 microvolts between them,
+  against 2.5 simulated). Quick, small, mostly sideways movements now come about fourteen times a minute until drowsiness settles
+  them.
+
+The background of deep sleep also follows the size of the sleeper's slow waves, so an older sleeper has less of both.
+
+**Why.** After the second round a classifier still told real from simulated on the coherence of F4 and C4 alone. Reading all the
+coherences in one table showed that the fault was in the idea (rhythms shared by zone), not in a number. With these changes an
+automatic stager agrees with the truth as well as before (kappa 0.80 on three nights) on a signal that is harder to tell from a
+recording.
+
+**What a first try got wrong.** The swell was first set to match the kurtosis of real epochs in full (a spread of 0.34). A stager
+then lost one REM epoch in ten to N2: a broadband swell of that size is not how real traces come by their tails. It is set at 0.24,
+and the simulation still has lighter tails than a recording (0.3 against 0.6 to 2). The rest belongs to events the model does not
+make yet.
+
+**Also considered.** Fitting a separate reach to each band: the real nights do not ask for it. Two more patches under the frontal
+lobes, to carry more of the slow waves to the eye channels: left for when a forehead band is compared with its real counterpart.
+
+## A recording is made by several threads
+
+6 December 2026
+
+**Decided.** The command that writes a night to a file hands stretches of five minutes to as many threads as the machine has
+cores (up to eight), and writes each at its own place in the file.
+
+**Why.** A record depends only on the night and on its own place in it, so the bytes are the same whoever makes them, and in
+whatever order. A row of the validation records one night both ways and compares the files. On one thread an 8-hour recording of
+the lab's 19 channels takes about 20 seconds; the target is 15.
+
+**Also considered.** Faster single-thread synthesis alone: the third round took a fifth off, and more is possible, but not a half.
