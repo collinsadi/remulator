@@ -1,5 +1,5 @@
 import { castMember, deviceById, HEARD, type Lens, type UserEvent, type UserEventKind } from '@remulator/engine';
-import { Headphones, Layers2, Link2, Moon, Settings, UserRound } from 'lucide-react';
+import { Headphones, Layers2, Link2, Minus, Moon, Plus, Settings, Tag, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import type { EngineClient, OpenNight } from '@/engine/client';
@@ -20,7 +20,10 @@ import { Dock, type DockItem } from '@/ui/Dock';
 import { CHECKS, Checks, PutOnBand, WhoSleeps } from './FirstNight';
 import { useNight } from './useNight';
 
-const PAGE_SECONDS = 30;
+/** The lengths of a page of traces: thirty seconds to stage by, ten to look closely. */
+const PAGES = [30, 10] as const;
+/** How many times taller than usual the head's channels can be drawn. */
+const GAINS = [0.5, 1, 2, 4] as const;
 const STAGE_WORDS: Readonly<Record<string, string>> = { W: 'wake', N1: 'N1', N2: 'N2', N3: 'N3', R: 'REM' };
 
 type SheetId = 'sleeper' | 'band' | 'night' | 'settings';
@@ -278,6 +281,10 @@ function NightDeck({
   useEffect(() => onTime(time));
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
+  // How the page is looked at: its length, how tall the traces are, and whether what happened is marked.
+  const [pageSeconds, setPageSeconds] = useState<(typeof PAGES)[number]>(30);
+  const [gain, setGain] = useState<number>(1);
+  const [marked, setMarked] = useState(true);
 
   // In the fitting room time runs as it does on the wall, from the moment the band is on; and a
   // first night starts running by itself.
@@ -323,16 +330,16 @@ function NightDeck({
   const bedtime = view.config.night.bedtime;
   const epoch = Math.min(timeline.stages.length - 1, Math.floor(time / 30));
   const stage = timeline.stages[epoch] ?? 'W';
-  const from = pageStart(Math.min(time, view.duration - 1e-3), PAGE_SECONDS);
+  const from = pageStart(Math.min(time, view.duration - 1e-3), pageSeconds);
   const nextRem = nextStart(timeline.stages, 'R', time);
 
   // What happened on the page, by the engine's own account, and what the last sound did.
   const marks = useMemo<TraceMark[]>(
     () =>
       view
-        .events({ from, to: from + PAGE_SECONDS }, ['spindle', 'k-complex', 'arousal', 'cue'])
+        .events({ from, to: from + pageSeconds }, ['spindle', 'k-complex', 'arousal', 'cue'])
         .map(({ id, kind, start, duration }) => ({ id, kind: kind as TraceMark['kind'], start, duration })),
-    [view, from]
+    [view, from, pageSeconds]
   );
   const sounds = useMemo(() => view.events({ from: 0, to: view.duration }, ['cue']), [view]);
   const ticks = useMemo(() => sounds.map(({ start }) => ({ time: start })), [sounds]);
@@ -377,23 +384,73 @@ function NightDeck({
         >
           <span className="h-1 w-10 rounded-full bg-track group-hover:bg-line-strong" />
         </div>
-        <p className="shrink-0 border-b border-line-subtle px-3 pb-1.5 text-label text-fg-2" data-epoch-rule="">
-          <span className="font-medium text-fg tabular-nums">Epoch {epoch + 1}</span> · {timeline.rules[epoch]}
-          {fitting?.last && (
-            <span data-last-asked="">
-              {' '}
-              · Asked at {clockText(bedtime, fitting.last.at)}: {fitting.name}{' '}
-              {CHECKS.find((check) => check.kind === fitting.last!.kind)?.done}.
-            </span>
-          )}
-          {lastSound && (
-            <span data-last-sound="">
-              {' '}
-              · A sound of {Math.round(lastSound.values.loudness!)} dB at {clockText(bedtime, lastSound.values.at!)}:{' '}
-              {HEARD_WORDS[lastSound.values.outcome!]}.
-            </span>
-          )}
-        </p>
+        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-subtle px-3 pb-1.5">
+          <p className="min-w-[240px] flex-1 text-label text-fg-2" data-epoch-rule="">
+            <span className="font-medium text-fg tabular-nums">Epoch {epoch + 1}</span> · {timeline.rules[epoch]}
+            {fitting?.last && (
+              <span data-last-asked="">
+                {' '}
+                · Asked at {clockText(bedtime, fitting.last.at)}: {fitting.name}{' '}
+                {CHECKS.find((check) => check.kind === fitting.last!.kind)?.done}.
+              </span>
+            )}
+            {lastSound && (
+              <span data-last-sound="">
+                {' '}
+                · A sound of {Math.round(lastSound.values.loudness!)} dB at {clockText(bedtime, lastSound.values.at!)}:{' '}
+                {HEARD_WORDS[lastSound.values.outcome!]}.
+              </span>
+            )}
+          </p>
+          <div className="flex items-center gap-1.5 text-label" data-deck-tools="">
+            <div role="radiogroup" aria-label="Length of a page" className="flex rounded-full bg-track p-0.5">
+              {PAGES.map((seconds) => (
+                <button
+                  key={seconds}
+                  type="button"
+                  role="radio"
+                  aria-checked={pageSeconds === seconds}
+                  onClick={() => setPageSeconds(seconds)}
+                  className={`h-9 rounded-full px-3 font-medium tabular-nums ${pageSeconds === seconds ? 'bg-tab-active text-fg' : 'text-fg-2 hover:text-fg'}`}
+                >
+                  {seconds} s
+                </button>
+              ))}
+            </div>
+            <div role="group" aria-label="Height of the traces" className="flex items-center rounded-full bg-track p-0.5">
+              <button
+                type="button"
+                aria-label="Draw the traces smaller"
+                disabled={gain <= GAINS[0]}
+                onClick={() => setGain(GAINS[Math.max(0, GAINS.indexOf(gain as (typeof GAINS)[number]) - 1)]!)}
+                className="grid size-9 place-items-center rounded-full text-fg hover:bg-track-raised disabled:opacity-40"
+              >
+                <Icon as={Minus} size={16} />
+              </button>
+              <span className="w-9 text-center font-medium text-fg-soft tabular-nums" aria-live="polite">
+                {gain}×
+              </span>
+              <button
+                type="button"
+                aria-label="Draw the traces larger"
+                disabled={gain >= GAINS[GAINS.length - 1]!}
+                onClick={() => setGain(GAINS[Math.min(GAINS.length - 1, GAINS.indexOf(gain as (typeof GAINS)[number]) + 1)]!)}
+                className="grid size-9 place-items-center rounded-full text-fg hover:bg-track-raised disabled:opacity-40"
+              >
+                <Icon as={Plus} size={16} />
+              </button>
+            </div>
+            <button
+              type="button"
+              aria-pressed={marked}
+              aria-label="Mark what happened: spindles, K-complexes, arousals, sounds"
+              onClick={() => setMarked(!marked)}
+              className={`grid size-10 place-items-center rounded-full ${marked ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
+            >
+              <Icon as={Tag} size={16} />
+            </button>
+          </div>
+        </div>
         <div className="min-h-0 flex-1">
           <TraceDeck
             client={client}
@@ -401,12 +458,13 @@ function NightDeck({
             channels={channels}
             reference={beside}
             from={from}
-            seconds={PAGE_SECONDS}
+            seconds={pageSeconds}
             time={time}
             night={night}
-            marks={marks}
+            marks={marked ? marks : []}
             live={fitting !== null}
-            summary={`Traces of the ${channels.length} channels of the device (${device.name})${beside ? `, with ${beside.channels.length} channels of a sleep laboratory under them for comparison` : ''}, from ${clockText(bedtime, from)} for ${PAGE_SECONDS} seconds. Epoch ${epoch + 1}, stage ${STAGE_WORDS[stage] ?? stage}.`}
+            gain={gain}
+            summary={`Traces of the ${channels.length} channels of the device (${device.name})${beside ? `, with ${beside.channels.length} channels of a sleep laboratory under them for comparison` : ''}, from ${clockText(bedtime, from)} for ${pageSeconds} seconds. Epoch ${epoch + 1}, stage ${STAGE_WORDS[stage] ?? stage}.`}
           />
         </div>
       </div>

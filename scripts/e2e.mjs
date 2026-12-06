@@ -329,6 +329,39 @@ try {
     await page.getByRole('dialog').waitFor({ state: 'detached' });
   });
 
+  await step('The page of traces can be ten seconds long, taller, and without its marks', async () => {
+    const plot = page.locator('[data-trace-deck] canvas');
+    const tools = page.locator('[data-deck-tools]');
+    const slider = page.locator('[data-transport] [role="slider"]');
+    await slider.focus();
+    await page.keyboard.press('Home');
+    for (let i = 0; i < 12; i += 1) await page.keyboard.press('Shift+ArrowRight');
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
+    const thirty = await plot.evaluate((canvas) => canvas.toDataURL());
+
+    await tools.getByRole('radio', { name: '10 s' }).click();
+    await page.waitForFunction(() => /for 10 seconds/.test(document.querySelector('[data-trace-deck] canvas').getAttribute('aria-label')));
+    await page.waitForTimeout(400);
+    const ten = await plot.evaluate((canvas) => canvas.toDataURL());
+    assert.notEqual(ten, thirty, 'ten seconds are drawn wider than thirty');
+
+    await tools.getByRole('button', { name: 'Draw the traces larger' }).click();
+    await page.waitForTimeout(300);
+    assert.notEqual(await plot.evaluate((canvas) => canvas.toDataURL()), ten, 'and taller when asked');
+    if (shots) await page.screenshot({ path: `${shots}/ten-seconds.png` });
+
+    const marks = tools.getByRole('button', { name: /^Mark what happened/ });
+    assert.equal(await marks.getAttribute('aria-pressed'), 'true');
+    await marks.click();
+    assert.equal(await page.locator('[data-trace-marks]').count(), 0);
+
+    // As it was, for the steps that follow.
+    await marks.click();
+    await tools.getByRole('button', { name: 'Draw the traces smaller' }).click();
+    await tools.getByRole('radio', { name: '30 s' }).click();
+    await page.waitForFunction(() => /for 30 seconds/.test(document.querySelector('[data-trace-deck] canvas').getAttribute('aria-label')));
+  });
+
   await step('A shared link reopens the same night', async () => {
     const bench = page.locator('[data-workbench]');
     const slider = page.locator('[data-transport] [role="slider"]');
