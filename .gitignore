@@ -1,0 +1,22 @@
+# Dependencies and builds
+node_modules
+dist
+coverage
+*.tsbuildinfo
+
+# Local settings
+.vercel
+.env*
+*.local
+.DS_Store
+
+# Python tools
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+
+# Generated recordings: write them anywhere, they are rebuilt from a seed
+*.edf
+*.bdf
