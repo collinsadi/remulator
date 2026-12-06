@@ -7,6 +7,7 @@ automatic stager and event detectors see only the recording. And the engine's
 own promises are checked: the same night twice, and fast enough.
 """
 
+import functools
 import statistics
 from collections.abc import Callable
 from typing import Any
@@ -322,6 +323,39 @@ suite.row("night.spectra.shape_n2_back", "Distance of the spectrum at O2-M1 in N
 
 
 # ---------------------------------------------------------------- the engine's own promises
+
+
+@functools.lru_cache(maxsize=2)
+def _second_reading(quick: bool) -> dict[str, float]:
+    """Score nights a second time, from the rules as the page states them, and compare with the engine.
+
+    One night in eight has sounds in it, some too soon after another for the arousal they bring to
+    be scored: only there do the rules meet an arousal they must leave out.
+    """
+    from .. import rules
+
+    epochs = same = arousals = marked = 0
+    for index in range(24 if quick else 200):
+        sounds = [(at, loudness) for start in range(1200, 27600, 300) for at, loudness in ((start, 58.0), (start + 7.0, 68.0))] if index % 8 == 7 else []
+        evidence = engine.evidence_of(3000 + index, (25, 45, 70)[index % 3], ("female", "male")[index % 2], sounds)
+        stages, numbers, scored = rules.score(evidence)
+        ours = list(zip(stages, numbers, strict=True))
+        theirs = list(zip(evidence["stages"], evidence["rules"], strict=True))
+        same += sum(1 for one, other in zip(ours, theirs, strict=True) if one == other)
+        epochs += len(ours)
+        marked += sum(1 for one, other in zip(scored, evidence["arousalScored"], strict=True) if one == other)
+        arousals += len(scored)
+    return {"epochs": same / epochs, "arousals": marked / arousals}
+
+
+@suite.row("night.rules.second_reading", "Epochs to which a second reading of the scoring rules gives the engine's stage and rule (share)")
+def _same_epochs(context: RunContext) -> float:
+    return _second_reading(context.quick)["epochs"]
+
+
+@suite.row("night.rules.arousals_scored", "Arousals that the second reading scores, or leaves unscored, as the engine does (share)")
+def _same_arousals(context: RunContext) -> float:
+    return _second_reading(context.quick)["arousals"]
 
 
 @suite.row("night.determinism.same_recording", "The same night recorded twice, by several threads and then by one, gives the same file (1 if so)")

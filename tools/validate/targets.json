@@ -1052,6 +1052,50 @@
       "note": "At the back of the head single real nights lie 0.19 from the median, and at most 0.63."
     },
     {
+      "id": "night.rules.second_reading",
+      "suite": "night",
+      "metric": "Epochs to which a second reading of the scoring rules gives the engine's stage and rule",
+      "unit": "share",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "nights": 200,
+        "ages": [25, 45, 70],
+        "with_sounds": 25
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The rules are applied a second time by other code (tools/validate/src/remulator_validate/rules.py), written from docs/science/scoring-rules.md, to what the engine says the rules read of each night. Every epoch must get the same stage and the same rule number."
+    },
+    {
+      "id": "night.rules.arousals_scored",
+      "suite": "night",
+      "metric": "Arousals that the second reading scores, or leaves unscored, as the engine does",
+      "unit": "share",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "nights": 200,
+        "ages": [25, 45, 70],
+        "with_sounds": 25
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "One night in eight has sounds in it, in pairs seven seconds apart, so that some arousals come too soon after another to be scored."
+    },
+    {
       "id": "night.determinism.same_recording",
       "suite": "night",
       "metric": "The same night recorded twice, by several threads and then by one, gives the same file",

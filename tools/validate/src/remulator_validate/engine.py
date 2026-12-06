@@ -68,6 +68,20 @@ def recorded_night(
         yield path, truth
 
 
+def evidence_of(seed: int, age: int, sex: str, sounds: Sequence[tuple[float, float]] = ()) -> dict[str, Any]:
+    """What the scoring rules read of one night, with the engine's own stages and rules, without its signals.
+
+    `sounds` are sounds in the sleeper's room: seconds from lights-out, and decibels.
+    """
+    with tempfile.TemporaryDirectory(prefix="remulator-night-") as folder:
+        path = Path(folder) / f"night-{seed}.edf"
+        arguments = ["--seed", str(seed), "--device", "psg", "--out", str(path), "--age", str(age), "--sex", sex, "--truth-only", "--evidence"]
+        if sounds:
+            arguments += ["--sounds", ",".join(f"{at:g}:{loudness:g}" for at, loudness in sounds)]
+        _node("night.ts", *arguments)
+        return json.loads(path.with_suffix(".evidence.json").read_text(encoding="utf-8"))
+
+
 def truth_of(seed: int, age: int, sex: str) -> dict[str, Any]:
     """The truth of one night, without its signals."""
     with tempfile.TemporaryDirectory(prefix="remulator-night-") as folder:
