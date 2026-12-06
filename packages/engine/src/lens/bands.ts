@@ -35,6 +35,8 @@ const FOREHEAD: Common = { rate: 256, highPassHz: 0.5, noise: 1.6, range: [-725,
 export const FOREHEAD_BAND: Device = {
   id: 'forehead-4',
   name: 'Forehead band, 4 channels',
+  electrode: 'dry-fabric',
+  whenOff: 'rail',
   mainsMicrovolts: 4,
   driftMicrovolts: 14,
   channels: [
@@ -54,6 +56,10 @@ const FRONTAL: Common = { rate: 256, highPassHz: 0.1, noise: 1, range: [-1976, 1
 export const FRONTAL_BAND: Device = {
   id: 'frontal-2',
   name: 'Frontal band, 2 channels',
+  electrode: 'hydrogel',
+  // The maker gives 0.8 to 2 gigohms.
+  inputImpedanceMohm: 1000,
+  whenOff: 'rail',
   mainsMicrovolts: 1.5,
   driftMicrovolts: 7,
   channels: [channel('F7-Fpz', 'F7', 'Fpz', FRONTAL), channel('F8-Fpz', 'F8', 'Fpz', FRONTAL)]
@@ -68,6 +74,8 @@ const DRY: Common = { rate: 250, highPassHz: 0.4, lowPassHz: 35, noise: 2, range
 export const DRY_HEADBAND: Device = {
   id: 'dry-headband',
   name: 'Dry headband, front and back',
+  electrode: 'dry-pins',
+  whenOff: 'flat',
   mainsMicrovolts: 5,
   driftMicrovolts: 18,
   channels: [
@@ -98,6 +106,8 @@ const SALINE_SITES = ['AF3', 'F7', 'F3', 'FC5', 'T7', 'P7', 'O1', 'O2', 'P8', 'T
 export const SALINE_HEADSET: Device = {
   id: 'saline-14',
   name: 'Saline headset, 14 channels',
+  electrode: 'saline-felt',
+  whenOff: 'flat',
   mainsMicrovolts: 2,
   driftMicrovolts: 9,
   channels: SALINE_SITES.map((site) => channel(site, site, 'P3', SALINE))
@@ -118,6 +128,8 @@ const PAIRED: Common = {
 export const PAIRED_BAND: Device = {
   id: 'paired-band',
   name: 'Forehead band of the paired nights',
+  electrode: 'dry-fabric',
+  whenOff: 'flat',
   mainsMicrovolts: 3,
   driftMicrovolts: 14,
   channels: [channel('AF7-M1', 'AF7', 'M1', PAIRED), channel('AF8-M1', 'AF8', 'M1', PAIRED)]

@@ -64,6 +64,8 @@ const wide = (label: string, family: 'EEG' | 'EOG', plus: Channel['plus']): Chan
 export const REFERENCE_LAB: Device = {
   id: 'psg-m1',
   name: 'Sleep laboratory, left mastoid',
+  electrode: 'gel-cup',
+  whenOff: 'flat',
   mainsMicrovolts: 0.8,
   driftMicrovolts: 8,
   channels: [
@@ -82,6 +84,8 @@ export const REFERENCE_LAB: Device = {
 export const LAB: Device = {
   id: 'psg',
   name: 'Sleep laboratory',
+  electrode: 'gel-cup',
+  whenOff: 'flat',
   mainsMicrovolts: 0.8,
   driftMicrovolts: 8,
   channels: [

@@ -5,6 +5,7 @@
 import { bodyAt } from './body.ts';
 import { brainAt, CORTEX_PATCHES } from './brain.ts';
 import { deviceById } from './devices.ts';
+import { createContact, electrodePlaces, type Contact } from './lens/contact.ts';
 import { createLens, type Lens as DeviceLens } from './lens/lens.ts';
 import { REASONS, STAGE_NAMES } from './score/labels.ts';
 import { buildScore, type Score } from './score/score.ts';
@@ -93,6 +94,8 @@ export type NightView = Omit<Night, 'signals' | 'branch'>;
 
 function viewOf(score: Score, weights: () => EventWeights): NightView {
   const tables = readers(score);
+  // The contact of each device asked about so far, as it is fitted.
+  const contacts = new Map<string, Contact>();
 
   function timeline(): Timeline {
     const run = score.drivers;
@@ -137,7 +140,18 @@ function viewOf(score: Score, weights: () => EventWeights): NightView {
     events,
     body: (t) => bodyAt(score, t),
     patches: CORTEX_PATCHES,
-    brain: (t, into) => brainAt(score, weights(), t, into)
+    brain: (t, into) => brainAt(score, weights(), t, into),
+    contact(lens, t) {
+      const key = `${lens.device} ${JSON.stringify(lens.fit)}`;
+      let made = contacts.get(key);
+      if (!made) {
+        const device = deviceById(lens.device);
+        made = createContact(score, device, electrodePlaces(device), lens.fit);
+        contacts.set(key, made);
+      }
+      const second = Math.floor(t);
+      return made.places.map((place, e) => ({ place, kohm: made.kohm(e, second), state: made.state(e, second) }));
+    }
   };
 }
 
@@ -165,10 +179,10 @@ function nightOf(config: NightConfig, score: Score): EngineNight {
   const getSources = (): Sources => (sources ??= createSources(score));
 
   function lensFor(lens: Lens): DeviceLens {
-    const key = `${lens.device} ${lens.room.mainsHz}`;
+    const key = `${lens.device} ${lens.room.mainsHz} ${JSON.stringify(lens.fit)}`;
     let made = lenses.get(key);
     if (!made) {
-      made = createLens(getSources(), deviceById(lens.device), lens.room);
+      made = createLens(getSources(), deviceById(lens.device), lens.room, lens.fit);
       lenses.set(key, made);
     }
     return made;

@@ -253,6 +253,18 @@ export interface CortexPatch {
 export type DeviceId = string;
 
 /** Where a band sits on the head and how tight it is. */
+/** How well an electrode touches the head. */
+export type ContactState = 'good' | 'fair' | 'poor' | 'off';
+
+/** One electrode's contact with the head at a moment. */
+export interface ElectrodeContact {
+  /** Where on the head it is: a site such as "AF7". */
+  place: string;
+  /** Its impedance, in kilohms. */
+  kohm: number;
+  state: ContactState;
+}
+
 export interface FitState {
   size: string;
   /** Millimetres above the designed position. */
@@ -300,6 +312,8 @@ export interface Night {
   readonly patches: readonly CortexPatch[];
   /** What the cortex is doing at one moment. `into`, if given, is filled and returned, so a view can ask every frame. */
   brain(t: Seconds, into?: BrainState): BrainState;
+  /** How well each electrode of a device touches the head at one moment, in the order the device's channels name them. */
+  contact(lens: Lens, t: Seconds): ElectrodeContact[];
   /** What a device records. Changing the lens never re-runs the night. */
   signals(lens: Lens, range: TimeRange): SignalBlock;
   /** A what-if: the same night with one more event. Nothing before the event changes. */

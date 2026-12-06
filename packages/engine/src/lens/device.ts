@@ -63,10 +63,19 @@ export interface Channel {
   transducer: string;
 }
 
+/** What an electrode is made of, which decides how well it touches the head and for how long. */
+export type ElectrodeType = 'gel-cup' | 'hydrogel' | 'saline-felt' | 'dry-fabric' | 'dry-pins';
+
 export interface Device {
   id: string;
   name: string;
   channels: readonly Channel[];
+  /** What its electrodes on the head are made of. */
+  electrode: ElectrodeType;
+  /** The input impedance of its amplifier, in megohms, where the maker gives it. Left out, a usual value stands in. */
+  inputImpedanceMohm?: number;
+  /** What a channel shows once one of its electrodes has come off: the end of the converter's range, or a flat line. */
+  whenOff: 'rail' | 'flat';
   /** How much mains hum reaches a channel on the body before any notch, in microvolts. */
   mainsMicrovolts: number;
   /**

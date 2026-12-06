@@ -11,17 +11,20 @@
 
 import { acos, clamp, cos as cosOf, exp, sin as sinOf, TAU } from '../core/maths.ts';
 import { wander } from '../core/noise.ts';
-import { fillNoise, stream, STREAM, uniform } from '../core/rng.ts';
+import { fillNoise, normal, stream, STREAM, uniform } from '../core/rng.ts';
 import { eyes as eyesOf, offsetAlongScalp, siteDirection } from '../head/sites.ts';
 import { leadField, type Dipole } from '../head/sphere.ts';
 import { dot, unit, type Vec3 } from '../head/vector.ts';
+import { contact as cp, electrodes as electrodeKinds } from '../params/contact.ts';
 import { pickup } from '../params/events.ts';
 import { head as hp } from '../params/head.ts';
 import { BLOCK, FS } from '../synth/background.ts';
 import { MUSCLE, MUSCLES, oxygenAt, SLOW_BLOCK, SLOW_FS } from '../synth/body-sources.ts';
 import { PATCHES, patchGains } from '../synth/patches.ts';
 import type { SourceBlock, Sources } from '../synth/sources.ts';
-import type { Room, SignalBlock, Stream as SignalStream, TimeRange } from '../types.ts';
+import { overlapping } from '../score/table.ts';
+import type { FitState, Room, SignalBlock, Stream as SignalStream, TimeRange } from '../types.ts';
+import { AS_DESIGNED, createContact, electrodePlaces, type Contact } from './contact.ts';
 import type { Device, Place } from './device.ts';
 import { filter, highPass, lowPass, type Section } from './filters.ts';
 import { createResampler, type Resampler } from './resample.ts';
@@ -30,6 +33,8 @@ import { createResampler, type Resampler } from './resample.ts';
 const SPAN = BLOCK / FS;
 /** Samples between two readings of an electrode's drift: an eighth of a second. */
 const DRIFT_STEP = 32;
+/** Seconds a knock to an electrode takes to settle back. */
+const POP_SECONDS = 6;
 /** Blocks of lead-in before a block is filtered. */
 const LEAD = 2;
 const RADIANS = TAU / 360;
@@ -67,6 +72,8 @@ interface Mix {
 
 export interface Lens {
   readonly device: Device;
+  /** How well each of the device's electrodes touches the head, through the night. */
+  readonly contact: Contact;
   /** The samples of each channel over block `index`: four seconds at the channel's own rate. */
   block(index: number): Float32Array[];
   /**
@@ -76,7 +83,7 @@ export interface Lens {
   window(range: TimeRange): SignalBlock;
 }
 
-export function createLens(sources: Sources, device: Device, room: Room): Lens {
+export function createLens(sources: Sources, device: Device, room: Room, fit: FitState = AS_DESIGNED): Lens {
   const { head, score } = sources;
   const seed = score.config.seed;
   const eyePlaces = eyesOf(head.scalpRadius);
@@ -84,12 +91,8 @@ export function createLens(sources: Sources, device: Device, room: Room): Lens {
 
   // ---------------------------------------------------------------- what each electrode hears
 
-  const places: Place[] = [];
-  for (const channel of device.channels) {
-    if (channel.kind !== 'head') continue;
-    if (!channel.plus || !channel.minus) throw new RangeError(`Channel ${channel.label} needs two places on the head.`);
-    for (const place of [channel.plus, channel.minus]) if (!places.includes(place)) places.push(place);
-  }
+  const places: Place[] = electrodePlaces(device);
+  const contact = createContact(score, device, places, fit);
   const directions = places.map(directionOf);
   const cortexGain = patchGains(head, directions);
 
@@ -187,23 +190,43 @@ export function createLens(sources: Sources, device: Device, room: Room): Lens {
   const electrodeDrift = places.map(() => new Float32Array(BLOCK));
   let electrodesAt = -1;
 
-  /** The noise and the drift of every electrode over a block. */
+  // What a body movement does to an electrode: its potential steps, and settles back.
+  const knocks = stream(seed, STREAM.contact, 1);
+  const popSize = electrodeKinds[device.electrode].popMicrovolts;
+  const moves = score.drivers.moves;
+
+  /** The noise and the drift of every electrode over a block, as its contact at the time makes them. */
   function electrodesOver(index: number): void {
     if (index === electrodesAt) return;
     electrodesAt = index;
     const from = index * SPAN;
+    const [firstMove, endMove] = overlapping(moves, from - POP_SECONDS, from + SPAN);
     places.forEach((_, e) => {
+      const kohm = contact.kohm(e, from);
+      // A poorer contact is a noisier one, and wanders more.
+      const noisier = Math.sqrt(1 + kohm / cp.noiseKohm);
+      const wandering = 1 + kohm / cp.driftKohm;
       fillNoise(electrodes[e]!, index * BLOCK, noise, 0, BLOCK);
       const own = electrodeNoise[e]!;
       // Half the channel's noise comes from each of its two electrodes.
-      for (let n = 0; n < BLOCK; n += 1) own[n] = noise[n]! * 0.7071067811865476;
+      for (let n = 0; n < BLOCK; n += 1) own[n] = noise[n]! * 0.7071067811865476 * noisier;
       // The drift is slow: worked out eight times a second and joined by straight lines.
       const drift = electrodeDrift[e]!;
-      let last = driftAt(e, from);
+      let last = wandering * driftAt(e, from);
       for (let k = 0; k < BLOCK / DRIFT_STEP; k += 1) {
-        const next = driftAt(e, from + ((k + 1) * DRIFT_STEP) / FS);
+        const next = wandering * driftAt(e, from + ((k + 1) * DRIFT_STEP) / FS);
         for (let n = 0; n < DRIFT_STEP; n += 1) drift[k * DRIFT_STEP + n] = last + ((next - last) * n) / DRIFT_STEP;
         last = next;
+      }
+      // Each movement of the body knocks the electrode: a step that settles back over a second or two.
+      for (let m = firstMove; m < endMove; m += 1) {
+        const size = popSize * exp(0.6 * normal(knocks, m, 2 * e)) * (normal(knocks, m, 2 * e + 1) < 0 ? -1 : 1);
+        const begins = moves.columns.start[m]! + 0.3 * uniform(knocks, m, 1000 + e);
+        for (let n = Math.max(0, Math.ceil((begins - from) * FS)); n < BLOCK; n += 1) {
+          const since = from + n / FS - begins;
+          if (since >= POP_SECONDS) break;
+          drift[n] = drift[n]! + size * (1 - exp(-since / 0.04)) * exp(-since / 1.2);
+        }
       }
     });
   }
@@ -288,13 +311,20 @@ export function createLens(sources: Sources, device: Device, room: Room): Lens {
       if (mix.hum > 0) {
         // The mains: a steady sine, kept going by turning it a step for each sample. A block is a
         // whole number of mains cycles long, so every block starts at the same point of the cycle.
+        // On the head it is also let in by the two contacts being unequal: the voltage the body
+        // carries, times the difference of their impedances, over the amplifier's own.
+        let hum = mix.hum;
+        if (channel.kind === 'head') {
+          const unequal = Math.abs(contact.kohm(places.indexOf(channel.plus!), from) - contact.kohm(places.indexOf(channel.minus!), from));
+          hum += (cp.commonModeMillivolts * 1000 * unequal) / (contact.inputMohm * 1000);
+        }
         const step = (TAU * room.mainsHz) / mix.made;
         const turn = mix.humPhase * TAU;
         const [stepSin, stepCos] = [sinOf(step), cosOf(step)];
         let x = sinOf(turn);
         let y = cosOf(turn);
         for (let n = 0; n < length; n += 1) {
-          out[n] = out[n]! + mix.hum * x;
+          out[n] = out[n]! + hum * x;
           const next = x * stepCos + y * stepSin;
           y = y * stepCos - x * stepSin;
           x = next;
@@ -354,6 +384,17 @@ export function createLens(sources: Sources, device: Device, room: Room): Lens {
           block = new Float32Array(resampler.perBlock);
           resampler.block(run.subarray(lead), block);
         }
+        // A channel one of whose electrodes has come off shows nothing of the head: the end of
+        // the converter's range, or a flat line, second by second.
+        if (channel.kind === 'head') {
+          const [plus, minus] = [places.indexOf(channel.plus!), places.indexOf(channel.minus!)];
+          for (let second = 0; second < SPAN; second += 1) {
+            const at = index * SPAN + second;
+            if (contact.state(plus, at) !== 'off' && contact.state(minus, at) !== 'off') continue;
+            if (block === own[c]) block = block.slice();
+            block.fill(device.whenOff === 'rail' ? channel.range[1] : 0, second * channel.rate, (second + 1) * channel.rate);
+          }
+        }
         // The converter holds whole steps, between its lowest and highest.
         if (channel.step !== undefined || resampler) {
           const [lowest, highest] = channel.range;
@@ -394,5 +435,5 @@ export function createLens(sources: Sources, device: Device, room: Room): Lens {
     return { t0: range.from, streams: [...groups.values()] };
   }
 
-  return { device, block, window };
+  return { device, contact, block, window };
 }
