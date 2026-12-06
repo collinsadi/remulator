@@ -18,6 +18,8 @@ import type { Patch } from './cortex.ts';
 
 /** The site each patch lies under, its region (frontal, central, parietal, occipital, temporal) and its side. */
 const LAYOUT: readonly (readonly [SiteName, number, number])[] = [
+  ['Fp1', 0, -1],
+  ['Fp2', 0, 1],
   ['F3', 0, -1],
   ['F4', 0, 1],
   ['Fz', 0, 0],

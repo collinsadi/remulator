@@ -7,6 +7,7 @@
 // where it is applied. docs/science/scoring-rules.md lists them with where each was read.
 
 import type { SleeperModel } from '../model/sleeper.ts';
+import { slowWave as sw } from '../params/events.ts';
 import type { DriverRun } from './drivers.ts';
 import { EYE, type EyeMovements } from './eyes.ts';
 import type { Tracks } from './tracks.ts';
@@ -148,7 +149,8 @@ export function buildLabels({ run, tracks, sleeper, slowWaves, spindles, eyes }:
     toneLow[e] = low > EPOCH / 2 ? 1 : 0;
   }
   for (let i = 0; i < slowWaves.count; i += 1) {
-    if (slowWaves.columns.amplitude[i]! < SLOW_WAVE_MICROVOLTS) continue;
+    // A scorer measures the trace, where the background adds to the wave.
+    if (slowWaves.columns.amplitude[i]! + sw.readsLarger < SLOW_WAVE_MICROVOLTS) continue;
     const start = slowWaves.columns.start[i]!;
     const end = start + slowWaves.columns.duration[i]!;
     for (let e = Math.floor(start / EPOCH); e <= Math.floor(end / EPOCH) && e < epochs; e += 1) {

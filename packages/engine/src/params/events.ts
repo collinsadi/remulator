@@ -45,7 +45,7 @@ const WHERE = tuned('how large each kind of event is on each channel of the lab 
  * event is given where a lab measures it, and these say how much of it the other regions carry.
  */
 export const where = {
-  slowWave: byRegion('where.slow_wave', [1, 0.8, 0.55, 0.35, 0.45], 'share', 'How large a slow wave is.', WHERE),
+  slowWave: byRegion('where.slow_wave', [1, 0.72, 0.5, 0.36, 0.4], 'share', 'How large a slow wave is.', WHERE),
   fastSpindle: byRegion('where.fast_spindle', [0.45, 1, 0.95, 0.3, 0.3], 'share', 'How large a fast spindle is.', WHERE),
   slowSpindle: byRegion('where.slow_spindle', [1, 0.6, 0.3, 0.1, 0.3], 'share', 'How large a slow spindle is.', WHERE),
   vertex: byRegion('where.vertex', [0.45, 1, 0.5, 0.1, 0.15], 'share', 'How large a vertex sharp wave is on the midline.', WHERE),
@@ -79,8 +79,9 @@ export const slowWave = {
   rateByDepth: [
     [0.15, 0],
     [0.25, 1.2],
-    [0.48, 4],
-    [0.6, 13],
+    [0.5, 3],
+    [0.58, 6],
+    [0.66, 16],
     [0.8, 32],
     [1, 42]
   ] as const,
@@ -128,6 +129,13 @@ export const slowWave = {
     MASSIMINI
   ),
   frontalStart: p('slow_wave.frontal_start', 0.8, 'share', 'Share of slow waves that start at the front of the head.', MASSIMINI),
+  readsLarger: p(
+    'slow_wave.reads_larger',
+    25,
+    'µV',
+    'How much larger a slow wave reads on the trace than it was drawn, because the background adds to it. A scorer measures the trace, so the scoring rules add this to the size of a wave before they judge it. Measured on the frontal channel of the lab montage: 29 µV in light sleep, more in deep sleep.',
+    SLOW
+  ),
   spindleAfter: p('slow_wave.spindle_after', 0.45, 'chance', 'Chance that a K-complex carries a spindle on its rising side.', MOLLE)
 };
 
@@ -139,9 +147,9 @@ export const spindle = {
     [0.2, 1.8],
     [0.3, 3.1],
     [0.45, 3.5],
-    [0.6, 3.0],
-    [0.8, 2.0],
-    [1, 1.5]
+    [0.6, 2.4],
+    [0.8, 1.0],
+    [1, 0.5]
   ] as const,
   rateNote: p('spindle.rate', 3.5, 'per minute', 'Spindles a minute in settled N2, before a detector has missed the small ones.', SPINDLES),
   ratePerDecade: p('spindle.rate_per_decade', -0.07, 'share per decade', 'How much rarer spindles get with each decade of age.', PURCELL),
@@ -204,7 +212,7 @@ export const spindle = {
 export const vertex = {
   perMinute: p('vertex.per_minute', 5, 'per minute', 'Vertex sharp waves a minute in the lightest sleep.', LOOK),
   depth: range('vertex.depth', 0.06, 0.26, '0–1', 'The depths of NREM sleep between which vertex sharp waves appear.', LOOK),
-  amplitude: p('vertex.amplitude', 85, 'µV', 'Median size of a vertex sharp wave at the centre of the head.', LOOK),
+  amplitude: p('vertex.amplitude', 60, 'µV', 'Median size of a vertex sharp wave at the centre of the head.', LOOK),
   amplitudeSpread: p('vertex.amplitude_spread', 0.4, 'log units', 'Spread of the size of vertex sharp waves.', LOOK),
   seconds: range('vertex.seconds', 0.12, 0.26, 's', 'Length of a vertex sharp wave. The scoring definition puts it under 0.5 s.', AASM)
 };
@@ -271,13 +279,13 @@ export const eyes = {
 
 /** Muscle tone at the chin, as the height of the EMG in microvolts (RMS). */
 export const muscle = {
-  wake: p('muscle.wake', 11, 'µV', 'Chin tone in relaxed wake.', MUSCLE),
-  light: p('muscle.light', 6, 'µV', 'Chin tone in light NREM sleep.', MUSCLE),
-  deep: p('muscle.deep', 3.6, 'µV', 'Chin tone in deep NREM sleep.', MUSCLE),
-  rem: p('muscle.rem', 1.1, 'µV', 'Chin tone in REM, when the muscles are slack: the lowest of the night.', MUSCLE),
+  wake: p('muscle.wake', 5.6, 'µV', 'Chin tone in relaxed wake.', MUSCLE),
+  light: p('muscle.light', 1.3, 'µV', 'Chin tone in light NREM sleep.', MUSCLE),
+  deep: p('muscle.deep', 0.9, 'µV', 'Chin tone in deep NREM sleep.', MUSCLE),
+  rem: p('muscle.rem', 0.6, 'µV', 'Chin tone in REM, when the muscles are slack: the lowest of the night.', MUSCLE),
   wander: p('muscle.wander', 0.25, 'log units', 'How much chin tone drifts over a minute or so.', MUSCLE),
   arousalTimes: range('muscle.arousal_times', 1.8, 4.5, 'times', 'How much chin tone rises in an arousal.', MUSCLE),
-  moveMicrovolts: p('muscle.move', 60, 'µV', 'Height of the EMG during a body movement.', MUSCLE),
+  moveMicrovolts: p('muscle.move', 30, 'µV', 'Height of the EMG during a body movement.', MUSCLE),
   twitchesPerMinute: p(
     'muscle.twitches_per_minute',
     2.5,
@@ -286,7 +294,7 @@ export const muscle = {
     MUSCLE
   ),
   twitchSeconds: range('muscle.twitch_seconds', 0.08, 0.35, 's', 'Length of a twitch.', MUSCLE),
-  twitchMicrovolts: p('muscle.twitch', 14, 'µV', 'Median height of a twitch.', MUSCLE)
+  twitchMicrovolts: p('muscle.twitch', 5, 'µV', 'Median height of a twitch.', MUSCLE)
 };
 
 /** The heart. */
@@ -324,7 +332,13 @@ export const pickup = {
   ),
   forehead: p('pickup.forehead', 0.7, 'times', 'Tone of the forehead muscle, as a share of the chin muscle.', MUSCLE),
   temple: p('pickup.temple', 0.8, 'times', 'Tone of the muscles of the temples, as a share of the chin muscle.', MUSCLE),
-  neck: p('pickup.neck', 0.9, 'times', 'Tone of the neck muscles behind the ears, as a share of the chin muscle.', MUSCLE),
+  neck: p(
+    'pickup.neck',
+    1.0,
+    'times',
+    'Tone of the neck muscles where they join the bone behind each ear, under the mastoid electrodes, as a share of the chin muscle.',
+    MUSCLE
+  ),
   leg: p('pickup.leg', 0.35, 'times', 'Tone of the shin muscles, as a share of the chin muscle.', MUSCLE),
   heartMicrovolts: p(
     'pickup.heart',

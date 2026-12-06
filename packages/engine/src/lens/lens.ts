@@ -35,8 +35,8 @@ const MUSCLE_PLACES: readonly (readonly [number, Place])[] = [
   [MUSCLE.forehead, 'Fpz'],
   [MUSCLE.leftTemple, 'FT7'],
   [MUSCLE.rightTemple, 'FT8'],
-  [MUSCLE.leftNeck, 'P9'],
-  [MUSCLE.rightNeck, 'P10']
+  [MUSCLE.leftNeck, 'M1'],
+  [MUSCLE.rightNeck, 'M2']
 ];
 /** The line of the heart as the head sees it: down and to the left. */
 const HEART_LINE = unit([0.5, -0.85, 0.15]);

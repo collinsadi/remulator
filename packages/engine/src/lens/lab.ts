@@ -20,7 +20,7 @@ const head = (label: string, family: 'EEG' | 'EOG', plus: Channel['plus'], minus
   highPassHz: 0.3,
   lowPassHz: 35,
   notch: true,
-  noise: 0.9,
+  noise: 1.6,
   range: [-3200, 3200],
   transducer: CUP
 });
@@ -34,7 +34,7 @@ const muscle = (label: string, fileLabel: string, which: Channel['muscle']): Cha
   highPassHz: 10,
   lowPassHz: 100,
   notch: true,
-  noise: 0.7,
+  noise: 0.6,
   range: [-3200, 3200],
   transducer: CUP
 });

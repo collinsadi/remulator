@@ -38,8 +38,9 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
 
   const make = (start: number, slot: number, depth: number, called: boolean): number => {
     const duration = clamp(sw.seconds * exp(sw.secondsSpread * normal(draws, slot, 2)), sw.shortest, sw.longest);
-    // Deeper sleep makes larger waves.
-    const size = sleeper.slowWaveAmplitude * (0.55 + 0.45 * smoothstep(0.3, 0.9, depth)) * exp(sw.amplitudeSpread * normal(draws, slot, 3));
+    // Deeper sleep makes larger waves, and most of the growth comes as light sleep turns to deep.
+    const size =
+      sleeper.slowWaveAmplitude * (0.55 + 0.45 * smoothstep(0.45, 0.75, depth)) * exp(sw.amplitudeSpread * normal(draws, slot, 3));
     const frontal = uniform(draws, slot, 4) < sw.frontalStart;
     const travel = (frontal ? 1 : -1) * sw.travelMs * exp(0.4 * normal(draws, slot, 5));
     // A wave that follows no other stands out from the background: in light sleep it is a
@@ -158,7 +159,7 @@ export function buildSpindles(seed: number, run: DriverRun, sleeper: SleeperMode
       duration,
       frequency: (fast ? sleeper.fastSpindleHz : sleeper.slowSpindleHz) + sp.hzWithinNight * normal(draws, slot, 4),
       slowing: sp.slowing * (0.5 + uniform(draws, slot, 5)),
-      amplitude: sleeper.spindleAmplitude * (fast ? 1 : 0.8) * exp(sp.amplitudeSpread * normal(draws, slot, 6)),
+      amplitude: sleeper.spindleAmplitude * exp(sp.amplitudeSpread * normal(draws, slot, 6)),
       fast: fast ? 1 : 0,
       phase: uniform(draws, slot, 7)
     });

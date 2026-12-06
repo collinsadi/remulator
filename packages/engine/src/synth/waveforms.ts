@@ -2,7 +2,7 @@
 // these to the background, and the brain view reads the same functions, so what is drawn inside
 // the head is what is in the traces.
 
-import { exp, sin, TAU } from '../core/maths.ts';
+import { exp, sin, smoothstep, TAU } from '../core/maths.ts';
 import { slowWave as sw } from '../params/events.ts';
 
 const HALF_TURN = TAU / 2;
@@ -24,13 +24,18 @@ export function slowWaveAt(sinceStart: number, duration: number, isolated: boole
   return (1 - down) * sin((HALF_TURN * (x - negative)) / (1 - negative));
 }
 
-/** How full a spindle is at a time since its start, 0 to 1: it waxes and wanes. */
+/**
+ * How full a spindle is at a time since its start, 0 to 1. It waxes over its first quarter, holds
+ * for two fifths of its length, and wanes over the rest, a little more slowly than it came: so it
+ * is at half its height or more for seven tenths of its length, which is the length a scorer or a
+ * detector would give it.
+ */
 export function spindleEnvelope(sinceStart: number, duration: number): number {
   if (sinceStart <= 0 || sinceStart >= duration) return 0;
   const x = sinceStart / duration;
-  // It rises a little faster than it falls.
-  const s = sin(HALF_TURN * Math.sqrt(x) * Math.sqrt(Math.sqrt(x)));
-  return s * s;
+  if (x < 0.25) return smoothstep(0, 0.25, x);
+  if (x > 0.65) return 1 - smoothstep(0.65, 1, x);
+  return 1;
 }
 
 /** A spindle of height 1 at a time since its start. `phase` is in turns. */

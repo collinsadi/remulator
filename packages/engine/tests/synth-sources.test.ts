@@ -14,8 +14,25 @@ describe('the patches of cortex on the head', () => {
   const count = PATCHES.length;
   const patch = (name: string): number => PATCHES.findIndex((p) => p.name === name);
 
-  it('are thirteen, each under its own site, left and right alike', () => {
-    expect(count).toBe(13);
+  it('are fifteen, each under its own site, left and right alike', () => {
+    expect(count).toBe(15);
+    expect(PATCHES.map((p) => p.name)).toEqual([
+      'Fp1',
+      'Fp2',
+      'F3',
+      'F4',
+      'Fz',
+      'C3',
+      'C4',
+      'Cz',
+      'P3',
+      'P4',
+      'Pz',
+      'O1',
+      'O2',
+      'T7',
+      'T8'
+    ]);
     for (const p of PATCHES) expect(Math.hypot(...p.direction)).toBeCloseTo(1, 12);
     const left = PATCHES[patch('C3')]!.direction;
     const right = PATCHES[patch('C4')]!.direction;

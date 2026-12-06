@@ -6,9 +6,10 @@
 // four are shapings of one noise, moving from one to another is a change of spectrum, never a
 // cross-fade between unrelated signals.
 
-import { acos, clamp, exp, pow, smoothstep } from '../core/maths.ts';
+import { acos, clamp, exp, log, pow, smoothstep } from '../core/maths.ts';
 import { stream, STREAM } from '../core/rng.ts';
 import { background as bg, topography, type Aperiodic } from '../params/spectra.ts';
+import { curve } from '../score/curve.ts';
 import { NREM, REM, WAKE } from '../score/drivers.ts';
 import type { Score } from '../score/score.ts';
 import { overlapping } from '../score/table.ts';
@@ -38,14 +39,16 @@ const RHYTHMS = 5;
 
 const DEPTH_STEPS = 50;
 
+/** The logarithm of the NREM background's level at 1 Hz, by depth. */
+const LOG_LEVEL = bg.nrem.at1HzByDepth.map(([depth, level]) => [depth, log(level)] as const);
+
 /** A bump in the spectrum at a bin: a rhythm's power spread over its width. */
 function bump(hz: number, centre: number, width: number, power: number): number {
   const x = (hz - centre) / width;
   return (power / (width * 2.5066282746310002)) * exp(-0.5 * x * x);
 }
 
-function aperiodic(hz: number, shape: Aperiodic): number {
-  const knee = bg.kneeHz;
+function aperiodic(hz: number, shape: Aperiodic, knee: number): number {
   const effective = Math.sqrt((hz * hz + knee * knee) / (1 + knee * knee));
   let density = shape.at1Hz / pow(effective, shape.slope);
   if (hz > shape.cornerHz) density /= pow(hz / shape.cornerHz, shape.extraSlope);
@@ -138,29 +141,36 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
         let flat: number; // power with no rhythm in it
         const rhythm = [0, 0, 0, 0, 0]; // power of each shared rhythm at this bin
         if (basis === ALPHA) {
-          flat = aperiodic(hz, bg.alpha.aperiodic);
+          flat = aperiodic(hz, bg.alpha.aperiodic, bg.kneeAwakeHz);
           const power =
             bg.alpha.rhythm * sleeper.alphaStrength * sleeper.alphaStrength * topography.alpha[region]! * topography.alpha[region]!;
           const alpha = bump(hz, sleeper.alphaHz, bg.alpha.rhythmWidth, power);
           // The two sides of the head each have an alpha of their own; the midline hears both.
           if (side <= 0) rhythm[RHYTHM.alphaLeft] = side === 0 ? alpha / 2 : alpha;
           if (side >= 0) rhythm[RHYTHM.alphaRight] = side === 0 ? alpha / 2 : alpha;
-          rhythm[RHYTHM.beta] = bump(hz, 20, 4, bg.alpha.beta * topography.beta[region]! * topography.beta[region]!);
+          rhythm[RHYTHM.beta] = bump(hz, 17, 5, bg.alpha.beta * topography.beta[region]! * topography.beta[region]!);
         } else if (basis === DROWSY) {
-          flat = aperiodic(hz, bg.drowsy.aperiodic);
+          flat = aperiodic(hz, bg.drowsy.aperiodic, bg.kneeAwakeHz);
           rhythm[RHYTHM.theta] = bump(hz, 5.5, 1.3, bg.drowsy.theta * topography.theta[region]! * topography.theta[region]!);
-          rhythm[RHYTHM.beta] = bump(hz, 20, 4, bg.drowsy.beta * topography.beta[region]! * topography.beta[region]!);
+          rhythm[RHYTHM.beta] = bump(hz, 17, 5, bg.drowsy.beta * topography.beta[region]! * topography.beta[region]!);
         } else if (basis === SLEEP) {
-          flat = aperiodic(hz, {
-            at1Hz: bg.nrem.at1HzLight * exp(bg.nrem.at1HzGrowth * depth),
-            slope: bg.nrem.slopeLight + (bg.nrem.slopeDeep - bg.nrem.slopeLight) * depth,
-            cornerHz: bg.nrem.cornerHz,
-            extraSlope: bg.nrem.extraSlope
-          });
+          flat = aperiodic(
+            hz,
+            {
+              at1Hz: exp(curve(LOG_LEVEL, depth)),
+              slope: bg.nrem.slopeLight + (bg.nrem.slopeDeep - bg.nrem.slopeLight) * depth,
+              cornerHz: bg.nrem.cornerHz,
+              extraSlope: bg.nrem.extraSlope
+            },
+            bg.kneeHz
+          );
           const light = (1 - depth) * (1 - depth);
-          rhythm[RHYTHM.theta] = bump(hz, 5.5, 1.3, bg.nrem.theta * light * topography.theta[region]! * topography.theta[region]!);
+          // Theta in the lightest sleep, and a broad shoulder between theta and alpha throughout.
+          rhythm[RHYTHM.theta] =
+            bump(hz, 5.5, 1.3, bg.nrem.theta * light * topography.theta[region]! * topography.theta[region]!) +
+            bump(hz, 8, 2, bg.nrem.shoulder * (1 - 0.85 * depth));
           // Spindle-band activity is at its most in settled N2.
-          const settled = smoothstep(0.15, 0.35, depth) * (1 - 0.6 * smoothstep(0.6, 0.9, depth));
+          const settled = smoothstep(0.15, 0.35, depth) * (1 - 0.85 * smoothstep(0.6, 0.9, depth));
           rhythm[RHYTHM.sigma] = bump(
             hz,
             sleeper.fastSpindleHz - 0.4,
@@ -168,12 +178,12 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
             bg.nrem.sigma * settled * topography.sigma[region]! * topography.sigma[region]!
           );
         } else {
-          flat = aperiodic(hz, bg.rem.aperiodic);
+          flat = aperiodic(hz, bg.rem.aperiodic, bg.kneeAwakeHz);
           rhythm[RHYTHM.theta] = bump(hz, 6.2, 1.4, bg.rem.theta * topography.theta[region]! * topography.theta[region]!);
           const slowAlpha = bump(hz, sleeper.alphaHz - 1.3, 0.9, bg.rem.alpha * topography.alpha[region]! * topography.alpha[region]!);
           if (side <= 0) rhythm[RHYTHM.alphaLeft] = side === 0 ? slowAlpha / 2 : slowAlpha;
           if (side >= 0) rhythm[RHYTHM.alphaRight] = side === 0 ? slowAlpha / 2 : slowAlpha;
-          rhythm[RHYTHM.beta] = bump(hz, 20, 4, bg.rem.beta * topography.beta[region]! * topography.beta[region]!);
+          rhythm[RHYTHM.beta] = bump(hz, 14, 3, bg.rem.beta * topography.beta[region]! * topography.beta[region]!);
         }
 
         // A rhythm is partly shared and partly the patch's own; its own part joins the flat background.
