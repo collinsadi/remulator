@@ -320,7 +320,14 @@ try {
     // How the band is worn changes how it touches the head and what it records, and the sheet
     // says how it touches. The night is not made again: a band only listens.
     const traces = () => plot.evaluate((canvas) => canvas.toDataURL());
-    const worn = await traces();
+    // The page of traces as it stands once nothing more is being drawn on it.
+    let worn = await traces();
+    for (let still = 0; still < 2;) {
+      await page.waitForTimeout(250);
+      const now = await traces();
+      still = now === worn ? still + 1 : 0;
+      worn = now;
+    }
     const nights = await bench.getAttribute('data-nights');
     await page.getByRole('button', { name: 'Band', exact: true }).click();
     await sheet.getByRole('radio', { name: 'How it is worn' }).click();
@@ -340,8 +347,8 @@ try {
     }
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({ state: 'detached' });
-    await page.locator('[data-trace-deck][data-ready]').waitFor();
-    assert.notEqual(await traces(), worn);
+    // The page of traces is drawn again when the samples of the loose band arrive.
+    await page.waitForFunction((was) => document.querySelector('[data-trace-deck] canvas').toDataURL() !== was, worn);
     assert.equal(await bench.getAttribute('data-nights'), nights);
     assert.equal(await ribbon(), before);
     // Worn as designed again, it touches the head and records as it did.
@@ -352,8 +359,7 @@ try {
     await sheet.getByRole('radio', { name: 'Which band' }).click();
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({ state: 'detached' });
-    await page.locator('[data-trace-deck][data-ready]').waitFor();
-    assert.equal(await traces(), worn);
+    await page.waitForFunction((was) => document.querySelector('[data-trace-deck] canvas').toDataURL() === was, worn);
 
     // The laboratory has nothing to be compared with but itself.
     await page.getByRole('button', { name: 'Band', exact: true }).click();
