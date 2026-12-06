@@ -1,0 +1,28 @@
+{
+  "name": "@remulator/app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Remulator site: the workbench, the 3D stage and the Copilot.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node ../scripts/sizes.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter-tight": "5.3.1",
+    "@remulator/engine": "0.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.1"
+  }
+}

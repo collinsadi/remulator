@@ -1,0 +1,113 @@
+@import 'tailwindcss';
+
+/* Dark only for now. The dark variant follows a class the root always carries, so a light theme
+   stays possible: every colour below is a token. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Surfaces: the Night colours of the Duet app. */
+  --color-screen: #0c0c0d;
+  --color-night: #000000;
+  --color-sheet: #1c1c1e;
+  --color-tile: #1c1c1e;
+  --color-tile-raised: #2a2a2c;
+  --color-pill: #2c2c2e;
+  --color-tab: #262628;
+  --color-tab-active: #39393c;
+
+  /* Text. */
+  --color-fg: #ffffff;
+  --color-fg-soft: rgb(255 255 255 / 0.85);
+  --color-fg-2: #9a9a9c;
+  --color-fg-3: rgb(255 255 255 / 0.5);
+
+  /* Lines and tracks. */
+  --color-line-subtle: rgb(255 255 255 / 0.06);
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-strong: rgb(255 255 255 / 0.3);
+  --color-track: rgb(255 255 255 / 0.1);
+
+  /* Clay is the one accent, with dark text on it, never white. Amber is wake.
+     The cue red is for cues and nothing else. */
+  --color-accent: #db8058;
+  --color-accent-hover: #cf7349;
+  --color-on-accent: #0c0c0d;
+  --color-amber: #ffc892;
+  --color-amber-text: #e9a46e;
+  --color-amber-glass: rgb(181 119 76 / 0.16);
+  --color-cue: #ff5a45;
+
+  /* Glass floats over the scene and holds controls. Frost holds data. */
+  --color-glass: rgb(255 255 255 / 0.08);
+  --color-frost: rgb(18 18 20 / 0.72);
+  --blur-glass: 24px;
+  --blur-frost: 28px;
+  --shadow-glass: 0 8px 20px rgb(0 0 0 / 0.4), inset 0.5px 1px 1px rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+
+  /* Sleep stages: amber for wake, clay for REM, three neutral steps for the depth of NREM.
+     A stage is always carried by position or a label as well. */
+  --color-stage-wake: #ffc892;
+  --color-stage-rem: #db8058;
+  --color-stage-n1: #c9c9ce;
+  --color-stage-n2: #8e8e93;
+  --color-stage-n3: #55555b;
+
+  /* Traces. */
+  --color-trace: rgb(255 255 255 / 0.92);
+  --color-trace-ref: rgb(255 255 255 / 0.45);
+  --color-grid: rgb(255 255 255 / 0.06);
+
+  --font-sans: 'Inter Tight Variable', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+
+  --radius-sheet: 28px;
+  --radius-tile: 18px;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    background: var(--color-screen);
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-screen);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 26px;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none;
+  }
+
+  button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: rgb(219 128 88 / 0.3);
+  }
+
+  /* Reduced motion keeps what is not movement and drops the rest. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0s !important;
+      animation-delay: 0s !important;
+      transition-duration: 0s !important;
+    }
+  }
+}

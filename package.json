@@ -11,6 +11,9 @@
     "app"
   ],
   "scripts": {
+    "dev": "npm run dev --workspace @remulator/app",
+    "build": "npm run build --workspace @remulator/app",
+    "preview": "npm run preview --workspace @remulator/app",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "node scripts/format.mjs",

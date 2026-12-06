@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import js from '@eslint/js';
+import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
@@ -74,6 +75,13 @@ export default tseslint.config(
     // Configuration, scripts and tests run in Node.
     files: ['*.{js,ts}', 'scripts/**/*.{js,mjs,ts}', 'tests/**/*.ts', '**/tests/**/*.ts', '**/*.config.{js,ts}'],
     languageOptions: { globals: globals.node }
+  },
+  {
+    // The site runs in a browser.
+    files: ['app/src/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.browser },
+    plugins: { 'react-hooks': reactHooks },
+    rules: { ...reactHooks.configs.recommended.rules }
   },
   {
     // The engine's core gives the same bits on every machine, and holds no browser or Node code.
