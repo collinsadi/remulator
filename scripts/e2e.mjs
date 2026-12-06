@@ -8,9 +8,11 @@
 // It fails on any console error or warning, and on any request to another origin.
 
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
+import { contentSecurityPolicy } from '../app/policy.ts';
 
 const SIZES = [
   [1440, 900],
@@ -44,7 +46,7 @@ async function step(name, run) {
 const stage = (target = page) => target.locator('[data-stage]');
 const stageInfo = () =>
   page.evaluate(() => {
-    const made = document.querySelector('[data-stage] canvas').stage;
+    const made = document.querySelector('[data-stage] canvas[data-own-context]').stage;
     return { backend: made.backend, frames: made.framesDrawn };
   });
 
@@ -82,9 +84,16 @@ async function difference(first, second) {
 }
 
 try {
+  let response;
   await step('The page opens with its mark and its name', async () => {
-    await page.goto(origin);
+    response = await page.goto(origin);
     await page.getByText('Remulator', { exact: true }).waitFor();
+  });
+
+  await step('The page carries its policy, in the response and in itself', async () => {
+    assert.equal(response.headers()['content-security-policy'], contentSecurityPolicy('header'));
+    const written = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+    assert.equal(written, contentSecurityPolicy('page'));
   });
 
   await step('A still shows first, and the live scene takes over from it', async () => {
@@ -117,6 +126,15 @@ try {
     const { frames } = await stageInfo();
     await page.waitForTimeout(1500);
     assert.equal((await stageInfo()).frames, frames);
+  });
+
+  await step('Every style block in the page is one the policy allows by its hash', async () => {
+    const blocks = await page.evaluate(() => [...document.querySelectorAll('style')].map((style) => style.textContent));
+    const allowed = contentSecurityPolicy('header');
+    for (const text of blocks) {
+      const hash = `sha256-${createHash('sha256').update(text, 'utf8').digest('base64')}`;
+      assert.ok(allowed.includes(`'${hash}'`), `a style block is not in the policy: ${text.slice(0, 60)}…`);
+    }
   });
 
   await step('The page holds at three sizes', async () => {

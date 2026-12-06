@@ -24,7 +24,7 @@ try {
   await page.goto(origin);
   await page.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
   const { backend, base64 } = await page.evaluate(async () => {
-    const stage = document.querySelector('[data-stage] canvas').stage;
+    const stage = document.querySelector('[data-stage] canvas[data-own-context]').stage;
     const blob = await stage.capture('image/webp', 0.86);
     const bytes = new Uint8Array(await blob.arrayBuffer());
     let binary = '';
