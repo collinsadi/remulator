@@ -142,9 +142,13 @@ export function buildLabels({ run, tracks, sleeper, slowWaves, spindles, vertexW
   // before it, and only a scored one counts in the rules below.
   const arousalStart: number[] = [];
   const arousalScored = new Uint8Array(run.arousals.count);
+  // The end of the latest arousal so far, scored or not: an arousal is not sleep.
+  let lastEnd = -Infinity;
   for (let i = 0; i < run.arousals.count; i += 1) {
     const start = run.arousals.columns.start[i]!;
-    let scored = start >= SLEEP_BEFORE_AROUSAL && run.arousals.columns.duration[i]! >= AROUSAL_SECONDS;
+    const duration = run.arousals.columns.duration[i]!;
+    let scored = start >= SLEEP_BEFORE_AROUSAL && duration >= AROUSAL_SECONDS && start - lastEnd >= SLEEP_BEFORE_AROUSAL;
+    if (start + duration > lastEnd) lastEnd = start + duration;
     for (let t = Math.max(0, Math.floor(start) - SLEEP_BEFORE_AROUSAL); t < Math.floor(start) && scored; t += 1)
       if (wakeSign[t]) scored = false;
     if (!scored) continue;
@@ -287,12 +291,18 @@ export function buildLabels({ run, tracks, sleeper, slowWaves, spindles, vertexW
     }
     if (definiteR[e]) {
       state = STAGE.R;
-      // What comes after the last eye movement of the epoch decides how sleep leaves it: a
-      // K-complex or spindle as N2, an arousal with slow eye movements behind it as N1.
+      // What comes after the last eye movement of the epoch decides how sleep leaves it. A
+      // K-complex or spindle begins N2, and an arousal after that interrupts it as anywhere. An
+      // arousal with slow eye movements behind it ends R in N1.
+      let lastQuick = -Infinity;
+      for (const mark of events) if (mark.kind === 2) lastQuick = mark.time;
       for (const mark of events) {
-        if (mark.kind === 2) state = STAGE.R;
-        else if (mark.kind === 1) state = STAGE.N2;
-        else if (rollsAfter(mark.time)) {
+        if (mark.time <= lastQuick) continue;
+        if (mark.kind === 1) state = STAGE.N2;
+        else if (state === STAGE.N2) {
+          state = STAGE.N1;
+          n1Reason = 2;
+        } else if (state === STAGE.R && rollsAfter(mark.time)) {
           state = STAGE.N1;
           n1Reason = 11;
         }
