@@ -18,6 +18,10 @@ export type Spindles = EventTable<'start' | 'duration' | 'frequency' | 'slowing'
 export type VertexWaves = EventTable<'start' | 'duration' | 'amplitude'>;
 
 const SLOT = 0.1; // seconds
+/** A slow wave stands alone when this many seconds have passed since the last one ended. */
+const ALONE_AFTER = 2;
+/** A wave that stands alone is a K-complex while sleep is lighter than this. */
+const K_COMPLEX_DEPTH = 0.62;
 
 /** When a slow wave's trough falls: the middle of its negative half. */
 export const troughOf = (start: number, duration: number) => start + (sw.negativeShare * duration) / 2;
@@ -38,7 +42,21 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
     const size = sleeper.slowWaveAmplitude * (0.55 + 0.45 * smoothstep(0.3, 0.9, depth)) * exp(sw.amplitudeSpread * normal(draws, slot, 3));
     const frontal = uniform(draws, slot, 4) < sw.frontalStart;
     const travel = (frontal ? 1 : -1) * sw.travelMs * exp(0.4 * normal(draws, slot, 5));
-    addEvent(table, { start, duration, amplitude: size, isolated: 0, evoked: called ? 1 : 0, travel, depth });
+    // A wave that follows no other stands out from the background: in light sleep it is a
+    // K-complex, larger and sharper. Only what came before is looked at, so a wave is settled
+    // for good the moment it starts.
+    const last = table.count - 1;
+    const sinceLast = last < 0 ? Infinity : start - (table.columns.start[last]! + table.columns.duration[last]!);
+    const alone = sinceLast > ALONE_AFTER && depth < K_COMPLEX_DEPTH;
+    addEvent(table, {
+      start,
+      duration,
+      amplitude: alone ? size * sw.lightSleepBoost : size,
+      isolated: alone ? 1 : 0,
+      evoked: called ? 1 : 0,
+      travel,
+      depth
+    });
     return start + duration;
   };
 
@@ -76,16 +94,6 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
     }
   }
 
-  // A wave with no neighbour stands out from the background: in light sleep it is a K-complex.
-  const { start, duration, amplitude, isolated, depth } = table.columns;
-  for (let i = 0; i < table.count; i += 1) {
-    const before = i > 0 ? start[i]! - (start[i - 1]! + duration[i - 1]!) : Infinity;
-    const after = i + 1 < table.count ? start[i + 1]! - (start[i]! + duration[i]!) : Infinity;
-    if (before > 2 && after > 2) {
-      isolated[i] = 1;
-      if (depth[i]! < 0.62) amplitude[i] = amplitude[i]! * sw.lightSleepBoost;
-    }
-  }
   return table;
 }
 

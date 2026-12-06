@@ -79,17 +79,11 @@ export function buildEyeEvents(seed: number, run: DriverRun, tracks: Tracks): Ey
     for (let t = Math.ceil(first); t < to && t < run.seconds; t += 1) {
       if (t < busyUntil || run.aroused[t]) continue;
       if (uniform(draws, t, E.burst) < burstChance) {
-        // A burst: several movements, a fraction of a second apart.
-        const count = 1 + Math.floor(-(ey.perBurst - 1) * log(uniformOpen(draws, t, E.count)));
+        // A burst is on its way. Everything about it is settled at this second, and each part
+        // of it then looks only at the state of its own moment, so nothing later reaches back.
         let at = t + uniform(draws, t, E.offset);
-        const burstStart = at;
-        for (let k = 0; k < count && k < 12 && at < to; k += 1) {
-          rapid(at, t, k);
-          at += ey.withinBurstSeconds * exp(0.5 * normal(draws, t, E.movement + 10 * k + M.gap));
-        }
-        busyUntil = at + 1.5;
 
-        // Sawtooth waves often lead into a burst.
+        // Sawtooth waves often lead into a burst: the train starts now and the eyes follow.
         if (uniform(draws, t, E.sawtooth) < st.beforeBurst) {
           const [slow, fast] = st.hz;
           const [fewest, most] = st.waves;
@@ -97,16 +91,36 @@ export function buildEyeEvents(seed: number, run: DriverRun, tracks: Tracks): Ey
           const frequency = slow + (fast - slow) * uniform(draws, t, E.sawtooth + 1);
           const length = (fewest + (most - fewest) * uniform(draws, t, E.sawtooth + 2)) / frequency;
           const lead = soonest + (longest - soonest) * uniform(draws, t, E.sawtooth + 3);
-          const start = Math.max(from, burstStart - lead - length * 0.6);
-          addEvent(sawtooth, { start, duration: length, frequency, amplitude: st.amplitude * exp(0.3 * normal(draws, t, E.sawtooth + 4)) });
+          addEvent(sawtooth, {
+            start: at,
+            duration: length,
+            frequency,
+            amplitude: st.amplitude * exp(0.3 * normal(draws, t, E.sawtooth + 4))
+          });
+          at += lead + length * 0.6;
         }
+
+        // Several movements, a fraction of a second apart. The burst stops short if REM ends or
+        // an arousal breaks in.
+        const count = Math.min(12, 1 + Math.floor(-(ey.perBurst - 1) * log(uniformOpen(draws, t, E.count))));
+        const burstStart = at;
+        let broken = false;
+        for (let k = 0; k < count; k += 1) {
+          const second = Math.floor(at);
+          if (at >= to || second >= run.seconds || run.aroused[second]) broken = true;
+          if (!broken) rapid(at, t, k);
+          at += ey.withinBurstSeconds * exp(0.5 * normal(draws, t, E.movement + 10 * k + M.gap));
+        }
+        busyUntil = at + 1.5;
 
         // And the chin twitches with it.
         const twitchCount = Math.floor((muscle.twitchesPerMinute / 60) * (at - burstStart + 2) * 6 * uniform(draws, t, E.twitchCount));
         const [briefest, longestTwitch] = muscle.twitchSeconds;
         for (let k = 0; k < twitchCount && k < 6; k += 1) {
+          const start = burstStart + (at - burstStart + 1) * uniform(draws, t, E.twitchStart + k);
+          if (start >= to) continue;
           addEvent(twitches, {
-            start: burstStart + (at - burstStart + 1) * uniform(draws, t, E.twitchStart + k),
+            start,
             duration: briefest + (longestTwitch - briefest) * uniform(draws, t, E.twitchLength + k),
             strength: muscle.twitchMicrovolts * exp(0.5 * normal(draws, t, E.twitchSize + k))
           });
