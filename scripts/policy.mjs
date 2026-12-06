@@ -50,7 +50,16 @@ try {
         await page.getByRole('button', { name, exact: true }).click();
         const sheet = page.getByRole('dialog', { name });
         await sheet.waitFor();
-        const more = sheet.getByRole('button', { name: 'More' });
+        // A sheet in parts shows one at a time: each is looked at, and the first is left showing.
+        const parts = sheet.getByRole('radiogroup', { name: 'What the sheet shows' }).getByRole('radio');
+        for (let part = (await parts.count()) - 1; part >= 0; part -= 1) {
+          await parts.nth(part).click();
+          const folded = sheet.getByRole('button', { name: 'More', expanded: false });
+          if (await folded.count()) await folded.click();
+          await page.waitForTimeout(500);
+          await collect();
+        }
+        const more = sheet.getByRole('button', { name: 'More', expanded: false });
         if (await more.count()) await more.click();
         await page.waitForTimeout(500);
         await collect();

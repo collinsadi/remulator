@@ -71,6 +71,8 @@ export default function Workbench() {
   const [asked, setAsked] = useState<readonly UserEvent[]>([]);
   const [first, setFirst] = useState(false);
   const [sheet, setSheet] = useState<SheetId | null>(null);
+  // The moment the night was at when a sheet was opened: the Band sheet tells how the band touched the head then.
+  const [sheetAt, setSheetAt] = useState(0);
   const [deck, setDeck] = useState<number>(DECK.first);
   const [compare, setCompare] = useState(() => opened?.view.compare ?? false);
   // The moment a link opens on, and the moment being looked at, as the deck last told it: a link to the night carries it.
@@ -159,6 +161,7 @@ export default function Workbench() {
         data-seed={setup.seed}
         data-device={deviceId}
         data-phase={phase}
+        data-nights={state.status === 'ready' ? state.made : 0}
       >
         {phase === 'sleeper' ? (
           <WhoSleeps
@@ -220,13 +223,30 @@ export default function Workbench() {
         )}
         {phase === 'night' && (
           <div className="flex justify-center">
-            <Dock<SheetId> items={DOCK} open={sheet === 'settings' ? null : sheet} onOpen={setSheet} />
+            <Dock<SheetId>
+              items={DOCK}
+              open={sheet === 'settings' ? null : sheet}
+              onOpen={(id) => {
+                setSheetAt(moment.current);
+                setSheet(id);
+              }}
+            />
           </div>
         )}
       </section>
 
       <SleeperSheet open={sheet === 'sleeper'} onClose={() => setSheet(null)} setup={setup} onChange={change} />
-      <BandSheet open={sheet === 'band'} onClose={() => setSheet(null)} setup={setup} onChange={change} />
+      <BandSheet
+        open={sheet === 'band'}
+        onClose={() => setSheet(null)}
+        setup={setup}
+        onChange={change}
+        contact={
+          state.status === 'ready' && sheet === 'band'
+            ? { at: clockText(night.bedtime, sheetAt), electrodes: state.night.view.contact(lens, sheetAt) }
+            : null
+        }
+      />
       <NightSheet open={sheet === 'night'} onClose={() => setSheet(null)} setup={setup} onChange={change} freshSeed={freshSeed} />
       <SettingsSheet
         open={sheet === 'settings'}

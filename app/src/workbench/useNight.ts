@@ -4,8 +4,12 @@ import { createClient, workerPort, type EngineClient, type OpenNight } from '@/e
 
 export type NightState =
   | { status: 'loading' }
-  /** `settled` is false while a newer night is being made and this one is still shown. */
-  | { status: 'ready'; night: OpenNight; client: EngineClient; settled: boolean }
+  /**
+   * `settled` is false while a newer night is being made and this one is still shown. `made` counts
+   * the nights the engine has made for this page, what-ifs among them: a change that only alters
+   * how the night is listened to leaves it as it was.
+   */
+  | { status: 'ready'; night: OpenNight; client: EngineClient; settled: boolean; made: number }
   | { status: 'failed'; message: string };
 
 /**
@@ -18,6 +22,7 @@ export function useNight(config: NightConfig): NightState {
   const [state, setState] = useState<NightState>({ status: 'loading' });
   const client = useRef<EngineClient | null>(null);
   const opened = useRef<NightConfig | null>(null);
+  const made = useRef(0);
 
   useEffect(() => {
     const engine = createClient(workerPort());
@@ -40,10 +45,11 @@ export function useNight(config: NightConfig): NightState {
     // One more event on the night that is open: a branch of it.
     const added =
       before && sameNight(before, config) && config.events.length === before.events.length + 1 ? config.events.at(-1) : undefined;
-    const made = added ? engine.branch(added) : engine.open(config);
-    made.then(
+    const making = added ? engine.branch(added) : engine.open(config);
+    making.then(
       (night) => {
-        if (!left) setState({ status: 'ready', night, client: engine, settled: true });
+        made.current += 1;
+        if (!left) setState({ status: 'ready', night, client: engine, settled: true, made: made.current });
       },
       (error: unknown) => {
         if (!left) setState({ status: 'failed', message: error instanceof Error ? error.message : String(error) });

@@ -289,7 +289,7 @@ try {
     const before = await ribbon();
     await page.getByRole('button', { name: 'Band', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Band' });
-    assert.equal(await sheet.getByRole('radio').count(), 5);
+    assert.equal(await sheet.getByRole('radiogroup', { name: 'The devices' }).getByRole('radio').count(), 5);
     if (shots) {
       await page.waitForTimeout(500);
       await page.screenshot({ path: `${shots}/sheet-band.png` });
@@ -316,6 +316,44 @@ try {
       await page.screenshot({ path: `${shots}/compare.png` });
     }
     assert.match(await plot.getAttribute('aria-label'), /Dry headband, front and back/);
+
+    // How the band is worn changes how it touches the head and what it records, and the sheet
+    // says how it touches. The night is not made again: a band only listens.
+    const traces = () => plot.evaluate((canvas) => canvas.toDataURL());
+    const worn = await traces();
+    const nights = await bench.getAttribute('data-nights');
+    await page.getByRole('button', { name: 'Band', exact: true }).click();
+    await sheet.getByRole('radio', { name: 'How it is worn' }).click();
+    const contacts = page.locator('[data-contacts]');
+    assert.equal(await contacts.locator('li').count(), 4);
+    const told = await contacts.textContent();
+    const good = (text) => text.split('Good').length - 1;
+    assert.ok(good(told) > 0, told);
+    await sheet.getByRole('slider', { name: 'How tight' }).focus();
+    await page.keyboard.press('Home');
+    await page.waitForFunction((was) => document.querySelector('[data-contacts]').textContent !== was, told);
+    const loose = await contacts.textContent();
+    assert.ok(good(loose) < good(told), `${told} became ${loose}`);
+    if (shots) {
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${shots}/sheet-band-loose.png` });
+    }
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
+    assert.notEqual(await traces(), worn);
+    assert.equal(await bench.getAttribute('data-nights'), nights);
+    assert.equal(await ribbon(), before);
+    // Worn as designed again, it touches the head and records as it did.
+    await page.getByRole('button', { name: 'Band', exact: true }).click();
+    await sheet.getByRole('slider', { name: 'How tight' }).focus();
+    for (let i = 0; i < 10; i += 1) await page.keyboard.press('ArrowRight');
+    await page.waitForFunction((was) => document.querySelector('[data-contacts]').textContent === was, told);
+    await sheet.getByRole('radio', { name: 'Which band' }).click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
+    assert.equal(await traces(), worn);
 
     // The laboratory has nothing to be compared with but itself.
     await page.getByRole('button', { name: 'Band', exact: true }).click();
