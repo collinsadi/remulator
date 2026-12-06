@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Remulator validation targets",
+  "description": "What each measured value is judged against, and where each number comes from.",
+  "type": "object",
+  "required": ["version", "targets"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Version of this file format.",
+      "const": 1
+    },
+    "targets": {
+      "description": "The targets. Ids must be unique; the loader checks that.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/target" }
+    }
+  },
+  "$defs": {
+    "target": {
+      "type": "object",
+      "required": ["id", "suite", "metric", "unit", "comparison", "population", "source", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Unique name of the target. The suite row with the same id is judged against it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "suite": {
+          "description": "Suite the target belongs to.",
+          "enum": ["night", "lens", "conditions", "dreams", "scoring", "exports"]
+        },
+        "metric": {
+          "description": "What is measured.",
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "description": "Unit of the value or range. Empty for a quantity without a unit.",
+          "type": "string"
+        },
+        "comparison": {
+          "description": "How a measured value is judged: at least the value (>=), at most the value (<=), exactly the value (==), or inside the range with both ends included (between).",
+          "enum": [">=", "<=", "==", "between"]
+        },
+        "value": {
+          "description": "The number to compare with. Required for >=, <= and ==, and not allowed for between.",
+          "type": "number"
+        },
+        "range": {
+          "description": "Low and high end, in that order. Required for between, and not allowed otherwise.",
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "population": {
+          "description": "Who or what the target holds for, such as age, sex or seeds. Free form.",
+          "type": "object"
+        },
+        "source": { "$ref": "#/$defs/source" },
+        "status": {
+          "description": "cited: the number is the one given by the source. starting: a first number to work from, still to be confirmed.",
+          "enum": ["cited", "starting"]
+        },
+        "note": {
+          "description": "Anything else a reader should know about the target.",
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["comparison"],
+            "properties": { "comparison": { "const": "between" } }
+          },
+          "then": {
+            "required": ["range"],
+            "properties": { "value": false }
+          }
+        },
+        {
+          "if": {
+            "required": ["comparison"],
+            "properties": { "comparison": { "enum": [">=", "<=", "=="] } }
+          },
+          "then": {
+            "required": ["value"],
+            "properties": { "range": false }
+          }
+        }
+      ]
+    },
+    "source": {
+      "description": "Where the number comes from. Every target has one.",
+      "type": "object",
+      "required": ["citation", "where", "url", "read", "date"],
+      "additionalProperties": false,
+      "properties": {
+        "citation": {
+          "description": "Reference to the publication or document.",
+          "type": "string",
+          "minLength": 1
+        },
+        "where": {
+          "description": "Table, figure or page that holds the number.",
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "description": "Link to the source.",
+          "type": "string",
+          "minLength": 1
+        },
+        "read": {
+          "description": "Whether the source itself was read. False marks the number as unverified.",
+          "type": "boolean"
+        },
+        "date": {
+          "description": "Date the source was looked up, as YYYY-MM-DD.",
+          "type": "string",
+          "format": "date",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      }
+    }
+  }
+}
