@@ -6,7 +6,7 @@
 // four are shapings of one noise, moving from one to another is a change of spectrum, never a
 // cross-fade between unrelated signals.
 
-import { acos, clamp, exp, log, pow, smoothstep } from '../core/maths.ts';
+import { clamp, exp, log, pow, smoothstep } from '../core/maths.ts';
 import { stream, STREAM } from '../core/rng.ts';
 import { where } from '../params/events.ts';
 import { background as bg, topography, type Aperiodic } from '../params/spectra.ts';
@@ -37,8 +37,15 @@ const DREAM = 3;
 const BASES = 4;
 
 /** The rhythms that patches share, by number: each has a stream of noise of its own. */
-const RHYTHM = { alphaLeft: 0, alphaRight: 1, theta: 2, sigma: 3, beta: 4, alphaBoth: 5 } as const;
-const RHYTHMS = 6;
+const KIND = { alpha: 0, theta: 1, sigma: 2, beta: 3 } as const;
+const KINDS = 4;
+/** The zones of the head a shared rhythm can be common to: the front, the middle and the back. */
+const ZONES = 3;
+/** The zone of each region: frontal; central and temporal; parietal and occipital. */
+const ZONE_OF_REGION = [0, 1, 2, 2, 1];
+/** Each rhythm has a stream of noise for the whole head and one for each zone. */
+const PER_KIND = 1 + ZONES;
+const RHYTHMS = KINDS * PER_KIND;
 
 const DEPTH_STEPS = 50;
 
@@ -66,7 +73,8 @@ function edges(hz: number): number {
 /** The gains that shape one background: for each patch, per bin, on the patch's own noise and on each shared rhythm. */
 interface Shaping {
   own: Float32Array[];
-  shared: Float32Array[][];
+  /** For each patch, the gains on each shared stream, or null for a stream the patch has no part in. */
+  shared: (Float32Array | null)[][];
 }
 
 export interface Cortex {
@@ -101,8 +109,11 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
         for (let j = 0; j < count; j += 1) {
           const a = patches[i]!.direction;
           const b = patches[j]!.direction;
-          const angle = acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
-          alike[i * count + j] = exp(-angle / reach);
+          // The straight distance between the two, with the way across the midline counted short:
+          // the two sides of the head are more alike than its front and its back.
+          const across = (a[0] - b[0]) * bg.sidesAlike;
+          const distance = Math.sqrt(across * across + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+          alike[i * count + j] = exp(-distance / reach);
         }
       }
       // Cholesky: alike = root × its transpose.
@@ -121,20 +132,9 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
   // ---------------------------------------------------------------- the shaping of each background
 
   const shapings = new Map<number, Shaping>();
-  // The alpha rhythm is shared in two ways: a part is common to the whole head, a part to one side
-  // of it, and the rest is each patch's own. The part common to the whole head is all shared; the
-  // rest splits between the side and the patch.
-  const alphaBoth = bg.shared.alpha * bg.shared.alphaBothSides;
-  const alphaSide = (bg.shared.alpha - alphaBoth) / (1 - alphaBoth);
-  const sharedShare = [alphaSide, alphaSide, bg.shared.theta, bg.shared.sigma, bg.shared.beta, 1];
-  /** Splits the power of an alpha rhythm at a patch among the streams it is made from. */
-  const splitAlpha = (rhythm: number[], power: number, side: number): void => {
-    rhythm[RHYTHM.alphaBoth] = power * alphaBoth;
-    const rest = power * (1 - alphaBoth);
-    // The midline hears both sides.
-    if (side <= 0) rhythm[RHYTHM.alphaLeft] = side === 0 ? rest / 2 : rest;
-    if (side >= 0) rhythm[RHYTHM.alphaRight] = side === 0 ? rest / 2 : rest;
-  };
+  // A shared rhythm is common in part to the whole head and in part to one zone of it; the rest is
+  // each patch's own. The two sides of the head lie in the same zones, and so share their rhythms.
+  const sharedShare = [bg.shared.alpha, bg.shared.theta, bg.shared.sigma, bg.shared.beta];
 
   function shapingFor(basis: number, depthStep: number): Shaping {
     const key = basis === SLEEP ? BASES + depthStep : basis;
@@ -142,13 +142,18 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
     if (known) return known;
     const depth = depthStep / DEPTH_STEPS;
     const own: Float32Array[] = [];
-    const shared: Float32Array[][] = [];
+    const shared: (Float32Array | null)[][] = [];
 
     for (let p = 0; p < count; p += 1) {
-      const { region, side, polar } = patches[p]!;
+      const { region, polar } = patches[p]!;
       const slowHere = topography.slow[region]! * (polar ? where.polarSlow : 1);
       const ownGain = new Float32Array(BINS);
-      const sharedGain = Array.from({ length: RHYTHMS }, () => new Float32Array(BINS));
+      const zone = ZONE_OF_REGION[region]!;
+      const sharedGain: (Float32Array | null)[] = Array.from({ length: RHYTHMS }, () => null);
+      for (let kind = 0; kind < KINDS; kind += 1) {
+        sharedGain[kind * PER_KIND] = new Float32Array(BINS);
+        sharedGain[kind * PER_KIND + 1 + zone] = new Float32Array(BINS);
+      }
       for (let m = 0; m < BINS; m += 1) {
         const hz = m * BIN_HZ;
         // How much of the background is slow activity, which is largest at the front, at this frequency.
@@ -156,18 +161,18 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
         const place = slowHere * slowShare + topography.fast[region]! * (1 - slowShare);
 
         let flat: number; // power with no rhythm in it
-        const rhythm = [0, 0, 0, 0, 0, 0]; // power of each shared rhythm at this bin
+        const rhythm = [0, 0, 0, 0]; // power of each kind of rhythm at this bin
         if (basis === ALPHA) {
           flat = aperiodic(hz, bg.alpha.aperiodic, bg.kneeAwakeHz);
           const power =
             bg.alpha.rhythm * sleeper.alphaStrength * sleeper.alphaStrength * topography.alpha[region]! * topography.alpha[region]!;
           const alpha = bump(hz, sleeper.alphaHz, bg.alpha.rhythmWidth, power);
-          splitAlpha(rhythm, alpha, side);
-          rhythm[RHYTHM.beta] = bump(hz, 17, 5, bg.alpha.beta * topography.beta[region]! * topography.beta[region]!);
+          rhythm[KIND.alpha] = alpha;
+          rhythm[KIND.beta] = bump(hz, 17, 5, bg.alpha.beta * topography.beta[region]! * topography.beta[region]!);
         } else if (basis === DROWSY) {
           flat = aperiodic(hz, bg.drowsy.aperiodic, bg.kneeAwakeHz);
-          rhythm[RHYTHM.theta] = bump(hz, 5.5, 1.3, bg.drowsy.theta * topography.theta[region]! * topography.theta[region]!);
-          rhythm[RHYTHM.beta] = bump(hz, 17, 5, bg.drowsy.beta * topography.beta[region]! * topography.beta[region]!);
+          rhythm[KIND.theta] = bump(hz, 5.5, 1.3, bg.drowsy.theta * topography.theta[region]! * topography.theta[region]!);
+          rhythm[KIND.beta] = bump(hz, 17, 5, bg.drowsy.beta * topography.beta[region]! * topography.beta[region]!);
         } else if (basis === SLEEP) {
           flat = aperiodic(
             hz,
@@ -181,12 +186,12 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
           );
           const light = (1 - depth) * (1 - depth);
           // Theta in the lightest sleep, and a broad shoulder between theta and alpha throughout.
-          rhythm[RHYTHM.theta] =
+          rhythm[KIND.theta] =
             bump(hz, 5.5, 1.3, bg.nrem.theta * light * topography.theta[region]! * topography.theta[region]!) +
             bump(hz, 8, 2, bg.nrem.shoulder * (1 - 0.85 * depth));
           // Spindle-band activity is at its most in settled N2.
           const settled = smoothstep(0.15, 0.35, depth) * (1 - 0.85 * smoothstep(0.6, 0.9, depth));
-          rhythm[RHYTHM.sigma] = bump(
+          rhythm[KIND.sigma] = bump(
             hz,
             sleeper.fastSpindleHz - 0.4,
             1.3,
@@ -194,23 +199,25 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
           );
         } else {
           flat = aperiodic(hz, bg.rem.aperiodic, bg.kneeAwakeHz);
-          rhythm[RHYTHM.theta] = bump(hz, 6.2, 1.4, bg.rem.theta * topography.theta[region]! * topography.theta[region]!);
+          rhythm[KIND.theta] = bump(hz, 6.2, 1.4, bg.rem.theta * topography.theta[region]! * topography.theta[region]!);
           const slowAlpha = bump(hz, sleeper.alphaHz - 1.3, 0.9, bg.rem.alpha * topography.alpha[region]! * topography.alpha[region]!);
-          splitAlpha(rhythm, slowAlpha, side);
-          rhythm[RHYTHM.beta] = bump(hz, 14, 3, bg.rem.beta * topography.beta[region]! * topography.beta[region]!);
+          rhythm[KIND.alpha] = slowAlpha;
+          rhythm[KIND.beta] = bump(hz, 14, 3, bg.rem.beta * topography.beta[region]! * topography.beta[region]!);
         }
 
         // A rhythm is partly shared and partly the patch's own; its own part joins the flat background.
         let ownPower = flat * place * place;
         const edge = edges(hz);
-        for (let r = 0; r < RHYTHMS; r += 1) {
-          ownPower += rhythm[r]! * (1 - sharedShare[r]!);
-          sharedGain[r]![m] = binGain(rhythm[r]! * sharedShare[r]! * edge);
+        for (let kind = 0; kind < KINDS; kind += 1) {
+          const common = rhythm[kind]! * sharedShare[kind]!;
+          ownPower += rhythm[kind]! - common;
+          sharedGain[kind * PER_KIND]![m] = binGain(common * bg.shared.wholeHead * edge);
+          sharedGain[kind * PER_KIND + 1 + zone]![m] = binGain(common * (1 - bg.shared.wholeHead) * edge);
         }
         ownGain[m] = binGain(ownPower * edge);
       }
       compact(ownGain);
-      for (const gain of sharedGain) compact(gain);
+      for (const gain of sharedGain) if (gain) compact(gain);
       own.push(ownGain);
       shared.push(sharedGain);
     }
@@ -333,7 +340,8 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
           shapedIm[m] = own[m]! * im[m]!;
         }
         for (let r = 0; r < RHYTHMS; r += 1) {
-          const gain = shaping.shared[p]![r]!;
+          const gain = shaping.shared[p]![r];
+          if (!gain) continue;
           const noise = rhythmNoise[r]!;
           for (let m = 0; m < BINS; m += 1) {
             const g = gain[m]!;

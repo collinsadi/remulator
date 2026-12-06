@@ -90,7 +90,7 @@ export const background = {
     at1HzByDepth: [
       [0.05, p('background.nrem.at_1hz_onset', 3.5, 'µV²/Hz', 'Background power at 1 Hz as NREM sleep begins (depth 0.05).', REAL)],
       [0.25, p('background.nrem.at_1hz_light', 15, 'µV²/Hz', 'The same in light NREM sleep (depth 0.25).', REAL)],
-      [0.4, p('background.nrem.at_1hz_settled', 62, 'µV²/Hz', 'The same in settled N2 (depth 0.4).', REAL)],
+      [0.4, p('background.nrem.at_1hz_settled', 68, 'µV²/Hz', 'The same in settled N2 (depth 0.4).', REAL)],
       [0.58, p('background.nrem.at_1hz_turning', 68, 'µV²/Hz', 'The same as light sleep turns to deep (depth 0.58).', REAL)],
       [0.9, p('background.nrem.at_1hz_deep', 290, 'µV²/Hz', 'The same in deep sleep (depth 0.9).', REAL)]
     ] as const,
@@ -107,7 +107,7 @@ export const background = {
     theta: p('background.nrem.theta', 2, 'µV²', 'Power of the theta rhythm in the lightest NREM sleep. It fades as sleep deepens.', REAL),
     shoulder: p(
       'background.nrem.shoulder',
-      5,
+      6.5,
       'µV²',
       'Power of the broad activity between theta and alpha (about 8 Hz) in NREM sleep. It fades a little as sleep deepens.',
       REAL
@@ -146,27 +146,35 @@ export const background = {
       'background.shared.alpha',
       0.85,
       'share',
-      'Share of the alpha rhythm that the patches of one side of the head have in common.',
+      "Share of the alpha rhythm that patches have in common, the rest being each patch's own.",
       SPACE
     ),
-    alphaBothSides: p(
-      'background.shared.alpha_both_sides',
-      0.7,
+    wholeHead: p(
+      'background.shared.whole_head',
+      0.2,
       'share',
-      'Share of that common alpha rhythm which the two sides of the head have in common with each other.',
+      'Share of a shared rhythm that the whole head has in common. The rest is common to one zone of it: the front, the middle or the back.',
       SPACE
     ),
-    theta: p('background.shared.theta', 0.75, 'share', 'Share of the theta rhythm that all patches have in common.', SPACE),
-    sigma: p('background.shared.sigma', 0.6, 'share', 'Share of the spindle-band activity that all patches have in common.', SPACE),
-    beta: p('background.shared.beta', 0.55, 'share', 'Share of the beta bump that all patches have in common.', SPACE)
+    theta: p('background.shared.theta', 0.75, 'share', 'Share of the theta rhythm that patches have in common.', SPACE),
+    sigma: p('background.shared.sigma', 0.6, 'share', 'Share of the spindle-band activity that patches have in common.', SPACE),
+    beta: p('background.shared.beta', 0.55, 'share', 'Share of the beta bump that patches have in common.', SPACE)
   },
 
-  /** How far across the head the background stays alike, in radians of arc, from slow activity to fast. */
+  sidesAlike: p(
+    'background.sides_alike',
+    0.5,
+    'times',
+    'How much nearer two patches count as being across the midline than along it: the two sides of the head are more alike than its front and its back.',
+    SPACE
+  ),
+
+  /** How far across the head the background stays alike, as a distance on a head of radius one, from slow activity to fast. */
   reach: [
     [2, p('background.reach.below_2hz', 1.6, 'radians', 'Distance over which the background stays alike below 2 Hz.', SPACE)],
     [4, p('background.reach.below_4hz', 1.4, 'radians', 'The same from 2 to 4 Hz.', SPACE)],
-    [8, p('background.reach.below_8hz', 1.2, 'radians', 'The same from 4 to 8 Hz.', SPACE)],
-    [13, p('background.reach.below_13hz', 1.0, 'radians', 'The same from 8 to 13 Hz.', SPACE)],
+    [8, p('background.reach.below_8hz', 0.9, 'radians', 'The same from 4 to 8 Hz.', SPACE)],
+    [13, p('background.reach.below_13hz', 0.8, 'radians', 'The same from 8 to 13 Hz.', SPACE)],
     [20, p('background.reach.below_20hz', 0.9, 'radians', 'The same from 13 to 20 Hz.', SPACE)],
     [Infinity, p('background.reach.above_20hz', 0.8, 'radians', 'The same above 20 Hz.', SPACE)]
   ] as const

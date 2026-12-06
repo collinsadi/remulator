@@ -20,7 +20,7 @@ const head = (label: string, family: 'EEG' | 'EOG', plus: Channel['plus'], minus
   highPassHz: 0.3,
   lowPassHz: 35,
   notch: true,
-  noise: 1.6,
+  noise: 0.9,
   range: [-3200, 3200],
   transducer: CUP
 });
@@ -51,7 +51,7 @@ const wide = (label: string, family: 'EEG' | 'EOG', plus: Channel['plus']): Chan
   highPassHz: 0.15,
   // The recorder's own anti-alias filter.
   lowPassHz: 100,
-  noise: 1.6,
+  noise: 0.9,
   range: [-3200, 3200],
   transducer: CUP
 });
