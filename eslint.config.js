@@ -77,6 +77,11 @@ export default tseslint.config(
     languageOptions: { globals: globals.node }
   },
   {
+    // The browser scripts run in Node and hand some of their functions to the page to run there.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } }
+  },
+  {
     // The site runs in a browser.
     files: ['app/src/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
