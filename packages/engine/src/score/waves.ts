@@ -4,7 +4,7 @@
 // random number falls under the chance the drivers give it, so an event depends only on the night
 // up to its own moment, and the same night always gives the same events.
 
-import { clamp, exp, smoothstep } from '../core/maths.ts';
+import { clamp, exp, log, smoothstep } from '../core/maths.ts';
 import { wander } from '../core/noise.ts';
 import { normal, stream, STREAM, uniform } from '../core/rng.ts';
 import type { SleeperModel } from '../model/sleeper.ts';
@@ -39,7 +39,8 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
   const make = (start: number, slot: number, depth: number, called: boolean): number => {
     const duration = clamp(sw.seconds * exp(sw.secondsSpread * normal(draws, slot, 2)), sw.shortest, sw.longest);
     // Deeper sleep makes larger waves, and most of the growth comes as light sleep turns to deep.
-    const size = sleeper.slowWaveAmplitude * (0.5 + 0.5 * smoothstep(0.45, 0.68, depth)) * exp(sw.amplitudeSpread * normal(draws, slot, 3));
+    const scatter = exp(sw.amplitudeSpread * normal(draws, slot, 3));
+    const size = sleeper.slowWaveAmplitude * (0.5 + 0.5 * smoothstep(0.45, 0.68, depth)) * scatter;
     const frontal = uniform(draws, slot, 4) < sw.frontalStart;
     const travel = (frontal ? 1 : -1) * sw.travelMs * exp(0.4 * normal(draws, slot, 5));
     // A wave that follows no other stands out from the background: in light sleep it is a
@@ -51,7 +52,8 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
     addEvent(table, {
       start,
       duration,
-      amplitude: alone ? size * sw.lightSleepBoost : size,
+      // A K-complex is a large wave however light the sleep it stands in.
+      amplitude: alone ? sleeper.slowWaveAmplitude * sw.lightSleepBoost * scatter : size,
       isolated: alone ? 1 : 0,
       evoked: called ? 1 : 0,
       travel,
@@ -112,6 +114,8 @@ export function buildSpindles(seed: number, run: DriverRun, sleeper: SleeperMode
   const [windowFrom, windowTo] = sp.upStateWindow;
   const clusterMean = exp((sp.clusterDepth * sp.clusterDepth) / 2);
   const waves = slowWaves.columns;
+  // The rate, a second, that makes a spindle as likely over the window as a K-complex is to carry one.
+  const kComplexRate = -log(1 - sw.spindleAfter) / (windowTo - windowFrom);
 
   let wave = 0; // the slow wave at or after which the current moment falls
   let quietUntil = -1e9;
@@ -143,12 +147,17 @@ export function buildSpindles(seed: number, run: DriverRun, sleeper: SleeperMode
     // On the rising side of a slow wave a spindle is far likelier; in the rest of the wave, rarer.
     while (wave < slowWaves.count && waves.start[wave]! + waves.duration[wave]! + 1 < time) wave += 1;
     let onUpState = false;
+    let afterKComplex = false;
     for (let i = wave; i < slowWaves.count && waves.start[i]! <= time; i += 1) {
       const sinceTrough = time - troughOf(waves.start[i]!, waves.duration[i]!);
-      if (sinceTrough >= windowFrom && sinceTrough <= windowTo) onUpState = true;
-      else if (time < waves.start[i]! + waves.duration[i]!) chance *= sp.offStateFactor;
+      if (sinceTrough >= windowFrom && sinceTrough <= windowTo) {
+        onUpState = true;
+        if (waves.isolated[i]) afterKComplex = true;
+      } else if (time < waves.start[i]! + waves.duration[i]!) chance *= sp.offStateFactor;
     }
     if (onUpState) chance *= sp.upStateBoost;
+    // A K-complex usually carries a spindle on its rise, however sparse spindles are just then.
+    if (afterKComplex && chance < kComplexRate) chance = kComplexRate;
 
     if (uniform(draws, slot, 0) >= chance * SLOT) {
       slot += 1;

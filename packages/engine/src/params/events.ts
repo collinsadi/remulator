@@ -4,7 +4,7 @@
 // largest (frontal against a mastoid for slow waves, central for spindles and vertex waves). The
 // synthesizer works back from there to the strength of the source in the cortex.
 
-import { byRegion, p, range, tuned, unread } from './registry.ts';
+import { byRegion, p, range, read, tuned, unread } from './registry.ts';
 
 const AASM = unread(
   'The AASM Manual for the Scoring of Sleep and Associated Events (the scoring definitions, as restated in open sources)',
@@ -25,6 +25,11 @@ const MASSIMINI = unread(
   'Massimini et al. 2004, The sleep slow oscillation as a traveling wave, J Neurosci 24(31):6862–6870',
   'Where slow oscillations start and how fast they travel',
   'https://doi.org/10.1523/JNEUROSCI.1318-04.2004'
+);
+const KOKKINOS = read(
+  'Kokkinos V, Kostopoulos GK. 2011. J Sleep Res (abstract): spindles follow 72% of 1131 K-complexes in six young adults',
+  'Abstract',
+  'https://europepmc.org/abstract/MED/20477951'
 );
 const SPINDLES = tuned(
   'spindle density, length and size as a detector finds them on the lab montage and on real nights (rows night.events.spindle_*)'
@@ -118,9 +123,9 @@ export const slowWave = {
   amplitudeFemale: p('slow_wave.amplitude_female', 1.1, 'times', 'How much larger slow waves are in women.', SLOW),
   lightSleepBoost: p(
     'slow_wave.light_sleep_boost',
-    1.35,
+    1.5,
     'times',
-    'How much larger a slow wave is when it stands alone in light sleep, as a K-complex.',
+    'How much larger than a slow wave of deep sleep a K-complex is: a wave that stands alone in light sleep.',
     SLOW
   ),
   seconds: p('slow_wave.seconds', 1.1, 's', 'Median length of a slow wave: its negative half and its positive half together.', MASSIMINI),
@@ -143,7 +148,13 @@ export const slowWave = {
     'How much larger a slow wave reads on the trace than it was drawn, because the background adds to it. A scorer measures the trace, so the scoring rules add this to the size of a wave before they judge it. Measured on the frontal channel of the lab montage: 29 µV in light sleep, more in deep sleep.',
     SLOW
   ),
-  spindleAfter: p('slow_wave.spindle_after', 0.45, 'chance', 'Chance that a K-complex carries a spindle on its rising side.', MOLLE)
+  spindleAfter: p(
+    'slow_wave.spindle_after',
+    0.72,
+    'chance',
+    'Chance that a K-complex carries a spindle on its rise, when no spindle has just passed.',
+    KOKKINOS
+  )
 };
 
 /** Sleep spindles. */
@@ -199,17 +210,17 @@ export const spindle = {
   clusterDepth: p('spindle.cluster_depth', 0.7, 'log units', 'How strongly spindles gather on that rhythm.', SPINDLES),
   upStateBoost: p(
     'spindle.up_state_boost',
-    5,
+    18,
     'times',
-    'How much likelier a fast spindle is on the rising side of a slow wave, toward its up state.',
+    'How much likelier a fast spindle is to begin at the trough of a slow wave than elsewhere.',
     MOLLE
   ),
   upStateWindow: range(
     'spindle.up_state_window',
-    0.25,
-    0.85,
-    's after the trough',
-    "The stretch after a slow wave's trough in which fast spindles gather.",
+    -0.1,
+    0.2,
+    's from the trough',
+    "The stretch round a slow wave's trough in which fast spindles begin. One that begins there is at its fullest on the rise to the up state, a little before its peak, where real ones are.",
     MOLLE
   ),
   offStateFactor: p('spindle.off_state_factor', 0.25, 'times', 'How much rarer a spindle is in the rest of a slow wave.', MOLLE)
@@ -346,7 +357,7 @@ export const pickup = {
   temple: p('pickup.temple', 0.8, 'times', 'Tone of the muscles of the temples, as a share of the chin muscle.', MUSCLE),
   neck: p(
     'pickup.neck',
-    1.0,
+    0.85,
     'times',
     'Tone of the neck muscles where they join the bone behind each ear, under the mastoid electrodes, as a share of the chin muscle.',
     MUSCLE
