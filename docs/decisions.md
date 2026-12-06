@@ -414,3 +414,17 @@ in them.
 
 **Also considered.** Keeping the hidden state for sleepers without alpha, and saying so on the page: it breaks the one promise the
 labels make, that they come from what a recording shows.
+
+## The share of spindles a detector finds is counted where a detector can look
+
+6 December 2026
+
+**Decided.** The row that asks what share of the engine's spindles a detector finds counts fast spindles in N2 of half a second and
+10 microvolts or more that do not ride a slow wave of 60 microvolts or more. Its floor stays at one half.
+
+**Why.** K-complexes were made as large as real ones, and most then carry a spindle on their rise. The detector asks for the spindle
+band to hold a fifth of the power around a spindle, which it cannot on a wave of 130 microvolts. Counted over every spindle the row
+fell from 0.60 to 0.48: not because fewer spindles could be seen, but because more of them now sat where the detector does not
+look. It has the same blind spot on real nights.
+
+**Also considered.** Lowering the floor: it would hide a real loss of the spindles that can be seen.
