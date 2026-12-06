@@ -1,51 +1,131 @@
-import { deviceById, type UserEvent } from '@remulator/engine';
+import { deviceById, HEARD, type Lens } from '@remulator/engine';
+import { Moon, Settings, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '@/components/Icon';
 import type { EngineClient, OpenNight } from '@/engine/client';
+import { SceneGlassButton } from '@/glass/SceneGlass';
 import { createClock } from '@/session/clock';
+import { configOf, firstSetup, withEvent, type Setup } from '@/session/setup';
+import { NightSheet } from '@/sheets/NightSheet';
+import { SettingsSheet } from '@/sheets/SettingsSheet';
+import { SleeperSheet } from '@/sheets/SleeperSheet';
 import { clockText, pageStart, type TraceChannel } from '@/traces/layout';
 import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
-import { FIRST_NIGHT, LAB_LENS } from './defaults';
+import { Dock, type DockItem } from '@/ui/Dock';
 import { useNight } from './useNight';
 
 const PAGE_SECONDS = 30;
 const STAGE_WORDS: Readonly<Record<string, string>> = { W: 'wake', N1: 'N1', N2: 'N2', N3: 'N3', R: 'REM' };
 
-/** The workbench: the night's ribbon and a page of its traces, over the scene. */
+type SheetId = 'sleeper' | 'night' | 'settings';
+const DOCK: readonly DockItem<SheetId>[] = [
+  { id: 'sleeper', label: 'Sleeper', icon: UserRound },
+  { id: 'night', label: 'Night', icon: Moon }
+];
+
+/** The share of the window's height the traces take: as the visitor leaves it, between these. */
+const DECK = { least: 0.2, most: 0.7, first: 0.44, step: 0.04 } as const;
+
+/** The workbench: the night's setup, its ribbon and a page of its traces, over the scene. */
 export default function Workbench() {
-  const { state, add } = useNight(FIRST_NIGHT);
+  const [setup, setSetup] = useState<Setup>(firstSetup);
+  const [sheet, setSheet] = useState<SheetId | null>(null);
+  const [deck, setDeck] = useState<number>(DECK.first);
+  const config = useMemo(() => configOf(setup), [setup]);
+  const state = useNight(config);
+  const lens = useMemo<Lens>(
+    () => ({ device: 'psg', fit: { size: 'M', heightMm: 0, tiltDeg: 0, turnDeg: 0, tension: 0.5 }, room: setup.night.room }),
+    [setup.night.room]
+  );
+  // Seeds for "another night": counted on from the one in use, so that asking twice gives two nights.
+  const freshSeed = (): number => (setup.seed + 1) % 0x100000000;
+
   return (
-    <section aria-label="The night" className="absolute inset-x-0 bottom-0 z-10 flex h-[64vh] min-h-[320px] flex-col gap-2 p-3">
-      {state.status === 'ready' ? (
-        <NightDeck night={state.night} client={state.client} onEvent={add} />
-      ) : (
-        <div className="grid min-h-0 flex-1 place-items-center rounded-[22px] border border-line bg-night px-6 text-center" role="status">
-          {state.status === 'loading' ? (
-            <p className="text-body text-fg-2">Making the night.</p>
-          ) : (
-            <div>
-              <p className="text-body text-fg">The night could not be made.</p>
-              <p className="mt-1 text-small text-fg-2">{state.message} Reload the page to try again.</p>
-            </div>
-          )}
+    <>
+      <div className="absolute top-0 right-0 z-10 p-5">
+        <SceneGlassButton
+          aria-label="Settings"
+          aria-haspopup="dialog"
+          aria-expanded={sheet === 'settings'}
+          onClick={() => setSheet('settings')}
+        >
+          <Icon as={Settings} />
+        </SceneGlassButton>
+      </div>
+
+      <section
+        aria-label="The night"
+        className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3"
+        data-workbench=""
+        data-sleeper={setup.sleeperId}
+        data-age={setup.profile.age}
+        data-seed={setup.seed}
+      >
+        {state.status === 'ready' ? (
+          <NightDeck
+            // A night of another length starts its clock again.
+            key={state.night.view.duration}
+            night={state.night}
+            client={state.client}
+            lens={lens}
+            settled={state.settled}
+            height={deck}
+            onResize={setDeck}
+            onSound={(at, loudnessDb) => setSetup((now) => withEvent(now, { kind: 'sound', at, loudnessDb }))}
+          />
+        ) : (
+          <div
+            className="grid place-items-center rounded-[22px] border border-line bg-night px-6 text-center"
+            style={{ height: `${deck * 100}dvh` }}
+            role="status"
+          >
+            {state.status === 'loading' ? (
+              <p className="text-body text-fg-2">Making the night.</p>
+            ) : (
+              <div>
+                <p className="text-body text-fg">The night could not be made.</p>
+                <p className="mt-1 text-small text-fg-2">{state.message} Reload the page to try again.</p>
+              </div>
+            )}
+          </div>
+        )}
+        <div className="flex justify-center">
+          <Dock<SheetId> items={DOCK} open={sheet === 'settings' ? null : sheet} onOpen={setSheet} />
         </div>
-      )}
-    </section>
+      </section>
+
+      <SleeperSheet open={sheet === 'sleeper'} onClose={() => setSheet(null)} setup={setup} onChange={setSetup} />
+      <NightSheet open={sheet === 'night'} onClose={() => setSheet(null)} setup={setup} onChange={setSetup} freshSeed={freshSeed} />
+      <SettingsSheet open={sheet === 'settings'} onClose={() => setSheet(null)} />
+    </>
   );
 }
 
 /** How loud the sound is that the transport makes: a door shut in the next room. */
 const SOUND_DB = 65;
-const HEARD: readonly string[] = [
-  'the sleeper did not stir',
-  'it called up a K-complex',
-  'it brought an arousal',
-  'it woke the sleeper',
-  'the sleeper was awake'
-];
+const HEARD_WORDS: Readonly<Record<number, string>> = {
+  [HEARD.nothing]: 'the sleeper did not stir',
+  [HEARD.kComplex]: 'it called up a K-complex',
+  [HEARD.arousal]: 'it brought an arousal',
+  [HEARD.awakening]: 'it woke the sleeper',
+  [HEARD.awake]: 'the sleeper was awake'
+};
 
-function NightDeck({ night, client, onEvent }: { night: OpenNight; client: EngineClient; onEvent(event: UserEvent): void }) {
+interface NightDeckProps {
+  night: OpenNight;
+  client: EngineClient;
+  lens: Lens;
+  /** False while a newer night is being made and this one is still on show. */
+  settled: boolean;
+  /** The share of the window's height the traces take. */
+  height: number;
+  onResize(height: number): void;
+  onSound(at: number, loudnessDb: number): void;
+}
+
+function NightDeck({ night, client, lens, settled, height, onResize, onSound }: NightDeckProps) {
   const { view } = night;
   const clock = useRef(createClock(view.duration));
   const [time, setTime] = useState(0);
@@ -69,8 +149,8 @@ function NightDeck({ night, client, onEvent }: { night: OpenNight; client: Engin
 
   const timeline = useMemo(() => view.timeline(), [view]);
   const channels = useMemo<TraceChannel[]>(
-    () => deviceById(LAB_LENS.device).channels.map(({ label, kind, unit, rate }) => ({ label, kind, unit, rate })),
-    []
+    () => deviceById(lens.device).channels.map(({ label, kind, unit, rate }) => ({ label, kind, unit, rate })),
+    [lens.device]
   );
   const bedtime = view.config.night.bedtime;
   const epoch = Math.min(timeline.stages.length - 1, Math.floor(time / 30));
@@ -95,8 +175,64 @@ function NightDeck({ night, client, onEvent }: { night: OpenNight; client: Engin
     setTime(clock.current.time);
   };
 
+  // The edge between the scene and the traces can be dragged, or moved with the arrow keys.
+  const resizeTo = (share: number): void => onResize(Math.min(DECK.most, Math.max(DECK.least, share)));
+
   return (
     <>
+      {/* What the page is, in words, and the page itself: both on the deck's own opaque ground. */}
+      <div
+        className={`flex flex-col overflow-hidden rounded-[22px] border border-line bg-night transition-opacity duration-200 ${settled ? '' : 'opacity-60'}`}
+        style={{ height: `${height * 100}dvh` }}
+        aria-busy={!settled}
+        data-deck=""
+      >
+        <div
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Height of the traces"
+          aria-valuemin={Math.round(DECK.least * 100)}
+          aria-valuemax={Math.round(DECK.most * 100)}
+          aria-valuenow={Math.round(height * 100)}
+          tabIndex={0}
+          className="group flex h-3 shrink-0 cursor-row-resize touch-none items-center justify-center"
+          onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+          onPointerMove={(event) => {
+            if (event.buttons === 1) resizeTo(1 - event.clientY / window.innerHeight - 0.14);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowUp') resizeTo(height + DECK.step);
+            else if (event.key === 'ArrowDown') resizeTo(height - DECK.step);
+            else return;
+            event.preventDefault();
+          }}
+        >
+          <span className="h-1 w-10 rounded-full bg-track group-hover:bg-line-strong" />
+        </div>
+        <p className="shrink-0 border-b border-line-subtle px-3 pb-1.5 text-label text-fg-2" data-epoch-rule="">
+          <span className="font-medium text-fg tabular-nums">Epoch {epoch + 1}</span> · {timeline.rules[epoch]}
+          {lastSound && (
+            <span data-last-sound="">
+              {' '}
+              · A sound of {Math.round(lastSound.values.loudness!)} dB at {clockText(bedtime, lastSound.values.at!)}:{' '}
+              {HEARD_WORDS[lastSound.values.outcome!]}.
+            </span>
+          )}
+        </p>
+        <div className="min-h-0 flex-1">
+          <TraceDeck
+            client={client}
+            lens={lens}
+            channels={channels}
+            from={from}
+            seconds={PAGE_SECONDS}
+            time={time}
+            night={night}
+            marks={marks}
+            summary={`Traces of ${channels.length} channels of a sleep laboratory, from ${clockText(bedtime, from)} for ${PAGE_SECONDS} seconds. Epoch ${epoch + 1}, stage ${STAGE_WORDS[stage] ?? stage}.`}
+          />
+        </div>
+      </div>
       <Transport
         stages={timeline.stages}
         ticks={ticks}
@@ -121,34 +257,8 @@ function NightDeck({ night, client, onEvent }: { night: OpenNight; client: Engin
         }}
         onSeek={seek}
         onNextRem={nextRem === null ? undefined : () => seek(nextRem)}
-        onSound={() => onEvent({ kind: 'sound', at: time, loudnessDb: SOUND_DB })}
+        onSound={() => onSound(time, SOUND_DB)}
       />
-      {/* What the page is, in words, and the page itself: both on the deck's own opaque ground. */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] border border-line bg-night">
-        <p className="shrink-0 border-b border-line-subtle px-3 py-1.5 text-label text-fg-2" data-epoch-rule="">
-          <span className="font-medium text-fg tabular-nums">Epoch {epoch + 1}</span> · {timeline.rules[epoch]}
-          {lastSound && (
-            <span data-last-sound="">
-              {' '}
-              · A sound of {Math.round(lastSound.values.loudness!)} dB at {clockText(bedtime, lastSound.values.at!)}:{' '}
-              {HEARD[lastSound.values.outcome!]}.
-            </span>
-          )}
-        </p>
-        <div className="min-h-0 flex-1">
-          <TraceDeck
-            client={client}
-            lens={LAB_LENS}
-            channels={channels}
-            from={from}
-            seconds={PAGE_SECONDS}
-            time={time}
-            night={night}
-            marks={marks}
-            summary={`Traces of ${channels.length} channels of a sleep laboratory, from ${clockText(bedtime, from)} for ${PAGE_SECONDS} seconds. Epoch ${epoch + 1}, stage ${STAGE_WORDS[stage] ?? stage}.`}
-          />
-        </div>
-      </div>
     </>
   );
 }

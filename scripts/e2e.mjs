@@ -197,6 +197,48 @@ try {
     await page.locator('[data-trace-deck][data-ready]').waitFor();
   });
 
+  await step('The dock opens a sheet, and Escape closes it and gives the focus back', async () => {
+    const opener = page.getByRole('button', { name: 'Sleeper', exact: true });
+    await opener.click();
+    const sheet = page.getByRole('dialog', { name: 'Sleeper' });
+    await sheet.waitFor();
+    assert.equal(await sheet.getByRole('radio').count(), 6);
+    assert.equal(await sheet.locator('[data-sleeper="sam"]').getAttribute('aria-checked'), 'true');
+    if (shots) await page.screenshot({ path: `${shots}/sheet-sleeper.png` });
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'detached' });
+    assert.equal(await opener.evaluate((button) => button === document.activeElement), true);
+  });
+
+  await step('Another sleeper, and another night of theirs, are each a new night', async () => {
+    const bench = page.locator('[data-workbench]');
+    const ribbon = () => page.locator('[data-transport] [role="slider"] canvas').evaluate((canvas) => canvas.toDataURL());
+    const before = await ribbon();
+    await page.getByRole('button', { name: 'Sleeper', exact: true }).click();
+    await page.locator('[data-sleeper="kai"]').click();
+    await page.keyboard.press('Escape');
+    assert.equal(await bench.getAttribute('data-sleeper'), 'kai');
+    assert.equal(await bench.getAttribute('data-age'), '74');
+    await page.locator('[data-deck][aria-busy="false"]').waitFor();
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
+    const older = await ribbon();
+    assert.notEqual(older, before, 'the ribbon is of another night');
+
+    await page.getByRole('button', { name: 'Night', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Night' });
+    await sheet.getByRole('button', { name: 'Make another' }).click();
+    await sheet.getByRole('button', { name: 'More' }).click();
+    if (shots) {
+      // The sheet has grown in by now.
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${shots}/sheet-night.png` });
+    }
+    await page.keyboard.press('Escape');
+    assert.equal(await bench.getAttribute('data-seed'), '8');
+    await page.locator('[data-deck][aria-busy="false"]').waitFor();
+    assert.notEqual(await ribbon(), older, 'and the next night is another again');
+  });
+
   await step('Every style block in the page is one the policy allows by its hash', async () => {
     const blocks = await page.evaluate(() => [...document.querySelectorAll('style')].map((style) => style.textContent));
     const allowed = contentSecurityPolicy('header');

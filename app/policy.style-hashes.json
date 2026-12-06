@@ -1,4 +1,8 @@
 {
   "about": "Hashes of the style blocks the glass kit adds to the page. Written by `npm run policy`; never edited by hand.",
-  "hashes": ["sha256-WP7qEDPMIxTkvrE6rPwrTgl5mDVytHOdUGrtSUVS6iA="]
+  "hashes": [
+    "sha256-WP7qEDPMIxTkvrE6rPwrTgl5mDVytHOdUGrtSUVS6iA=",
+    "sha256-aidO42mQLMrroOBpcjAiuuvS3fhAEWzqhB4ULldOSWg=",
+    "sha256-qmP9reuVJZBtMcgNmcF5hHrlCANWDgTNwmAG46bOvIo="
+  ]
 }

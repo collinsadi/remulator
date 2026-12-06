@@ -27,8 +27,26 @@ try {
     await page.goto(origin + path);
     await page.locator('[data-stage="live"], [data-stage="still"]').waitFor({ timeout: 30_000 });
     await page.waitForTimeout(1500);
-    for (const text of await page.evaluate(() => [...document.querySelectorAll('style')].map((style) => style.textContent)))
-      blocks.add(text);
+    const collect = async () => {
+      for (const text of await page.evaluate(() => [...document.querySelectorAll('style')].map((style) => style.textContent)))
+        blocks.add(text);
+    };
+    await collect();
+    // A sheet brings controls of its own, and their styles with them: each is opened in turn.
+    if (path === '/') {
+      await page.locator('[data-dock]').waitFor({ timeout: 30_000 });
+      for (const name of ['Sleeper', 'Night', 'Settings']) {
+        await page.getByRole('button', { name, exact: true }).click();
+        const sheet = page.getByRole('dialog', { name });
+        await sheet.waitFor();
+        const more = sheet.getByRole('button', { name: 'More' });
+        if (await more.count()) await more.click();
+        await page.waitForTimeout(500);
+        await collect();
+        await page.keyboard.press('Escape');
+        await sheet.waitFor({ state: 'detached' });
+      }
+    }
     await page.close();
   }
 } finally {
