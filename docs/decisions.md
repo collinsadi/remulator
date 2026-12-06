@@ -428,3 +428,69 @@ fell from 0.60 to 0.48: not because fewer spindles could be seen, but because mo
 look. It has the same blind spot on real nights.
 
 **Also considered.** Lowering the floor: it would hide a real loss of the spindles that can be seen.
+
+## How well an electrode touches the head is read from the night, and a band only listens
+
+7 December 2026
+
+**Decided.** Each electrode of a device has an impedance for every second of the night, worked out from the night's score, the
+device and how it is worn, and from nothing else. It is a plain function: any second can be asked for without the seconds before,
+and the page reads it without asking the engine for a signal.
+
+What goes into it:
+
+- **The kind of electrode.** A cup of gel sits near 4 kΩ all night. A patch of solid gel, a wet felt, dry fabric and dry pins each
+  have a settled value, a value as they are put on, and a time to settle between the two. A felt also dries: its impedance grows
+  by e every hour and a half.
+- **The spot.** The skin differs from one place on the head to the next, by a factor drawn once for each place and night.
+- **Hair.** How much lies under an electrode comes from how the sleeper's hair is worn, its kind, its density and its length. Sites
+  on the forehead and behind the ears are bare, sites at the hairline are under the first of the hair, and the rest are in it. Each
+  kind of electrode says how much a full head of hair costs it: nothing for a cup of gel, twice for pins, six times for fabric.
+- **How the band sits.** A band is taken as a stiff ring. Worn higher, tilted or turned, all its electrodes move together, and one
+  that rides up from the forehead comes into the hair. How hard it presses is what the wearer set, shifted by the band's size
+  against the head's: loose is three times worse, tight a little better.
+- **The sleeper.** An electrode that is lain on is pressed to the head; one on the side that is up is pulled away. Each time the
+  sleeper turns over, a worn device rides a little up or down, and its electrodes have part of their settling to do again.
+
+What a contact does to a channel:
+
+- The device's own figures for noise and drift are taken to hold for electrodes that have settled on bare skin. Above that, an
+  electrode's noise grows with the square root of its impedance and its slow wander in step with it.
+- Mains hum is let in by the two contacts of a channel being unequal: the voltage the body carries, times the difference of the
+  two impedances, over the amplifier's input impedance. A channel with a notch filter shows none of it.
+- Each movement of the body knocks every electrode: a step in its potential that settles back over a second or two.
+- The word shown (good, fair, poor, off) is the impedance as a share of the amplifier's input impedance, so a device made for dry
+  electrodes calls good what a laboratory amplifier would call poor. An electrode that is off leaves its channels flat, or at the
+  end of the converter's range, by device; a reference that is off takes every channel that uses it.
+
+A laboratory's electrodes are glued on by a technologist. Nothing about how a band is worn applies to them.
+
+**Why.** A device at home differs from a laboratory less in its electronics than in its contact: dry electrodes, hair, a band that
+shifts, felts that dry. Leaving that out would make every device look as good as its amplifier. Making it a function of the score
+keeps the rules the rest of the engine keeps: a jump equals playing, nothing looks ahead, and moving the band never makes the
+night again.
+
+**Where the numbers come from.** The ends are published: 5 kΩ or less for a laboratory, some hundreds of kilohms for a dry
+electrode over coarse hair and about 23 kΩ between cornrows, felts that want wetting again after an hour or two, and the rule for
+hum from unequal impedances. What lies between is this project's own and is marked so on the parameters page: the settling times,
+what each kind of hair costs, what lying on an electrode does, and the sizes of the knocks. None of it was fitted to recordings,
+because no open recordings give impedance beside the signal through a night.
+
+**What is left out.**
+
+- An electrode is a single resistance. Its capacitance, and with it the way a poor contact shapes the low frequencies, is not
+  modelled.
+- A band's electrodes land at the sites its channels name on every head. A real band has them a fixed distance apart, so they land
+  a little differently on a small head and a large one.
+- When a band rides up or down in the night its contact changes, but where it listens from does not: the shifts are of a few
+  millimetres, far less than the distance between two sites.
+- What an electrode that has come off shows is a stand-in. Real devices differ, and few say.
+
+**Also considered.**
+
+- Carrying the contact along as state, as a circuit would be simulated: it would break the equality of jumping and playing, and
+  nothing in it needs the past beyond the times of the turns, which the score already holds.
+- A hairline drawn as a curve on the head in place of sites named bare: more exact, and one more thing with no source. The sites
+  of the catalogue's devices fall clearly on one side or the other.
+- Noise that follows the physics of a resistor: thermal noise is far below what poor contacts show in practice, which comes from
+  the skin and from movement. The rule used is a stand-in that grows as recordings do.
