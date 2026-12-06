@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checksumOf } from '../src/core/checksum.ts';
-import { selfCheck } from '../src/selfcheck.ts';
+import { fingerprint, nightCheck, selfCheck } from '../src/selfcheck.ts';
 
 // The same bits on every machine. These checksums were taken once and must never change. A
 // different answer means the engine's maths, its random numbers or its transform no longer give
@@ -13,6 +13,15 @@ describe("the engine's self-check", () => {
       noise: '370809a91ba280cf',
       transform: '541e56359842e56c55f3dc0d02b93e50'
     });
+  });
+
+  it('checks a whole night too, and sums it all up in eight characters', () => {
+    const night = nightCheck();
+    expect(night.stages).toMatch(/^[0-9a-f]{16}$/);
+    expect(night.signals).toMatch(/^[0-9a-f]{16}$/);
+    expect(nightCheck()).toEqual(night);
+    expect(fingerprint()).toMatch(/^[0-9a-f]{8}$/);
+    expect(fingerprint()).toBe(fingerprint());
   });
 
   it('tells apart runs that differ in one bit', () => {

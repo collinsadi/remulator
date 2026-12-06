@@ -16,6 +16,7 @@ export { parameters } from './params/index.ts';
 export type { Parameter, ParameterSource } from './params/index.ts';
 
 export { MODEL_VERSION } from './version.ts';
+export { fingerprint } from './selfcheck.ts';
 export { recordNight, annotationsOf } from './export/recording.ts';
 export type { Recording, RecordingOptions } from './export/recording.ts';
 export { evidenceOf, type Evidence } from './export/evidence.ts';
