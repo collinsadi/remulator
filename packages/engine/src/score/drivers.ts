@@ -198,6 +198,21 @@ function episodeShape(cycle: number): number {
   return 1 - (1 - nrem.endShare) * smoothstep(nrem.holdUntil, 1, cycle);
 }
 
+/**
+ * For each second of the night, the moment an arousal or an awakening starts in it, or Infinity.
+ * `aroused` says which whole seconds lie inside an arousal; the second in which one starts is
+ * only partly inside it, and this says from when.
+ */
+export function arousalStarts(run: DriverRun): Float64Array {
+  const starts = new Float64Array(run.seconds).fill(Infinity);
+  const { start } = run.arousals.columns;
+  for (let i = 0; i < run.arousals.count; i += 1) {
+    const second = Math.floor(start[i]!);
+    if (second >= 0 && second < run.seconds && start[i]! < starts[second]!) starts[second] = start[i]!;
+  }
+  return starts;
+}
+
 /** How many times likelier than in N2 an arousal is, at a depth of NREM sleep. */
 function arousalFactor(depth: number): number {
   if (depth < 0.25) return arousal.inN1 + (1 - arousal.inN1) * smoothstep(0.1, 0.25, depth);

@@ -10,7 +10,7 @@ import { normal, stream, STREAM, uniform } from '../core/rng.ts';
 import type { SleeperModel } from '../model/sleeper.ts';
 import { slowWave as sw, spindle as sp, vertex as vx } from '../params/events.ts';
 import { curve } from './curve.ts';
-import { NREM, type DriverRun } from './drivers.ts';
+import { arousalStarts, type DriverRun, NREM } from './drivers.ts';
 import { addEvent, createTable, type EventTable } from './table.ts';
 
 /** `lean` is how far a wave leans to one side of the head: positive toward the sleeper's right. */
@@ -35,6 +35,7 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
   const draws = stream(seed, STREAM.slowWaves);
   const table: SlowWaves = createTable(['start', 'duration', 'amplitude', 'isolated', 'evoked', 'travel', 'depth', 'lean'], 4096);
   const lastSlot = Math.floor(run.seconds / SLOT);
+  const arousalFrom = arousalStarts(run);
   let nextEvoked = 0;
 
   const make = (start: number, slot: number, depth: number, called: boolean): number => {
@@ -102,8 +103,10 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
       slot += 1;
       continue;
     }
-    if (uniform(draws, slot, 0) < chance) {
-      slot = Math.ceil(make(time + SLOT * uniform(draws, slot, 1), slot, depth, false) / SLOT);
+    const at = time + SLOT * uniform(draws, slot, 1);
+    // No wave begins once an arousal has: one that starts earlier in the same second still does.
+    if (uniform(draws, slot, 0) < chance && at < arousalFrom[second]!) {
+      slot = Math.ceil(make(at, slot, depth, false) / SLOT);
     } else {
       slot += 1;
     }
@@ -114,6 +117,7 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
 
 /** Sleep spindles: clustered, with a quiet gap after each, and gathered on the rising side of slow waves. */
 export function buildSpindles(seed: number, run: DriverRun, sleeper: SleeperModel, slowWaves: SlowWaves): Spindles {
+  const arousalFrom = arousalStarts(run);
   const draws = stream(seed, STREAM.spindles);
   const clusters = stream(seed, STREAM.spindleClusters);
   const table: Spindles = createTable(['start', 'duration', 'frequency', 'slowing', 'amplitude', 'fast', 'phase'], 2048);
@@ -177,6 +181,11 @@ export function buildSpindles(seed: number, run: DriverRun, sleeper: SleeperMode
     const fast = onUpState || uniform(draws, slot, 1) < fastShare;
     const duration = clamp(sp.seconds * exp(sp.secondsSpread * normal(draws, slot, 2)), sp.shortest, sp.longest);
     const start = time + SLOT * uniform(draws, slot, 3);
+    // No spindle begins once an arousal has.
+    if (start >= arousalFrom[now]!) {
+      slot += 1;
+      continue;
+    }
     addEvent(table, {
       start,
       duration,
@@ -194,6 +203,7 @@ export function buildSpindles(seed: number, run: DriverRun, sleeper: SleeperMode
 
 /** Vertex sharp waves, in the lightest sleep. */
 export function buildVertexWaves(seed: number, run: DriverRun): VertexWaves {
+  const arousalFrom = arousalStarts(run);
   const draws = stream(seed, STREAM.sharpWaves);
   const table: VertexWaves = createTable(['start', 'duration', 'amplitude'], 256);
   const [shallow, deep] = vx.depth;
@@ -207,8 +217,10 @@ export function buildVertexWaves(seed: number, run: DriverRun): VertexWaves {
     // Most where sleep is light but begun; none once it has deepened.
     const share = smoothstep(shallow, shallow + 0.05, depth) * (1 - smoothstep(deep - 0.08, deep, depth));
     if (share <= 0 || uniform(draws, slot, 0) >= (vx.perMinute / 60) * step * share) continue;
+    const start = time + step * uniform(draws, slot, 1);
+    if (start >= arousalFrom[second]!) continue;
     addEvent(table, {
-      start: time + step * uniform(draws, slot, 1),
+      start,
       duration: shortest + (longest - shortest) * uniform(draws, slot, 2),
       amplitude: vx.amplitude * exp(vx.amplitudeSpread * normal(draws, slot, 3))
     });
