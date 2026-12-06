@@ -1,0 +1,207 @@
+// Keyed randomness.
+//
+// Every random number in a night is a pure function of where it is used: the night's seed, a named
+// stream, and a place in simulated time. It never depends on how many numbers were drawn before
+// it. That one property gives three things at once: the same night on every machine, a jump into
+// the middle of a night that equals playing through to it, and what-if branches that differ from
+// the original only through the change that was made.
+//
+// The generator is Threefry 2x32 with 20 rounds (Salmon, Moraes, Dror and Shaw, "Parallel random
+// numbers: as easy as 1, 2, 3", 2011). It turns a 64-bit key and a 64-bit counter into 64 random
+// bits with nothing but 32-bit additions, rotations and exclusive-ors, all of which the language
+// defines exactly.
+
+import { log, normalQuantile } from './maths.ts';
+
+// The two halves of the last block. Set by block().
+let r0 = 0;
+let r1 = 0;
+
+/** One block of Threefry 2x32-20: key (k0, k1), counter (c0, c1). The result is left in r0 and r1. */
+function block(k0: number, k1: number, c0: number, c1: number): void {
+  const k2 = (0x1bd11bda ^ k0 ^ k1) | 0;
+  let x0 = (c0 + k0) | 0;
+  let x1 = (c1 + k1) | 0;
+
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 13) | (x1 >>> 19);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 15) | (x1 >>> 17);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 26) | (x1 >>> 6);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 6) | (x1 >>> 26);
+  x1 ^= x0;
+  x0 = (x0 + k1) | 0;
+  x1 = (x1 + k2 + 1) | 0;
+
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 17) | (x1 >>> 15);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 29) | (x1 >>> 3);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 16) | (x1 >>> 16);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 24) | (x1 >>> 8);
+  x1 ^= x0;
+  x0 = (x0 + k2) | 0;
+  x1 = (x1 + k0 + 2) | 0;
+
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 13) | (x1 >>> 19);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 15) | (x1 >>> 17);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 26) | (x1 >>> 6);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 6) | (x1 >>> 26);
+  x1 ^= x0;
+  x0 = (x0 + k0) | 0;
+  x1 = (x1 + k1 + 3) | 0;
+
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 17) | (x1 >>> 15);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 29) | (x1 >>> 3);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 16) | (x1 >>> 16);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 24) | (x1 >>> 8);
+  x1 ^= x0;
+  x0 = (x0 + k1) | 0;
+  x1 = (x1 + k2 + 4) | 0;
+
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 13) | (x1 >>> 19);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 15) | (x1 >>> 17);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 26) | (x1 >>> 6);
+  x1 ^= x0;
+  x0 = (x0 + x1) | 0;
+  x1 = (x1 << 6) | (x1 >>> 26);
+  x1 ^= x0;
+  x0 = (x0 + k2) | 0;
+  x1 = (x1 + k0 + 5) | 0;
+
+  r0 = x0 >>> 0;
+  r1 = x1 >>> 0;
+}
+
+/** The raw generator, for its known-answer test: returns [r0, r1] as unsigned 32-bit numbers. */
+export function threefry2x32(k0: number, k1: number, c0: number, c1: number): [number, number] {
+  block(k0 | 0, k1 | 0, c0 | 0, c1 | 0);
+  return [r0, r1];
+}
+
+/**
+ * A stream of random numbers: one named use of randomness in one night. Numbers are read from it
+ * by place, in any order.
+ */
+export interface Stream {
+  readonly k0: number;
+  readonly k1: number;
+}
+
+/**
+ * The stream for one use of randomness. `id` names the use; `a` and `b` tell apart its copies (one
+ * for each patch of cortex, say). A stream's numbers have nothing to do with any other stream's.
+ */
+export function stream(seed: number, id: number, a = 0, b = 0): Stream {
+  block(seed | 0, id | 0, a | 0, b | 0);
+  return { k0: r0 | 0, k1: r1 | 0 };
+}
+
+const TWO_32 = 4294967296;
+const TWO_NEG_32 = 1 / TWO_32;
+const TWO_NEG_53 = 1 / 9007199254740992;
+
+/** 32 random bits at a place, as a whole number from 0 to 2^32 - 1. */
+export function bits(s: Stream, index: number, sub = 0): number {
+  block(s.k0, s.k1, index | 0, sub | 0);
+  return r0;
+}
+
+/** A number from 0 up to, but never reaching, 1. */
+export function uniform(s: Stream, index: number, sub = 0): number {
+  block(s.k0, s.k1, index | 0, sub | 0);
+  return ((r0 >>> 5) * 67108864 + (r1 >>> 6)) * TWO_NEG_53;
+}
+
+/** A number strictly between 0 and 1, safe to take the logarithm of. */
+export function uniformOpen(s: Stream, index: number, sub = 0): number {
+  block(s.k0, s.k1, index | 0, sub | 0);
+  return ((r0 >>> 5) * 67108864 + (r1 >>> 6) + 0.5) * TWO_NEG_53;
+}
+
+/** A whole number from 0 to n - 1. */
+export function below(s: Stream, n: number, index: number, sub = 0): number {
+  return Math.floor(uniform(s, index, sub) * n);
+}
+
+/** True with probability p. */
+export function chance(s: Stream, p: number, index: number, sub = 0): boolean {
+  return uniform(s, index, sub) < p;
+}
+
+/** A standard normal number. */
+export function normal(s: Stream, index: number, sub = 0): number {
+  return normalQuantile(uniformOpen(s, index, sub));
+}
+
+/** A number from an exponential distribution with the given mean. */
+export function exponential(s: Stream, mean: number, index: number, sub = 0): number {
+  return -mean * log(uniformOpen(s, index, sub));
+}
+
+/**
+ * White noise on a grid of samples: `out[i]` is the standard normal number for sample `first + i`
+ * of the stream. A sample's value depends only on its own number, so any stretch can be made on
+ * its own and always agrees with any other stretch that overlaps it.
+ */
+export function fillNormal(s: Stream, first: number, out: Float32Array | Float64Array, offset = 0, count = out.length - offset): void {
+  const k0 = s.k0;
+  const k1 = s.k1;
+  let n = first;
+  let i = offset;
+  const end = offset + count;
+  // Each block serves two samples: an even sample and the odd one after it.
+  if (i < end && (n & 1) === 1) {
+    block(k0, k1, (n - 1) / 2, 0x6e6f726d);
+    out[i] = normalQuantile((r1 + 0.5) * TWO_NEG_32);
+    i += 1;
+    n += 1;
+  }
+  for (; i + 1 < end; i += 2, n += 2) {
+    block(k0, k1, n / 2, 0x6e6f726d);
+    out[i] = normalQuantile((r0 + 0.5) * TWO_NEG_32);
+    out[i + 1] = normalQuantile((r1 + 0.5) * TWO_NEG_32);
+  }
+  if (i < end) {
+    block(k0, k1, n / 2, 0x6e6f726d);
+    out[i] = normalQuantile((r0 + 0.5) * TWO_NEG_32);
+  }
+}
+
+/**
+ * The names of every stream the engine uses. A stream's number never changes once it has been
+ * used, and a new use takes a new number, so adding one never changes another.
+ */
+export const STREAM = {
+  /** Used only by tests. */
+  test: 1
+} as const;
