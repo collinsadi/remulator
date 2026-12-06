@@ -39,6 +39,43 @@ const muscle = (label: string, fileLabel: string, which: Channel['muscle']): Cha
   transducer: CUP
 });
 
+/** A channel of the laboratory the real nights were recorded in: against the left mastoid, with a slow high-pass and nothing else. */
+const wide = (label: string, family: 'EEG' | 'EOG', plus: Channel['plus']): Channel => ({
+  label,
+  fileLabel: `${family} ${label}`,
+  kind: 'head',
+  plus,
+  minus: 'M1',
+  rate: 256,
+  unit: 'uV',
+  highPassHz: 0.15,
+  noise: 1.6,
+  range: [-3200, 3200],
+  transducer: CUP
+});
+
+/**
+ * The laboratory of the real nights the engine is compared with (see tools/validate/reference):
+ * six EEG channels and two eye channels, all against the left mastoid, and the chin. Recording a
+ * simulated night with it lets the two be measured alike.
+ */
+export const REFERENCE_LAB: Device = {
+  id: 'psg-m1',
+  name: 'Sleep laboratory, left mastoid',
+  mainsMicrovolts: 0.8,
+  channels: [
+    wide('F3-M1', 'EEG', 'F3'),
+    wide('F4-M1', 'EEG', 'F4'),
+    wide('C3-M1', 'EEG', 'C3'),
+    wide('C4-M1', 'EEG', 'C4'),
+    wide('O1-M1', 'EEG', 'O1'),
+    wide('O2-M1', 'EEG', 'O2'),
+    wide('E1-M1', 'EOG', 'E1'),
+    wide('E2-M1', 'EOG', 'E2'),
+    muscle('Chin', 'EMG chin', 'chin')
+  ]
+};
+
 export const LAB: Device = {
   id: 'psg',
   name: 'Sleep laboratory',
