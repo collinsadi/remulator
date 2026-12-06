@@ -7,8 +7,12 @@ describe('the night command reads its arguments', () => {
       seed: 7,
       device: 'psg',
       out: 'night.edf',
+      format: 'edf',
       age: 25,
       sex: 'female',
+      bedtime: '23:00',
+      alarm: '07:00',
+      fit: {},
       signals: true,
       evidence: false,
       sounds: []
@@ -35,8 +39,12 @@ describe('the night command reads its arguments', () => {
       seed: 7,
       device: 'psg',
       out: 'n.bdf',
+      format: 'bdf',
       age: 70,
       sex: 'male',
+      bedtime: '23:00',
+      alarm: '07:00',
+      fit: {},
       channels: ['C4-M1', 'Chin'],
       signals: false,
       evidence: false,
@@ -68,6 +76,36 @@ describe('the night command reads its arguments', () => {
     for (const wrong of ['0', '65', '2.5', 'many']) {
       expect(() => readArguments([...argv.slice(0, 7), wrong])).toThrow(`--threads must be a whole number from 1 to 64, not "${wrong}".`);
     }
+  });
+
+  it('takes every device at once, into a folder', () => {
+    const argv = ['--seed', '7', '--device', 'all', '--out', 'nights/seven'];
+    expect(readArguments(argv)).toMatchObject({ device: 'all', out: 'nights/seven', format: 'edf' });
+    expect(readArguments([...argv, '--bdf'])).toMatchObject({ format: 'bdf' });
+    expect(() => readArguments(['--seed', '7', '--device', 'all', '--out', 'night.edf'])).toThrow('--out names a folder');
+    expect(() => readArguments([...argv, '--channels', 'C4-M1'])).toThrow('--channels goes with one device');
+    expect(() => readArguments(['--seed', '7', '--device', 'psg', '--out', 'n.edf', '--bdf'])).toThrow('--bdf goes with --device all');
+  });
+
+  it('takes one of the six sleepers, the hours of the night, and how the device is worn', () => {
+    const argv = ['--seed', '7', '--device', 'forehead-4', '--out', 'n.edf'];
+    expect(readArguments([...argv, '--sleeper', 'maya', '--bedtime', '22:00', '--alarm', '7:30'])).toMatchObject({
+      sleeper: 'maya',
+      bedtime: '22:00',
+      alarm: '07:30'
+    });
+    expect(readArguments(argv)).not.toHaveProperty('sleeper');
+    expect(readArguments([...argv, '--fit', 'size=S, tension=0.1,height=12,tilt=-4,turn=6'])).toMatchObject({
+      fit: { size: 'S', tension: 0.1, heightMm: 12, tiltDeg: -4, turnDeg: 6 }
+    });
+    expect(readArguments([...argv, '--fit', 'tension=1'])).toMatchObject({ fit: { tension: 1 } });
+    for (const wrong of ['size=XL', 'tension=2', 'tension', 'height=90', 'snug=1', 'tilt=steep']) {
+      expect(() => readArguments([...argv, '--fit', wrong])).toThrow(`not "${wrong}".`);
+    }
+    for (const wrong of ['25:00', '7', '07:75', 'noon']) {
+      expect(() => readArguments([...argv, '--alarm', wrong])).toThrow(`--alarm must be a time of day such as 23:00, not "${wrong}".`);
+    }
+    expect(() => readArguments([...argv, '--sleeper', 'maya', '--age', '30'])).toThrow('leave --age and --sex out');
   });
 
   it('answers --help', () => {

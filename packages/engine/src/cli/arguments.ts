@@ -1,12 +1,24 @@
 import { parseArgs } from 'node:util';
+import type { FitState } from '../types.ts';
 
 export interface NightArguments {
   seed: number;
+  /** A device's id, or `all` for every device a visitor can choose. */
   device: string;
+  /** A file for one device; a folder for all of them. */
   out: string;
+  /** The form the recording is written in. */
+  format: 'edf' | 'bdf';
+  /** One of the six sleepers by name. Left out, an average sleeper of the age and sex given. */
+  sleeper?: string;
   /** The sleeper's age in years. */
   age: number;
   sex: 'female' | 'male';
+  /** Lights out and the alarm, as times of day. */
+  bedtime: string;
+  alarm: string;
+  /** How the device is worn, where that is not as it was designed to sit. */
+  fit: Partial<FitState>;
   /** The channels to write, by label. Left out, all of the device's. */
   channels?: string[];
   /** False to write only the truth beside where the file would be. */
@@ -20,17 +32,29 @@ export interface NightArguments {
 }
 
 export const USAGE = `Usage: npm run night -- --seed <whole number> --device <device id> --out <file.edf>
+       npm run night -- --seed <whole number> --device all --out <folder>
 
 Writes one simulated night, as one device would record it, to an EDF+ file, and beside it
-<file>.truth.json: the stages, every event and the settings that make the same night again.
+<file>.truth.json: the stages, every event and the settings that make the same night again;
+and <file>.device.json: how the device was worn, how well each electrode touched the head,
+what its link lost, how far its clock ran off and when its battery ran out.
 With --evidence it also writes <file>.evidence.json: what the scoring rules read of the night,
 with nothing rounded, for anyone who wants to apply the rules again.
+With --device all the same night is written through every device, one file each, to a folder.
 
   --seed        the night's seed: the same seed and settings always give the same file
-  --device      the device to record with, for example psg for the lab reference
-  --out         where to write the file; a name ending in .bdf gets the 24-bit form
+  --device      the device to record with, for example psg for the lab reference, or all
+  --out         where to write the file; a name ending in .bdf gets the 24-bit form.
+                With --device all: a folder, which is made if it is not there
+  --bdf         with --device all: write the 24-bit form
+  --sleeper     one of the six sleepers: maya, sam, noa, leo, ada or kai
   --age         the sleeper's age in years, 18 to 85 (25 if left out)
   --sex         female or male (female if left out)
+  --bedtime     lights out, as a time of day (23:00 if left out)
+  --alarm       the alarm, as a time of day (07:00 if left out)
+  --fit         how the device is worn, as names and values separated by commas:
+                size=S, M or L; tension=0 (loose) to 1 (tight); height= millimetres above its
+                place; tilt= and turn= in degrees. For example tension=0.1,height=12
   --channels    the channels to write, by label and separated by commas (all if left out)
   --truth-only  write the truth and no recording
   --evidence    also write what the scoring rules read of the night
@@ -48,6 +72,11 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     out?: string;
     age?: string;
     sex?: string;
+    sleeper?: string;
+    bedtime?: string;
+    alarm?: string;
+    fit?: string;
+    bdf?: boolean;
     channels?: string;
     'truth-only'?: boolean;
     evidence?: boolean;
@@ -64,6 +93,11 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
         out: { type: 'string' },
         age: { type: 'string' },
         sex: { type: 'string' },
+        sleeper: { type: 'string' },
+        bedtime: { type: 'string' },
+        alarm: { type: 'string' },
+        fit: { type: 'string' },
+        bdf: { type: 'boolean' },
         channels: { type: 'string' },
         'truth-only': { type: 'boolean' },
         evidence: { type: 'boolean' },
@@ -85,7 +119,39 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) {
     throw new UsageError(`--seed must be a whole number from 0 to 4294967295, not "${values.seed}".`);
   }
-  if (!/\.(edf|bdf)$/i.test(values.out!)) throw new UsageError(`--out must end in .edf or .bdf, not "${values.out}".`);
+  const everyDevice = values.device === 'all';
+  if (everyDevice && /\.(edf|bdf)$/i.test(values.out!)) throw new UsageError('With --device all, --out names a folder, not a file.');
+  if (!everyDevice && !/\.(edf|bdf)$/i.test(values.out!)) throw new UsageError(`--out must end in .edf or .bdf, not "${values.out}".`);
+  if (!everyDevice && values.bdf) throw new UsageError('--bdf goes with --device all. For one device, end the name of the file in .bdf.');
+
+  const clock = (name: 'bedtime' | 'alarm', otherwise: string): string => {
+    const text = values[name] ?? otherwise;
+    const [hours, minutes] = text.split(':').map(Number);
+    if (!/^\d{1,2}:\d{2}$/.test(text) || !(hours! < 24) || !(minutes! < 60)) {
+      throw new UsageError(`--${name} must be a time of day such as 23:00, not "${text}".`);
+    }
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+  };
+  const [bedtime, alarm] = [clock('bedtime', '23:00'), clock('alarm', '07:00')];
+
+  const fit: Partial<FitState> = {};
+  for (const part of (values.fit ?? '')
+    .split(',')
+    .map((text) => text.trim())
+    .filter(Boolean)) {
+    const [name, value] = part.split('=');
+    const number = Number(value);
+    if (name === 'size' && (value === 'S' || value === 'M' || value === 'L')) fit.size = value;
+    else if (name === 'tension' && number >= 0 && number <= 1) fit.tension = number;
+    else if (name === 'height' && number >= -30 && number <= 40) fit.heightMm = number;
+    else if (name === 'tilt' && number >= -30 && number <= 30) fit.tiltDeg = number;
+    else if (name === 'turn' && number >= -45 && number <= 45) fit.turnDeg = number;
+    else {
+      throw new UsageError(
+        `--fit takes size=S, M or L, tension=0 to 1, height=-30 to 40, tilt=-30 to 30 and turn=-45 to 45, not "${part}".`
+      );
+    }
+  }
 
   const age = values.age === undefined ? 25 : Number(values.age);
   if (!(age >= 18 && age <= 85)) throw new UsageError(`--age must be a number from 18 to 85, not "${values.age}".`);
@@ -108,13 +174,23 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     seed,
     device: values.device!,
     out: values.out!,
+    format: (everyDevice ? values.bdf === true : /\.bdf$/i.test(values.out!)) ? 'bdf' : 'edf',
     age,
     sex,
+    bedtime,
+    alarm,
+    fit,
     signals: !values['truth-only'],
     evidence: values.evidence === true,
     sounds
   };
+  if (values.sleeper !== undefined) {
+    if (values.age !== undefined || values.sex !== undefined)
+      throw new UsageError('--sleeper names a sleeper whose age and sex are their own: leave --age and --sex out.');
+    read.sleeper = values.sleeper;
+  }
   if (values.channels !== undefined) {
+    if (everyDevice) throw new UsageError('--channels goes with one device: the devices do not share their channels.');
     read.channels = values.channels
       .split(',')
       .map((label) => label.trim())

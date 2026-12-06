@@ -21,5 +21,6 @@ export { fingerprint } from './selfcheck.ts';
 export { recordNight, annotationsOf } from './export/recording.ts';
 export type { Recording, RecordingOptions } from './export/recording.ts';
 export { evidenceOf, type Evidence } from './export/evidence.ts';
+export { deviceReportOf, type DeviceReport } from './export/device-report.ts';
 export { truthOf } from './export/truth.ts';
 export type { Truth, TruthTable } from './export/truth.ts';

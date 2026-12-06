@@ -1,14 +1,18 @@
 // The command line for writing a night to a file: the recording as EDF+ or BDF+, and beside it
-// the truth of the night as JSON.
+// the truth of the night and of the device as JSON. With every device at once, the same night
+// goes to a folder, one recording for each.
 
-import { closeSync, openSync, writeFileSync, writeSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, writeFileSync, writeSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
+import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
-import { deviceById } from '../devices.ts';
+import { CATALOGUE, deviceById } from '../devices.ts';
+import { deviceReportOf } from '../export/device-report.ts';
 import { fitFor } from '../lens/fit.ts';
 import { evidenceOf } from '../export/evidence.ts';
 import { recordNight, type Recording } from '../export/recording.ts';
 import { truthOf } from '../export/truth.ts';
+import { castMember } from '../model/cast.ts';
 import { averageSleeper } from '../model/sleeper.ts';
 import { createNight } from '../night.ts';
 import type { NightConfig } from '../types.ts';
@@ -79,13 +83,15 @@ try {
   if (read === 'help') {
     console.log(USAGE);
   } else {
-    const device = deviceById(read.device);
+    const everyDevice = read.device === 'all';
+    const devices = everyDevice ? CATALOGUE : [deviceById(read.device)];
+    const sleeper = read.sleeper === undefined ? averageSleeper(read.age, read.sex, read.seed) : castMember(read.sleeper).profile;
     const config: NightConfig = {
       seed: read.seed,
-      sleeper: averageSleeper(read.age, read.sex, read.seed),
+      sleeper,
       night: {
-        bedtime: '23:00',
-        alarm: '07:00',
+        bedtime: read.bedtime,
+        alarm: read.alarm,
         sleepDebtHours: 0,
         startingPosition: 'back',
         room: { noiseDb: 30, lightLux: 0, temperatureC: 19, mainsHz: 50 }
@@ -96,28 +102,36 @@ try {
     };
     const began = performance.now();
     const night = createNight(config);
-    const truthPath = read.out.replace(/\.(edf|bdf)$/i, '.truth.json');
+    if (everyDevice) mkdirSync(read.out, { recursive: true });
+    // The truth is the night's, whatever records it: one file, beside the recordings.
+    const stem = (path: string): string => path.replace(/\.(edf|bdf)$/i, '');
+    const truthPath = everyDevice ? join(read.out, 'night.truth.json') : `${stem(read.out)}.truth.json`;
     writeFileSync(truthPath, `${JSON.stringify(truthOf(night))}\n`);
-    if (read.evidence) writeFileSync(read.out.replace(/\.(edf|bdf)$/i, '.evidence.json'), `${JSON.stringify(evidenceOf(night))}\n`);
+    if (read.evidence) writeFileSync(truthPath.replace(/truth\.json$/, 'evidence.json'), `${JSON.stringify(evidenceOf(night))}\n`);
 
     if (read.signals) {
-      const job: RecordingJob = {
-        config,
-        lens: { device: device.id, fit: fitFor(config.sleeper.headCircumferenceCm), room: config.night.room },
-        options: { format: /\.bdf$/i.test(read.out) ? 'bdf' : 'edf', ...(read.channels ? { channels: read.channels } : {}) }
-      };
-      const recording = recordNight(night, job.lens, job.options);
-      const threads = Math.min(read.threads ?? Math.min(8, availableParallelism()), Math.ceil(recording.records / STRETCH));
-      const file = openSync(read.out, 'w');
-      try {
-        writeSync(file, recording.header);
-        if (threads > 1) await writeTogether(file, recording, job, threads);
-        else writeAlone(file, recording);
-      } finally {
-        closeSync(file);
+      for (const device of devices) {
+        const out = everyDevice ? join(read.out, `${device.id}.${read.format}`) : read.out;
+        const job: RecordingJob = {
+          config,
+          lens: { device: device.id, fit: { ...fitFor(sleeper.headCircumferenceCm), ...read.fit }, room: config.night.room },
+          options: { format: read.format, ...(read.channels ? { channels: read.channels } : {}) }
+        };
+        const recording = recordNight(night, job.lens, job.options);
+        const threads = Math.min(read.threads ?? Math.min(8, availableParallelism()), Math.ceil(recording.records / STRETCH));
+        const file = openSync(out, 'w');
+        try {
+          writeSync(file, recording.header);
+          if (threads > 1) await writeTogether(file, recording, job, threads);
+          else writeAlone(file, recording);
+        } finally {
+          closeSync(file);
+        }
+        writeFileSync(`${stem(out)}.device.json`, `${JSON.stringify(deviceReportOf(night, job.lens))}\n`);
+        const megabytes = (recording.bytes / 1048576).toFixed(1);
+        const hours = Math.round((recording.records / 3600) * 100) / 100;
+        console.log(`${out}: ${recording.channels.length} channels of ${device.name}, ${hours} hours, ${megabytes} MB.`);
       }
-      const megabytes = (recording.bytes / 1048576).toFixed(1);
-      console.log(`${read.out}: ${recording.channels.length} channels of ${device.name}, ${night.duration / 3600} hours, ${megabytes} MB.`);
     }
     console.log(`${truthPath}: the truth of the night. ${((performance.now() - began) / 1000).toFixed(1)} s.`);
   }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { deviceReportOf } from '../src/export/device-report.ts';
 import { evidenceOf } from '../src/export/evidence.ts';
 import { annotationsOf, recordNight } from '../src/export/recording.ts';
 import { truthOf } from '../src/export/truth.ts';
@@ -111,5 +112,44 @@ describe('what the scoring rules read of a night', () => {
     expect(Object.keys(evidence)).not.toContain('hidden');
     expect(Object.keys(evidence)).not.toContain('depth');
     expect(JSON.stringify(evidenceOf(createNight(config)))).toBe(JSON.stringify(evidence));
+  });
+});
+
+describe('the truth of a device', () => {
+  const config = ordinaryNight(9);
+  const night = createNight(config);
+  const fit = { size: 'S', heightMm: 0, tiltDeg: 0, turnDeg: 0, tension: 0.5 };
+  const lensOf = (device: string): Lens => ({ device, fit, room: config.night.room });
+
+  it('says how each electrode touched the head, minute by minute', () => {
+    const report = deviceReportOf(night, lensOf('saline-14'));
+    expect(report).toMatchObject({ device: 'saline-14', fit, batteryHours: 9 });
+    // By a clock that runs a little slow, the last second of the night is not a whole one.
+    expect([28799, 28800]).toContain(report.recordedSeconds);
+    expect(report.channels[0]).toEqual({ label: 'AF3', plus: 'AF3', minus: 'P3' });
+    const { places, kohm, state, everySeconds } = report.contact;
+    expect(everySeconds).toBe(60);
+    expect(places).toHaveLength(15);
+    expect(kohm).toHaveLength(15);
+    expect(kohm[0]).toHaveLength(Math.ceil(report.recordedSeconds / 60));
+    // A felt dries: what touched well at the start has come off by morning.
+    expect(state[0]![0]).toBe('good');
+    expect(state[0]!.at(-1)).toBe('off');
+    const contact = night.lensFor({ ...lensOf('saline-14'), clock: 'device' }).contact;
+    expect(kohm[3]![100]).toBeCloseTo(contact.kohm(3, 6000), 2);
+  });
+
+  it('lists what the link lost, the clock and the battery, as the recording had them', () => {
+    const lens = lensOf('forehead-4');
+    const report = deviceReportOf(night, lens);
+    const facts = night.lensFor({ ...lens, clock: 'device' }).recording;
+    expect(report.clockPpm).toBe(facts.clockPpm);
+    expect(report.recordedSeconds).toBe(recordNight(night, lens).records);
+    expect(report.dropouts).toEqual(facts.dropouts({ from: 0, to: report.recordedSeconds }).map((one) => [one.start, one.duration]));
+    expect(report.dropouts.length).toBeGreaterThan(10);
+    // It survives being written down and read back.
+    expect(JSON.parse(JSON.stringify(report))).toEqual(report);
+    // A laboratory is wired to the wall and keeps the time of the night.
+    expect(deviceReportOf(night, LAB)).toMatchObject({ clockPpm: 0, batteryHours: null, dropouts: [], recordedSeconds: 28800 });
   });
 });
