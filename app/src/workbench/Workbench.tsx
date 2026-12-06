@@ -86,7 +86,9 @@ function NightDeck({ night, client, onEvent }: { night: OpenNight; client: Engin
         .map(({ id, kind, start, duration }) => ({ id, kind: kind as TraceMark['kind'], start, duration })),
     [view, from]
   );
-  const lastSound = useMemo(() => view.events({ from: 0, to: view.duration }, ['cue']).at(-1), [view]);
+  const sounds = useMemo(() => view.events({ from: 0, to: view.duration }, ['cue']), [view]);
+  const ticks = useMemo(() => sounds.map(({ start }) => ({ time: start })), [sounds]);
+  const lastSound = sounds.at(-1);
 
   const seek = (to: number): void => {
     clock.current.seek(to);
@@ -97,6 +99,7 @@ function NightDeck({ night, client, onEvent }: { night: OpenNight; client: Engin
     <>
       <Transport
         stages={timeline.stages}
+        ticks={ticks}
         duration={view.duration}
         time={time}
         playing={playing}

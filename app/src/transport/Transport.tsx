@@ -1,12 +1,15 @@
 import { ChevronsRight, Pause, Play, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
+import { SceneGlass } from '@/glass/SceneGlass';
 import { SPEEDS } from '@/session/clock';
-import { drawRibbon, timeAt, type RibbonColours } from './ribbon';
+import { drawRibbon, timeAt, type RibbonColours, type RibbonTick } from './ribbon';
 
 interface TransportProps {
   /** The stage of each 30 seconds of the night. */
   stages: readonly string[];
+  /** What the visitor did to the night, to mark on the ribbon. */
+  ticks: readonly RibbonTick[];
   duration: number;
   time: number;
   playing: boolean;
@@ -30,6 +33,7 @@ function coloursOf(element: Element): RibbonColours {
   return {
     ground: token('--color-night'),
     rule: token('--color-line-subtle'),
+    cue: token('--color-cue'),
     stage: {
       W: token('--color-stage-wake'),
       R: token('--color-stage-rem'),
@@ -45,6 +49,7 @@ const STAGE_WORDS: Readonly<Record<string, string>> = { W: 'Wake', N1: 'N1', N2:
 /** The night's ribbon with its playhead, and the controls that move through it. */
 export function Transport({
   stages,
+  ticks,
   duration,
   time,
   playing,
@@ -79,24 +84,25 @@ export function Transport({
     element.height = Math.round(height * ratio);
     const context = element.getContext('2d', { alpha: false })!;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    drawRibbon(context, stages, width, height, coloursOf(element));
-  }, [stages, width]);
+    drawRibbon(context, stages, width, height, coloursOf(element), ticks, duration);
+  }, [stages, ticks, duration, width]);
 
   const seekFrom = (clientX: number): void => {
     const box = frame.current!.getBoundingClientRect();
     onSeek(timeAt(clientX - box.left, box.width, duration));
   };
   const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]!;
-  const row = 'grid size-10 shrink-0 place-items-center rounded-full bg-pill text-fg hover:bg-tab-active';
+  // The bar is one body of glass. What it holds are flat fills, so the scene is blurred once.
+  const row = 'grid size-11 shrink-0 place-items-center rounded-full bg-track text-fg hover:bg-track-raised';
 
   return (
-    <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-[22px] border border-line bg-sheet p-2" data-transport="">
+    <SceneGlass className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-2 rounded-[30px] p-2" data-transport="">
       <button type="button" className={row} aria-label={playing ? 'Pause' : 'Play'} onClick={playing ? onPause : onPlay}>
         <Icon as={playing ? Pause : Play} />
       </button>
       <button
         type="button"
-        className="h-10 shrink-0 rounded-full bg-pill px-3.5 text-[14px] font-medium text-fg tabular-nums hover:bg-tab-active"
+        className="h-11 shrink-0 rounded-full bg-track px-4 text-[14px] font-medium text-fg tabular-nums hover:bg-track-raised"
         aria-label={`Speed: ${speed} times. Change to ${nextSpeed} times`}
         onClick={() => onSpeed(nextSpeed)}
       >
@@ -112,7 +118,7 @@ export function Transport({
         aria-valuenow={Math.round(time)}
         aria-valuetext={`${clock}, ${STAGE_WORDS[stage] ?? stage}`}
         // On a narrow screen the ribbon takes a row of its own, under the controls.
-        className="relative order-last h-11 min-w-0 basis-full cursor-pointer overflow-hidden rounded-xl sm:order-none sm:flex-1 sm:basis-0"
+        className="relative order-last h-11 min-w-0 basis-full cursor-pointer overflow-hidden rounded-[14px] sm:order-none sm:flex-1 sm:basis-0"
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           seekFrom(event.clientX);
@@ -137,7 +143,8 @@ export function Transport({
           style={{ left: `${(time / duration) * 100}%` }}
         />
       </div>
-      <div className="ml-auto w-[132px] shrink-0 text-right text-[14px] leading-5 tabular-nums sm:ml-0">
+      {/* Words sit on an opaque ground of their own, as the ribbon does: glass is for symbols. */}
+      <div className="ml-auto flex h-11 w-[104px] shrink-0 flex-col justify-center rounded-[14px] bg-night px-3 text-[13px] leading-[17px] tabular-nums sm:ml-0">
         <div className="font-medium text-fg">{clock}</div>
         <div className="text-fg-2">{STAGE_WORDS[stage] ?? stage}</div>
       </div>
@@ -147,6 +154,6 @@ export function Transport({
       <button type="button" className={`${row} disabled:opacity-40`} aria-label="Next REM period" disabled={!onNextRem} onClick={onNextRem}>
         <Icon as={ChevronsRight} />
       </button>
-    </div>
+    </SceneGlass>
   );
 }

@@ -12,18 +12,53 @@ export interface RibbonColours {
   stage: Readonly<Record<StageName, string>>;
   /** The faint lines between the rows. */
   rule: string;
+  /** Something the visitor did to the night. */
+  cue: string;
+}
+
+/** A moment to mark on the ribbon: something the visitor did to the night, such as a sound. */
+export interface RibbonTick {
+  time: number;
 }
 
 type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
-/** Draws the ribbon. The context is taken to be scaled so that one unit is one CSS pixel. */
-export function drawRibbon(ctx: Context, stages: readonly string[], width: number, height: number, colours: RibbonColours): void {
+/**
+ * Draws the ribbon. The context is taken to be scaled so that one unit is one CSS pixel. Each tick
+ * is a line down the whole ribbon with a notch at its top: a shape no stage has, so it is not told
+ * from the stages by its colour alone.
+ */
+export function drawRibbon(
+  ctx: Context,
+  stages: readonly string[],
+  width: number,
+  height: number,
+  colours: RibbonColours,
+  ticks: readonly RibbonTick[] = [],
+  duration = stages.length * 30
+): void {
   ctx.fillStyle = colours.ground;
   ctx.fillRect(0, 0, width, height);
   const rowHeight = height / RIBBON_ROWS.length;
   ctx.fillStyle = colours.rule;
   for (let row = 1; row < RIBBON_ROWS.length; row += 1) ctx.fillRect(0, Math.round(row * rowHeight), width, 1);
   if (stages.length === 0) return;
+  drawStages(ctx, stages, width, rowHeight, colours);
+  if (duration <= 0) return;
+  ctx.fillStyle = colours.cue;
+  for (const tick of ticks) {
+    const x = Math.round(Math.min(width - 1, Math.max(1, (tick.time / duration) * width)));
+    ctx.fillRect(x - 1, 0, 2, height);
+    ctx.beginPath();
+    ctx.moveTo(x - 5, 0);
+    ctx.lineTo(x + 5, 0);
+    ctx.lineTo(x, 7);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawStages(ctx: Context, stages: readonly string[], width: number, rowHeight: number, colours: RibbonColours): void {
   const cell = width / stages.length;
   // Runs of one stage are drawn as one mark, so a long night costs a few hundred rectangles.
   let from = 0;

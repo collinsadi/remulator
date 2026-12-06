@@ -26,6 +26,7 @@
   --color-line: rgb(255 255 255 / 0.08);
   --color-line-strong: rgb(255 255 255 / 0.3);
   --color-track: rgb(255 255 255 / 0.1);
+  --color-track-raised: rgb(255 255 255 / 0.17);
 
   /* Clay is the one accent, with dark text on it, never white. Amber is wake.
      The cue red is for cues and nothing else. */

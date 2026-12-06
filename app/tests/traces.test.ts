@@ -94,4 +94,36 @@ describe('the ribbon of the night', () => {
     expect(timeAt(-5, 200, 28800)).toBe(0);
     expect(timeAt(900, 200, 28800)).toBe(28800);
   });
+
+  it('draws each stage in its own row, and a tick where the visitor did something', async () => {
+    const { drawRibbon } = await import('../src/transport/ribbon.ts');
+    const filled: { colour: string; x: number; y: number; width: number; height: number }[] = [];
+    const notches: number[] = [];
+    const context = {
+      fillStyle: '',
+      fillRect(x: number, y: number, width: number, height: number) {
+        filled.push({ colour: this.fillStyle, x, y, width, height });
+      },
+      beginPath() {},
+      moveTo() {},
+      lineTo(x: number, y: number) {
+        if (y > 0) notches.push(x);
+      },
+      closePath() {},
+      fill() {}
+    };
+    const colours = { ground: 'ground', rule: 'rule', cue: 'cue', stage: { W: 'w', N1: 'n1', N2: 'n2', N3: 'n3', R: 'r' } };
+    const stages = ['W', 'W', 'N2', 'N2', 'N2', 'R', 'N3', 'N3'];
+    drawRibbon(context as unknown as CanvasRenderingContext2D, stages, 400, 50, colours, [{ time: 60 }], 240);
+
+    // Wake is the top row and deep sleep the bottom one; a run of one stage is one mark.
+    const marks = filled.filter((mark) => ['w', 'n2', 'r', 'n3'].includes(mark.colour));
+    expect(marks.map((mark) => mark.colour)).toEqual(['w', 'n2', 'r', 'n3']);
+    expect(marks.map((mark) => Math.floor(mark.y / 10))).toEqual([0, 3, 1, 4]);
+    expect(marks[1]).toMatchObject({ x: 100, width: 150 });
+    // The tick stands a quarter of the way along, runs the whole height, and has its notch.
+    const tick = filled.find((mark) => mark.colour === 'cue')!;
+    expect(tick).toMatchObject({ x: 99, y: 0, width: 2, height: 50 });
+    expect(notches).toEqual([100]);
+  });
 });
