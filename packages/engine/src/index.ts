@@ -3,6 +3,7 @@
 
 export type * from './types.ts';
 export { createNight } from './night.ts';
+export { CORTEX_PATCHES, emptyBrain } from './brain.ts';
 export { HEARD } from './score/drivers.ts';
 export type { EngineNight } from './night.ts';
 export { DEVICES, deviceById } from './devices.ts';

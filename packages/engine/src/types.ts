@@ -195,6 +195,40 @@ export interface BodyState {
   head: [number, number, number];
 }
 
+// ---------------------------------------------------------------- the brain
+
+/**
+ * What the cortex is doing at one moment, patch by patch. Each list has one value for each patch
+ * of cortex the engine models, in the order of `patches`. It is worked out from the same events
+ * the traces are made of, so what a view draws from it is what the electrodes are hearing.
+ */
+export interface BrainState {
+  /** The slow potential of any slow wave passing through: negative in its down state. Microvolts. */
+  slow: Float32Array;
+  /** How full any spindle is there: its height at this moment. Microvolts. */
+  spindle: Float32Array;
+  /** The sharp waves of light sleep and the sawtooth waves of REM. Microvolts. */
+  sharp: Float32Array;
+  /** How strong the alpha rhythm is there, from 0 to about 1. */
+  alpha: Float32Array;
+  /** The size of the ongoing background there. Microvolts. */
+  level: Float32Array;
+  /** Where the eyes point, in degrees: to the sleeper's right, and up. */
+  gaze: [number, number];
+}
+
+/** One of the patches of cortex the engine models. */
+export interface CortexPatch {
+  /** The site it lies under, as "F3". */
+  name: string;
+  /** frontal, central, parietal, occipital or temporal. */
+  region: string;
+  /** -1 left, 0 midline, 1 right. */
+  side: number;
+  /** From the centre of the head: +X toward the left ear, +Y up, +Z forward. A unit vector. */
+  direction: readonly [number, number, number];
+}
+
 // ---------------------------------------------------------------- the lens
 
 export type DeviceId = string;
@@ -243,6 +277,10 @@ export interface Night {
   events(range: TimeRange, kinds?: EventKind[]): SleepEvent[];
   /** What the 3D scene shows at one moment. */
   body(t: Seconds): BodyState;
+  /** The patches of cortex, in the order every brain state lists them. */
+  readonly patches: readonly CortexPatch[];
+  /** What the cortex is doing at one moment. `into`, if given, is filled and returned, so a view can ask every frame. */
+  brain(t: Seconds, into?: BrainState): BrainState;
   /** What a device records. Changing the lens never re-runs the night. */
   signals(lens: Lens, range: TimeRange): SignalBlock;
   /** A what-if: the same night with one more event. Nothing before the event changes. */

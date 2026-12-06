@@ -3,6 +3,7 @@
 // moment, and the signals any device would record over any stretch.
 
 import { bodyAt } from './body.ts';
+import { brainAt, CORTEX_PATCHES } from './brain.ts';
 import { deviceById } from './devices.ts';
 import { createLens, type Lens as DeviceLens } from './lens/lens.ts';
 import { REASONS, STAGE_NAMES } from './score/labels.ts';
@@ -147,6 +148,8 @@ function nightOf(config: NightConfig, score: Score): EngineNight {
     timeline,
     events,
     body: (t) => bodyAt(score, t),
+    patches: CORTEX_PATCHES,
+    brain: (t, into) => brainAt(score, getSources().weights, t, into),
     signals: (lens: Lens, range: TimeRange): SignalBlock => lensFor(lens).window(range),
     branch(event: UserEvent): EngineNight {
       // The same night with one more event. The score is taken up from the second the event falls
