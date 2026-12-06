@@ -196,10 +196,11 @@ describe('the background of the cortex', () => {
     expect(peak(STAGE.W, 'O1')).toBeGreaterThan(2 * peak(STAGE.N2, 'O1'));
   });
 
-  it('has more slow activity the deeper the sleep, and most of it at the front', () => {
+  it('has more slow activity the deeper the sleep, and least of it at the temples', () => {
     const cortex = createCortex(score, ROUGH_PATCHES);
+    // The level of the background wanders, so the comparison is made over several minutes of each stage.
     const slowAt = (stage: number, name: string): number => {
-      const found = blocksOf(stage, 40);
+      const found = blocksOf(stage, 120);
       let power = 0;
       for (const index of found) power += bandPower(cortex.block(index)[patch(name)]!, FS, 0.5, 4);
       return power / found.length;
@@ -207,7 +208,8 @@ describe('the background of the cortex', () => {
     // The background alone, before the slow waves themselves are added to it.
     expect(slowAt(STAGE.N3, 'Fz')).toBeGreaterThan(2 * slowAt(STAGE.N2, 'Fz'));
     expect(slowAt(STAGE.N2, 'Fz')).toBeGreaterThan(2.5 * slowAt(STAGE.W, 'Fz'));
-    expect(slowAt(STAGE.N3, 'Fz')).toBeGreaterThan(1.2 * slowAt(STAGE.N3, 'O1'));
+    // The slow waves themselves are what is largest at the front. The background under them is spread more evenly.
+    expect(slowAt(STAGE.N3, 'Fz')).toBeGreaterThan(1.2 * slowAt(STAGE.N3, 'T7'));
   });
 
   it('makes near patches more alike than far ones', () => {

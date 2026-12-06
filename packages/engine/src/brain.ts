@@ -3,16 +3,17 @@
 // shows is what the traces hold: a slow wave crossing the head, spindles over the centre, the
 // alpha rhythm while the eyes are closed.
 
-import { clamp, exp, log, smoothstep } from './core/maths.ts';
+import { clamp, smoothstep } from './core/maths.ts';
 import { background as bg, topography } from './params/spectra.ts';
 import { REGIONS } from './params/registry.ts';
-import { curve } from './score/curve.ts';
 import { NREM, REM, WAKE } from './score/drivers.ts';
 import type { Score } from './score/score.ts';
 import { overlapping } from './score/table.ts';
 import { gazeAt } from './synth/body-sources.ts';
 import { slowWaveDelay, type EventWeights } from './synth/cortex-events.ts';
+import { nremLevel } from './synth/levels.ts';
 import { PATCHES } from './synth/patches.ts';
+import { createSwell, type Swell } from './synth/swell.ts';
 import { sawtoothAt, slowWaveAt, spindleEnvelope, vertexWaveAt } from './synth/waveforms.ts';
 import type { BrainState, CortexPatch } from './types.ts';
 
@@ -24,7 +25,6 @@ export const CORTEX_PATCHES: readonly CortexPatch[] = PATCHES.map((patch) => ({
   direction: patch.direction
 }));
 
-const LOG_LEVEL = bg.nrem.at1HzByDepth.map(([depth, level]) => [depth, log(level)] as const);
 const gaze: [number, number, number] = [0, 0, 0];
 
 export function emptyBrain(): BrainState {
@@ -38,6 +38,9 @@ export function emptyBrain(): BrainState {
     gaze: [0, 0]
   };
 }
+
+// The swell of each night's background, made once for a night and kept with its score.
+const swells = new WeakMap<Score, Swell>();
 
 export function brainAt(score: Score, weights: EventWeights, time: number, into: BrainState = emptyBrain()): BrainState {
   const t = clamp(time, 0, score.seconds - 1e-6);
@@ -57,7 +60,8 @@ export function brainAt(score: Score, weights: EventWeights, time: number, into:
     for (let i = first; i < end; i += 1) {
       for (let p = 0; p < count; p += 1) {
         const since = t - start[i]! - slowWaveDelay(travel[i]!, PATCHES[p]!);
-        slow[p] = slow[p]! + amplitude[i]! * weights.slowWave[p]! * slowWaveAt(since, duration[i]!, isolated[i] === 1);
+        const size = amplitude[i]! * weights.slowWave[p]!;
+        slow[p] = slow[p]! + size * slowWaveAt(since, duration[i]!, isolated[i] === 1);
       }
     }
   }
@@ -113,12 +117,22 @@ export function brainAt(score: Score, weights: EventWeights, time: number, into:
   // slow activity is scaled by.
   const hidden = run.hidden[second]!;
   const power =
-    hidden === WAKE ? bg.alpha.aperiodic.at1Hz : hidden === REM ? bg.rem.aperiodic.at1Hz : exp(curve(LOG_LEVEL, run.depth[second]!));
+    hidden === WAKE
+      ? bg.alpha.aperiodic.at1Hz
+      : hidden === REM
+        ? bg.rem.aperiodic.at1Hz
+        : nremLevel(run.depth[second]!, score.sleeper.slowWaveAmplitude);
   const size = Math.sqrt(power);
+  let swell = swells.get(score);
+  if (!swell) {
+    swell = createSwell(score, count);
+    swells.set(score, swell);
+  }
   for (let p = 0; p < count; p += 1) {
     const region = PATCHES[p]!.region;
     alpha[p] = strength * topography.alpha[region]!;
-    level[p] = size * (hidden === NREM ? topography.slow[region]! : topography.fast[region]!);
+    // As in the traces, the level swells and ebbs from moment to moment.
+    level[p] = size * (hidden === NREM ? topography.slow[region]! : topography.fast[region]!) * swell.at(p, t);
   }
 
   gazeAt(score, t, gaze);

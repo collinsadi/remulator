@@ -6,7 +6,7 @@
 // four are shapings of one noise, moving from one to another is a change of spectrum, never a
 // cross-fade between unrelated signals.
 
-import { clamp, exp, log, pow, smoothstep } from '../core/maths.ts';
+import { clamp, exp, pow, smoothstep } from '../core/maths.ts';
 import { stream, STREAM } from '../core/rng.ts';
 import { where } from '../params/events.ts';
 import { background as bg, topography, type Aperiodic } from '../params/spectra.ts';
@@ -15,6 +15,8 @@ import { NREM, REM, WAKE } from '../score/drivers.ts';
 import type { Score } from '../score/score.ts';
 import { overlapping } from '../score/table.ts';
 import { BIN_HZ, binGain, BINS, BLOCK, compact, FADE, FADE_IN, FS, noiseSpectrum, toSignal, type NoiseSpectrum } from './background.ts';
+import { nremLevel } from './levels.ts';
+import { createSwell } from './swell.ts';
 
 /** A patch of cortex: where it is, which region it belongs to, and which side of the head it is on. */
 export interface Patch {
@@ -36,21 +38,9 @@ const SLEEP = 2;
 const DREAM = 3;
 const BASES = 4;
 
-/** The rhythms that patches share, by number: each has a stream of noise of its own. */
-const KIND = { alpha: 0, theta: 1, sigma: 2, beta: 3 } as const;
-const KINDS = 4;
-/** The zones of the head a shared rhythm can be common to: the front, the middle and the back. */
-const ZONES = 3;
-/** The zone of each region: frontal; central and temporal; parietal and occipital. */
-const ZONE_OF_REGION = [0, 1, 2, 2, 1];
-/** Each rhythm has a stream of noise for the whole head and one for each zone. */
-const PER_KIND = 1 + ZONES;
-const RHYTHMS = KINDS * PER_KIND;
-
 const DEPTH_STEPS = 50;
-
-/** The logarithm of the NREM background's level at 1 Hz, by depth. */
-const LOG_LEVEL = bg.nrem.at1HzByDepth.map(([depth, level]) => [depth, log(level)] as const);
+/** Samples between two readings of the swell of the background: a quarter of a second. */
+const SWELL_STEP = 64;
 
 /** A bump in the spectrum at a bin: a rhythm's power spread over its width. */
 function bump(hz: number, centre: number, width: number, power: number): number {
@@ -70,13 +60,6 @@ function edges(hz: number): number {
   return 1 - smoothstep(bg.topHz - 6, bg.topHz + 3, hz);
 }
 
-/** The gains that shape one background: for each patch, per bin, on the patch's own noise and on each shared rhythm. */
-interface Shaping {
-  own: Float32Array[];
-  /** For each patch, the gains on each shared stream, or null for a stream the patch has no part in. */
-  shared: (Float32Array | null)[][];
-}
-
 export interface Cortex {
   readonly patches: readonly Patch[];
   /** The background of every patch over block `index`: BLOCK samples for each patch, in microvolts over the patch. */
@@ -89,71 +72,57 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
   const sleeper = score.sleeper;
   const run = score.drivers;
   const patchStreams = patches.map((_, i) => stream(seed, STREAM.cortex, i));
-  const rhythmStreams = Array.from({ length: RHYTHMS }, (_, i) => stream(seed, STREAM.rhythms, i));
+  const swell = createSwell(score, count);
 
   // ---------------------------------------------------------------- how alike patches are
 
-  // For each band of frequencies, the mixing that makes patches alike in proportion to their
-  // nearness: the triangular root of exp(-distance / reach).
-  const bandOf = new Uint8Array(BINS);
-  const mixes: Float64Array[] = [];
+  // The mixing that makes patches alike in proportion to their nearness: the triangular root of
+  // exp(-distance / reach). It is the same at every frequency, as it is in recordings, where two
+  // channels are about as alike in one band as in another.
+  const mix = new Float64Array(count * count);
   {
-    let band = 0;
-    for (let m = 0; m < BINS; m += 1) {
-      while (m * BIN_HZ >= bg.reach[band]![0]) band += 1;
-      bandOf[m] = band;
+    const alike = new Float64Array(count * count);
+    for (let i = 0; i < count; i += 1) {
+      for (let j = 0; j < count; j += 1) {
+        const a = patches[i]!.direction;
+        const b = patches[j]!.direction;
+        // The straight distance between the two, with the way across the midline counted short:
+        // the two sides of the head are more alike than its front and its back.
+        const across = (a[0] - b[0]) * bg.sidesAlike;
+        const distance = Math.sqrt(across * across + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+        alike[i * count + j] = exp(-distance / bg.reach);
+      }
     }
-    for (const [, reach] of bg.reach) {
-      const alike = new Float64Array(count * count);
-      for (let i = 0; i < count; i += 1) {
-        for (let j = 0; j < count; j += 1) {
-          const a = patches[i]!.direction;
-          const b = patches[j]!.direction;
-          // The straight distance between the two, with the way across the midline counted short:
-          // the two sides of the head are more alike than its front and its back.
-          const across = (a[0] - b[0]) * bg.sidesAlike;
-          const distance = Math.sqrt(across * across + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
-          alike[i * count + j] = exp(-distance / reach);
-        }
+    // Cholesky: alike = mix × its transpose.
+    for (let i = 0; i < count; i += 1) {
+      for (let j = 0; j <= i; j += 1) {
+        let sum = alike[i * count + j]!;
+        for (let k = 0; k < j; k += 1) sum -= mix[i * count + k]! * mix[j * count + k]!;
+        mix[i * count + j] = i === j ? Math.sqrt(Math.max(sum, 1e-12)) : sum / mix[j * count + j]!;
       }
-      // Cholesky: alike = root × its transpose.
-      const root = new Float64Array(count * count);
-      for (let i = 0; i < count; i += 1) {
-        for (let j = 0; j <= i; j += 1) {
-          let sum = alike[i * count + j]!;
-          for (let k = 0; k < j; k += 1) sum -= root[i * count + k]! * root[j * count + k]!;
-          root[i * count + j] = i === j ? Math.sqrt(Math.max(sum, 1e-12)) : sum / root[j * count + j]!;
-        }
-      }
-      mixes.push(root);
     }
   }
 
   // ---------------------------------------------------------------- the shaping of each background
 
-  const shapings = new Map<number, Shaping>();
-  // A shared rhythm is common in part to the whole head and in part to one zone of it; the rest is
-  // each patch's own. The two sides of the head lie in the same zones, and so share their rhythms.
-  const sharedShare = [bg.shared.alpha, bg.shared.theta, bg.shared.sigma, bg.shared.beta];
+  /** The gains that shape one background: for each patch, the height wanted at each bin. */
+  const shapings = new Map<number, Float32Array[]>();
 
-  function shapingFor(basis: number, depthStep: number): Shaping {
+  function shapingFor(basis: number, depthStep: number): Float32Array[] {
     const key = basis === SLEEP ? BASES + depthStep : basis;
     const known = shapings.get(key);
     if (known) return known;
     const depth = depthStep / DEPTH_STEPS;
-    const own: Float32Array[] = [];
-    const shared: (Float32Array | null)[][] = [];
+    const gains: Float32Array[] = [];
 
     for (let p = 0; p < count; p += 1) {
       const { region, polar } = patches[p]!;
       const slowHere = topography.slow[region]! * (polar ? where.polarSlow : 1);
-      const ownGain = new Float32Array(BINS);
-      const zone = ZONE_OF_REGION[region]!;
-      const sharedGain: (Float32Array | null)[] = Array.from({ length: RHYTHMS }, () => null);
-      for (let kind = 0; kind < KINDS; kind += 1) {
-        sharedGain[kind * PER_KIND] = new Float32Array(BINS);
-        sharedGain[kind * PER_KIND + 1 + zone] = new Float32Array(BINS);
-      }
+      const alphaHere = topography.alpha[region]! * topography.alpha[region]!;
+      const thetaHere = topography.theta[region]! * topography.theta[region]!;
+      const sigmaHere = topography.sigma[region]! * topography.sigma[region]!;
+      const betaHere = topography.beta[region]! * topography.beta[region]!;
+      const gain = new Float32Array(BINS);
       for (let m = 0; m < BINS; m += 1) {
         const hz = m * BIN_HZ;
         // How much of the background is slow activity, which is largest at the front, at this frequency.
@@ -161,69 +130,47 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
         const place = slowHere * slowShare + topography.fast[region]! * (1 - slowShare);
 
         let flat: number; // power with no rhythm in it
-        const rhythm = [0, 0, 0, 0]; // power of each kind of rhythm at this bin
+        let rhythms: number; // power of the rhythms that stand on it
         if (basis === ALPHA) {
           flat = aperiodic(hz, bg.alpha.aperiodic, bg.kneeAwakeHz);
-          const power =
-            bg.alpha.rhythm * sleeper.alphaStrength * sleeper.alphaStrength * topography.alpha[region]! * topography.alpha[region]!;
-          const alpha = bump(hz, sleeper.alphaHz, bg.alpha.rhythmWidth, power);
-          rhythm[KIND.alpha] = alpha;
-          rhythm[KIND.beta] = bump(hz, 17, 5, bg.alpha.beta * topography.beta[region]! * topography.beta[region]!);
+          const power = bg.alpha.rhythm * sleeper.alphaStrength * sleeper.alphaStrength * alphaHere;
+          rhythms = bump(hz, sleeper.alphaHz, bg.alpha.rhythmWidth, power) + bump(hz, 17, 5, bg.alpha.beta * betaHere);
         } else if (basis === DROWSY) {
           flat = aperiodic(hz, bg.drowsy.aperiodic, bg.kneeAwakeHz);
-          rhythm[KIND.theta] = bump(hz, 5.5, 1.3, bg.drowsy.theta * topography.theta[region]! * topography.theta[region]!);
-          rhythm[KIND.beta] = bump(hz, 17, 5, bg.drowsy.beta * topography.beta[region]! * topography.beta[region]!);
+          rhythms = bump(hz, 5.5, 1.3, bg.drowsy.theta * thetaHere) + bump(hz, 17, 5, bg.drowsy.beta * betaHere);
         } else if (basis === SLEEP) {
           flat = aperiodic(
             hz,
             {
-              at1Hz: exp(curve(LOG_LEVEL, depth)),
-              slope: bg.nrem.slopeLight + (bg.nrem.slopeDeep - bg.nrem.slopeLight) * depth,
+              at1Hz: nremLevel(depth, sleeper.slowWaveAmplitude),
+              slope: curve(bg.nrem.slopeByDepth, depth),
               cornerHz: bg.nrem.cornerHz,
               extraSlope: bg.nrem.extraSlope
             },
             bg.kneeHz
           );
           const light = (1 - depth) * (1 - depth);
-          // Theta in the lightest sleep, and a broad shoulder between theta and alpha throughout.
-          rhythm[KIND.theta] =
-            bump(hz, 5.5, 1.3, bg.nrem.theta * light * topography.theta[region]! * topography.theta[region]!) +
-            bump(hz, 8, 2, bg.nrem.shoulder * (1 - 0.85 * depth));
           // Spindle-band activity is at its most in settled N2.
-          const settled = smoothstep(0.15, 0.35, depth) * (1 - 0.85 * smoothstep(0.6, 0.9, depth));
-          rhythm[KIND.sigma] = bump(
-            hz,
-            sleeper.fastSpindleHz - 0.4,
-            1.3,
-            bg.nrem.sigma * settled * topography.sigma[region]! * topography.sigma[region]!
-          );
+          const settled = smoothstep(0.24, 0.4, depth) * (1 - 0.85 * smoothstep(0.6, 0.9, depth));
+          // Theta in the lightest sleep, a broad shoulder between theta and alpha throughout, and the spindle band.
+          rhythms =
+            bump(hz, 5.5, 1.3, bg.nrem.theta * light * thetaHere) +
+            bump(hz, bg.nrem.shoulderHz, bg.nrem.shoulderWidth, bg.nrem.shoulder * (1 - bg.nrem.shoulderFade * depth)) +
+            bump(hz, sleeper.fastSpindleHz - 0.4, 1.3, bg.nrem.sigma * settled * sigmaHere);
         } else {
           flat = aperiodic(hz, bg.rem.aperiodic, bg.kneeAwakeHz);
-          rhythm[KIND.theta] = bump(hz, 6.2, 1.4, bg.rem.theta * topography.theta[region]! * topography.theta[region]!);
-          const slowAlpha = bump(hz, sleeper.alphaHz - 1.3, 0.9, bg.rem.alpha * topography.alpha[region]! * topography.alpha[region]!);
-          rhythm[KIND.alpha] = slowAlpha;
-          rhythm[KIND.beta] = bump(hz, 14, 3, bg.rem.beta * topography.beta[region]! * topography.beta[region]!);
+          rhythms =
+            bump(hz, 6.2, 1.4, bg.rem.theta * thetaHere) +
+            bump(hz, sleeper.alphaHz - 1.3, 0.9, bg.rem.alpha * alphaHere) +
+            bump(hz, 14, 3, bg.rem.beta * betaHere);
         }
-
-        // A rhythm is partly shared and partly the patch's own; its own part joins the flat background.
-        let ownPower = flat * place * place;
-        const edge = edges(hz);
-        for (let kind = 0; kind < KINDS; kind += 1) {
-          const common = rhythm[kind]! * sharedShare[kind]!;
-          ownPower += rhythm[kind]! - common;
-          sharedGain[kind * PER_KIND]![m] = binGain(common * bg.shared.wholeHead * edge);
-          sharedGain[kind * PER_KIND + 1 + zone]![m] = binGain(common * (1 - bg.shared.wholeHead) * edge);
-        }
-        ownGain[m] = binGain(ownPower * edge);
+        gain[m] = binGain((flat * place * place + rhythms) * edges(hz));
       }
-      compact(ownGain);
-      for (const gain of sharedGain) if (gain) compact(gain);
-      own.push(ownGain);
-      shared.push(sharedGain);
+      compact(gain);
+      gains.push(gain);
     }
-    const shaping = { own, shared };
-    shapings.set(key, shaping);
-    return shaping;
+    shapings.set(key, gains);
+    return gains;
   }
 
   // ---------------------------------------------------------------- one block, unblended
@@ -307,7 +254,6 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
 
     const used = weights(index * BLOCK, BLOCK + FADE, weightScratch);
     const patchNoise: NoiseSpectrum[] = patchStreams.map((s) => noiseSpectrum(s, index));
-    const rhythmNoise: NoiseSpectrum[] = rhythmStreams.map((s) => noiseSpectrum(s, index));
 
     // Each patch's own noise, mixed with its neighbours' so that near patches are alike.
     for (let p = 0; p < count; p += 1) {
@@ -316,11 +262,11 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
       re.fill(0);
       im.fill(0);
       for (let q = 0; q <= p; q += 1) {
+        const weight = mix[p * count + q]!;
         const noise = patchNoise[q]!;
         for (let m = 0; m < BINS; m += 1) {
-          const w = mixes[bandOf[m]!]![p * count + q]!;
-          re[m] = re[m]! + w * noise.re[m]!;
-          im[m] = im[m]! + w * noise.im[m]!;
+          re[m] = re[m]! + weight * noise.re[m]!;
+          im[m] = im[m]! + weight * noise.im[m]!;
         }
       }
     }
@@ -329,26 +275,15 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
     const bases: (Float32Array[] | null)[] = [null, null, null, null];
     for (let basis = 0; basis < BASES; basis += 1) {
       if (!used[basis]) continue;
-      const shaping = shapingFor(basis, depthStep);
+      const gains = shapingFor(basis, depthStep);
       const signals: Float32Array[] = [];
       for (let p = 0; p < count; p += 1) {
-        const own = shaping.own[p]!;
+        const gain = gains[p]!;
         const re = mixedRe[p]!;
         const im = mixedIm[p]!;
         for (let m = 0; m < BINS; m += 1) {
-          shapedRe[m] = own[m]! * re[m]!;
-          shapedIm[m] = own[m]! * im[m]!;
-        }
-        for (let r = 0; r < RHYTHMS; r += 1) {
-          const gain = shaping.shared[p]![r];
-          if (!gain) continue;
-          const noise = rhythmNoise[r]!;
-          for (let m = 0; m < BINS; m += 1) {
-            const g = gain[m]!;
-            if (g === 0) continue;
-            shapedRe[m] = shapedRe[m]! + g * noise.re[m]!;
-            shapedIm[m] = shapedIm[m]! + g * noise.im[m]!;
-          }
+          shapedRe[m] = gain[m]! * re[m]!;
+          shapedIm[m] = gain[m]! * im[m]!;
         }
         signals.push(toSignal(shapedRe, shapedIm));
       }
@@ -389,6 +324,19 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
           for (let i = 0; i < FADE; i += 1) target[i] = target[i]! + weight[i]! * signal[i]!;
         }
         for (let i = FADE; i < BLOCK; i += 1) target[i] = target[i]! + weight[i]! * signal[i]!;
+      }
+    }
+    // The level of each patch swells and ebbs: read four times a second, and joined by straight lines.
+    const from = index * BLOCK;
+    for (let p = 0; p < count; p += 1) {
+      const target = out[p]!;
+      let last = swell.at(p, from / FS);
+      for (let k = 0; k < BLOCK / SWELL_STEP; k += 1) {
+        const next = swell.at(p, (from + (k + 1) * SWELL_STEP) / FS);
+        const rise = (next - last) / SWELL_STEP;
+        const first = k * SWELL_STEP;
+        for (let n = 0; n < SWELL_STEP; n += 1) target[first + n] = target[first + n]! * (last + rise * n);
+        last = next;
       }
     }
     return out;

@@ -258,8 +258,8 @@ export const STREAM = {
   heart: 12,
   /** The white noise behind each patch of cortex. One copy for each patch. */
   cortex: 13,
-  /** The white noise behind each rhythm that patches share. One copy for each rhythm. */
-  rhythms: 14,
+  /** How the level of the background swells and ebbs. One copy for the whole head and one for each patch. */
+  swell: 14,
   /** The white noise behind each muscle. One copy for each muscle. */
   muscleNoise: 15,
   /** The noise of a device's own amplifier. One copy for each channel. */
