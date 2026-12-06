@@ -1,0 +1,64 @@
+// What a recording device is, as data: its channels, where each listens, what its amplifier does
+// to the signal. The lens reads a description like this and needs no code for a new device.
+
+import type { SiteName } from '../head/sites.ts';
+
+/** A place on the head: a named site, or one of the two eye electrodes of a sleep recording. */
+export type Place = SiteName | 'E1' | 'E2';
+
+export type ChannelKind =
+  /** The voltage between two places on the head. EEG and EOG differ only in where they listen. */
+  | 'head'
+  /** The voltage over one muscle away from the head. */
+  | 'muscle'
+  /** The heart, between two electrodes on the chest. */
+  | 'heart'
+  /** Air at the nose and mouth, by its warmth: follows how fast air moves. */
+  | 'airflow'
+  /** Air at the nose, by its pressure: follows the square of how fast it moves. */
+  | 'nasal-pressure'
+  /** A belt round the chest or the abdomen: follows how full it is. */
+  | 'effort'
+  /** Oxygen in the blood, at a fingertip. */
+  | 'oximetry'
+  /** A microphone or a vibration sensor at the throat. */
+  | 'snore'
+  /** Which way the body lies, as a number. */
+  | 'position';
+
+export interface Channel {
+  /** As shown in the app: "F4-M1". */
+  label: string;
+  /** As written to a file: "EEG F4-M1". At most 16 characters. */
+  fileLabel: string;
+  kind: ChannelKind;
+  /** For a channel on the head: the electrode, and the one it is measured against. */
+  plus?: Place;
+  minus?: Place;
+  /** For a muscle channel. */
+  muscle?: 'chin' | 'left-leg' | 'right-leg';
+  /** For an effort channel. */
+  belt?: 'chest' | 'abdomen';
+  /** Samples a second. */
+  rate: number;
+  unit: string;
+  /** What the amplifier lets through. A corner left out is not applied. */
+  highPassHz?: number;
+  lowPassHz?: number;
+  /** True if the amplifier takes the mains frequency out. */
+  notch?: boolean;
+  /** The amplifier's own noise before its filters, as a spread in the channel's unit. */
+  noise: number;
+  /** The lowest and highest value a file can hold. */
+  range: readonly [number, number];
+  /** The sensor, as written to a file. */
+  transducer: string;
+}
+
+export interface Device {
+  id: string;
+  name: string;
+  channels: readonly Channel[];
+  /** How much mains hum reaches a channel on the body before any notch, in microvolts. */
+  mainsMicrovolts: number;
+}

@@ -1,0 +1,305 @@
+// The lens: what a device records of the sources in the head and body.
+//
+// For each channel it works out, once, how much of every source reaches it: each patch of cortex
+// through the shells of the head, the eyes as two dipoles, the muscles by how near they are, the
+// heart as a slope across the head. A block of the channel is then a weighted sum of the sources,
+// with the amplifier's own noise, passed through the amplifier's filters.
+//
+// A filter remembers. So that any stretch can be made on its own and always comes out the same,
+// every block is filtered from rest over a lead-in of the two blocks before it, eight seconds in
+// which the filters of sleep recording forget everything, and only the block itself is kept.
+
+import { acos, clamp, cos as cosOf, exp, sin as sinOf, TAU } from '../core/maths.ts';
+import { fillNoise, stream, STREAM, uniform } from '../core/rng.ts';
+import { eyes as eyesOf, offsetAlongScalp, siteDirection } from '../head/sites.ts';
+import { leadField, type Dipole } from '../head/sphere.ts';
+import { dot, unit, type Vec3 } from '../head/vector.ts';
+import { pickup } from '../params/events.ts';
+import { head as hp } from '../params/head.ts';
+import { BLOCK, FS } from '../synth/background.ts';
+import { MUSCLE, MUSCLES, oxygenAt, SLOW_BLOCK, SLOW_FS } from '../synth/body-sources.ts';
+import { PATCHES, patchGains } from '../synth/patches.ts';
+import type { SourceBlock, Sources } from '../synth/sources.ts';
+import type { Room, SignalBlock, Stream as SignalStream, TimeRange } from '../types.ts';
+import type { Device, Place } from './device.ts';
+import { filter, highPass, lowPass, type Section } from './filters.ts';
+
+/** Seconds in a block. */
+const SPAN = BLOCK / FS;
+/** Blocks of lead-in before a block is filtered. */
+const LEAD = 2;
+const RADIANS = TAU / 360;
+
+/** Where the muscles of the head lie. The chin and the legs are not on it. */
+const MUSCLE_PLACES: readonly (readonly [number, Place])[] = [
+  [MUSCLE.forehead, 'Fpz'],
+  [MUSCLE.leftTemple, 'FT7'],
+  [MUSCLE.rightTemple, 'FT8'],
+  [MUSCLE.leftNeck, 'P9'],
+  [MUSCLE.rightNeck, 'P10']
+];
+/** The line of the heart as the head sees it: down and to the left. */
+const HEART_LINE = unit([0.5, -0.85, 0.15]);
+const MUSCLE_OF = { chin: MUSCLE.chin, 'left-leg': MUSCLE.leftLeg, 'right-leg': MUSCLE.rightLeg } as const;
+/** How the chest and the abdomen share a breath. */
+const BELT_SHARE = { chest: 0.45, abdomen: 0.55 } as const;
+
+/** How much of each source one channel hears. */
+interface Mix {
+  cortex: Float64Array | null;
+  /** Microvolts for each unit the direction of the eyes changes: to the left, upward, forward. */
+  eyes: readonly [number, number, number] | null;
+  muscles: Float64Array | null;
+  /** The channel's unit for each millivolt at the chest. */
+  heart: number;
+  chain: Section[];
+  hum: number;
+  humPhase: number;
+}
+
+export interface Lens {
+  readonly device: Device;
+  /** The samples of each channel over block `index`: four seconds at the channel's own rate. */
+  block(index: number): Float32Array[];
+  /**
+   * What the device records over a stretch of the night, channels of one kind together. Sample i
+   * of a stream is at i / rate seconds; a stream holds the samples from `from` up to `to`.
+   */
+  window(range: TimeRange): SignalBlock;
+}
+
+export function createLens(sources: Sources, device: Device, room: Room): Lens {
+  const { head, score } = sources;
+  const seed = score.config.seed;
+  const eyePlaces = eyesOf(head.scalpRadius);
+  const directionOf = (place: Place): Vec3 => (place === 'E1' ? eyePlaces.e1 : place === 'E2' ? eyePlaces.e2 : siteDirection(place));
+
+  // ---------------------------------------------------------------- what each electrode hears
+
+  const places: Place[] = [];
+  for (const channel of device.channels) {
+    if (channel.kind !== 'head') continue;
+    if (!channel.plus || !channel.minus) throw new RangeError(`Channel ${channel.label} needs two places on the head.`);
+    for (const place of [channel.plus, channel.minus]) if (!places.includes(place)) places.push(place);
+  }
+  const directions = places.map(directionOf);
+  const cortexGain = patchGains(head, directions);
+
+  // The eyes: each a dipole at its centre that points where the eye looks. Both move together, so
+  // an electrode hears the sum of the two, for each of the three parts of their direction.
+  const axes: Vec3[] = [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1]
+  ];
+  const eyeDipoles: Dipole[] = [];
+  for (const centre of [eyePlaces.leftCentre, eyePlaces.rightCentre])
+    for (const axis of axes) eyeDipoles.push({ position: centre, orientation: axis });
+  // Two electrodes a centimetre outside the outer corners of the eyes, where an eye recording puts them.
+  const outside = [
+    offsetAlongScalp(eyePlaces.leftCanthus, -hp.eyeElectrodeOffsetMm, 0, head.scalpRadius),
+    offsetAlongScalp(eyePlaces.rightCanthus, hp.eyeElectrodeOffsetMm, 0, head.scalpRadius)
+  ];
+  const eyeField = leadField(head, eyeDipoles, [...directions, ...outside], 'homogeneous');
+  const eyeAt = (electrode: number, axis: number): number =>
+    eyeField.values[electrode * 6 + axis]! + eyeField.values[electrode * 6 + 3 + axis]!;
+  // The strength of the eyes is set by what a sideways turn does between those two electrodes.
+  const acrossEyes = Math.abs(eyeAt(places.length, 0) - eyeAt(places.length + 1, 0));
+  const eyeStrength = hp.eyeMicrovoltsPerDegree / (RADIANS * acrossEyes);
+
+  const muscleAt = (direction: Vec3, which: number): number => {
+    const place = MUSCLE_PLACES.find(([muscle]) => muscle === which)![1];
+    return exp(-acos(clamp(dot(direction, directionOf(place)), -1, 1)) / pickup.muscleReach);
+  };
+
+  const quirks = stream(seed, STREAM.channels);
+  const mixes: Mix[] = device.channels.map((channel, c) => {
+    const chain: Section[] = [];
+    if (channel.highPassHz !== undefined) chain.push(...highPass(channel.highPassHz, channel.rate, channel.highPassHz < 1 ? 1 : 2));
+    if (channel.lowPassHz !== undefined) chain.push(...lowPass(channel.lowPassHz, channel.rate, 2));
+    // A thermistor warms and cools slowly: it follows the air a fraction of a second late.
+    if (channel.kind === 'airflow') chain.push(...lowPass(0.9, channel.rate, 1));
+    const mix: Mix = { cortex: null, eyes: null, muscles: null, heart: 0, chain, hum: 0, humPhase: 0 };
+    const electrical = channel.kind === 'head' || channel.kind === 'muscle' || channel.kind === 'heart';
+    if (electrical && !channel.notch) {
+      mix.hum = device.mainsMicrovolts * (0.4 + 1.2 * uniform(quirks, c, 0)) * (channel.unit === 'mV' ? 0.001 : 1);
+      mix.humPhase = uniform(quirks, c, 1);
+    }
+    if (channel.kind === 'head') {
+      const plus = places.indexOf(channel.plus!);
+      const minus = places.indexOf(channel.minus!);
+      const count = PATCHES.length;
+      mix.cortex = new Float64Array(count);
+      for (let p = 0; p < count; p += 1) mix.cortex[p] = cortexGain[plus * count + p]! - cortexGain[minus * count + p]!;
+      mix.eyes = [
+        eyeStrength * (eyeAt(plus, 0) - eyeAt(minus, 0)),
+        eyeStrength * (eyeAt(plus, 1) - eyeAt(minus, 1)),
+        eyeStrength * (eyeAt(plus, 2) - eyeAt(minus, 2))
+      ];
+      mix.muscles = new Float64Array(MUSCLES);
+      for (const [which] of MUSCLE_PLACES) mix.muscles[which] = muscleAt(directions[plus]!, which) - muscleAt(directions[minus]!, which);
+      mix.heart = (pickup.heartMicrovolts * (dot(directions[plus]!, HEART_LINE) - dot(directions[minus]!, HEART_LINE))) / 2;
+    } else if (channel.kind === 'muscle') {
+      if (!channel.muscle) throw new RangeError(`Channel ${channel.label} needs a muscle.`);
+      mix.muscles = new Float64Array(MUSCLES);
+      mix.muscles[MUSCLE_OF[channel.muscle]] = 1;
+    } else if (channel.kind === 'heart') {
+      mix.heart = 1;
+    }
+    const fast = electrical || channel.kind === 'snore';
+    const wanted = fast ? FS : channel.kind === 'oximetry' || channel.kind === 'position' ? 0 : SLOW_FS;
+    if (wanted ? channel.rate !== wanted : SLOW_FS % channel.rate !== 0 && channel.rate !== 1) {
+      throw new RangeError(`Channel ${channel.label} cannot be sampled ${channel.rate} times a second.`);
+    }
+    return mix;
+  });
+
+  // ---------------------------------------------------------------- a block before its filters
+
+  const noise = new Float64Array(BLOCK);
+  const amplifiers = device.channels.map((_, c) => stream(seed, STREAM.amplifier, c));
+
+  function unfiltered(index: number): Float32Array[] {
+    const source: SourceBlock = sources.block(index);
+    return device.channels.map((channel, c) => {
+      const mix = mixes[c]!;
+      const length = channel.rate * SPAN;
+      const out = new Float32Array(length);
+      const from = index * SPAN;
+
+      if (mix.cortex) {
+        for (let p = 0; p < PATCHES.length; p += 1) {
+          const gain = mix.cortex[p]!;
+          const patch = source.cortex[p]!;
+          for (let n = 0; n < BLOCK; n += 1) out[n] = out[n]! + gain * patch[n]!;
+        }
+      }
+      if (mix.eyes && source.gaze) {
+        const [toLeft, upward, forward] = mix.eyes;
+        const { left, up, forward: ahead } = source.gaze;
+        for (let n = 0; n < BLOCK; n += 1) out[n] = out[n]! + toLeft * left[n]! + upward * up[n]! + forward * ahead[n]!;
+      }
+      if (mix.muscles) {
+        for (let m = 0; m < MUSCLES; m += 1) {
+          const gain = mix.muscles[m]!;
+          if (gain === 0) continue;
+          const muscle = source.muscles[m]!;
+          for (let n = 0; n < BLOCK; n += 1) out[n] = out[n]! + gain * muscle[n]!;
+        }
+      }
+      if (mix.heart !== 0) for (let n = 0; n < BLOCK; n += 1) out[n] = out[n]! + mix.heart * source.heart[n]!;
+
+      switch (channel.kind) {
+        case 'airflow':
+          for (let n = 0; n < length; n += 1) out[n] = source.flow[n]!;
+          break;
+        case 'nasal-pressure':
+          // Pressure goes as the square of the flow, and keeps its direction.
+          for (let n = 0; n < length; n += 1) out[n] = source.flow[n]! * Math.abs(source.flow[n]!);
+          break;
+        case 'effort':
+          for (let n = 0; n < length; n += 1) out[n] = BELT_SHARE[channel.belt ?? 'chest'] * source.volume[n]!;
+          break;
+        case 'oximetry':
+          // A sensor reads whole percents, and holds each for a second.
+          for (let n = 0; n < length; n += 1) out[n] = Math.round(oxygenAt(score, from + Math.floor(n / channel.rate)));
+          break;
+        case 'position':
+          for (let n = 0; n < length; n += 1)
+            out[n] = score.drivers.position[Math.min(score.seconds - 1, from + Math.floor(n / channel.rate))]!;
+          break;
+        default:
+          break;
+      }
+
+      if (channel.noise > 0) {
+        fillNoise(amplifiers[c]!, index * length, noise, 0, length);
+        if (channel.kind === 'snore') {
+          // A healthy sleeper is all but silent: the hiss of the microphone, and the faint rush of each breath in.
+          for (let n = 0; n < length; n += 1) {
+            const breath = source.flow[Math.floor((n * SLOW_BLOCK) / length)]!;
+            out[n] = channel.noise * noise[n]! * (1 + (breath > 0 ? 2.5 * breath : 0.8 * -breath));
+          }
+        } else {
+          for (let n = 0; n < length; n += 1) out[n] = out[n]! + channel.noise * noise[n]!;
+        }
+      }
+
+      if (mix.hum > 0) {
+        // The mains: a steady sine, kept going by turning it a step for each sample. A block is a
+        // whole number of mains cycles long, so every block starts at the same point of the cycle.
+        const step = (TAU * room.mainsHz) / channel.rate;
+        const turn = mix.humPhase * TAU;
+        const [stepSin, stepCos] = [sinOf(step), cosOf(step)];
+        let x = sinOf(turn);
+        let y = cosOf(turn);
+        for (let n = 0; n < length; n += 1) {
+          out[n] = out[n]! + mix.hum * x;
+          const next = x * stepCos + y * stepSin;
+          y = y * stepCos - x * stepSin;
+          x = next;
+        }
+      }
+      return out;
+    });
+  }
+
+  // ---------------------------------------------------------------- blocks, kept ready
+
+  const raw = new Map<number, Float32Array[]>();
+  const done = new Map<number, Float32Array[]>();
+  const keep = <T>(map: Map<number, T>, index: number, most: number, make: () => T): T => {
+    let found = map.get(index);
+    if (found !== undefined) map.delete(index);
+    else {
+      found = make();
+      if (map.size >= most) map.delete(map.keys().next().value!);
+    }
+    map.set(index, found);
+    return found;
+  };
+
+  function block(index: number): Float32Array[] {
+    return keep(done, index, 40, () => {
+      const first = Math.max(0, index - LEAD);
+      const before: Float32Array[][] = [];
+      for (let i = first; i <= index; i += 1) before.push(keep(raw, i, 8, () => unfiltered(i)));
+      const own = before[before.length - 1]!;
+      return device.channels.map((channel, c) => {
+        const chain = mixes[c]!.chain;
+        if (chain.length === 0) return own[c]!;
+        const length = channel.rate * SPAN;
+        const run = new Float32Array(before.length * length);
+        before.forEach((blocks, i) => run.set(blocks[c]!, i * length));
+        filter(chain, run);
+        return run.slice(run.length - length);
+      });
+    });
+  }
+
+  function window(range: TimeRange): SignalBlock {
+    const groups = new Map<string, SignalStream>();
+    const firstBlock = Math.max(0, Math.floor(range.from / SPAN));
+    const lastBlock = Math.min(sources.blocks - 1, Math.floor(range.to / SPAN));
+    const made: Float32Array[][] = [];
+    for (let index = firstBlock; index <= lastBlock; index += 1) made.push(block(index));
+    device.channels.forEach((channel, c) => {
+      const from = Math.max(0, Math.ceil(range.from * channel.rate));
+      const to = Math.max(from, Math.min(Math.ceil(range.to * channel.rate), sources.blocks * SPAN * channel.rate));
+      const data = new Float32Array(to - from);
+      const perBlock = channel.rate * SPAN;
+      for (let i = from; i < to; i += 1) data[i - from] = made[Math.floor(i / perBlock) - firstBlock]![c]![i % perBlock]!;
+      const key = `${channel.kind} ${channel.rate} ${channel.unit}`;
+      let group = groups.get(key);
+      if (!group) {
+        group = { name: channel.kind, channels: [], rate: channel.rate, unit: channel.unit, data: [] };
+        groups.set(key, group);
+      }
+      (group.channels as string[]).push(channel.label);
+      group.data.push(data);
+    });
+    return { t0: range.from, streams: [...groups.values()] };
+  }
+
+  return { device, block, window };
+}

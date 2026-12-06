@@ -92,7 +92,7 @@ export const head = {
     'head.eye_microvolts_per_degree',
     16,
     'µV per degree',
-    'What a sideways turn of the eyes by one degree does to the voltage between the outer corners of the two eyes.',
+    'What a sideways turn of the eyes by one degree does to the voltage between two electrodes a centimetre outside the outer corners of the eyes.',
     EOG
   ),
   blinkDegrees: p(
