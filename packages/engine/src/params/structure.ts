@@ -1,0 +1,374 @@
+// The night in the large: the numbers behind the slow drivers.
+//
+// Few of these can be read off a paper. Papers report what a night looks like (how long people
+// take to fall asleep, how much of each stage they get); the drivers are the machinery that has to
+// produce those nights. So most numbers here are set by tuning against the published figures, and
+// say which figure they serve. The targets themselves, with their sources, are in
+// tools/validate/targets.json.
+
+import { p, range, read, tuned, unread } from './registry.ts';
+
+const DAAN = unread(
+  'Daan, Beersma and Borbély 1984, Timing of human sleep: recovery process gated by a circadian pacemaker, Am J Physiol 246:R161–R183',
+  'The time constants of Process S, as quoted in later open reviews of the two-process model',
+  'https://doi.org/10.1152/ajpregu.1984.246.2.R161'
+);
+const LO = read(
+  'Lo et al. 2004, Common scale-invariant patterns of sleep–wake transitions across mammalian species, PNAS 101(50):17545–17548',
+  'Bouts of wake within sleep follow a power law with exponent 2.3 ± 0.3; bouts of sleep are exponential with a time scale of 22.0 ± 3.0 min (52 people, 25 ± 5 years)',
+  'https://doi.org/10.1073/pnas.0408242101'
+);
+const SKARPSNO = read(
+  'Skarpsno et al. 2017, Sleep positions and nocturnal body movements based on free-living accelerometer recordings, Nat Sci Sleep 9:267–275',
+  'Ages 20–34: 47.7% of time in bed on a side, 41.2% on the back, 9.5% on the front; 1.8 (0.7) position shifts an hour',
+  'https://doi.org/10.2147/NSS.S145777'
+);
+const STRUCTURE = tuned('night structure in healthy adults by age (rows night.structure.*)');
+const ONSET = tuned('time to fall asleep and its spread (row night.structure.sleep_onset_latency)');
+const WAKE = tuned(
+  'wake after sleep onset, number of awakenings and sleep efficiency by age (rows night.structure.waso, night.structure.efficiency)'
+);
+const AROUSALS = tuned('arousals per hour of sleep by age (row night.structure.arousal_index)');
+const CYCLES = tuned(
+  'number and length of NREM-REM cycles, time to first REM, share of REM (rows night.structure.cycles, night.structure.rem_latency, night.structure.rem_share)'
+);
+const DEEP = tuned('share of N3 and where in the night it falls (rows night.structure.n3_share, night.cycles.n3_by_cycle)');
+
+/** Sleep pressure (Process S of the two-process model). It runs from 0 to 1. */
+export const pressure = {
+  riseHours: p('pressure.rise', 18.18, 'h', 'Time constant with which sleep pressure rises toward its ceiling while awake.', DAAN),
+  fallHours: p('pressure.fall', 4.2, 'h', 'Time constant with which sleep pressure falls during NREM sleep.', DAAN),
+  remFallShare: p(
+    'pressure.fall_in_rem',
+    0.3,
+    'share',
+    'How fast sleep pressure falls in REM, as a share of its rate in NREM. Slow waves are what discharge it, and REM has none.',
+    STRUCTURE
+  ),
+  atWaking: p(
+    'pressure.at_waking',
+    0.17,
+    '0–1',
+    'Sleep pressure on waking after a full night, from which a normal day builds it back up.',
+    STRUCTURE
+  ),
+  hoursAwake: p('pressure.hours_awake', 16, 'h', 'Hours awake before bedtime on a normal day. Sleep debt adds to it.', STRUCTURE)
+};
+
+/** The body clock (Process C). */
+export const clock = {
+  wakePeak: p(
+    'clock.wake_peak',
+    20.5,
+    'h (clock time)',
+    'Clock time at which the body clock pushes hardest toward wake, in a person of average chronotype: the evening zone in which falling asleep is hardest. The push is weakest eight hours later, near 04:30.',
+    ONSET
+  ),
+  /** The shape of the daily swing: a skewed sine, as five harmonics. It rises for 16 hours and falls for 8. */
+  harmonics: [
+    p('clock.harmonic_1', 0.97, 'share', "First harmonic of the body clock's daily swing.", DAAN),
+    p(
+      'clock.harmonic_2',
+      0.22,
+      'share',
+      'Second harmonic: it skews the swing, so the push toward wake builds slowly and falls away fast.',
+      DAAN
+    ),
+    p('clock.harmonic_3', 0.07, 'share', 'Third harmonic of the daily swing.', DAAN),
+    p('clock.harmonic_4', 0.03, 'share', 'Fourth harmonic of the daily swing.', DAAN),
+    p('clock.harmonic_5', 0.001, 'share', 'Fifth harmonic of the daily swing.', DAAN)
+  ] as const,
+  remPeak: p('clock.rem_peak', 7.0, 'h (clock time)', 'Clock time at which REM sleep comes most easily.', CYCLES),
+  remSwing: p(
+    'clock.rem_swing',
+    0.3,
+    'share',
+    'How much the body clock lengthens REM periods at its best time and shortens them at its worst.',
+    CYCLES
+  )
+};
+
+/** Falling asleep: a random walk toward sleep with a steady pull. Sleep begins when it arrives. */
+export const onset = {
+  minutes: p(
+    'onset.minutes',
+    9,
+    'min',
+    'Mean time for the walk toward sleep to arrive, at a normal bedtime after a normal day. It sets how long falling asleep takes.',
+    ONSET
+  ),
+  noise: p(
+    'onset.noise',
+    0.24,
+    'per √min',
+    'How much the walk toward sleep wanders. It sets the spread of the time to fall asleep and its long tail.',
+    ONSET
+  ),
+  pressureGain: p(
+    'onset.pressure_gain',
+    2.0,
+    'per unit of pressure',
+    'How strongly sleep pressure speeds falling asleep (as an exponent).',
+    ONSET
+  ),
+  clockGain: p(
+    'onset.clock_gain',
+    0.5,
+    'per unit of clock drive',
+    'How strongly the body clock slows falling asleep when it pushes toward wake (as an exponent).',
+    ONSET
+  ),
+  floor: p('onset.floor', -0.4, 'walk units', 'How far the walk toward sleep can stray away from sleep before it is turned back.', ONSET),
+  firstDepth: p('onset.first_depth', 0.05, '0–1', 'Depth of NREM sleep at the moment sleep begins.', STRUCTURE),
+  referencePressure: p(
+    'onset.reference_pressure',
+    0.656,
+    '0–1',
+    'Sleep pressure at a normal bedtime, against which more or less pressure is measured.',
+    ONSET
+  )
+};
+
+/** NREM episodes: how long each lasts and how deep it goes. */
+export const nrem = {
+  minMinutes: p('nrem.min_minutes', 42, 'min', 'Length of an NREM episode when sleep pressure is spent.', CYCLES),
+  pressureMinutes: p(
+    'nrem.pressure_minutes',
+    55,
+    'min per unit of pressure',
+    'How much sleep pressure lengthens an NREM episode: deep sleep holds REM off.',
+    CYCLES
+  ),
+  spread: p('nrem.spread', 0.2, 'log units', 'Spread of the length of NREM episodes from one to the next.', CYCLES),
+  holdPerDecade: p(
+    'nrem.hold_per_decade',
+    -0.08,
+    'share per decade',
+    'How much less sleep pressure holds REM off with each decade of age, as slow waves weaken: the first REM period comes sooner in older sleepers.',
+    tuned('time to first REM by age (row night.structure.rem_latency)')
+  ),
+  peakDepthBase: p('nrem.peak_depth_base', 0.3, '0–1', 'Deepest point of an NREM episode when sleep pressure is spent.', DEEP),
+  peakDepthGain: p('nrem.peak_depth_gain', 1.4, 'per unit of pressure', 'How much sleep pressure deepens an NREM episode.', DEEP),
+  peakDepthSpread: p('nrem.peak_depth_spread', 0.06, '0–1', 'Spread of the deepest point from one episode to the next.', DEEP),
+  startShare: p(
+    'nrem.start_share',
+    0.45,
+    'share of deepest point',
+    'Depth an NREM episode heads for at its very start, as a share of its deepest point.',
+    DEEP
+  ),
+  lightest: p('nrem.lightest', 0.3, '0–1', 'An NREM episode never heads for sleep lighter than this: settled N2.', DEEP),
+  riseUntil: p(
+    'nrem.rise_until',
+    0.25,
+    'share of episode',
+    'Share of an NREM episode over which sleep deepens toward its deepest point.',
+    DEEP
+  ),
+  holdUntil: p(
+    'nrem.hold_until',
+    0.7,
+    'share of episode',
+    'Share of an NREM episode after which sleep lightens again, on the way to REM.',
+    DEEP
+  ),
+  endShare: p(
+    'nrem.end_share',
+    0.35,
+    'share of deepest point',
+    'Depth at the end of an NREM episode, just before REM, as a share of its deepest point.',
+    DEEP
+  ),
+  deepenMinutes: p('nrem.deepen_minutes', 5, 'min', 'Time constant with which sleep deepens toward where the episode is taking it.', DEEP),
+  lightenMinutes: p(
+    'nrem.lighten_minutes',
+    2,
+    'min',
+    'Time constant with which sleep lightens. Lightening is quicker than deepening.',
+    DEEP
+  ),
+  settleMinutes: p(
+    'nrem.settle_minutes',
+    1.2,
+    'min',
+    'Time constant with which sleep that has been knocked lighter than settled N2 finds its way back there. It is quicker than the deepening that follows.',
+    tuned('share of N1 by age (row night.structure.n1_share)')
+  ),
+  afterWake: p(
+    'nrem.after_wake',
+    0.2,
+    '0–1',
+    'Depth of NREM sleep when it returns after an awakening.',
+    tuned('share of N1 by age (row night.structure.n1_share)')
+  ),
+  depthNoise: p('nrem.depth_noise', 0.004, 'per √s', 'How much the depth of sleep wanders from second to second.', DEEP),
+  remGateDepth: p('nrem.rem_gate_depth', 0.5, '0–1', 'REM does not begin from sleep deeper than this.', CYCLES),
+  restartAfterMinutes: p(
+    'nrem.restart_after_minutes',
+    15,
+    'min',
+    'A stretch of wake longer than this starts the NREM-REM cycle afresh when sleep returns.',
+    CYCLES
+  )
+};
+
+/** REM periods. */
+export const rem = {
+  longestMinutes: p(
+    'rem.longest_minutes',
+    44,
+    'min',
+    'Length a REM period would have with no sleep pressure left and the body clock neutral.',
+    CYCLES
+  ),
+  pressureLimit: p(
+    'rem.pressure_limit',
+    0.7,
+    '0–1',
+    'Sleep pressure at which REM periods would shrink to nothing: slow-wave pressure holds REM down.',
+    CYCLES
+  ),
+  spread: p('rem.spread', 0.4, 'log units', 'Spread of the length of REM periods.', CYCLES),
+  minMinutes: p('rem.min_minutes', 2, 'min', 'Shortest REM period that is begun.', CYCLES),
+  firstShare: p(
+    'rem.first_share',
+    0.8,
+    'share',
+    'The first REM period of the night is shorter than its place in the night alone would make it.',
+    CYCLES
+  ),
+  firstSkipped: p(
+    'rem.first_skipped',
+    0.23,
+    'chance',
+    'Chance that the first REM period of the night does not come, and the first NREM episode runs on into the second.',
+    read(
+      'Rosenblum et al. 2025 (205 adults, AASM scoring), as collected in the open literature on NREM-REM cycles',
+      'The first REM period is skipped in 23% of adults; 4.7 ± 0.9 cycles a night of 90.1 ± 24.9 min',
+      ''
+    )
+  ),
+  endDepth: p('rem.end_depth', 0.2, '0–1', 'Depth of NREM sleep on leaving REM.', STRUCTURE),
+  endsAwake: p('rem.ends_awake', 0.3, 'chance', 'Chance that a REM period ends in an awakening.', WAKE),
+  resumeAbove: p(
+    'rem.resume_above',
+    0.3,
+    'share left',
+    'A REM period broken off with more than this share of it left is taken up again once sleep returns.',
+    CYCLES
+  ),
+  bridgeMinutes: p(
+    'rem.bridge_minutes',
+    2.5,
+    'min',
+    'Median length of the NREM sleep that leads back into a REM period that was broken off.',
+    CYCLES
+  )
+};
+
+/** Arousals and awakenings that come by chance. */
+export const arousal = {
+  perHourAt25: p('arousal.per_hour_at_25', 17, 'per hour of sleep', 'Arousals per hour of sleep in a healthy 25-year-old.', AROUSALS),
+  perHourPerDecade: p(
+    'arousal.per_hour_per_decade',
+    2.6,
+    'per hour per decade',
+    'How much the arousal rate rises with each decade of age.',
+    unread(
+      'Boulos et al. 2019, Normal polysomnography parameters in healthy adults: a systematic review and meta-analysis, Lancet Respir Med 7:533–543',
+      'Abstract: arousal index rises 2.1 per hour for each decade of age',
+      'https://doi.org/10.1016/S2213-2600(19)30057-8'
+    )
+  ),
+  inN1: p('arousal.in_n1', 2.2, 'times', 'How many times likelier an arousal is in the lightest sleep than in N2.', AROUSALS),
+  inN3: p('arousal.in_n3', 0.35, 'times', 'How many times likelier an arousal is in deep sleep than in N2.', AROUSALS),
+  inRem: p('arousal.in_rem', 1.1, 'times', 'How many times likelier an arousal is in REM than in N2.', AROUSALS),
+  swing: p(
+    'arousal.swing',
+    0.6,
+    'log units',
+    'How much the arousal rate swells and ebbs over minutes, so that arousals come in clusters.',
+    AROUSALS
+  ),
+  swingMinutes: p('arousal.swing_minutes', 6, 'min', 'How long a swell or an ebb of the arousal rate lasts.', AROUSALS),
+  seconds: p('arousal.seconds', 7, 's', 'Median length of a brief arousal.', AROUSALS),
+  secondsSpread: p('arousal.seconds_spread', 0.45, 'log units', 'Spread of the length of brief arousals.', AROUSALS),
+  shortest: p('arousal.shortest', 3, 's', 'Shortest arousal. The scoring rule counts an arousal from 3 seconds.', AROUSALS),
+  longest: p('arousal.longest', 14, 's', 'Longest brief arousal. Anything longer is an awakening.', AROUSALS),
+  gap: p(
+    'arousal.gap',
+    10,
+    's',
+    'Sleep needed after one arousal before the next can begin. The scoring rule asks for 10 seconds.',
+    AROUSALS
+  ),
+  knock: range('arousal.knock', 0.1, 0.5, 'share of depth', 'How much of the depth of NREM sleep an arousal takes away.', DEEP),
+  moves: p('arousal.moves', 0.05, 'chance', 'Chance that a brief arousal comes with a change of body position.', SKARPSNO)
+};
+
+/** Awakenings: an arousal that turns into a stretch of wake. */
+export const awakening = {
+  chanceAt25: p('awakening.chance_at_25', 0.17, 'chance', 'Chance that an arousal becomes an awakening, in a healthy 25-year-old.', WAKE),
+  chancePerDecade: p(
+    'awakening.chance_per_decade',
+    0.006,
+    'chance per decade',
+    'How much that chance rises with each decade of age.',
+    WAKE
+  ),
+  latePressure: p(
+    'awakening.late_pressure',
+    0.9,
+    'per unit of pressure lost',
+    'How much likelier and longer awakenings get as sleep pressure runs out toward morning.',
+    WAKE
+  ),
+  shortest: p(
+    'awakening.shortest',
+    22,
+    's',
+    'Shortest awakening: a little over half an epoch, the least that can make an epoch wake.',
+    WAKE
+  ),
+  tail: p(
+    'awakening.tail',
+    1.3,
+    'exponent',
+    'How fast long awakenings get rare: the chance that one outlasts a time falls as that time to the power of minus this.',
+    LO
+  ),
+  longest: p('awakening.longest', 75, 'min', 'Longest awakening.', WAKE),
+  longerPerDecade: p(
+    'awakening.longer_per_decade',
+    0.16,
+    'share per decade',
+    'How much longer awakenings last with each decade of age.',
+    WAKE
+  ),
+  alertSeconds: p('awakening.alert_seconds', 45, 's', 'How long before sleep returns the sleeper begins to drowse again.', WAKE),
+  movesWhenLong: p(
+    'awakening.moves_when_long',
+    0.75,
+    'chance',
+    'Chance that an awakening of more than a minute and a half comes with a change of body position.',
+    SKARPSNO
+  ),
+  movesWhenBrief: p(
+    'awakening.moves_when_brief',
+    0.4,
+    'chance',
+    'Chance that a briefer awakening comes with a change of body position.',
+    SKARPSNO
+  )
+};
+
+/** Body position. */
+export const position = {
+  /** Order: back, left, right, front. */
+  preference: [
+    p('position.back', 0.41, 'share', 'Share of position changes that end on the back.', SKARPSNO),
+    p('position.left', 0.245, 'share', 'Share of position changes that end on the left side.', SKARPSNO),
+    p('position.right', 0.245, 'share', 'Share of position changes that end on the right side.', SKARPSNO),
+    p('position.front', 0.1, 'share', 'Share of position changes that end on the front.', SKARPSNO)
+  ] as const
+};
