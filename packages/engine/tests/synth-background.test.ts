@@ -142,6 +142,42 @@ describe('the background of the cortex', () => {
     expect(atEdge / inside).toBeGreaterThan(0.85);
   });
 
+  it('shows no trace of its blocks: the level of fast activity has no rhythm at the block rate', () => {
+    const cortex = createCortex(score, ROUGH_PATCHES);
+    const cz = patch('Cz');
+    // The size of the sample-to-sample change, sixteen times a block, over 512 blocks in a row.
+    const per = BLOCK / 16;
+    const level = new Float64Array(512 * 16);
+    for (let index = 0; index < 512; index += 1) {
+      const signal = cortex.block(600 + index)[cz]!;
+      for (let part = 0; part < 16; part += 1) {
+        let sum = 0;
+        for (let i = part * per + 1; i < (part + 1) * per; i += 1) sum += (signal[i]! - signal[i - 1]!) ** 2;
+        level[index * 16 + part] = Math.log(sum);
+      }
+    }
+    // Its spectrum. A seam at each block would stand out at once every block, twice, and so on.
+    const power = (cycles: number): number => {
+      let re = 0;
+      let im = 0;
+      for (let k = 0; k < level.length; k += 1) {
+        const turn = (2 * Math.PI * cycles * k) / level.length;
+        re += level[k]! * Math.cos(turn);
+        im += level[k]! * Math.sin(turn);
+      }
+      return re * re + im * im;
+    };
+    for (const harmonic of [1, 2, 3, 4]) {
+      const at = 512 * harmonic;
+      const around: number[] = [];
+      for (let offset = -30; offset <= 30; offset += 1) if (Math.abs(offset) > 2) around.push(power(at + offset));
+      around.sort((a, b) => a - b);
+      const usual = around[Math.floor(around.length / 2)]!;
+      // A single frequency of plain noise is seldom more than a few times the usual one.
+      expect(power(at) / usual).toBeLessThan(8);
+    }
+  });
+
   it('carries the alpha rhythm in relaxed wake, standing clearer at the back than at the front, and not in sleep', () => {
     const cortex = createCortex(score, ROUGH_PATCHES);
     const bandAt = (stage: number, name: string, from: number, to: number): number => {
