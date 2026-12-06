@@ -22,11 +22,11 @@ export default function Workbench() {
       ) : (
         <div className="grid min-h-0 flex-1 place-items-center rounded-[22px] border border-line bg-night px-6 text-center" role="status">
           {state.status === 'loading' ? (
-            <p className="text-[15px] text-fg-2">Making the night.</p>
+            <p className="text-body text-fg-2">Making the night.</p>
           ) : (
             <div>
-              <p className="text-[15px] text-fg">The night could not be made.</p>
-              <p className="mt-1 text-[14px] text-fg-2">{state.message} Reload the page to try again.</p>
+              <p className="text-body text-fg">The night could not be made.</p>
+              <p className="mt-1 text-small text-fg-2">{state.message} Reload the page to try again.</p>
             </div>
           )}
         </div>
@@ -123,28 +123,31 @@ function NightDeck({ night, client, onEvent }: { night: OpenNight; client: Engin
         onNextRem={nextRem === null ? undefined : () => seek(nextRem)}
         onSound={() => onEvent({ kind: 'sound', at: time, loudnessDb: SOUND_DB })}
       />
-      <p className="px-2 text-[13px] leading-5 text-fg-2" data-epoch-rule="">
-        <span className="font-medium text-fg tabular-nums">Epoch {epoch + 1}</span> · {timeline.rules[epoch]}
-        {lastSound && (
-          <span data-last-sound="">
-            {' '}
-            · A sound of {Math.round(lastSound.values.loudness!)} dB at {clockText(bedtime, lastSound.values.at!)}:{' '}
-            {HEARD[lastSound.values.outcome!]}.
-          </span>
-        )}
-      </p>
-      <div className="min-h-0 flex-1 overflow-hidden rounded-[22px] border border-line">
-        <TraceDeck
-          client={client}
-          lens={LAB_LENS}
-          channels={channels}
-          from={from}
-          seconds={PAGE_SECONDS}
-          time={time}
-          night={night}
-          marks={marks}
-          summary={`Traces of ${channels.length} channels of a sleep laboratory, from ${clockText(bedtime, from)} for ${PAGE_SECONDS} seconds. Epoch ${epoch + 1}, stage ${STAGE_WORDS[stage] ?? stage}.`}
-        />
+      {/* What the page is, in words, and the page itself: both on the deck's own opaque ground. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] border border-line bg-night">
+        <p className="shrink-0 border-b border-line-subtle px-3 py-1.5 text-label text-fg-2" data-epoch-rule="">
+          <span className="font-medium text-fg tabular-nums">Epoch {epoch + 1}</span> · {timeline.rules[epoch]}
+          {lastSound && (
+            <span data-last-sound="">
+              {' '}
+              · A sound of {Math.round(lastSound.values.loudness!)} dB at {clockText(bedtime, lastSound.values.at!)}:{' '}
+              {HEARD[lastSound.values.outcome!]}.
+            </span>
+          )}
+        </p>
+        <div className="min-h-0 flex-1">
+          <TraceDeck
+            client={client}
+            lens={LAB_LENS}
+            channels={channels}
+            from={from}
+            seconds={PAGE_SECONDS}
+            time={time}
+            night={night}
+            marks={marks}
+            summary={`Traces of ${channels.length} channels of a sleep laboratory, from ${clockText(bedtime, from)} for ${PAGE_SECONDS} seconds. Epoch ${epoch + 1}, stage ${STAGE_WORDS[stage] ?? stage}.`}
+          />
+        </div>
       </div>
     </>
   );
