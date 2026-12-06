@@ -219,7 +219,7 @@ the real nights it is compared with cannot tell more apart, and each patch costs
 
 6 December 2026
 
-**Decided.** The rule for N3 counts slow waves of 75 microvolts or more. The engine adds 25 microvolts to the size a wave was drawn
+**Decided.** The rule for N3 counts slow waves of 75 microvolts or more. The engine adds 30 microvolts to the size a wave was drawn
 with before it applies the rule.
 
 **Why.** A scorer measures the trace, and on the trace the background adds to the wave. Measured on the frontal channel of the lab
@@ -373,3 +373,32 @@ whatever order. A row of the validation records one night both ways and compares
 the lab's 19 channels takes about 20 seconds; the target is 15.
 
 **Also considered.** Faster single-thread synthesis alone: the third round took a fifth off, and more is possible, but not a half.
+
+## The scoring rules are applied twice
+
+6 December 2026
+
+**Decided.** The stage of every epoch is worked out a second time, in Python, by code written from the page of rules
+(`docs/science/scoring-rules.md`) before the engine's own code was read. The validation scores 200 nights both ways and requires the
+same stage and the same rule number for every epoch.
+
+**Why.** One implementation of a rule cannot show that it is the rule. The first comparison agreed on 98% of stages and 68% of rule
+numbers, and every difference was traced to its cause. Most were the page saying less than the code did: the order in which the
+rules are tried, what happens inside an epoch of light sleep, what an epoch hands on to the next. The page now says all of it. Some
+were the engine being wrong, and were mended:
+
+- For a sleeper who shows no alpha rhythm, wake was read from the state of the simulation, which no recording holds. It is now read
+  from the eyes, as the rule for such a sleeper has it: awake while the eyes are open or move quickly with the chin not slack, and
+  asleep from the first slow rolling of the eyes, vertex wave, spindle or large slow wave. A stretch of wake with the eyes closed
+  and still is now missed in such a sleeper, as a scorer would miss it; the stages still agree with the sleeper's true state in
+  97.5% of epochs, against 99% in a sleeper with alpha.
+- A K-complex or spindle anywhere in an epoch of wake made the next epoch N2, even one that came before the awakening. Only one
+  late in the epoch, after its last second of wake, does.
+- An arousal that a scorer would not count (less than 10 seconds of sleep before it) still ended N2. Only a scored arousal acts.
+- The eyes counted as rolling for three seconds before and after a slow movement, so that a movement that had ended before an
+  arousal could count as following it.
+- Several epochs carried the number of a rule that did not describe them. An epoch of R that holds a K-complex or spindle now has a
+  rule of its own.
+
+**Also considered.** Keeping the hidden state for sleepers without alpha, and saying so on the page: it breaks the one promise the
+labels make, that they come from what a recording shows.
