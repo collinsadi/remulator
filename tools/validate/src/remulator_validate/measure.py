@@ -35,14 +35,25 @@ def _channel(names: list[str], label: str) -> str:
     raise KeyError(label)
 
 
-def _band_powers(signal: np.ndarray, rate: float) -> dict[str, np.ndarray]:
-    """Power in each band for each 30-second epoch, in the signal's units squared."""
+# The spectrum of an epoch, as the reference measures it: windows of 4 s that overlap by half,
+# averaged inside the epoch, read every quarter of a hertz up to this frequency.
+SPECTRUM_TOP_HZ = 45.0
+
+
+def _epoch_spectra(signal: np.ndarray, rate: float) -> tuple[np.ndarray, np.ndarray]:
+    """Frequencies, and the spectrum of each 30-second epoch in the signal's units squared per hertz."""
     from scipy.signal import welch
 
     epoch = int(30 * rate)
     count = len(signal) // epoch
     epochs = signal[: count * epoch].reshape(count, epoch)
     frequencies, density = welch(epochs, fs=rate, nperseg=int(4 * rate), axis=1)
+    keep = frequencies <= SPECTRUM_TOP_HZ
+    return frequencies[keep], density[:, keep]
+
+
+def _band_powers(frequencies: np.ndarray, density: np.ndarray) -> dict[str, np.ndarray]:
+    """Power in each band for each epoch."""
     step = frequencies[1] - frequencies[0]
     return {name: density[:, (frequencies >= low) & (frequencies < high)].sum(axis=1) * step for name, (low, high) in BANDS.items()}
 
@@ -78,8 +89,15 @@ def measure_night(seed: int, age: int, sex: str, detectors: bool) -> dict[str, A
             "true": true,
             "predicted": predicted,
             "truth": truth,
-            "powers": {label: _band_powers(microvolts[name], rate) for label, name in (("C4-M1", eeg), ("F4-M1", front), ("O2-M1", back))},
         }
+        result["powers"] = {}
+        result["spectra"] = {}
+        for label, name in (("C4-M1", eeg), ("F4-M1", front), ("O2-M1", back)):
+            frequencies, density = _epoch_spectra(microvolts[name], rate)
+            result["frequencies"] = frequencies
+            result["powers"][label] = _band_powers(frequencies, density)
+            # The night's median spectrum in each stage it has enough of.
+            result["spectra"][label] = {stage: np.median(density[true == stage], axis=0) for stage in STAGES if (true == stage).sum() >= 10}
         epoch = int(30 * rate)
         tone = microvolts[chin][: len(true) * epoch].reshape(len(true), epoch)
         result["chin"] = np.sqrt((tone**2).mean(axis=1))

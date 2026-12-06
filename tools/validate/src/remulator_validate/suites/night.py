@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from .. import engine, measure
+from .. import engine, measure, reference
 from .registry import REGISTRY, NotRun, RunContext
 
 suite = REGISTRY.suite("night")
@@ -245,6 +245,41 @@ suite.row("night.spectra.sigma_n2_over_rem", "Spindle-band activity (12 to 15 Hz
 suite.row("night.spectra.alpha_wake_back_over_front", "The alpha rhythm (8 to 12 Hz) in wake at O2-M1 over F4-M1 (ratio of power)")(
     lambda context: _by_stage(context, lambda night: night["powers"]["O2-M1"]["alpha"], "W")
     / _by_stage(context, lambda night: night["powers"]["F4-M1"]["alpha"], "W")
+)
+
+
+def _spectrum_distance(stage: str, label: str, channel: str) -> Callable[[RunContext], float]:
+    """How far the simulated spectrum of a stage lies from that of real nights.
+
+    Both are medians: over the epochs of a night, then over nights. The distance is the mean, from
+    1 to 25 Hz, of the size of the logarithm (base 10) of their ratio: 0.1 is a quarter off on
+    average, 0.3 a factor of two. Above 25 Hz the lab's low-pass filter, which the real recordings
+    lack, takes over.
+    """
+
+    def distance(context: RunContext) -> float:
+        frequencies, real = reference.spectrum(stage, channel)
+        nights = [night for night in measure.signal_nights(context.quick) if stage in night["spectra"][label]]
+        if not nights:
+            raise NotRun(f"no simulated night has enough {stage}")
+        simulated = np.median([night["spectra"][label][stage] for night in nights], axis=0)
+        grid = nights[0]["frequencies"]
+        wanted = (frequencies >= 1) & (frequencies <= 25)
+        at = np.searchsorted(grid, frequencies[wanted])
+        return float(np.mean(np.abs(np.log10(simulated[at] / real[wanted]))))
+
+    return distance
+
+
+for _stage, _name in (("W", "wake"), ("N1", "N1"), ("N2", "N2"), ("N3", "N3"), ("R", "REM")):
+    suite.row(f"night.spectra.shape_{_name.lower()}", f"Distance of the spectrum at C4-M1 in {_name} from that of real nights")(
+        _spectrum_distance(_stage, "C4-M1", "C4")
+    )
+suite.row("night.spectra.shape_n3_front", "Distance of the spectrum at F4-M1 in N3 from that of real nights")(
+    _spectrum_distance("N3", "F4-M1", "F4")
+)
+suite.row("night.spectra.shape_n2_back", "Distance of the spectrum at O2-M1 in N2 from that of real nights")(
+    _spectrum_distance("N2", "O2-M1", "O2")
 )
 
 

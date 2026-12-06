@@ -845,6 +845,167 @@
       "note": "Against a mastoid, the real nights show about as much alpha at the front as at the back (a ratio of 1.05 of the medians): the mastoid hears the rhythm too."
     },
     {
+      "id": "night.spectra.shape_wake",
+      "suite": "night",
+      "metric": "Distance of the spectrum at C4-M1 in wake from that of real nights",
+      "unit": "mean log10 ratio, 1 to 25 Hz",
+      "comparison": "<=",
+      "value": 0.2,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Single real nights lie 0.08 to 0.28 from the median of the eight, and at most 0.39. Above 25 Hz the lab's low-pass filter, which the real recordings lack, takes over."
+    },
+    {
+      "id": "night.spectra.shape_n1",
+      "suite": "night",
+      "metric": "Distance of the spectrum at C4-M1 in N1 from that of real nights",
+      "unit": "mean log10 ratio, 1 to 25 Hz",
+      "comparison": "<=",
+      "value": 0.2,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Single real nights lie 0.08 to 0.28 from the median of the eight, and at most 0.39. Above 25 Hz the lab's low-pass filter, which the real recordings lack, takes over."
+    },
+    {
+      "id": "night.spectra.shape_n2",
+      "suite": "night",
+      "metric": "Distance of the spectrum at C4-M1 in N2 from that of real nights",
+      "unit": "mean log10 ratio, 1 to 25 Hz",
+      "comparison": "<=",
+      "value": 0.2,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Single real nights lie 0.08 to 0.28 from the median of the eight, and at most 0.39. Above 25 Hz the lab's low-pass filter, which the real recordings lack, takes over."
+    },
+    {
+      "id": "night.spectra.shape_n3",
+      "suite": "night",
+      "metric": "Distance of the spectrum at C4-M1 in N3 from that of real nights",
+      "unit": "mean log10 ratio, 1 to 25 Hz",
+      "comparison": "<=",
+      "value": 0.2,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Single real nights lie 0.08 to 0.28 from the median of the eight, and at most 0.39. Above 25 Hz the lab's low-pass filter, which the real recordings lack, takes over."
+    },
+    {
+      "id": "night.spectra.shape_rem",
+      "suite": "night",
+      "metric": "Distance of the spectrum at C4-M1 in REM from that of real nights",
+      "unit": "mean log10 ratio, 1 to 25 Hz",
+      "comparison": "<=",
+      "value": 0.2,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Single real nights lie 0.08 to 0.28 from the median of the eight, and at most 0.39. Above 25 Hz the lab's low-pass filter, which the real recordings lack, takes over."
+    },
+    {
+      "id": "night.spectra.shape_n3_front",
+      "suite": "night",
+      "metric": "Distance of the spectrum at F4-M1 in N3 from that of real nights",
+      "unit": "mean log10 ratio, 1 to 25 Hz",
+      "comparison": "<=",
+      "value": 0.2,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Single real nights lie 0.08 to 0.28 from the median of the eight, and at most 0.39. Above 25 Hz the lab's low-pass filter, which the real recordings lack, takes over."
+    },
+    {
+      "id": "night.spectra.shape_n2_back",
+      "suite": "night",
+      "metric": "Distance of the spectrum at O2-M1 in N2 from that of real nights",
+      "unit": "mean log10 ratio, 1 to 25 Hz",
+      "comparison": "<=",
+      "value": 0.25,
+      "population": {
+        "ages": [25, 45, 70],
+        "sexes": "both",
+        "nights": 30,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0), measured with this tool",
+        "where": "The same detector or measurement on the real nights of the dataset; see docs/decisions.md",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "At the back of the head single real nights lie 0.19 from the median, and at most 0.63."
+    },
+    {
       "id": "night.determinism.same_recording",
       "suite": "night",
       "metric": "The same night recorded twice gives the same file",
