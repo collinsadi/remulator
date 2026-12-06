@@ -1,4 +1,4 @@
-import { castMember, deviceById, HEARD, type Lens, type UserEvent, type UserEventKind } from '@remulator/engine';
+import { AS_DESIGNED, castMember, deviceById, HEARD, type Lens, type UserEvent, type UserEventKind } from '@remulator/engine';
 import { Headphones, Layers2, Link2, Minus, Moon, Plus, Settings, Tag, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
@@ -7,7 +7,7 @@ import { SceneGlassButton } from '@/glass/SceneGlass';
 import { hasVisited, markVisited } from '@/lib/visited';
 import { createClock } from '@/session/clock';
 import { linkOf, openLink } from '@/session/link';
-import { configOf, firstSetup, lensOf, withEvent, withSleeper, type Setup } from '@/session/setup';
+import { configOf, firstSetup, withEvent, withSleeper, type Setup } from '@/session/setup';
 import { BandSheet } from '@/sheets/BandSheet';
 import { NightSheet } from '@/sheets/NightSheet';
 import { SettingsSheet } from '@/sheets/SettingsSheet';
@@ -68,23 +68,22 @@ export default function Workbench() {
   const [startAt, setStartAt] = useState(() => opened?.view.time ?? 0);
   const moment = useRef(startAt);
   // The night's configuration stays the same object until the night itself changes: a device only listens.
-  const { profile, night, seed, events, deviceId } = setup;
+  const { profile, night, seed, events, deviceId, fit } = setup;
   const fitting = phase === 'fitting';
   const config = useMemo(
     () =>
       // In the fitting room the same sleeper sits awake, and what they are asked to do is all that happens.
-      fitting
-        ? configOf({ sleeperId: '', profile, night: { ...night, awake: true }, seed, events: asked, deviceId: '' })
-        : configOf({ sleeperId: '', profile, night, seed, events, deviceId: '' }),
+      fitting ? configOf({ profile, night: { ...night, awake: true }, seed, events: asked }) : configOf({ profile, night, seed, events }),
     [fitting, asked, profile, night, seed, events]
   );
   const state = useNight(config);
-  const lens = useMemo<Lens>(() => lensOf({ ...firstSetup(), night }, deviceId), [night, deviceId]);
+  const lens = useMemo<Lens>(() => ({ device: deviceId, fit, room: night.room }), [deviceId, fit, night.room]);
   const comparable = deviceId !== REFERENCE_DEVICE;
   // In the fitting room the laboratory is always beside the band: the back of the head is where closing the eyes shows.
   const reference = useMemo<Lens | null>(
-    () => ((compare || fitting) && comparable ? lensOf({ ...firstSetup(), night }, REFERENCE_DEVICE) : null),
-    [compare, fitting, comparable, night]
+    // The laboratory's electrodes are glued on: how a band is worn means nothing to them.
+    () => ((compare || fitting) && comparable ? { device: REFERENCE_DEVICE, fit: AS_DESIGNED, room: night.room } : null),
+    [compare, fitting, comparable, night.room]
   );
   const lastAsked = asked.at(-1);
 
@@ -316,6 +315,7 @@ function NightDeck({
   }, [playing]);
 
   const timeline = useMemo(() => view.timeline(), [view]);
+  const from = pageStart(Math.min(time, view.duration - 1e-3), pageSeconds);
   const device = deviceById(lens.device);
   const channels = useMemo<TraceChannel[]>(
     () => device.channels.map(({ label, kind, unit, rate }) => ({ label, kind, unit, rate })),
@@ -334,7 +334,6 @@ function NightDeck({
   const bedtime = view.config.night.bedtime;
   const epoch = Math.min(timeline.stages.length - 1, Math.floor(time / 30));
   const stage = timeline.stages[epoch] ?? 'W';
-  const from = pageStart(Math.min(time, view.duration - 1e-3), pageSeconds);
   const nextRem = nextStart(timeline.stages, 'R', time);
 
   // What happened on the page, by the engine's own account, and what the last sound did.

@@ -2,7 +2,18 @@
 // of the six and can then be changed, trait by trait. From the three the engine's configuration
 // follows, and the same three always give the same night.
 
-import { castMember, type Lens, type NightConfig, type NightSetup, type SleeperProfile, type UserEvent } from '@remulator/engine';
+import {
+  castMember,
+  fitFor,
+  SIZES,
+  sizeFor,
+  type FitState,
+  type Lens,
+  type NightConfig,
+  type NightSetup,
+  type SleeperProfile,
+  type UserEvent
+} from '@remulator/engine';
 
 export interface Setup {
   /** The sleeper of the cast the profile started from. */
@@ -10,8 +21,9 @@ export interface Setup {
   profile: SleeperProfile;
   night: NightSetup;
   seed: number;
-  /** The device the night is recorded with. */
+  /** The device the night is recorded with, and how it is worn. */
   deviceId: string;
+  fit: FitState;
   /** What the visitor has done to this night so far: sounds dropped into it, and the like. */
   events: readonly UserEvent[];
 }
@@ -27,20 +39,31 @@ export const ORDINARY_NIGHT: NightSetup = {
 
 /** What a first visit opens on. */
 export function firstSetup(): Setup {
-  return { sleeperId: 'sam', profile: castMember('sam').profile, night: ORDINARY_NIGHT, seed: 7, deviceId: 'forehead-4', events: [] };
+  return {
+    sleeperId: 'sam',
+    profile: castMember('sam').profile,
+    night: ORDINARY_NIGHT,
+    seed: 7,
+    deviceId: 'forehead-4',
+    fit: fitFor(castMember('sam').profile.headCircumferenceCm),
+    events: []
+  };
 }
 
 // Any change to the sleeper, the night or the seed makes another night, so what was done to the
 // old one does not carry over.
 
-/** Another sleeper of the cast, as they come. */
+/** Another sleeper of the cast, as they come. The band goes on them in the size that fits, as it was designed to sit. */
 export function withSleeper(setup: Setup, id: string): Setup {
-  return { ...setup, sleeperId: id, profile: castMember(id).profile, events: [] };
+  const { profile } = castMember(id);
+  return { ...setup, sleeperId: id, profile, fit: fitFor(profile.headCircumferenceCm), events: [] };
 }
 
-/** The same sleeper with some traits changed. */
+/** The same sleeper with some traits changed. A head of another size is given the band that fits it. */
 export function withProfile(setup: Setup, change: Partial<SleeperProfile>): Setup {
-  return { ...setup, profile: { ...setup.profile, ...change }, events: [] };
+  const profile = { ...setup.profile, ...change };
+  const resized = profile.headCircumferenceCm !== setup.profile.headCircumferenceCm;
+  return { ...setup, profile, fit: resized ? { ...setup.fit, size: sizeFor(profile.headCircumferenceCm) } : setup.fit, events: [] };
 }
 
 export function withNight(setup: Setup, change: Partial<NightSetup>): Setup {
@@ -54,12 +77,42 @@ export function withSeed(setup: Setup, seed: number): Setup {
 
 /** The same night through another device. The night itself is not made again: a device only listens. */
 export function withDevice(setup: Setup, deviceId: string): Setup {
-  return { ...setup, deviceId };
+  // Another device goes on as it was designed to sit.
+  return { ...setup, deviceId, fit: fitFor(setup.profile.headCircumferenceCm) };
 }
 
-/** How a device is worn and where: as it was designed to sit, in the sleeper's room. */
+/** How far a band can be moved from where it was designed to sit: the least and the most of each part of its fit. */
+export const FIT_LIMITS = { heightMm: [0, 25], tiltDeg: [-12, 12], turnDeg: [-20, 20], tension: [0, 1] } as const;
+
+/** A fit with every part of it inside what a band can do. */
+export function fitWithin(fit: FitState): FitState {
+  const held = (value: number, [least, most]: readonly [number, number]): number => Math.min(most, Math.max(least, value));
+  return {
+    size: (SIZES as readonly string[]).includes(fit.size) ? fit.size : 'M',
+    heightMm: held(fit.heightMm, FIT_LIMITS.heightMm),
+    tiltDeg: held(fit.tiltDeg, FIT_LIMITS.tiltDeg),
+    turnDeg: held(fit.turnDeg, FIT_LIMITS.turnDeg),
+    tension: held(fit.tension, FIT_LIMITS.tension)
+  };
+}
+
+/** The same device worn another way. The night is not made again. */
+export function withFit(setup: Setup, change: Partial<FitState>): Setup {
+  return { ...setup, fit: fitWithin({ ...setup.fit, ...change }) };
+}
+
+/** True when the band is worn as it was designed to sit, in the size that fits the sleeper. */
+export function isAsDesigned(setup: Setup): boolean {
+  return JSON.stringify(setup.fit) === JSON.stringify(fitFor(setup.profile.headCircumferenceCm));
+}
+
+/**
+ * A device as the lens sees it: which one, how it is worn, and the room it is in. Another device
+ * than the setup's own is taken as it was designed to sit.
+ */
 export function lensOf(setup: Setup, deviceId: string = setup.deviceId): Lens {
-  return { device: deviceId, fit: { size: 'M', heightMm: 0, tiltDeg: 0, turnDeg: 0, tension: 0.5 }, room: setup.night.room };
+  const fit = deviceId === setup.deviceId ? setup.fit : fitFor(setup.profile.headCircumferenceCm);
+  return { device: deviceId, fit, room: setup.night.room };
 }
 
 /** The same night with one more thing done to it. */
@@ -73,7 +126,8 @@ export function isChanged(setup: Setup): boolean {
   return JSON.stringify(original) !== JSON.stringify(setup.profile);
 }
 
-export function configOf(setup: Setup): NightConfig {
+/** The night of a setup, as the engine is asked for it. The device and its fit are no part of it: they only listen. */
+export function configOf(setup: Pick<Setup, 'profile' | 'night' | 'seed' | 'events'>): NightConfig {
   return { seed: setup.seed, sleeper: setup.profile, night: setup.night, conditions: [], substances: [], events: [...setup.events] };
 }
 

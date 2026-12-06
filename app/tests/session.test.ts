@@ -113,6 +113,38 @@ describe('what the visitor has set up', () => {
     expect(configOf(lab)).toEqual(configOf(heard));
     expect(lensOf(lab)).toMatchObject({ device: 'psg', room: { mainsHz: 50 } });
     expect(lensOf(lab, 'forehead-4').device).toBe('forehead-4');
+
+    // How a band is worn is the band's own: it is kept through what is done to the night, and another band starts as designed.
+    const { withFit } = await import('../src/session/setup.ts');
+    const loose = withFit(heard, { tension: 0.1 });
+    expect(lensOf(loose).fit.tension).toBe(0.1);
+    expect(loose.events).toEqual(heard.events);
+    expect(lensOf(loose, 'psg').fit.tension).toBe(0.5);
+    expect(withDevice(loose, 'frontal-2').fit.tension).toBe(0.5);
+  });
+
+  it('puts the band on in the size that fits the sleeper, and keeps its fit within what a band can do', async () => {
+    const { firstSetup, fitWithin, isAsDesigned, withFit, withProfile, withSleeper } = await import('../src/session/setup.ts');
+    // Sam's head is 58 cm around, Maya's 54.5.
+    expect(firstSetup().fit).toEqual({ size: 'L', heightMm: 0, tiltDeg: 0, turnDeg: 0, tension: 0.5 });
+    expect(isAsDesigned(firstSetup())).toBe(true);
+    const moved = withFit(firstSetup(), { heightMm: 10, tension: 0.8 });
+    expect(isAsDesigned(moved)).toBe(false);
+    // Another sleeper puts the band on anew; the same sleeper with another head keeps how it sat, in the size that fits.
+    expect(withSleeper(moved, 'maya').fit).toEqual({ size: 'S', heightMm: 0, tiltDeg: 0, turnDeg: 0, tension: 0.5 });
+    expect(withProfile(moved, { headCircumferenceCm: 56 }).fit).toEqual({ ...moved.fit, size: 'M' });
+    expect(withProfile(moved, { age: 40 }).fit).toBe(moved.fit);
+    // A size can be worn that does not fit.
+    expect(withFit(moved, { size: 'S' }).fit.size).toBe('S');
+
+    expect(fitWithin({ size: 'XXL', heightMm: 400, tiltDeg: -90, turnDeg: 77, tension: 3 })).toEqual({
+      size: 'M',
+      heightMm: 25,
+      tiltDeg: -12,
+      turnDeg: 20,
+      tension: 1
+    });
+    expect(withFit(moved, { tension: -2 }).fit.tension).toBe(0);
   });
 
   it('counts the hours in bed across midnight', async () => {
@@ -126,12 +158,14 @@ describe('what the visitor has set up', () => {
 describe('a night as a link', () => {
   it('opens the night it was made from', async () => {
     const { linkOf, openLink } = await import('../src/session/link.ts');
-    const { firstSetup, withDevice, withEvent, withNight, withProfile, withSeed, withSleeper } = await import('../src/session/setup.ts');
+    const { firstSetup, withDevice, withEvent, withFit, withNight, withProfile, withSeed, withSleeper } =
+      await import('../src/session/setup.ts');
     let setup = withSleeper(firstSetup(), 'ada');
     setup = withProfile(setup, { age: 66, chronotypeHours: -1.25 });
     setup = withNight(setup, { bedtime: '22:15', sleepDebtHours: 4 });
     setup = withSeed(setup, 123456);
     setup = withDevice(setup, 'dry-headband');
+    setup = withFit(setup, { tension: 0.2, heightMm: 12 });
     setup = withEvent(setup, { kind: 'sound', at: 3600.5, loudnessDb: 65 });
     setup = withEvent(setup, { kind: 'sound', at: 7210, loudnessDb: 58 });
 
@@ -170,5 +204,9 @@ describe('a night as a link', () => {
     expect(odd?.setup.profile).toMatchObject({ age: 74, sex: 'female', hair: { style: 'short-crop' } });
     expect(odd?.setup.profile).not.toHaveProperty('wings');
     expect(odd?.setup.night.bedtime).toBe('23:00');
+    // A band is worn in the size that fits unless the link says otherwise, and never further off than a band can go.
+    expect(odd?.setup.fit).toEqual({ size: 'M', heightMm: 0, tiltDeg: 0, turnDeg: 0, tension: 0.5 });
+    const worn = openLink(pack({ m: 0, s: 'sam', k: 3, d: 'forehead-4', f: { size: 'S', tension: 9, heightMm: 'high', wings: 1 } }));
+    expect(worn?.setup.fit).toEqual({ size: 'S', heightMm: 0, tiltDeg: 0, turnDeg: 0, tension: 1 });
   });
 });

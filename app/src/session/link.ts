@@ -6,8 +6,17 @@
 // ordinary night, so most links are short. It names the version of its own form, and the version
 // of the model that made the night, since a later model may make another night of the same link.
 
-import { castMember, CATALOGUE, MODEL_VERSION, type NightSetup, type SleeperProfile, type UserEvent } from '@remulator/engine';
-import { ORDINARY_NIGHT, type Setup } from './setup';
+import {
+  castMember,
+  CATALOGUE,
+  fitFor,
+  MODEL_VERSION,
+  type FitState,
+  type NightSetup,
+  type SleeperProfile,
+  type UserEvent
+} from '@remulator/engine';
+import { ORDINARY_NIGHT, type Setup, fitWithin } from './setup';
 
 const FORM = 1;
 const PREFIX = `#night=${FORM}.`;
@@ -23,8 +32,9 @@ interface Packed {
   n?: Partial<NightSetup>;
   /** The night's number. */
   k: number;
-  /** The device. */
+  /** The device, and how it is worn where that is not as it was designed. */
   d: string;
+  f?: Partial<FitState>;
   /** What was done to the night: each a kind, a moment, and for a sound its loudness. */
   e?: [string, number, number?][];
   /** Where in the night the sender was looking, in seconds, and whether the laboratory was beside the band. */
@@ -80,6 +90,8 @@ export function linkOf(setup: Setup, view: Partial<View> = {}): string {
   const packed: Packed = { m: MODEL_VERSION, s: setup.sleeperId, k: setup.seed, d: setup.deviceId };
   const profile = changed(setup.profile, castMember(setup.sleeperId).profile);
   const night = changed(setup.night, ORDINARY_NIGHT);
+  const fit = changed(setup.fit, fitFor(setup.profile.headCircumferenceCm));
+  if (fit) packed.f = fit;
   if (profile) packed.p = profile;
   if (night) packed.n = night;
   if (setup.events.length) {
@@ -111,13 +123,17 @@ export function openLink(fragment: string): Opened | null {
       if (typeof kind !== 'string' || !(at >= 0)) throw new RangeError('An event of the link is not one.');
       return loudnessDb === undefined ? { kind: kind as UserEvent['kind'], at } : { kind: kind as UserEvent['kind'], at, loudnessDb };
     });
+    const profile = { ...member.profile, ...known(packed.p, member.profile) };
+    // The band as the link wore it, or in the size that fits and as designed where it says nothing.
+    const fitted = fitFor(profile.headCircumferenceCm);
     return {
       setup: {
         sleeperId: member.id,
-        profile: { ...member.profile, ...known(packed.p, member.profile) },
+        profile,
         night: { ...ORDINARY_NIGHT, ...known(packed.n, ORDINARY_NIGHT) },
         seed: packed.k,
         deviceId: packed.d,
+        fit: fitWithin({ ...fitted, ...known(packed.f, fitted) }),
         events
       },
       view: { time: typeof packed.t === 'number' && packed.t > 0 ? packed.t : 0, compare: packed.c === 1 },
