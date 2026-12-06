@@ -1,0 +1,8 @@
+dist
+node_modules
+package-lock.json
+coverage
+.venv
+uv.lock
+# Copied verbatim from its source. Never reformatted.
+app/src/components/liquid-glass
