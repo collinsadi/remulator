@@ -3,7 +3,7 @@
 import functools
 from pathlib import Path
 
-from . import gnm, makehuman
+from . import clothes, gnm, makehuman
 from .fetch import fetch, unpacked
 from .lock import load_lock
 
@@ -48,3 +48,12 @@ def figure_path() -> Path:
 @functools.cache
 def figure() -> makehuman.Figure:
     return makehuman.load(figure_path())
+
+
+@functools.cache
+def garment(name: str) -> clothes.Garment:
+    """A garment of MakeHuman's pack of clothes, by the name of its folder."""
+    folder = unpacked("makehuman-system-assets", load_lock()) / "clothes" / name
+    if not folder.is_dir():
+        raise FileNotFoundError(f"MakeHuman's clothes hold no '{name}'")
+    return clothes.load(folder, figure())
