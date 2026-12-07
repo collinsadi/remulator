@@ -1464,3 +1464,140 @@ of the picture.
 
 **Also considered.** Having the stage go to the face by itself in REM: the stage draws what it is told and decides
 nothing, and a camera that moved unasked would take the picture away from whoever was looking at something else.
+
+## A hand can turn the camera, so far and no further
+
+8 December 2026
+
+**Decided.** From any of its places the camera can be turned about what it looks at: a drag over the scene takes the
+scene with the finger, a wheel or two fingers drawn apart bring the camera nearer, and a double press puts it back where
+its place has it. Whoever uses the keyboard puts the focus on the scene, which has a name and says what its keys are, and
+does the same with the arrow keys, plus and minus, and Home. Being sent to a place undoes whatever turn a hand had given.
+
+The fitting room has three places: the head and shoulders, the eyes, and the side of the head, where a band passes the ear.
+There the camera goes all the way round the sitter, from ten degrees under the level of what it looks at to fifty-five
+over it, and never nearer than the lens allows. Drawn back from the head and shoulders it comes down as it goes, by up to
+six tenths of a metre, and so takes in the sitter and the stool and not the air over them.
+
+In the bedroom each place has its own limits: the bed is seen from the foot round to a little past the side, from three
+degrees over the mattress to forty-five; the face from the side it is turned to, and never from beyond the window's wall;
+over the shoulder from behind the head and no further round than its other side.
+
+A camera sent from one place to another goes round what it looks at the short way, keeping its distance, and not along a
+straight line.
+
+**Why.** The fitting room is for looking at a head from every side: where a band's electrodes lie is not all in front.
+The bedroom's walls are drawn from inside alone and its furniture stands on one side of the bed, so there the limits
+keep the camera where the room was built to be seen from, and clear of the lamp by the pillow. A straight line from
+behind a head to in front of it passes through the head.
+
+**What is not right yet.** A turn of the hand is not kept from one visit to the next. In the bedroom the camera cannot be
+taken round to the foot of the bed's far side. Nothing on the page says that the scene can be dragged: the pointer
+changes over it, and that is all.
+
+**Also considered.** Arrow keys that turn the camera from anywhere on the page: they already move through the night, and
+a key that does two things does neither. Turning the sitter instead of the camera: the picture is the same, but the
+axes the sleeper is set down in are the ones the electrodes are placed in, and those stay still.
+
+## The fitting room is lit as a portrait is, and its lamps go round with the camera
+
+8 December 2026
+
+**Decided.** The fitting room's first lamp is 84 candelas, some four and a half metres from the sitter's head, where it
+had been 300. A pale board at the sitter's other side gives back about a seventh of that into the lamp's shadow, and a
+third lamp behind the sitter draws an edge of light on dark hair and a dark shoulder. The floor gives back about four
+parts in a hundred of the light where it gave back one, so that the lamp's pool on it is as it was.
+
+The lamps and the wall one of them lights are on one frame, and the frame goes round the sitter with the camera, as a
+photographer walks round a sitter with the lamp. From whichever side the head is looked at, it is lit as it is from in
+front.
+
+The sitter sits on a stool: a round padded seat on a column, with a ring to rest the feet on and a round foot. It is
+built where it is shown, as high as the sitter's file says a seat is.
+
+**Why.** Under the stronger lamp a dark skin burnt out to orange and a navy top turned a pale blue-grey: both were being
+given some four times the light a camera is set for. And with the lamps standing still, the far side of the head and the
+back of it were black, in a room whose purpose is to show where a band lies on a head.
+
+**What is not right yet.** The third lamp throws no shadow, so some of it lands on the floor in front of the sitter
+where the sitter should shade it. Cloth has no folds. The stool's pad does not give under the sitter.
+
+**Also considered.** More of the light that comes from everywhere: it lifts the whole floor and the room is no longer
+dark. A wall all the way round and lamps that stand still: the back of the head stays unlit.
+
+## The edge of a shadow is a ramp, with no grain in it
+
+8 December 2026
+
+**Decided.** Every lamp that throws a shadow asks the shadow's picture sixteen times for each pixel, at the same places
+for every pixel, spread over a round patch a few cells wide. The first lamp of the fitting room works its shadows out
+for the middle of its light alone, where the sitter is: a cell of their picture is under two millimetres at the head.
+
+**Why.** The renderer's own soft edge asks five times, at places it turns by a number of the pixel's own. Over an edge
+as wide as a soft lamp's that is grain: on a cheek, and along the shadow of a collar, it was a field of dots.
+
+**What it costs.** Nothing that could be measured: with it in both rooms no frame came late (see the next entry).
+
+**Also considered.** Shadows kept as a mean and a spread, which blur without grain: light leaks through where two
+shadows cross, and the blur is two more passes each time a shadow moves.
+
+## What a frame takes is measured while frames are drawn
+
+8 December 2026
+
+**Decided.** `npm run cost` opens the built site in Chrome on this machine's own GPU, at 1440 by 900 and two device
+pixels, keeps the stage drawing, and reads back the GPU's own time for a frame: in the fitting room from each of the
+camera's places, and in the bedroom from each of them at four hours of a night. Beside each it says how far apart the
+frames came, and whether any came late. An address that asks for it has the stage keep those times; no other does.
+
+Measured so on 8 December 2026, with the soft shadows and all the lamps: the fitting room took 10 to 17 ms a frame (the
+eyes from as near as the camera goes were the dearest), the bedroom 10 to 12 ms, and no frame came late in either.
+
+**Why.** The first way of measuring asked for one frame at a time. A GPU that is asked for a frame now and then runs
+slowly to save power, and the time it then takes says little: drawn at two device pixels and at one and a half, a little
+over half as many pixels, the fitting room took 13.0 and 11.8 ms. What counts is whether frames come on time while they
+are being drawn one after another, and that is what is now told.
+
+**What is not right yet.** The time the GPU tells is near a frame's length whatever is drawn, as long as it fits: it
+shows when a frame does not fit, and not how much room is left. The command does not yet play a night, or run for long
+enough to warm the machine.
+
+## A crop of hair has a mat under it, and an open eye has its lid clear of the iris
+
+8 December 2026
+
+**Decided.** Near the scalp the hairs of a crop are pressed together: the lowest part of the hair's height is a mat,
+whole where the head of hair is full, in patches where it is thin, and ragged where the hair comes in at its line. Above
+it the hairs stand apart, as before. Coily hair's locks are two or three millimetres across where they were four. The
+tips of hairs are given a little of any light as if it were their colour, for what the outside of a hair gives back. The
+edge of every hair, brow and lash is smoothed by the samples the renderer takes within a pixel.
+
+An eye that is open has its upper lid lifted clear of the iris: four tenths of the face the lids make to look up. A
+lid follows the eye up and down from there, and comes down from there to close. A sleeper of whom the night says
+nothing sits awake, with the eyes open so. A lower lid's lashes are fewer, finer and shorter than an upper lid's.
+
+**Why.** From the side, a short coily crop was a scatter of dark dots with the scalp between them: each lock a disc in
+each layer, and nothing under them. Hair that is nearly black gave back so little light that, once the room was lit as
+a portrait is, it had no shape. Brows a few pixels high were rows of dashes.
+
+The head's lids at rest lie half over the iris, as a drowsy face's do: measured, the upper lid's edge is eight degrees
+above the way the eye looks. That is right for a face falling asleep and wrong for a sitter who is asked to look left
+and right. Lower lashes drawn as upper ones are were a comb under each eye.
+
+**What is not right yet.** The lift is one number for every head, found on the first. Hair has no highlight that moves
+as the head turns. At the hairline single locks are still discs.
+
+## The lens is set for the face it looks at
+
+8 December 2026
+
+**Decided.** From the face's own place in the bedroom the lens stays open longer than the room alone asks for: by up to
+0.45 times more the darker the room is, and by up to 0.55 times more the darker the skin is, at any hour. How dark the
+skin is is read from the head's own picture of it when the sleeper is loaded. This replaces the single figure of seven
+tenths, for the dark of the room alone, decided the day before.
+
+**Why.** A dark face on a white pillow is lost at the opening that suits the pillow, at dawn as much as at night: the
+first sleeper's skin gives back six parts in a hundred of the light, and the pillow more than ten times that.
+
+**What is not right yet.** The fitting room's lamp is set for the first sleeper's skin, and is not yet set by whose skin
+it lights.
