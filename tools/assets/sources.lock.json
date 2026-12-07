@@ -60,6 +60,18 @@
       "licence": "CC0-1.0",
       "role": "input",
       "via": "fetch"
+    },
+    {
+      "name": "mpfb",
+      "what": "MPFB at its release 2.0.18, as source: used for the assets it carries (MakeHuman's base mesh, its shape targets, its rigs and poses), which its licence file gives to everyone. None of its code, which is under the GPL, is run or copied",
+      "version": "2.0.18 (d0a32e57a7f915cb2f2b95410e2117648c7bbb7e)",
+      "url": "https://github.com/makehumancommunity/mpfb2/archive/d0a32e57a7f915cb2f2b95410e2117648c7bbb7e.tar.gz",
+      "file": "mpfb2-d0a32e5.tar.gz",
+      "bytes": 44419272,
+      "sha256": "fecfecc393856b1b9cd723c8d3bf737ad7b4d2b879d11beb68cf601eea512190",
+      "licence": "CC0-1.0",
+      "role": "input",
+      "via": "fetch"
     }
   ]
 }
