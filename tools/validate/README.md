@@ -6,8 +6,15 @@ The simulator's engine exports each simulated night as an EDF+ file with a JSON 
 truth. This tool reads those exports, measures them, and prints one table per suite: metric, value,
 target, and PASS, FAIL or NOT RUN. It exits non-zero when any row fails.
 
-This is the skeleton. The six suites (`night`, `lens`, `conditions`, `dreams`, `scoring` and
-`exports`) are registered and none has a row yet, and `targets.json` holds no targets.
+Six suites are registered. Three have rows: `night` (the structure of nights, an automatic stager
+and its detectors, spectra against real nights, the scoring rules applied twice), `lens` (the head
+model, contact, the hardware of each device, a band beside a laboratory) and `exports` (the files).
+`conditions`, `dreams` and `scoring` have none yet. Every row has a target in `targets.json`.
+
+A row can fail and stay: two rows of `lens` do, and the last entries of `docs/decisions.md` say
+why. Suites with timing rows (`lens`, `exports`, `night`) are run with nothing else going on the
+machine. `python -m remulator_validate.compass` is a tool of another kind: it trains a classifier
+to tell simulated epochs from real ones and writes what it leans on.
 
 ## Set up and run
 
