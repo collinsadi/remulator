@@ -38,6 +38,13 @@ export interface Shot {
    * lamp, moonlight from a window, and first light, as a sleeper is seen through a night.
    */
   light: Light;
+  /**
+   * The hour of the day, counted from midnight, to show a sleeper who lies in bed at: the bed
+   * then stands in its bedroom, lit as the sky is at that hour, and `light` is left aside.
+   */
+  clock: number | null;
+  /** In the bedroom: how far on the bedside lamp is, from 0 to 1. */
+  lamp: number;
   /** False to draw the lids as the faces alone leave them, without keeping them out of the eyes. */
   lids: boolean;
   /** True to draw with WebGL 2 even where WebGPU is there. */
@@ -56,6 +63,8 @@ export const FIRST_SHOT: Shot = {
   sites: false,
   flat: null,
   light: 'studio',
+  clock: null,
+  lamp: 0,
   lids: true,
   webgl: false
 };
@@ -102,6 +111,8 @@ export function shotOf(search: string): Shot {
     sites: asked.get('sites') === '1',
     flat: (numbers(asked.get('flat'), 1) ?? []).find((tall) => tall > 0) ?? null,
     light: LIGHTS.find((light) => light === asked.get('light')) ?? FIRST_SHOT.light,
+    clock: (numbers(asked.get('clock'), 1) ?? []).find((hour) => hour >= 0 && hour < 24) ?? null,
+    lamp: Math.min(1, Math.max(0, (numbers(asked.get('lamp'), 1) ?? [FIRST_SHOT.lamp])[0]!)),
     lids: asked.get('lids') !== '0',
     webgl: asked.get('webgl') === '1'
   };

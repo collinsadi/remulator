@@ -3,6 +3,8 @@
 import * as THREE from 'three/webgpu';
 import './look.css';
 import { CAST } from '@remulator/engine';
+import { buildBedroom } from '../stage/bedroom';
+import { daylightAt } from '../stage/daylight';
 import { loadSleeper } from '../stage/sleeper';
 import { frameOf, label, marksOf } from './marks';
 import { shotOf } from './shot';
@@ -51,7 +53,8 @@ const fill = new THREE.DirectionalLight(0xdfe6ff, 0.7 * lit.fill);
 fill.position.set(0.9, 0.1, 0.5);
 const rim = new THREE.DirectionalLight(0xffffff, 1.4 * lit.fill);
 rim.position.set(0.3, 0.6, -1);
-scene.add(key, fill, rim, new THREE.HemisphereLight(lit.around[0], lit.around[1], lit.around[2]));
+const plainLight = [key, fill, rim, new THREE.HemisphereLight(lit.around[0], lit.around[1], lit.around[2])];
+scene.add(...plainLight);
 
 // A long lens, or no perspective at all where a shot asks for a flat picture.
 const camera = shot.flat ? new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50) : new THREE.PerspectiveCamera(26, 1, 0.01, 10);
@@ -103,12 +106,23 @@ for (const [node, words] of noted) {
   node.position.add(about).sub(about.clone().applyEuler(node.rotation));
 }
 
-// A posed sleeper rests on something: a level floor, and a seat under one who sits.
+// A posed sleeper rests on something: a level floor, a seat under one who sits, and a bed under one who lies.
+// A sleeper in bed, shown at an hour of the day, is in the bedroom, lit as the sky is then.
 const lying = posed ? sleeper.reach() : null;
-if (posed) {
+if (shot.clock !== null && sleeper.inBed && sleeper.mattress) {
+  const room = buildBedroom();
+  room.setBed(sleeper.mattress);
+  room.setLight(daylightAt(shot.clock), shot.lamp);
+  scene.remove(...plainLight);
+  scene.add(room.group);
+  scene.background = room.background;
+  renderer.toneMappingExposure = room.exposure;
+} else if (posed) {
   const plain = new THREE.MeshStandardMaterial({ color: 0x3b3936, roughness: 0.95 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), plain);
   floor.rotation.x = -Math.PI / 2;
+  // A bed's mattress has its top where the sleeper lies: the floor is a bed's height below.
+  floor.position.y = sleeper.inBed ? -0.5 : 0;
   floor.receiveShadow = true;
   scene.add(floor);
   if (posed.seat) {
