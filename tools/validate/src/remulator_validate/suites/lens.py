@@ -157,6 +157,21 @@ def _paired_alpha_awake(context: RunContext) -> float:
     return paired.figure("alpha_wake", context.quick)
 
 
+@suite.row("lens.paired.slow_activity_n2", "Power from 0.5 to 4 Hz through the band over that at the frontal channels of a laboratory, in N2")
+def _paired_slow_activity_n2(context: RunContext) -> float:
+    return paired.figure("delta_n2", context.quick)
+
+
+@suite.row("lens.paired.slow_activity_awake", "Power from 0.5 to 1 Hz through the band over that at the frontal channels of a laboratory, in wake")
+def _paired_slow_activity_awake(context: RunContext) -> float:
+    return paired.figure("slow_wake", context.quick)
+
+
+@suite.row("lens.paired.alike", "How alike the band and the frontal channel of a laboratory on its side are from 0.5 to 4 Hz, in N3 (correlation)")
+def _paired_alike(context: RunContext) -> float:
+    return paired.figure("delta_alike_n3", context.quick)
+
+
 @suite.row("lens.paired.movement_swing", "How far a channel of the band is thrown when the sleeper moves, median")
 def _paired_movement_swing(context: RunContext) -> float:
     return paired.movement_swing(context.quick)

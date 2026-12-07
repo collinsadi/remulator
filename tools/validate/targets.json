@@ -1670,6 +1670,72 @@
       "note": "8 to 12 Hz, AF7 and AF8 over O1 and O2, all against the mastoid. 0.76 at the median: against a mastoid the forehead shows nearly as much alpha as the back."
     },
     {
+      "id": "lens.paired.slow_activity_n2",
+      "suite": "lens",
+      "metric": "Power from 0.5 to 4 Hz through the band over that at the frontal channels of a laboratory, in N2",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [1.22, 2.6],
+      "population": {
+        "nights": 8,
+        "devices": ["psg-m1", "paired-band"],
+        "ages_and_sexes": "as the real nights"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0): eight nights recorded by a laboratory and by a forehead band at once, measured with this tool",
+        "where": "The same measurement on the real pairs; the range is from the 10th to the 90th percentile of the eight nights (tools/validate/reference/reference.json)",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-07"
+      },
+      "status": "cited",
+      "note": "The real band shows activity of its own from 0.5 to 1 Hz, and next to none above. The simulated band has it too; the simulated laboratory holds more power under 1 Hz in N2 than the real one, which keeps this ratio low."
+    },
+    {
+      "id": "lens.paired.slow_activity_awake",
+      "suite": "lens",
+      "metric": "Power from 0.5 to 1 Hz through the band over that at the frontal channels of a laboratory, in wake",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [3.63, 10.23],
+      "population": {
+        "nights": 8,
+        "devices": ["psg-m1", "paired-band"],
+        "ages_and_sexes": "as the real nights"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0): eight nights recorded by a laboratory and by a forehead band at once, measured with this tool",
+        "where": "The same measurement on the real pairs; the range is from the 10th to the 90th percentile of the eight nights (tools/validate/reference/reference.json)",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-07"
+      },
+      "status": "cited",
+      "note": "In wake the laboratory shows little this slow, so the ratio is mostly the band's own slow activity."
+    },
+    {
+      "id": "lens.paired.alike",
+      "suite": "lens",
+      "metric": "How alike the band and the frontal channel of a laboratory on its side are from 0.5 to 4 Hz, in N3 (correlation)",
+      "unit": "correlation",
+      "comparison": "between",
+      "range": [0.82, 0.91],
+      "population": {
+        "nights": 8,
+        "devices": ["psg-m1", "paired-band"],
+        "ages_and_sexes": "as the real nights"
+      },
+      "source": {
+        "citation": "The Bitbrain Open Access Sleep (BOAS) dataset, OpenNeuro ds005555, version 1.1.3 (CC0): eight nights recorded by a laboratory and by a forehead band at once, measured with this tool",
+        "where": "The same measurement on the real pairs; the range is from the 10th to the 90th percentile of the eight nights (tools/validate/reference/reference.json)",
+        "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+        "read": true,
+        "date": "2026-12-07"
+      },
+      "status": "cited",
+      "note": "A simulated slow wave is seen over the whole head at once, so a band and a laboratory agree on it more closely than they do on real nights."
+    },
+    {
       "id": "lens.paired.movement_swing",
       "suite": "lens",
       "metric": "How far a channel of the band is thrown when the sleeper moves, median",
