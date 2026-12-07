@@ -979,7 +979,10 @@ gives the skin's tone as three numbers: what the skin itself reflects of red, gr
 with blood and with the skin's brown pigment, each given as so much more or less than plain skin for the parts the head model
 marks on its mesh: more blood in the lips, the cheeks, the nose and the ears, more pigment round the eyes, less on the lips.
 Noise mottles both, worked out at each texel's place on the surface, so that the pattern has no seam. Four pictures come of
-it at 2048 texels a side: colour, roughness, where a flush shows, and how much flesh is behind the skin.
+it at 2048 texels a side: colour, roughness, where a flush shows, and how much flesh is behind the skin. A fifth is worked
+out by Blender's path tracer on the head as built: how open each texel is to the light about it, counting only what lies
+within 2.5 cm, which finds the inside of a nostril, the crease of a lid and the bowl of an ear. It goes out in one picture
+with the roughness, in the channels glTF gives them.
 
 **Why.** The other source that could be had was the skins of the MakeHuman project, which are free of any condition. Each is
 one picture of 2048 texels of a whole body. The face in it is about two texels to a millimetre, where the head's own square
@@ -987,9 +990,8 @@ holds four to five; short hair is painted onto the scalp and brows over the eyes
 and the skins come in a handful of kinds, named for groups of people, where a tone as three numbers can be any tone. For a
 body under a duvet, with its own layout, they will serve.
 
-**What is not right yet.** There are no pores and no creases: skin this smooth reads as plastic. The inside of a nostril is
-as bright as a lip, because nothing yet says how little light reaches it. Light does not pass into the skin. Every number in
-the rule was set by eye against lit pictures of one head, and none is a measurement.
+**What is not right yet.** There are no pores and no creases: skin this smooth reads as plastic. Light does not pass into
+the skin. Every number in the rule was set by eye against lit pictures of one head, and none is a measurement.
 
 **Also considered.** The procedural skin of the add-on that carries the sampler's weights: none of that add-on's code is run.
 A painted skin moved onto the head's layout: the figures above.

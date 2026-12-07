@@ -78,13 +78,16 @@ skin's brown pigment (the lips, the cheeks, the nose, the ears, the skin round t
 noise mottles both. The noise is worked out at each texel's own place on the surface
 (`uvspace.py` says where that is, `noise.py` has no state), so the pattern runs unbroken over the
 head. Four pictures come of it, 2048 texels a side: `colour`, `roughness`, `flush` (where a rush
-of blood shows) and `thickness` (where light comes through). The first two go out with the head.
+of blood shows) and `thickness` (where light comes through). A fifth is baked by Blender on the
+graphics card: how open each texel is to the light about it, which darkens the inside of a
+nostril and the folds of an ear.
 
 ### What a head's file holds
 
-A head is a glTF description (`head.gltf`) with its data (`head.bin`) and its pictures
-(`colour.png`, `roughness.png`) beside it, each a plain file: a page that may ask only its own
-origin for things can load those. It is in the model's own axes: metres, +Y up, the face toward
+A head is a glTF description (`head.gltf`) with its data (`head.bin`) and its pictures beside
+it, each a plain file: a page that may ask only its own origin for things can load those. The
+description names `colour.png` and `orm.png` (red: how open to the light; green: roughness), and
+in its `extras` the two that glTF has no place for, `flush.png` and `thickness.png`. It is in the model's own axes: metres, +Y up, the face toward
 +Z, the sleeper's left toward +X. It holds:
 
 - the mesh in five parts, each with its own material: skin, eye, cornea, teeth, tongue;
