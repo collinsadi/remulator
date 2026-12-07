@@ -12,10 +12,13 @@ from .scene import select_only, to_blender
 _PLAIN = {
     "skin": (0.55, 0.42, 0.36, 1.0),
     "eye": (0.85, 0.85, 0.82, 1.0),
-    "cornea": (0.9, 0.95, 1.0, 1.0),
+    "cornea": (1.0, 1.0, 1.0, 0.12),
     "teeth": (0.8, 0.78, 0.7, 1.0),
     "tongue": (0.6, 0.3, 0.3, 1.0),
 }
+# Inside the eye the iris and the pupil are told from the white by a colour on their vertices,
+# until the eye has a texture: it is what shows which way an eye looks.
+_TINTS = (("irises", (0.22, 0.13, 0.08, 1.0)), ("pupils", (0.01, 0.01, 0.01, 1.0)))
 _BONE_LENGTH = 0.03
 
 
@@ -44,9 +47,21 @@ def build(
         material.use_nodes = True
         shader = material.node_tree.nodes.get("Principled BSDF")
         shader.inputs["Base Color"].default_value = _PLAIN[part]
+        shader.inputs["Alpha"].default_value = _PLAIN[part][3]
         shader.inputs["Roughness"].default_value = 0.05 if part == "cornea" else 0.5
+        if _PLAIN[part][3] < 1:
+            # The cornea is clear: what shows of it is the light it throws back.
+            material.surface_render_method = "BLENDED"
         mesh.materials.append(material)
     mesh.polygons.foreach_set("material_index", head.quad_parts())
+
+    tints = np.ones((len(vertices), 4), dtype=np.float32)
+    for group, tint in _TINTS:
+        tints[head.within(group)] = tint
+    colours = mesh.color_attributes.new("tint", "FLOAT_COLOR", "POINT")
+    colours.data.foreach_set("color", tints.reshape(-1))
+    mesh.color_attributes.active_color = colours
+    mesh.color_attributes.render_color_index = 0
     mesh.update()
 
     body = bpy.data.objects.new(name, mesh)

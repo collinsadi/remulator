@@ -28,7 +28,8 @@ def run() -> int:
     faces = {name: head.expression_offsets(sampler.expression(name)) for name in FACES}
 
     scene.empty()
-    body, rig = build(head, rest, joints, faces, "head")
+    # The mesh has a name of its own: "head" is one of its joints.
+    body, rig = build(head, rest, joints, faces, "spike")
     path = export.gltf(OUT_DIR / "spike" / "head.glb", body, rig)
     print(f"Wrote {path.relative_to(TOOL_DIR)}, {path.stat().st_size / 1e6:.1f} MB")
 
