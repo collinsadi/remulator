@@ -43,6 +43,8 @@ const THIN_FROM = 0.72;
 const THIN_TO = 0.92;
 /** What comes through thin flesh from a lamp behind it, in red, green and blue. */
 const THROUGH = [0.85, 0.2, 0.1] as const;
+/** The most of it, seen straight along the lamp's light: an ear with a lamp behind it glows, and is no lamp itself. */
+const THROUGH_MOST = 0.3;
 
 /**
  * The way a surface faces once a relief is laid on it: `height` is how far the relief stands
@@ -96,6 +98,6 @@ export function skinOf(plain: THREE.Material, thin: THREE.Texture | null): THREE
   material.thicknessAmbientNode = float(0.0);
   material.thicknessAttenuationNode = float(0.6);
   material.thicknessPowerNode = float(4.0);
-  material.thicknessScaleNode = float(1.4);
+  material.thicknessScaleNode = float(THROUGH_MOST);
   return material;
 }

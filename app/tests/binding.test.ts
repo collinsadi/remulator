@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { BodyState } from '@remulator/engine';
-import { LOOK, sameShown, shownFor } from '../src/stage/binding.ts';
+import { DRAWN_IN, LOOK, sameShown, shownFor, swell } from '../src/stage/binding.ts';
 
 const awake: BodyState = {
   stage: 'W',
@@ -66,5 +66,36 @@ describe('what a sleeper is told for what the body is doing', () => {
     expect(sameShown(shownFor(awake), shownFor({ ...awake, eyesOpen: 0.99 }))).toBe(false);
     expect(sameShown(shownFor(awake), shownFor({ ...awake, gaze: { left: [0.5, 0], right: [0.5, 0] } }))).toBe(false);
     expect(sameShown(shownFor(awake), shownFor({ ...awake, head: [1, 0, 0] }))).toBe(false);
+  });
+
+  it('puts the sleeper as the engine has them lying, or sitting', () => {
+    expect(shownFor(awake).pose).toBe('upright');
+    for (const position of ['back', 'left', 'right', 'front'] as const) {
+      const lying = shownFor({ ...awake, position });
+      expect(lying.pose).toBe(position);
+      expect(sameShown(lying, shownFor(awake))).toBe(false);
+    }
+  });
+
+  it('fills the chest of one who lies as the breath is drawn in, and empties it as the breath is let out', () => {
+    const lying = { ...awake, position: 'back' } as const;
+    const at = (phase: number, depth = 1): number => shownFor({ ...lying, chest: { phase, depth } }).breath;
+    expect(at(0)).toBe(0);
+    expect(at(DRAWN_IN)).toBeCloseTo(1);
+    expect(at(1)).toBeCloseTo(0);
+    // Drawn in faster than it is let out: half full sooner on the way in than it is half empty on the way out.
+    expect(at(DRAWN_IN / 2)).toBeCloseTo(0.5);
+    expect(at((1 + DRAWN_IN) / 2)).toBeCloseTo(0.5);
+    expect(DRAWN_IN).toBeLessThan(0.5);
+    const rising = Array.from({ length: 9 }, (_, step) => swell((step / 8) * DRAWN_IN));
+    const falling = Array.from({ length: 9 }, (_, step) => swell(DRAWN_IN + (step / 8) * (1 - DRAWN_IN)));
+    expect(rising.every((full, step) => step === 0 || full > rising[step - 1]!)).toBe(true);
+    expect(falling.every((full, step) => step === 0 || full < falling[step - 1]!)).toBe(true);
+    // A shallow breath fills it less, and it is never more than full.
+    expect(at(DRAWN_IN, 0.4)).toBeCloseTo(0.4);
+    expect(at(DRAWN_IN, 3)).toBeCloseTo(1);
+    expect(sameShown(shownFor(lying), shownFor({ ...lying, chest: { phase: 0.2, depth: 1 } }))).toBe(false);
+    // One who sits is dressed: their breathing asks nothing of the stage.
+    expect(shownFor({ ...awake, chest: { phase: DRAWN_IN, depth: 1 } }).breath).toBe(0);
   });
 });

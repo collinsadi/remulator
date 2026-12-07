@@ -1,13 +1,20 @@
 // The body is the signal: what the engine says the sleeper's body is doing at a moment is what
 // the sleeper on the stage does at that moment, and nothing else. This is the one place where the
 // engine's record of a body is turned into what a sleeper is told.
-import type { BodyState } from '@remulator/engine';
+import type { BodyPosition, BodyState } from '@remulator/engine';
 
 /** How far up or down the eyes look when a lid follows them all the way, in degrees: the look the lids' faces were built for. */
 export const LOOK = 30;
 
+/** The share of a breath that is spent drawing it in. The rest lets it out. */
+export const DRAWN_IN = 0.4;
+
 /** What a sleeper on the stage is told for one moment of the night. */
 export interface Shown {
+  /** How the sleeper lies, or that they sit: the pose they are put in, and with it the room they are in. */
+  pose: BodyPosition;
+  /** How full the chest is, from 0 (let out) to 1 (the deepest breath drawn in). It is drawn where it lifts the duvet. */
+  breath: number;
   /** How far each face is made, from 0 to 1, by the names the head's file gives them. */
   faces: Record<string, number>;
   /** Where the eyes look, in degrees: to the sleeper's left, and up. */
@@ -18,6 +25,14 @@ export interface Shown {
 
 const within = (value: number): number => Math.min(1, Math.max(0, value));
 
+/** How full the chest is at a point of a breath, from 0 to 1 and back: drawn in quickly, let out slowly. */
+export function swell(phase: number): number {
+  const at = within(phase);
+  return at < DRAWN_IN
+    ? 0.5 - 0.5 * Math.cos((Math.PI * at) / DRAWN_IN)
+    : 0.5 + 0.5 * Math.cos((Math.PI * (at - DRAWN_IN)) / (1 - DRAWN_IN));
+}
+
 /** What the sleeper is to do, for what the engine says the body is doing. */
 export function shownFor(body: BodyState): Shown {
   // The engine has an eye's gaze to the sleeper's right. The two eyes are told as one: they move together.
@@ -25,6 +40,9 @@ export function shownFor(body: BodyState): Shown {
   const up = (body.gaze.left[1] + body.gaze.right[1]) / 2;
   const open = within(body.eyesOpen);
   return {
+    pose: body.position,
+    // One who sits is dressed, and their breathing is not drawn. One who lies breathes under the duvet, and lifts it.
+    breath: body.position === 'upright' ? 0 : within(body.chest.depth) * swell(body.chest.phase),
     faces: {
       eyes_closed: 1 - open,
       // An open lid follows the eye up and down. A closed one has nothing to follow.
@@ -44,6 +62,8 @@ export function shownFor(body: BodyState): Shown {
 /** True when two moments ask the same of the sleeper: nothing need be drawn again. */
 export function sameShown(one: Shown, other: Shown): boolean {
   return (
+    one.pose === other.pose &&
+    one.breath === other.breath &&
     one.gaze[0] === other.gaze[0] &&
     one.gaze[1] === other.gaze[1] &&
     one.turn[0] === other.turn[0] &&
