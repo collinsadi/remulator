@@ -85,7 +85,7 @@ const FACE = { round: 22, high: 30, subject: 0.46, nearest: 0.9, farthest: 2.2, 
 /** On the window's side the camera stays in the room, between the bed and the wall. */
 const INSIDE = 1.6;
 /** Over the shoulder: from behind the head and above it, a little to the sleeper's left, looking down the bed at a point just past the head. */
-const SHOULDER = { round: -65, high: 30, away: 2.1, aim: [-0.12, 0.08, 0.3] } as const;
+const SHOULDER = { round: -65, high: 30, away: 2.1, aim: [-0.08, 0.06, 0.16] } as const;
 
 const off = (aim: readonly [number, number, number], away: number, round: number, high: number): [number, number, number] => [
   aim[0] + away * Math.cos(round * RADIANS) * Math.cos(high * RADIANS),
