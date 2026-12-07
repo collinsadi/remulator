@@ -136,6 +136,14 @@ how it hangs on the figure). None of the add-on that carries MakeHuman's data is
 The build prints how tall the sleeper stands and what the body weighs, then reads the file back
 and checks every mesh, joint and tie against what was worked out.
 
+Beside the file goes `poses.json`: the five ways a sleeper lies, by the engine's names for them
+(`back`, `left`, `right`, `front`, `upright`). For each, `turns` gives every joint that turns an
+axis times an angle in radians, in the axes the joints above have left it in, and `move` is
+added to where the first joint stands to set the sleeper down: lying, on the level of Y = 0 with
+the head's joint over the origin; sitting, with the feet on that level, the first joint over the
+origin and `seat` the height of the seat. `poses.py` holds the poses and says how they are
+written. `npm run assets -- poses sam` works them out again without building anything else.
+
 ## Licences
 
 The scripts here are under the repository's licence. They import `bpy`, which is under the GNU
