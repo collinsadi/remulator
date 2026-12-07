@@ -1,8 +1,12 @@
 """Fetch an outside input into the cache: only what the lock file names, and only if its bytes match."""
 
 import hashlib
+import re
+import shutil
+import stat
 import tarfile
 import urllib.request
+import zipfile
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import BinaryIO
@@ -12,6 +16,8 @@ from .lock import Source
 from .paths import CACHE_DIR
 
 CHUNK = 1 << 20
+# The most that is read of a file whose size the lock file does not yet say.
+FIRST_READ = 1 << 30
 
 
 class FetchError(RuntimeError):
@@ -76,7 +82,48 @@ def fetch(
     return target
 
 
-def unpacked(name: str, sources: Mapping[str, Source], cache: Path = CACHE_DIR) -> Path:
+def pin(
+    url: str,
+    cache: Path = CACHE_DIR,
+    open_url: Callable[[str], BinaryIO] = _open,
+    free: Callable[[], int] = disk.free_bytes,
+    most: int = FIRST_READ,
+) -> tuple[Path, int, str]:
+    """Bring a file that the lock file does not name yet into the cache, and say its size and its hash.
+
+    It is how an entry of the lock file is first written: the file is read once, measured, and
+    left in the cache under its own name. Nothing of it is unpacked or used. The fetch step takes
+    it up only once the lock file names it with that size and that hash, and then without asking
+    the network again.
+    """
+    if not url.startswith("https://"):
+        raise FetchError("Only an https address is read.")
+    name = url.rsplit("/", 1)[-1]
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name):
+        raise FetchError(f"'{name}' is not a plain file name.")
+    disk.require_room(most, f"Reading {name}", free)
+    cache.mkdir(parents=True, exist_ok=True)
+    target = cache / name
+    part = target.with_name(name + ".part")
+    digest = hashlib.sha256()
+    size = 0
+    try:
+        with open_url(url) as response, part.open("wb") as out:
+            while chunk := response.read(CHUNK):
+                size += len(chunk)
+                if size > most:
+                    raise FetchError(f"'{name}' is larger than the {most} bytes allowed for a first read. Nothing was kept.")
+                digest.update(chunk)
+                out.write(chunk)
+        if size == 0:
+            raise FetchError(f"'{name}' came empty. Nothing was kept.")
+        part.replace(target)
+    finally:
+        part.unlink(missing_ok=True)
+    return target, size, digest.hexdigest()
+
+
+def unpacked(name: str, sources: Mapping[str, Source], cache: Path = CACHE_DIR, free: Callable[[], int] = disk.free_bytes) -> Path:
     """Return the folder a fetched archive is unpacked into, unpacking it first if that has not been done.
 
     Only plain files and folders are taken out of an archive, and only to places inside that
@@ -89,10 +136,34 @@ def unpacked(name: str, sources: Mapping[str, Source], cache: Path = CACHE_DIR) 
     if done.exists():
         return folder
     folder.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(archive) as tar:
-        tar.extractall(folder, filter="data")
+    if zipfile.is_zipfile(archive):
+        _unzip(archive, folder, free)
+    else:
+        with tarfile.open(archive) as tar:
+            tar.extractall(folder, filter="data")
     done.write_text(source.sha256 + "\n", encoding="utf-8")
     return folder
+
+
+def _unzip(archive: Path, folder: Path, free: Callable[[], int]) -> None:
+    """Take the plain files out of a zip, each to its place inside the folder."""
+    inside = folder.resolve()
+    with zipfile.ZipFile(archive) as held:
+        members = held.infolist()
+        disk.require_room(sum(member.file_size for member in members), f"Unpacking {archive.name}", free)
+        for member in members:
+            name = member.filename
+            target = (folder / name).resolve()
+            climbs = name.startswith("/") or "\\" in name or ".." in Path(name).parts or inside not in (target, *target.parents)
+            if climbs or stat.S_ISLNK(member.external_attr >> 16):
+                raise FetchError(f"{archive.name} holds '{name}', which is not a plain file inside it. Nothing more was unpacked.")
+            if member.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            # Written as a plain file: whatever rights the archive gave it are left behind.
+            with held.open(member) as source, target.open("wb") as out:
+                shutil.copyfileobj(source, out, CHUNK)
 
 
 def fetch_all(names: Iterable[str], sources: Mapping[str, Source]) -> list[Path]:

@@ -8,6 +8,16 @@ from remulator_assets.lock import load_lock
 from remulator_assets.paths import CACHE_DIR
 
 
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    """No test asks the network: one that tries is told so, and fails."""
+
+    def refuse(*_args, **_kwargs):
+        raise AssertionError("a test asked the network for something")
+
+    monkeypatch.setattr("urllib.request.urlopen", refuse)
+
+
 def _fetched() -> bool:
     sources = load_lock()
     model = CACHE_DIR / sources["gnm-head"].file

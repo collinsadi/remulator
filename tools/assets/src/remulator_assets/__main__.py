@@ -2,6 +2,7 @@
 
     python -m remulator_assets fetch NAME [NAME ...]    download inputs named in the lock file
     python -m remulator_assets sources                  list what the lock file holds
+    python -m remulator_assets pin URL                  read a file the lock file does not name yet, and say its size and hash
     python -m remulator_assets doctor                   show that Blender runs here, and how much room is left
     python -m remulator_assets head                     build the model's middle head, write it as glTF, check it
     python -m remulator_assets head --seed N            the same for the head a seed gives
@@ -23,7 +24,7 @@ import sys
 from collections.abc import Sequence
 
 from . import disk
-from .fetch import FetchError, fetch
+from .fetch import FetchError, fetch, pin
 from .lock import LockError, load_lock
 from .recipes import BadRecipe
 from .paths import BLENDER_ENV, CACHE_DIR, TOOL_DIR
@@ -43,6 +44,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     fetching = commands.add_parser("fetch", help="download inputs named in the lock file, and check them")
     fetching.add_argument("names", nargs="+")
     commands.add_parser("sources", help="list what the lock file holds")
+    pinning = commands.add_parser("pin", help="read a file the lock file does not name yet into the cache, and say its size and hash")
+    pinning.add_argument("url")
     commands.add_parser("doctor", help="show that Blender runs here, and how much room is left")
     one = commands.add_parser("head", help="build a head, write it as glTF, and check what was written")
     one.add_argument("name", nargs="?", help="a sleeper, by the name of its recipe. With no name and no seed: the model's middle head")
@@ -71,6 +74,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             for name in args.names:
                 path = fetch(name, sources)
                 print(f"{name}: {path.relative_to(TOOL_DIR)} ({path.stat().st_size} bytes, hash as locked)")
+            return EXIT_OK
+        if args.command == "pin":
+            path, size, digest = pin(args.url)
+            print(f"{path.relative_to(TOOL_DIR)}: {size} bytes")
+            print(f"sha256 {digest}")
+            print("It is used once the lock file names it with this size and this hash.")
             return EXIT_OK
         if args.command == "sources":
             for source in sources.values():
