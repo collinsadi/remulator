@@ -19,7 +19,9 @@ import {
   length,
   mix,
   normalLocal,
+  positionGeometry,
   positionLocal,
+  sign,
   sin,
   smoothstep,
   step,
@@ -93,8 +95,16 @@ export function cropOf(hair: Hair): Crop | null {
   };
 }
 
-/** The brows of every sleeper: short hairs that lie close, of the hair's own kind but never long. */
-export const BROWS: Crop = { length: 0.004, layers: 5, across: 900, thick: 0.42, wind: 0.1, turns: 0.3, density: 0.95 };
+/** The brows of every sleeper: short hairs that lie close, of the hair's own kind but never long. They are drawn as hairs that lie along the brow: see LIE. */
+export const BROWS: Crop = { length: 0.0025, layers: 6, across: 900, thick: 0.42, wind: 0.1, turns: 0.3, density: 0.95 };
+/**
+ * How a brow's hairs lie. They grow outward from the nose and a little upward, and lie almost
+ * flat, so that from in front a hair is a line and not a point. The brow is ruled in rows that
+ * run that way, so far apart, and each row in rooms so long: a room has one hair or none, which
+ * begins somewhere near the room's inner end and runs so much of its length. All in metres but
+ * the tilt, which is radians above level.
+ */
+export const LIE = { tilt: 0.38, row: 0.00034, room: 0.0062, runs: 0.72, thick: 0.00015, strays: 0.5 };
 
 /** How dark the skin is under a full crop of hair, against bare skin: the hair's own shade lies on it. */
 export function shadeUnder(crop: Crop | null): number {
@@ -177,7 +187,44 @@ export function cropOn(skin: THREE.SkinnedMesh, grows: THREE.Texture, channel: 0
       .mul(reaches)
       .mul(there);
   };
-  material.opacityNode = Fn(() => strand(0).max(strand(0.5)))();
+  // A brow's hairs lie along it. The brow is ruled by where the skin is on the head at rest, seen from in
+  // front: outward from the nose is one way whichever side of the nose a hair is on.
+  const lying = (shift: number): THREE.Node<'float'> => {
+    const out = positionGeometry.x.abs();
+    const along = out.mul(Math.cos(LIE.tilt)).add(positionGeometry.y.mul(Math.sin(LIE.tilt)));
+    const across = positionGeometry.y
+      .mul(Math.cos(LIE.tilt))
+      .sub(out.mul(Math.sin(LIE.tilt)))
+      .div(LIE.row)
+      .add(shift);
+    const row = floor(across);
+    // No two rows have their rooms at the same places, and the two sides of the nose are not each other's copy.
+    const side = sign(positionGeometry.x).mul(53.7);
+    const run = along.div(LIE.room).add(hash(row.add(side).add(shift * 31)).mul(7));
+    const which = floor(run)
+      .add(row.mul(131.3))
+      .add(side)
+      .add(shift * 7919);
+    // Where the hair is at this layer and at the one under it: it has come that much further along its room.
+    const begins = hash(which).mul(0.22);
+    const runs = hash(which.add(0.41)).mul(0.25).add(0.75).mul(LIE.runs);
+    const here = begins.add(runs.mul(up));
+    const under = begins.add(runs.mul(up.sub(1 / crop.layers).max(0)));
+    const place = fract(run);
+    // A hair is not quite parallel to its neighbours: by its tip it has strayed up to half a row to one side.
+    const strays = hash(which.add(1.31)).sub(0.5).mul(LIE.strays).mul(place.sub(begins).div(runs).clamp(0, 1));
+    const aside = fract(across)
+      .sub(0.5)
+      .sub(hash(which.add(0.77)).sub(0.5).mul(0.4))
+      .sub(strays);
+    const off = vec2(place.sub(place.clamp(under, here)).mul(LIE.room), aside.mul(LIE.row)).length();
+    const wide = float(LIE.thick).mul(float(1).sub(up.mul(0.45)));
+    const there = step(hash(which.add(2.9)), grown.mul(crop.density));
+    return float(1)
+      .sub(smoothstep(wide.mul(0.7), wide, off))
+      .mul(there);
+  };
+  material.opacityNode = channel === 1 ? Fn(() => lying(0).max(lying(0.5)))() : Fn(() => strand(0).max(strand(0.5)))();
   material.alphaTest = 0.5;
   // Deep in the hair little light arrives: the roots are darker than the tips.
   material.colorNode = vec3(colour.r, colour.g, colour.b).mul(mix(float(0.35), float(1), up));
