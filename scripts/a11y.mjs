@@ -1,0 +1,227 @@
+// The accessibility of the built site, checked in Chrome.
+//
+//   npm run a11y                 build, then run
+//   HEADED=1 npm run a11y        show the browser while it runs
+//
+// Two things are asked. First, every screen of the app is put before an accessibility checker
+// (axe-core), at a wide and a narrow size, with the glass and with the plain look, and nothing
+// may be found. Second, a visitor with a keyboard and nothing else must be able to reach a night
+// and move about in it.
+
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+
+const checker = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+// What is asked of a page: the A and AA criteria of WCAG 2.0 to 2.2, and the checker's own good practice.
+const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+const SIZES = [
+  [1440, 900],
+  [390, 844]
+];
+
+const server = await preview({ root: 'app', preview: { port: 0, strictPort: false }, logLevel: 'silent' });
+const origin = server.resolvedUrls.local[0].replace(/\/$/, '');
+const browser = await chromium.launch({
+  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
+  headless: !process.env.HEADED
+});
+
+const found = [];
+let screens = 0;
+
+/** Puts the page as it stands before the checker. */
+async function check(page, name) {
+  screens += 1;
+  // Through the debugger, which the page's own policy has no say over.
+  await page.evaluate(checker);
+  const violations = await page.evaluate(async (tags) => {
+    const result = await window.axe.run(document, { runOnly: { type: 'tag', values: tags } });
+    return result.violations.map((violation) => ({
+      id: violation.id,
+      impact: violation.impact,
+      help: violation.help,
+      nodes: violation.nodes.map((node) => ({ target: node.target.join(' '), html: node.html.slice(0, 160), why: node.failureSummary }))
+    }));
+  }, RULES);
+  for (const violation of violations) found.push({ name, ...violation });
+  process.stdout.write(violations.length ? `\n  ${name}: ${violations.map((violation) => violation.id).join(', ')}` : '.');
+}
+
+/** Every screen of the app, in turn. */
+async function everyScreen(page, label) {
+  const at = (name) => `${label}, ${name}`;
+  const open = async (name) => {
+    await page.getByRole('button', { name, exact: true }).click();
+    const sheet = page.getByRole('dialog', { name });
+    await sheet.waitFor();
+    await page.waitForTimeout(350);
+    return sheet;
+  };
+  const shut = async () => {
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+  };
+
+  await page.goto(origin);
+  await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
+  await check(page, at('who sleeps'));
+  await page.locator('button[data-sleeper="sam"]').click();
+  await page.locator('[data-first-night="band"]').waitFor();
+  await check(page, at('the band to put on'));
+  await page.getByRole('button', { name: 'Fit the band' }).click();
+  await page.locator('[data-first-night="checks"]').waitFor({ timeout: 30_000 });
+  await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+  await check(page, at('the fitting room'));
+  await page.getByRole('slider', { name: 'Slide to say good night' }).focus();
+  await page.keyboard.press('End');
+  await page.locator('[data-guide]').waitFor({ timeout: 30_000 });
+  await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+  await check(page, at('the guided night'));
+  await page.locator('[data-guide]').getByRole('button', { name: 'Skip the guide' }).click();
+  await page.locator('[data-guide]').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await check(page, at('the night'));
+
+  let sheet = await open('Sleeper');
+  await check(page, at('the Sleeper sheet'));
+  await sheet.getByRole('button', { name: 'More' }).click();
+  await check(page, at('the Sleeper sheet, more'));
+  await shut();
+  sheet = await open('Band');
+  await check(page, at('the Band sheet'));
+  await sheet.getByRole('radio', { name: 'How it is worn' }).click();
+  await sheet.getByRole('button', { name: 'More' }).click();
+  await check(page, at('the Band sheet, how it is worn'));
+  await sheet.getByRole('radio', { name: 'Which band' }).click();
+  await shut();
+  sheet = await open('Night');
+  await sheet.getByRole('button', { name: 'More' }).click();
+  await check(page, at('the Night sheet'));
+  await shut();
+  await open('Settings');
+  await check(page, at('Settings'));
+  await shut();
+
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.locator('[data-palette]').waitFor();
+  await check(page, at('the palette'));
+  await page.keyboard.press('Escape');
+  await page.locator('[data-palette]').waitFor({ state: 'detached' });
+
+  const compare = page.getByRole('button', { name: 'Compare with the sleep laboratory' });
+  await compare.click();
+  await page.locator('[data-trace-deck][data-ready]').waitFor();
+  await check(page, at('the night beside the laboratory'));
+}
+
+try {
+  for (const [width, height] of SIZES) {
+    for (const plain of [false, true]) {
+      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+      const page = await context.newPage();
+      if (plain) await page.addInitScript(() => localStorage.setItem('remulator:plain-controls', 'on'));
+      await everyScreen(page, `${width} wide, ${plain ? 'plain' : 'glass'}`);
+      await context.close();
+    }
+  }
+
+  // The engine has stopped: the page that says so is a screen too.
+  {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('remulator:visited', 'yes'));
+    await page.route(/\/assets\/worker-[^/]*\.js$/, (route) => route.abort());
+    await page.goto(origin);
+    await page.locator('[data-error]').waitFor({ timeout: 30_000 });
+    await check(page, 'the engine stopped');
+    await context.close();
+  }
+  console.log(`\n${screens} screens checked.`);
+
+  // ---------------------------------------------------------------- with a keyboard and nothing else
+
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  await page.goto(origin);
+  await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
+  /** Presses Tab until what has the focus answers to `selector` and, if a name is given, is called that. */
+  const tabTo = async (selector, name, most = 40) => {
+    for (let presses = 1; presses <= most; presses += 1) {
+      await page.keyboard.press('Tab');
+      const there = await page.evaluate(
+        ([wanted, called]) => {
+          const element = document.activeElement;
+          if (!element?.matches(wanted)) return false;
+          return called === null || (element.getAttribute('aria-label') ?? element.textContent ?? '').trim() === called;
+        },
+        [selector, name ?? null]
+      );
+      if (there) return presses;
+    }
+    throw new Error(`Tab never reached ${selector}${name ? ` called ${name}` : ''}`);
+  };
+  const focusShows = () =>
+    page.evaluate(() => {
+      const style = getComputedStyle(document.activeElement);
+      return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
+    });
+
+  await tabTo('button[data-sleeper="sam"]');
+  assert.ok(await focusShows(), 'what has the focus is outlined');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-first-night="band"]').waitFor();
+  await tabTo('[data-first-night="band"] button', 'Fit the band');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-first-night="checks"]').waitFor({ timeout: 30_000 });
+  await tabTo('[role="slider"][aria-label="Slide to say good night"]');
+  await page.keyboard.press('End');
+  await page.locator('[data-guide]').waitFor({ timeout: 30_000 });
+  // The guide can be stepped through and left.
+  await tabTo('[data-guide] button', 'Next');
+  await tabTo('[data-guide] button', 'Skip the guide', 4);
+  await page.keyboard.press('Enter');
+  await page.locator('[data-guide]').waitFor({ state: 'detached' });
+  // The night can be paused, moved in and set up.
+  await tabTo('[data-action="play"]');
+  await page.keyboard.press('Enter');
+  await page.locator('button[data-action="play"][aria-label="Play"]').waitFor();
+  await tabTo('[data-transport] [role="slider"]');
+  const before = Number(await page.locator('[data-transport] [role="slider"]').getAttribute('aria-valuenow'));
+  await page.keyboard.press('Shift+ArrowRight');
+  assert.ok(
+    Number(await page.locator('[data-transport] [role="slider"]').getAttribute('aria-valuenow')) > before,
+    'the arrows move through the night'
+  );
+  await tabTo('[data-dock] button');
+  await page.keyboard.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'Sleeper' });
+  await sheet.waitFor();
+  // Focus is kept inside the sheet, and goes back to what opened it.
+  for (let i = 0; i < 12; i += 1) {
+    await page.keyboard.press('Tab');
+    assert.ok(await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null), 'Tab stays inside an open sheet');
+  }
+  await page.keyboard.press('Escape');
+  await sheet.waitFor({ state: 'detached' });
+  assert.ok(await page.evaluate(() => document.activeElement?.matches('[data-dock] button') ?? false), 'focus returns to the dock');
+  await context.close();
+  console.log('With a keyboard and nothing else: a night was reached, moved in and set up.');
+
+  if (found.length > 0) {
+    console.log(`\n${found.length} findings:`);
+    for (const one of found) {
+      console.log(`\n${one.name}: ${one.id} (${one.impact}): ${one.help}`);
+      for (const node of one.nodes.slice(0, 4))
+        console.log(`  ${node.target}\n    ${node.html}\n    ${(node.why ?? '').replace(/\n\s*/g, ' ')}`);
+    }
+    process.exitCode = 1;
+  } else {
+    console.log('The checker found nothing.');
+  }
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.httpServer.close(resolve));
+}

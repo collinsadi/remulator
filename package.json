@@ -25,6 +25,7 @@
     "parameters": "node packages/engine/src/cli/parameters.ts > docs/science/parameters.md && prettier --write docs/science/parameters.md",
     "devices": "node packages/engine/src/cli/devices.ts > docs/science/devices.md && prettier --write docs/science/devices.md",
     "e2e": "npm run build && node scripts/e2e.mjs",
+    "a11y": "npm run build && node scripts/a11y.mjs",
     "poster": "npm run build && node scripts/poster.mjs && npm run build",
     "bench:glass": "npm run build:bench --workspace @remulator/app && node scripts/glass-bench.mjs",
     "policy": "npm run build:bench --workspace @remulator/app && node scripts/policy.mjs && npm run build",
@@ -41,6 +42,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.4",
+    "axe-core": "4.14.1",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
