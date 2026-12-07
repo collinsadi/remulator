@@ -196,6 +196,8 @@ try {
           /N3$/.test(document.querySelector('[data-transport] [role="slider"]').getAttribute('aria-valuetext'))
         );
       if (moment === 'rem') {
+        // The caption speaks of the eyes: the camera goes to the face.
+        await page.locator('[data-action="look"][data-looking="face"]').waitFor({ timeout: 5_000 });
         if (shots) {
           await page.waitForTimeout(2500);
           await page.screenshot({ path: `${shots}/guide-rem.png` });
@@ -221,6 +223,19 @@ try {
     await guide.getByRole('button', { name: 'Skip the guide' }).click();
     await guide.waitFor({ state: 'detached' });
     await page.getByRole('button', { name: 'Pause' }).click();
+    // The guide gives the camera back: it looks at the whole bed again.
+    await page.locator('[data-action="look"][data-looking="bed"]').waitFor({ timeout: 5_000 });
+    const look = page.locator('[data-action="look"]');
+    // And whoever is looking can move it: to the face, over the shoulder, and back to the bed.
+    for (const [says, then] of [
+      ['Look at the face', 'face'],
+      ['Look over the shoulder', 'shoulder'],
+      ['Look at the whole bed', 'bed']
+    ]) {
+      assert.equal(await look.getAttribute('aria-label'), says);
+      await look.click();
+      await page.locator(`[data-action="look"][data-looking="${then}"]`).waitFor({ timeout: 5_000 });
+    }
 
     // Back to lights-out at real speed, for the steps that follow.
     const speed = page.getByRole('button', { name: /^Speed/ });
