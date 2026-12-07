@@ -1369,3 +1369,36 @@ places but a test. The visitor cannot turn the camera.
 
 **Also considered.** Lying down as a move from the seat to the bed: it is two rooms and a walk that nobody came to see. A
 turn as a cut: at the speed of a guided night a cut is a flicker, and it is the one large movement a sleeper makes.
+
+## The soft dark where things meet is worked out when the bed is built
+
+7 December 2026
+
+**Decided.** Where a pillow meets a sheet, round a head that lies in a pillow, along the stitching of a quilt, there is a
+soft dark that no lamp throws: less of the light that comes from all round gets in. For the bed it is worked out once,
+when the bed is built, and not where the bed is drawn. For each way of lying the bed is seen from above as one surface,
+the top of everything on it (mattress, pillow, duvet, sleeper), and from each point of the mattress, the pillow and the
+duvet it is asked, in sixteen ways round and out to a third of a metre, how steeply that surface rises. The steepest rise
+each way is where the sky begins that way. How a point's own surface slopes is left out, since a slope is not in its own
+way, and a point with something lying on it gets nothing. The answers are three small grey pictures beside the bed's
+file, each with a tile for each way of lying, and the page takes that shade off the light from all round and not off a
+lamp's light, which throws shadows of its own.
+
+The bedroom is drawn at one and a half device pixels for each CSS pixel, and the fitting room at two.
+
+**Why.** It was measured, on a laptop with no fan, in a window of 1440 by 900, with the GPU's own clock, one frame at a
+time. The bedroom drawn plainly takes 15 ms of a frame's 16.7 at two device pixels and 10 at one and a half: every pixel
+of a room is lit by six lights. Working the same shade out on the screen for every frame, with the library's own pass for
+it, added 44 ms at half size with sixteen ways out of each point, 24 with eight, 10 at a quarter size, and its smoothing
+30 more; the cheapest of these that still looked like anything put the frame at 19 ms. A bed does not change while a
+sleeper lies still, and has four ways to be: a picture for each costs nothing to draw and is the same on every machine.
+
+**What is not right yet.** The shade is on the bed and not on the sleeper: the side of a face that lies against a pillow is
+no darker for it. There is none in the fitting room, where a sitter meets a seat, and none in the corners of the bedroom.
+While a sleeper turns over the shade goes from one picture to the other and is right for neither. Seen from above, a
+thing is a column down to the bed, so the shade under an arm held off the pillow is too deep.
+
+**Also considered.** The pass on the screen, as above. Leaving the lamp's two lights out of the room while the lamp is out,
+to pay for it: the saving was about a millisecond, within what the readings wander by, and each time a light comes or goes
+every material is made again, with nothing drawn for 50 to 170 ms, however often it has happened before. Shade painted at
+the vertices of each sheet: a sheet has four shapes and a file's vertices one colour.
