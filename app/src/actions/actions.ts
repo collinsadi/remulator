@@ -1,0 +1,64 @@
+// Everything a visitor can do to the night and the page, as one list. The dock, the transport
+// and the tools of the trace deck each do some of it at a press; the palette reaches all of it
+// by typing; a key does some of it from anywhere. Whichever way it is asked for, the same
+// function does it.
+
+export interface ActionInfo {
+  id: string;
+  /** What it does, as the palette lists it. */
+  title: string;
+  /** Other words someone might type for it. */
+  words?: string;
+  /** The key that does it from anywhere on the page, where it has one. */
+  key?: string;
+  /** Where on the page the same thing is done at a press. */
+  where: 'dock' | 'transport' | 'deck' | 'top' | 'settings';
+}
+
+export const ACTIONS = [
+  { id: 'sleeper', title: 'Choose the sleeper', words: 'who person age hair', where: 'dock' },
+  { id: 'band', title: 'Choose the band, and how it is worn', words: 'device headband fit electrodes contact', where: 'dock' },
+  { id: 'night', title: 'Set up the night', words: 'bedtime alarm another seed', where: 'dock' },
+  { id: 'play', title: 'Play or pause the night', words: 'start stop', key: ' ', where: 'transport' },
+  { id: 'speed', title: 'Play faster', words: 'speed rate slower', key: 's', where: 'transport' },
+  { id: 'next-rem', title: 'Go to the next REM period', words: 'dream jump', key: 'r', where: 'transport' },
+  { id: 'sound', title: 'Make a sound in the room, here', words: 'noise cue door', key: 'n', where: 'transport' },
+  { id: 'back', title: 'Go back a page', words: 'previous earlier', key: 'ArrowLeft', where: 'transport' },
+  { id: 'forward', title: 'Go on a page', words: 'next later', key: 'ArrowRight', where: 'transport' },
+  { id: 'page', title: 'Show thirty seconds to a page, or ten', words: 'zoom length epoch', key: 'p', where: 'deck' },
+  { id: 'larger', title: 'Draw the traces larger', words: 'gain zoom amplitude taller', key: '+', where: 'deck' },
+  { id: 'smaller', title: 'Draw the traces smaller', words: 'gain zoom amplitude', key: '-', where: 'deck' },
+  { id: 'marks', title: 'Mark what happened, or hide the marks', words: 'events spindles annotations', key: 'm', where: 'deck' },
+  { id: 'compare', title: 'Compare with the sleep laboratory', words: 'psg reference beside', key: 'c', where: 'top' },
+  { id: 'link', title: 'Copy a link to this night', words: 'share address', where: 'top' },
+  { id: 'settings', title: 'Open Settings', words: 'preferences plain look', where: 'top' },
+  { id: 'guide', title: 'Take the guided night', words: 'tour explain help show me', where: 'settings' }
+] as const satisfies readonly ActionInfo[];
+
+export type ActionId = (typeof ACTIONS)[number]['id'];
+
+/** How a key is written beside an action. */
+export function keyName(key: string): string {
+  return key === ' ' ? 'Space' : key === 'ArrowLeft' ? '←' : key === 'ArrowRight' ? '→' : key.toUpperCase();
+}
+
+/**
+ * The actions that answer to what was typed, best first. Every word typed has to be found in an
+ * action's title or its other words; one that begins a word of the title counts for more.
+ */
+export function matching(typed: string, among: readonly ActionInfo[]): ActionInfo[] {
+  const wanted = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  if (wanted.length === 0) return [...among];
+  const scored: { action: ActionInfo; score: number; place: number }[] = [];
+  among.forEach((action, place) => {
+    const title = action.title.toLowerCase();
+    const all = `${title} ${action.words ?? ''}`;
+    let score = 0;
+    for (const word of wanted) {
+      if (!all.includes(word)) return;
+      score += title.split(/\s+/).some((part) => part.startsWith(word)) ? 2 : title.includes(word) ? 1 : 0;
+    }
+    scored.push({ action, score, place });
+  });
+  return scored.sort((a, b) => b.score - a.score || a.place - b.place).map(({ action }) => action);
+}

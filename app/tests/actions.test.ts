@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { ACTIONS, keyName, matching } from '../src/actions/actions.ts';
+import { act, offer } from '../src/actions/handlers.ts';
+
+describe('the actions of the page', () => {
+  it('each have a name of their own, and no two share a key', () => {
+    const ids = ACTIONS.map((action) => action.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const keys = ACTIONS.flatMap((action) => ('key' in action ? [action.key] : []));
+    expect(new Set(keys).size).toBe(keys.length);
+    // What the dock opens and what the transport does are all in the list.
+    for (const id of ['sleeper', 'band', 'night', 'play', 'speed', 'next-rem', 'sound']) expect(ids).toContain(id);
+    expect([keyName(' '), keyName('ArrowLeft'), keyName('r')]).toEqual(['Space', '←', 'R']);
+  });
+
+  it('are found by what is typed, the nearest first', () => {
+    expect(matching('', ACTIONS)).toHaveLength(ACTIONS.length);
+    expect(matching('rem', ACTIONS)[0]!.id).toBe('next-rem');
+    expect(matching('band', ACTIONS)[0]!.id).toBe('band');
+    // A word that is only among an action's other words still finds it.
+    expect(matching('share', ACTIONS).map((action) => action.id)).toEqual(['link']);
+    expect(matching('tour', ACTIONS).map((action) => action.id)).toEqual(['guide']);
+    // Every word typed has to be found.
+    expect(matching('traces larger', ACTIONS).map((action) => action.id)).toEqual(['larger']);
+    expect(matching('traces purple', ACTIONS)).toEqual([]);
+    expect(matching('  PLAY ', ACTIONS)[0]!.id).toBe('play');
+  });
+
+  it('are done by whoever offers them, while they are offered', () => {
+    const done: string[] = [];
+    expect(act('play')).toBe(false);
+    const take = offer({ play: () => done.push('first'), marks: () => done.push('marks') });
+    expect(act('play')).toBe(true);
+    // A part of the page that comes later takes an action over, and going leaves the first one's offer alone.
+    const other = offer({ play: () => done.push('second') });
+    expect(act('play')).toBe(true);
+    take();
+    expect(act('play')).toBe(true);
+    expect(act('marks')).toBe(false);
+    other();
+    expect(act('play')).toBe(false);
+    expect(done).toEqual(['first', 'second', 'second']);
+  });
+});
