@@ -12,6 +12,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { float, materialClearcoat, materialRoughness, mix, texture, uniform, uv } from 'three/tsl';
 import { loadBed } from './bedding';
 import type { Bed, Piece } from './bedding';
+import { clothOf } from './cloth';
 import type { EyeShape } from './cornea';
 import { eyesOf, lidEdges } from './eyes';
 import type { EyeShade } from './eyes';
@@ -22,6 +23,8 @@ import type { LidEye } from './lids';
 import { skinOf } from './skin';
 
 const RADIANS = Math.PI / 180;
+/** The materials of what a sleeper wears, by the names a sleeper's file gives them. */
+const CLOTHES: readonly string[] = ['top', 'trousers'];
 
 /**
  * The pieces of a sleeper that hold a duvet up while they turn over under it: from one joint to
@@ -203,6 +206,8 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
   scene.traverse((node) => {
     const mesh = node as THREE.Mesh;
     if (mesh.isMesh && (mesh.material as THREE.Material).name === 'body') mesh.material = skinOf(mesh.material as THREE.Material, null);
+    // And what the sleeper wears is cloth.
+    if (mesh.isMesh && CLOTHES.includes((mesh.material as THREE.Material).name)) mesh.material = clothOf(mesh.material as THREE.Material);
   });
 
   // Where hair grows is a picture beside the file. Under hair the skin is in the hair's shade,

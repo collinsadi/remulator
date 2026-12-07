@@ -12,6 +12,7 @@
 import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { abs, float, floor, fract, hash, mix, mx_noise_float, positionWorld, smoothstep, uniform, vec3 } from 'three/tsl';
+import { clothOf } from './cloth';
 import type { Colour, Daylight } from './daylight';
 
 /** How far below the top of the mattress the floor is, and how high the ceiling is above the floor. Metres. */
@@ -70,11 +71,9 @@ function wood(dark: Colour, light: Colour, board: number, long: number, dull: nu
 const painted = (colour: Colour, dull = 0.9): THREE.MeshStandardNodeMaterial =>
   new THREE.MeshStandardNodeMaterial({ color: linear(colour), roughness: dull, metalness: 0 });
 
-/** Cloth: no highlight to speak of, and a soft sheen where light grazes it. */
+/** Cloth of a colour, seen from both its sides. */
 function cloth(colour: Colour): THREE.MeshPhysicalNodeMaterial {
-  const material = new THREE.MeshPhysicalNodeMaterial({ color: linear(colour), roughness: 0.95, metalness: 0 });
-  material.sheen = 0.4;
-  material.sheenRoughness = 0.7;
+  const material = clothOf(new THREE.MeshStandardMaterial({ color: linear(colour), roughness: 0.95 }));
   material.side = THREE.DoubleSide;
   return material;
 }

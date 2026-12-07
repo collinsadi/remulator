@@ -14,6 +14,7 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { exp, float, mix, positionLocal, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { clothOf } from './cloth';
 
 /** How far the deepest breath lifts the duvet over the chest, and how far from the chest the lift reaches. Metres. */
 export const LIFT = 0.012;
@@ -65,13 +66,7 @@ const BUILT_FOR = TILES[0];
 
 /** The material of bed linen, from the plain one the file gives it. */
 function linen(plain: THREE.Material): THREE.MeshPhysicalNodeMaterial {
-  const from = plain as THREE.MeshStandardMaterial;
-  const material = new THREE.MeshPhysicalNodeMaterial({ color: from.color, roughness: from.roughness, metalness: 0 });
-  material.name = from.name;
-  // The fuzz of cotton catches light that grazes it.
-  material.sheen = 0.5;
-  material.sheenRoughness = 0.7;
-  material.sheenColor = new THREE.Color(0xffffff);
+  const material = clothOf(plain);
   // A sheet is seen from under where its edge lifts.
   material.side = THREE.DoubleSide;
   return material;
