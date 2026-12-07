@@ -6,7 +6,7 @@
 // Between those ends the numbers are this project's own, set so that each kind behaves over a
 // night as its makers and the literature describe.
 
-import { p, tuned, unread } from './registry.ts';
+import { p, range, tuned, unread } from './registry.ts';
 
 const PREPARED = unread(
   'The AASM scoring manual and the AAST technical guideline for standard polysomnography: electrode impedance of 5 kΩ or less for EEG and EOG',
@@ -147,7 +147,7 @@ export const electrodes: Readonly<Record<'gel-cup' | 'hydrogel' | 'saline-felt' 
     ),
     quickMicrovolts: p(
       'contact.dry_fabric.quick',
-      7,
+      9,
       'µV',
       'How much the potential of a dry fabric electrode wanders over a second or so. On real nights a dry band shows slow activity of its own from 0.5 to 1 Hz, plainest in light sleep and REM where the laboratory beside it shows next to none, and nothing of its own above 1 Hz.',
       PAIRED
@@ -169,7 +169,7 @@ export const electrodes: Readonly<Record<'gel-cup' | 'hydrogel' | 'saline-felt' 
     ),
     quickMicrovolts: p(
       'contact.dry_pins.quick',
-      7,
+      9,
       'µV',
       'How much the potential of a dry pin electrode wanders over a second or so: taken to be as for dry fabric.',
       PAIRED
@@ -186,11 +186,12 @@ export const contact = {
     PAIRED
   ),
   spread: p('contact.spread', 0.25, 'log units', 'How much the impedance differs from one electrode to the next of the same kind.', OWN),
-  quickSeconds: p(
+  quickSeconds: range(
     'contact.quick_seconds',
-    0.7,
+    0.55,
+    1,
     's',
-    "Over how long an electrode's quick wander changes. At this length a quarter of it lies from 0.5 to 1 Hz and next to none above 1 Hz.",
+    "Over how long an electrode's quick wander changes: two lengths at once, so that it does not read as a rhythm. A fifth of it lies from 0.5 to 1 Hz and little above 1 Hz.",
     PAIRED
   ),
   quickSpread: p(

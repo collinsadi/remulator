@@ -253,9 +253,9 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
       for (let n = 0; n < BLOCK; n += 1) own[n] = noise[n]! * 0.7071067811865476 * noisier;
       // The drift is slow: worked out eight times a second and joined by straight lines.
       const drift = electrodeDrift[e]!;
-      let last = wandering * driftAt(e, from);
+      let last = driftAt(e, from, wandering);
       for (let k = 0; k < BLOCK / DRIFT_STEP; k += 1) {
-        const next = wandering * driftAt(e, from + ((k + 1) * DRIFT_STEP) / FS);
+        const next = driftAt(e, from + ((k + 1) * DRIFT_STEP) / FS, wandering);
         for (let n = 0; n < DRIFT_STEP; n += 1) drift[k * DRIFT_STEP + n] = last + ((next - last) * n) / DRIFT_STEP;
         last = next;
       }
@@ -278,12 +278,16 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
       }
     });
   }
-  // An electrode's potential wanders over seconds, and one that touches less surely than a cup of
-  // gel also over a second or so: by how much is the skin's, and differs from spot to spot.
+  // An electrode's potential wanders over seconds, the more the poorer its contact. One that
+  // touches less surely than a cup of gel wanders over a second or so as well: by how much is
+  // the skin's, and differs from spot to spot.
   const quick = electrodeKinds[device.electrode].quickMicrovolts;
-  const driftAt = (e: number, time: number): number =>
-    device.driftMicrovolts * (0.8 * wander(electrodes[e]!, time, 2.5, 1) + 0.6 * wander(electrodes[e]!, time, 8, 2)) +
-    (quick > 0 ? quick * contact.restless(e) * wander(electrodes[e]!, time, cp.quickSeconds, 3) : 0);
+  const [quicker, slower] = cp.quickSeconds;
+  const driftAt = (e: number, time: number, wandering: number): number =>
+    wandering * device.driftMicrovolts * (0.8 * wander(electrodes[e]!, time, 2.5, 1) + 0.6 * wander(electrodes[e]!, time, 8, 2)) +
+    (quick > 0
+      ? quick * contact.restless(e) * (0.75 * wander(electrodes[e]!, time, quicker, 3) + 0.66 * wander(electrodes[e]!, time, slower, 4))
+      : 0);
 
   function unfiltered(index: number): Float32Array[] {
     const source: SourceBlock = sources.block(index);
