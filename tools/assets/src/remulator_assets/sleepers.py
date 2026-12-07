@@ -10,9 +10,8 @@ from pathlib import Path
 
 import numpy as np
 
-from . import bodies, cast, glb, heads, inputs, poses, recipes, rig
-from .paths import OUT_DIR, TOOL_DIR
-from .skin import DULL
+from . import bodies, cast, glb, heads, inputs, limbs, png, poses, recipes, rig
+from .paths import OUT_DIR, TOOL_DIR, WORK_DIR
 
 # What the cloth reflects of red, green and blue, in linear light: a washed blue top, and darker trousers.
 CLOTH = {"top": (0.30, 0.36, 0.46), "trousers": (0.09, 0.11, 0.16)}
@@ -127,7 +126,15 @@ def of(name: str) -> int:
     top = on_joints(head, one.rest, one.faces, name, joints, body.joint_names, body.head_ties, one.notes)
     # The skin is painted while the head stands alone: cloth near it would count as shade.
     failures = heads.painted(name, one, top, recipe.skin, recipe.seed, path.parent)
-    rest = [in_blender.skin(figure, body, f"{name}-body", joints, recipe.skin, DULL)]
+    # The hands and the feet are painted by the head's rule, in its tone.
+    painted = limbs.skin_of(figure, body, recipe.skin, recipe.seed)
+    work = WORK_DIR / name / "skin"
+    open_ = np.full_like(painted.roughness, 255)
+    pictures = {
+        "colour": png.write(work / "body.png", painted.colour),
+        "orm": png.write(work / "body-orm.png", np.dstack([open_, painted.roughness, np.zeros_like(open_)])),
+    }
+    rest = [in_blender.skin(figure, body, f"{name}-body", joints, painted, pictures)]
     rest += [in_blender.cloth(piece, joints, body.joint_names, CLOTH[piece.name]) for piece in body.clothes]
     export.gltf(path, top, *rest, joints)
     write_poses(recipe.name, one, body)

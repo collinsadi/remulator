@@ -1,22 +1,17 @@
 """The rest of a sleeper in Blender: the hands and feet of its body, and what it wears, on the sleeper's joints."""
 
+from collections.abc import Mapping
+from pathlib import Path
+
 import bpy
 import numpy as np
 
 from .. import bodies
+from ..limbs import LimbSkin
 from ..makehuman import Figure
+from .material import pictured, plain
 from .rig import tie
 from .scene import to_blender
-
-
-def _plain(name: str, colour: tuple[float, float, float], dull: float) -> bpy.types.Material:
-    """A material of one colour, given as what it reflects of red, green and blue in linear light."""
-    material = bpy.data.materials.new(name)
-    material.use_nodes = True
-    shader = material.node_tree.nodes.get("Principled BSDF")
-    shader.inputs["Base Color"].default_value = (*colour, 1.0)
-    shader.inputs["Roughness"].default_value = dull
-    return material
 
 
 def _object(name: str, vertices: np.ndarray, quads: np.ndarray, uvs: np.ndarray, quad_uvs: np.ndarray, material: bpy.types.Material) -> bpy.types.Object:
@@ -32,17 +27,22 @@ def _object(name: str, vertices: np.ndarray, quads: np.ndarray, uvs: np.ndarray,
     return made
 
 
-def skin(figure: Figure, body: bodies.Body, name: str, rig: bpy.types.Object, tone: tuple[float, float, float], dull: float) -> bpy.types.Object:
-    """What is drawn of the body itself: its hands and its feet, of the skin's own tone until they have pictures."""
+def skin(figure: Figure, body: bodies.Body, name: str, rig: bpy.types.Object, painted: LimbSkin, pictures: Mapping[str, Path]) -> bpy.types.Object:
+    """What is drawn of the body itself: its hands and its feet, on the square of texture they were painted on.
+
+    `pictures` holds the two files the painting was written to: `colour`, and `orm` as glTF keeps it.
+    """
     quads = figure.quads[body.drawn]
     used, compact = np.unique(quads, return_inverse=True)
-    made = _object(name, body.vertices[used], compact.reshape(-1, 4), figure.uvs, figure.quad_uvs[body.drawn], _plain("body", tone, dull))
+    material = plain("body", (1.0, 1.0, 1.0), 0.5)
+    pictured(material, pictures["colour"], pictures["orm"])
+    made = _object(name, body.vertices[used], compact.reshape(-1, 4), painted.uvs, painted.quad_uvs, material)
     tie(made, rig, body.joint_names, body.ties[used])
     return made
 
 
 def cloth(piece: bodies.Cloth, rig: bpy.types.Object, joint_names: tuple[str, ...], colour: tuple[float, float, float]) -> bpy.types.Object:
     """One piece of what the sleeper wears, of one colour."""
-    made = _object(piece.name, piece.vertices, piece.quads, piece.uvs, piece.quad_uvs, _plain(piece.name, colour, 0.9))
+    made = _object(piece.name, piece.vertices, piece.quads, piece.uvs, piece.quad_uvs, plain(piece.name, colour, 0.9))
     tie(made, rig, joint_names, piece.ties)
     return made
