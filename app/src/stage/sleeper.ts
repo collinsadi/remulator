@@ -11,7 +11,7 @@ import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { texture, uniform, uv } from 'three/tsl';
 import { loadBed } from './bedding';
-import type { Bed } from './bedding';
+import type { Bed, Piece } from './bedding';
 import type { EyeShape } from './cornea';
 import { BROWS, cropOf, cropOn, lashesOf, shadeUnder } from './hair';
 import type { Hair } from './hair';
@@ -20,6 +20,32 @@ import type { LidEye } from './lids';
 import { skinOf } from './skin';
 
 const RADIANS = Math.PI / 180;
+
+/**
+ * The pieces of a sleeper that hold a duvet up while they turn over under it: from one joint to
+ * another, and how thick the sleeper is about that line, in metres. A foot runs from its joint,
+ * at the ankle, to its toes: where those are from the joint, as the sleeper stands at rest.
+ */
+const UNDER_DUVET: readonly (readonly [from: string, to: string, radius: number, beyond?: readonly [number, number, number]])[] = [
+  ['root', 'spine03', 0.16],
+  ['spine03', 'neck', 0.16],
+  ['shoulder01_L', 'shoulder01_R', 0.12],
+  ['upperleg01_L', 'upperleg01_R', 0.14],
+  ...(['L', 'R'] as const).flatMap(
+    (side) =>
+      [
+        [`upperleg01_${side}`, `lowerleg01_${side}`, 0.1],
+        [`lowerleg01_${side}`, `foot_${side}`, 0.07],
+        [`foot_${side}`, `foot_${side}`, 0.07, [0, -0.04, 0.18]],
+        [`upperarm01_${side}`, `lowerarm01_${side}`, 0.075],
+        [`lowerarm01_${side}`, `wrist_${side}`, 0.06],
+        // A hand's fingers reach past its knuckles: it is given their length in its thickness.
+        [`wrist_${side}`, `finger3-1_${side}`, 0.09]
+      ] as const
+  )
+];
+/** Over what share of a turn the duvet comes to be held up by the sleeper, and over what share at its end it settles again. */
+const TAKES_UP = 0.15;
 
 /** One of the ways a sleeper lies, as the file of poses beside the sleeper's own tells it. */
 export interface Pose {
@@ -256,7 +282,14 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
     onTop('right_eye', gaze);
     lift();
   };
-  /** The duvet is lifted over the chest, wherever the pose has put it. */
+  // The pieces of the sleeper a duvet is held up by, where the file has the joints of each.
+  const pieces: (Piece & { ends: [THREE.Object3D, THREE.Object3D]; beyond: readonly [number, number, number] })[] = [];
+  const NO_FURTHER = [0, 0, 0] as const;
+  for (const [from, to, radius, beyond = NO_FURTHER] of UNDER_DUVET) {
+    const [one, next] = [joints.get(from), joints.get(to)];
+    if (one && next) pieces.push({ from: new THREE.Vector3(), to: new THREE.Vector3(), radius, ends: [one, next], beyond });
+  }
+  /** The duvet is lifted over the chest, wherever the pose has put it, and held up by a sleeper who is on the way from one pose to another. */
   const lift = (): void => {
     const chest = joints.get('spine02');
     if (!bed?.scene.visible || !chest) return;
@@ -264,6 +297,15 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
     chest.getWorldPosition(place);
     bed.scene.worldToLocal(place);
     bed.setBreath(breath, [place.x, place.z]);
+    // Lying still, the duvet has the shape that was made for the pose. On the way between two it has neither.
+    const turning = other ? Math.max(0, Math.min(1, share / TAKES_UP, (1 - share) / TAKES_UP)) : 0;
+    if (turning > 0)
+      for (const piece of pieces) {
+        bed.scene.worldToLocal(piece.ends[0].getWorldPosition(piece.from));
+        // A joint has no turn at rest: what lies beyond it at rest lies beyond it wherever it has turned to.
+        bed.scene.worldToLocal(piece.ends[1].localToWorld(piece.to.set(...piece.beyond)));
+      }
+    bed.setUnder(pieces, turning);
   };
 
   return {
