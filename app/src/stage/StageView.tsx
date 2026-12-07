@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sceneDrew } from './activity';
-import { fileOf, onAsked, onBody } from './asked';
+import { fileOf, onAsked, onBody, onFree } from './asked';
 import type { Stage, StageOptions } from './stage';
 
 /** What the page shows behind everything: a still at once, then the live scene over it. */
@@ -38,6 +38,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     let stopCopy: (() => void) | undefined;
     let stopAsked: (() => void) | undefined;
     let stopBody: (() => void) | undefined;
+    let stopFree: (() => void) | undefined;
     let settle: ReturnType<typeof setTimeout> | undefined;
     let left = false;
 
@@ -68,7 +69,15 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         const stop = made.onFrame(() => {
           stop();
           setShowing('live');
-          settle = setTimeout(() => setSettled(true), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : FADE_MS);
+          settle = setTimeout(
+            () => {
+              setSettled(true);
+              // The live scene came in framed as the still is. Now the sleeper is moved, gently,
+              // into the part of the window that the workbench leaves free, and kept there.
+              stopFree = onFree((free) => made.setFree(free));
+            },
+            matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : FADE_MS
+          );
         });
         made.setMotion(motion);
         made.invalidate();
@@ -81,6 +90,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       clearTimeout(settle);
       stopAsked?.();
       stopBody?.();
+      stopFree?.();
       stopCopy?.();
       element.stage = undefined;
       stage?.dispose();

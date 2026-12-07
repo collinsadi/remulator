@@ -1,6 +1,7 @@
 // What the stage is asked to show. The workbench says it, and the stage hears it when it is
 // there: the two load apart from the page and from each other, so neither can hand it to the other.
 import type { BodyState } from '@remulator/engine';
+import type { Free } from './framing';
 import type { Hair } from './hair';
 
 /** A sleeper as the stage is asked for one: who, by the name the cast knows them by, and their hair as it now is. */
@@ -50,4 +51,20 @@ export function onBody(watcher: (body: BodyState | null) => void): () => void {
   watchers.add(watcher);
   watcher(body);
   return () => watchers.delete(watcher);
+}
+
+let free: Free | null = null;
+const framers = new Set<(free: Free | null) => void>();
+
+/** Tells the stage which part of the window nothing covers, or that all of it is free. */
+export function leaveFree(next: Free | null): void {
+  free = next;
+  for (const framer of framers) framer(next);
+}
+
+/** Hears which part of the window is free, beginning with what was said last. Gives back how to stop hearing. */
+export function onFree(framer: (free: Free | null) => void): () => void {
+  framers.add(framer);
+  framer(free);
+  return () => framers.delete(framer);
 }

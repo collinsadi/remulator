@@ -6,6 +6,8 @@ import * as THREE from 'three/webgpu';
 import type { BodyState } from '@remulator/engine';
 import { sameShown, shownFor } from './binding';
 import type { Shown } from './binding';
+import { ROOM, STILL, apart, between, portrait } from './framing';
+import type { Framing, Free } from './framing';
 import type { Hair } from './hair';
 import { loadSleeper } from './sleeper';
 import type { Sleeper } from './sleeper';
@@ -47,6 +49,12 @@ export interface Stage {
    * sleeper is left at rest. A frame is drawn only if something has changed.
    */
   setBody(body: BodyState | null): void;
+  /**
+   * Tells the stage which part of the window nothing covers: a seated sleeper's head and
+   * shoulders are put in that part. With nothing, it is the part the still is framed for. The
+   * camera goes there by an eased move, or at once where less motion is asked for.
+   */
+  setFree(free: Free | null): void;
   /** Frames drawn since the stage was made. */
   readonly framesDrawn: number;
   /** Asks for a frame. Nothing is drawn unless something asks. */
@@ -55,7 +63,7 @@ export interface Stage {
   setMotion(moving: boolean): void;
   /** Runs after each frame, in the same task, while the canvas still holds it. */
   onFrame(listener: () => void): () => void;
-  /** The scene as an image, taken straight after a fresh frame. */
+  /** The scene as an image, framed as the still is whatever part of the window is free just now, and drawn afresh for it. */
   capture(type?: string, quality?: number): Promise<Blob>;
   dispose(): void;
 }
@@ -84,8 +92,13 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
   const studio = buildStudio(scene);
   const advanceExtras = populate?.(scene);
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 60);
-  camera.position.set(0, 1.3, 5.2);
-  camera.lookAt(0, 0.85, 0);
+  camera.position.set(...ROOM.from);
+  camera.lookAt(...ROOM.aim);
+  // Where the camera is, where it is going, and the part of the window it is to keep its sitter in.
+  let framed: Framing = ROOM;
+  let framing: Framing = ROOM;
+  let free: Free = STILL;
+  const head = new THREE.Vector3();
 
   const listeners = new Set<() => void>();
   let frames = 0;
@@ -95,12 +108,37 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
   let clock = 0;
   let last = 0;
 
+  /** Puts the camera where it is framed to be. The middle of its picture is moved by shifting the picture, not by tilting the camera. */
+  function place() {
+    const width = Math.max(1, canvas.clientWidth);
+    const height = Math.max(1, canvas.clientHeight);
+    camera.position.set(...framed.from);
+    camera.lookAt(...framed.aim);
+    if (framed.shift) camera.setViewOffset(width, height, 0, -framed.shift * height, width, height);
+    else camera.clearViewOffset();
+  }
+
+  /** Works out where the camera is to be: on the sleeper who sits there, or on the room. `cut` goes there at once. */
+  function compose(cut: boolean) {
+    const joint = sleeper?.joints.get('head');
+    if (joint) {
+      scene.updateMatrixWorld();
+      joint.getWorldPosition(head);
+      framing = portrait([head.x, head.y, head.z], free, camera.fov);
+    } else {
+      framing = ROOM;
+    }
+    if (cut || matchMedia('(prefers-reduced-motion: reduce)').matches) framed = framing;
+    place();
+  }
+
   function resize() {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
     renderer.setSize(width, height, false);
     frameCamera(camera, width / height);
+    compose(true);
   }
 
   // Who sits in the room, if anyone, and whose file was asked for last: a file that arrives late is not seated.
@@ -122,6 +160,10 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
     for (const listener of listeners) listener();
   }
 
+  // When the camera last moved toward where it is going, and how fast it closes on it.
+  let moved = 0;
+  const CLOSES_IN = 0.16;
+
   function tick(now: number) {
     request = 0;
     if (disposed) return;
@@ -131,8 +173,17 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       studio.advance(clock);
       advanceExtras?.(clock);
     }
+    // The camera on its way: it closes most of what is left of the distance in each fraction of a second, and so comes to rest.
+    const travelling = framed !== framing;
+    if (travelling) {
+      const passed = moved ? Math.min(0.1, (now - moved) / 1000) : 1 / 60;
+      framed = between(framed, framing, 1 - Math.exp(-passed / CLOSES_IN));
+      if (apart(framed, framing) < 0.0005) framed = framing;
+      moved = framed === framing ? 0 : now;
+      place();
+    }
     draw();
-    if (moving) schedule();
+    if (moving || framed !== framing) schedule();
   }
 
   function schedule() {
@@ -163,6 +214,7 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
         scene.remove(sleeper.scene);
         sleeper = null;
         studio.setSeat(null);
+        compose(true);
         schedule();
       }
       if (!next) return Promise.resolve();
@@ -176,6 +228,8 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
             tell(made);
             scene.add(made.scene);
             sleeper = made;
+            // The camera is on whoever sits there from the first frame they are seen in.
+            compose(true);
             schedule();
           })
           // No file for this sleeper: the room stays empty, and nothing is broken.
@@ -190,6 +244,13 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       tell(sleeper);
       schedule();
     },
+    setFree(next) {
+      const now = next ?? STILL;
+      if (now.top === free.top && now.bottom === free.bottom) return;
+      free = now;
+      compose(false);
+      schedule();
+    },
     setMotion(next) {
       moving = next;
       last = 0;
@@ -200,7 +261,13 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       return () => listeners.delete(listener);
     },
     capture(type = 'image/png', quality) {
+      // Framed as the still is, drawn, and then put back as it was: on its way or at rest.
+      const [was, going, left] = [framed, framing, free];
+      free = STILL;
+      compose(true);
       draw();
+      [framed, framing, free] = [was, going, left];
+      place();
       return new Promise((resolve, reject) => {
         canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The canvas gave no image.'))), type, quality);
       });
