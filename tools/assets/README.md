@@ -92,7 +92,9 @@ roughness) and `eye.png` for the eyes (`eyeball.py` paints a pupil, an iris and 
 rule), and in its `extras` the two that glTF has no place for, `flush.png` and `thickness.png`. It is in the model's own axes: metres, +Y up, the face toward
 +Z, the sleeper's left toward +X. It holds:
 
-- the mesh in five parts, each with its own material: skin, eye, cornea, teeth, tongue;
+- the mesh in six parts, each with its own material: the model's five (skin, eye, cornea, teeth,
+  tongue) and `lashes`, two narrow bands along each lid's edge, made by `lashes.py`, on which a
+  head's lashes are drawn where it is shown;
 - a morph target for each face a sleeper makes: `eyes_closed`, `lids_up`, `lids_down`, `mouth_open`,
   `brow_tension`, `jaw_clench`, `twitch`. `expressions.py` works them out on each head from the
   model's own directions for the face, so that on that head the lids meet and the teeth go with
