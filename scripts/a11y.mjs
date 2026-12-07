@@ -210,7 +210,14 @@ try {
       return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
     });
 
-  await tabTo('button[data-sleeper="sam"]');
+  // The six sleepers are one stop for the Tab key, and the arrows go from one to the next.
+  await tabTo('button[data-sleeper]');
+  assert.ok(await focusShows(), 'what has the focus is outlined');
+  await page.keyboard.press('ArrowRight');
+  assert.ok(
+    await page.evaluate(() => document.activeElement?.matches('button[data-sleeper="sam"]') ?? false),
+    'the arrows move through the sleepers'
+  );
   assert.ok(await focusShows(), 'what has the focus is outlined');
   await page.keyboard.press('Enter');
   await page.locator('[data-first-night="band"]').waitFor();

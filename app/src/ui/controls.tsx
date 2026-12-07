@@ -8,6 +8,7 @@ import { GlassTabs, type GlassTabOption } from '@/components/liquid-glass';
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { isPlainLook } from '@/lib/plain-look';
+import { radioKeys, radioStop } from '@/ui/radio-keys';
 import { ACCENT } from '@/lib/surfaces';
 
 const ROW = 'border-t border-line-subtle py-3.5 first:border-t-0';
@@ -185,13 +186,18 @@ export function PickRow<T extends string>({ label, does, value, options, onChang
     <div className={ROW}>
       <div className="text-body font-medium text-fg">{label}</div>
       <p className="text-label text-fg-2">{does}</p>
-      <div role="radiogroup" aria-label={label} className="mt-2.5 flex flex-wrap gap-1.5">
-        {options.map((option) => (
+      <div role="radiogroup" aria-label={label} className="mt-2.5 flex flex-wrap gap-1.5" onKeyDown={radioKeys}>
+        {options.map((option, index) => (
           <button
             key={option.value}
             type="button"
             role="radio"
             aria-checked={option.value === value}
+            tabIndex={radioStop(
+              option.value === value,
+              index === 0,
+              options.some((one) => one.value === value)
+            )}
             onClick={() => onChange(option.value)}
             className={`h-11 min-w-11 rounded-full px-4 text-small font-medium ${option.value === value ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
           >

@@ -2,10 +2,12 @@
 // night; they differ in where they listen, in what their electronics let through, and in how well
 // they touch the head.
 import { CATALOGUE, deviceById, SIZES, sizeFor, type Device, type ElectrodeContact } from '@remulator/engine';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { GlassTabs } from '@/components/liquid-glass';
 import { FIT_LIMITS, withDevice, withFit, type Setup } from '@/session/setup';
 import { PickRow, SliderRow } from '@/ui/controls';
+import { radioKeys, radioStop } from '@/ui/radio-keys';
 import { Sheet } from '@/ui/Sheet';
 
 interface BandSheetProps {
@@ -64,8 +66,8 @@ export function BandSheet({ open, onClose, setup, onChange, contact }: BandSheet
       </div>
 
       {part === 'which' ? (
-        <div role="radiogroup" aria-label="The devices" className="grid grid-cols-1 gap-2">
-          {CATALOGUE.map((one) => {
+        <div role="radiogroup" aria-label="The devices" className="grid grid-cols-1 gap-2" onKeyDown={radioKeys}>
+          {CATALOGUE.map((one, index) => {
             const chosen = one.id === setup.deviceId;
             const rate = one.channels[0]!.rate;
             return (
@@ -74,12 +76,20 @@ export function BandSheet({ open, onClose, setup, onChange, contact }: BandSheet
                 type="button"
                 role="radio"
                 aria-checked={chosen}
+                tabIndex={radioStop(
+                  chosen,
+                  index === 0,
+                  CATALOGUE.some((device) => device.id === setup.deviceId)
+                )}
                 data-device={one.id}
                 onClick={() => onChange(withDevice(setup, one.id))}
                 className={`flex flex-col rounded-tile border p-3 text-left ${chosen ? 'border-accent bg-tile-raised' : 'border-line bg-tile hover:bg-tile-raised'}`}
               >
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className="text-body font-medium text-fg">{one.name}</span>
+                  <span className="flex items-center gap-1.5 text-body font-medium text-fg">
+                    {one.name}
+                    {chosen && <Check aria-hidden className="size-4 text-accent" strokeWidth={2.5} />}
+                  </span>
                   <span className="shrink-0 text-small text-fg-2 tabular-nums">
                     {one.channels.length} channels · {rate} Hz
                   </span>

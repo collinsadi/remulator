@@ -1,11 +1,12 @@
 // The Night sheet: when the sleeper goes to bed and gets up, and in what state. Presets come
 // first; each is only a set of the same settings that can be changed below it.
-import { Dice5 } from 'lucide-react';
+import { Check, Dice5 } from 'lucide-react';
 import type { NightSetup } from '@remulator/engine';
 import { Icon } from '@/components/Icon';
 import { hoursInBed, ORDINARY_NIGHT, withNight, withSeed, type Setup } from '@/session/setup';
 import { ChoiceRow, Row, SliderRow } from '@/ui/controls';
 import { More } from '@/ui/More';
+import { radioKeys, radioStop } from '@/ui/radio-keys';
 import { Sheet } from '@/ui/Sheet';
 
 interface NightSheetProps {
@@ -57,8 +58,8 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed }: NightS
   const hours = hoursInBed(night);
   return (
     <Sheet open={open} onClose={onClose} title="Night" about="When the sleeper goes to bed and gets up, and what came before.">
-      <div role="radiogroup" aria-label="Nights to start from" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {PRESETS.map((preset) => {
+      <div role="radiogroup" aria-label="Nights to start from" className="grid grid-cols-1 gap-2 sm:grid-cols-3" onKeyDown={radioKeys}>
+        {PRESETS.map((preset, index) => {
           const chosen = isPreset(night, preset);
           return (
             <button
@@ -66,11 +67,19 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed }: NightS
               type="button"
               role="radio"
               aria-checked={chosen}
+              tabIndex={radioStop(
+                chosen,
+                index === 0,
+                PRESETS.some((one) => isPreset(night, one))
+              )}
               data-night={preset.id}
               onClick={() => onChange(withNight(setup, preset.night))}
               className={`flex flex-col rounded-tile border p-3 text-left ${chosen ? 'border-accent bg-tile-raised' : 'border-line bg-tile hover:bg-tile-raised'}`}
             >
-              <span className="text-body font-medium text-fg">{preset.name}</span>
+              <span className="flex items-center gap-1.5 text-body font-medium text-fg">
+                {preset.name}
+                {chosen && <Check aria-hidden className="size-4 text-accent" strokeWidth={2.5} />}
+              </span>
               <span className="mt-1 text-label text-fg-2">{preset.about}</span>
             </button>
           );

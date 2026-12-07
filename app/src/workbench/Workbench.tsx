@@ -32,6 +32,7 @@ import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
 import { Dock, type DockItem } from '@/ui/Dock';
 import { Palette } from '@/ui/Palette';
+import { radioKeys } from '@/ui/radio-keys';
 import { DeckSkeleton, ErrorBox } from '@/ui/States';
 import { CHECKS, Checks, PutOnBand, WhoSleeps } from './FirstNight';
 import { Guide } from './Guide';
@@ -663,13 +664,20 @@ function NightDeck({
             )}
           </p>
           <div className="flex items-center gap-1.5 text-label" data-deck-tools="">
-            <div role="radiogroup" aria-label="Length of a page" data-action="page" className="flex rounded-full bg-track p-0.5">
+            <div
+              role="radiogroup"
+              aria-label="Length of a page"
+              data-action="page"
+              className="flex rounded-full bg-track p-0.5"
+              onKeyDown={radioKeys}
+            >
               {PAGES.map((seconds) => (
                 <button
                   key={seconds}
                   type="button"
                   role="radio"
                   aria-checked={pageSeconds === seconds}
+                  tabIndex={pageSeconds === seconds ? 0 : -1}
                   onClick={() => setPageSeconds(seconds)}
                   className={`h-11 rounded-full px-3 font-medium tabular-nums sm:h-10 ${pageSeconds === seconds ? 'bg-tab-active text-fg' : 'text-fg-2 hover:text-fg'}`}
                 >
