@@ -38,6 +38,7 @@ import { radioKeys } from '@/ui/radio-keys';
 import { DeckSkeleton, ErrorBox } from '@/ui/States';
 import { CHECKS, Checks, PutOnBand, WhoSleeps } from './FirstNight';
 import { Guide } from './Guide';
+import { useCovered } from './useCovered';
 import { useNight } from './useNight';
 
 /** The lengths of a page of traces: thirty seconds to stage by, ten to look closely. */
@@ -437,6 +438,9 @@ function NightDeck({
   // The body is the signal: the sleeper on the stage does what the engine says the body is doing at the moment the traces show.
   useEffect(() => showBody(bodyAt(night.score, time)), [night.score, time]);
   useEffect(() => () => showBody(null), []);
+  // The deck covers the lower part of the window: the stage is told what is left above it, to keep the sleeper there.
+  const deck = useRef<HTMLDivElement>(null);
+  useCovered(deck);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   // How the page is looked at: its length, how tall the traces are, and whether what happened is marked.
@@ -652,6 +656,7 @@ function NightDeck({
         style={{ height: `${height * 100}dvh` }}
         aria-busy={!settled}
         data-deck=""
+        ref={deck}
       >
         <div
           role="separator"
