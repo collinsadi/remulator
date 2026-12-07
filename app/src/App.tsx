@@ -9,7 +9,8 @@ export function App() {
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-screen">
       <StageView />
-      <header className="absolute top-0 left-0 z-10 flex items-center gap-3 p-5">
+      {/* As high as the row of buttons across from it, so that the name and the buttons stand on one line. */}
+      <header className="absolute top-0 left-0 z-10 flex h-[88px] items-center gap-3 px-5">
         <DuetMark />
         <span className="text-lead font-medium text-fg">Remulator</span>
       </header>

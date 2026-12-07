@@ -264,7 +264,8 @@ export default function Workbench() {
 
       <section
         aria-label="The night"
-        className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3"
+        // On a phone held upright the bottom of the screen belongs to the system: the dock stays clear of it.
+        className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"
         data-workbench=""
         data-sleeper={setup.sleeperId}
         data-age={setup.profile.age}
@@ -554,7 +555,6 @@ function NightDeck({
   // The channels by name, each with how its electrodes touch the head where that is known: what the canvas draws beside each row.
   const drawn = channels.map((channel) => (channel.contact ? `${channel.label} (contact ${channel.contact})` : channel.label)).join(', ');
   const bedtime = view.config.night.bedtime;
-  // The time of day at a second of the night, for the ruler under the traces.
   // The seconds of the night at which a clock hour falls, for the ribbon.
   const hours = useMemo(() => {
     const past = Number(bedtime.split(':')[1] ?? 0);
@@ -562,6 +562,7 @@ function NightDeck({
     for (let second = ((60 - past) % 60) * 60; second < view.duration; second += 3600) if (second > 0) marks.push(second);
     return marks;
   }, [bedtime, view.duration]);
+  // The time of day at a second of the night, for the ruler under the traces.
   const clockAt = useCallback((second: number): string => clockText(bedtime, second), [bedtime]);
   const epoch = Math.min(timeline.stages.length - 1, Math.floor(time / 30));
   const stage = timeline.stages[epoch] ?? 'W';
@@ -800,8 +801,8 @@ function NightDeck({
         <Transport
           stages={timeline.stages}
           ticks={ticks}
-          duration={view.duration}
           hours={hours}
+          duration={view.duration}
           time={carried ?? time}
           playing={playing}
           speed={speed}
