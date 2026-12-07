@@ -77,12 +77,19 @@ interface SwitchRowProps {
   onChange(checked: boolean): void;
 }
 
-/** A setting that is on or off. */
+/**
+ * A setting that is on or off. The whole row is the switch's label, so a press anywhere on it
+ * turns the switch: the kit's own is 36 px high at its largest.
+ */
 export function SwitchRow({ label, does, checked, onChange }: SwitchRowProps) {
   return (
-    <div className={ROW}>
-      <Switch label={label} description={does} checked={checked} onChange={onChange} theme="dark" color={ACCENT} labelSide="left" />
-    </div>
+    <label className={`flex min-h-12 cursor-pointer items-center justify-between gap-4 ${ROW}`}>
+      <span className="min-w-0">
+        <span className="block text-body font-medium text-fg">{label}</span>
+        <span className="block text-label text-fg-2">{does}</span>
+      </span>
+      <Switch checked={checked} onChange={onChange} theme="dark" color={ACCENT} size="lg" />
+    </label>
   );
 }
 
@@ -121,7 +128,7 @@ export function PickRow<T extends string>({ label, does, value, options, onChang
             role="radio"
             aria-checked={option.value === value}
             onClick={() => onChange(option.value)}
-            className={`h-11 rounded-full px-4 text-small font-medium ${option.value === value ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
+            className={`h-11 min-w-11 rounded-full px-4 text-small font-medium ${option.value === value ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
           >
             {option.label}
           </button>

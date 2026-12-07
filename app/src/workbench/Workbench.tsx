@@ -613,7 +613,8 @@ function NightDeck({
           aria-valuemax={Math.round(DECK.most * 100)}
           aria-valuenow={Math.round(height * 100)}
           tabIndex={0}
-          className="group flex h-3 shrink-0 cursor-row-resize touch-none items-center justify-center"
+          // A handle for a pointer. On a narrow screen the traces keep their share of the page.
+          className="group hidden h-3 shrink-0 cursor-row-resize touch-none items-center justify-center sm:flex"
           onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
           onPointerMove={(event) => {
             if (event.buttons === 1) resizeTo(1 - event.clientY / window.innerHeight - 0.14);
@@ -663,7 +664,7 @@ function NightDeck({
                   role="radio"
                   aria-checked={pageSeconds === seconds}
                   onClick={() => setPageSeconds(seconds)}
-                  className={`h-9 rounded-full px-3 font-medium tabular-nums ${pageSeconds === seconds ? 'bg-tab-active text-fg' : 'text-fg-2 hover:text-fg'}`}
+                  className={`h-11 rounded-full px-3 font-medium tabular-nums sm:h-10 ${pageSeconds === seconds ? 'bg-tab-active text-fg' : 'text-fg-2 hover:text-fg'}`}
                 >
                   {seconds} s
                 </button>
@@ -676,7 +677,7 @@ function NightDeck({
                 data-action="smaller"
                 disabled={gainAt <= 0}
                 onClick={() => setGain(GAINS[Math.max(0, gainAt - 1)]!)}
-                className="grid size-9 place-items-center rounded-full text-fg hover:bg-track-raised disabled:opacity-40"
+                className="grid size-11 place-items-center rounded-full text-fg hover:bg-track-raised disabled:opacity-40 sm:size-10"
               >
                 <Icon as={Minus} size={16} />
               </button>
@@ -689,7 +690,7 @@ function NightDeck({
                 data-action="larger"
                 disabled={gainAt >= GAINS.length - 1}
                 onClick={() => setGain(GAINS[Math.min(GAINS.length - 1, gainAt + 1)]!)}
-                className="grid size-9 place-items-center rounded-full text-fg hover:bg-track-raised disabled:opacity-40"
+                className="grid size-11 place-items-center rounded-full text-fg hover:bg-track-raised disabled:opacity-40 sm:size-10"
               >
                 <Icon as={Plus} size={16} />
               </button>
@@ -700,7 +701,7 @@ function NightDeck({
               data-action="marks"
               aria-label="Mark what happened: spindles, K-complexes, arousals, sounds"
               onClick={() => setMarked(!marked)}
-              className={`grid size-10 place-items-center rounded-full ${marked ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
+              className={`grid size-11 place-items-center rounded-full sm:size-10 ${marked ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
             >
               <Icon as={Tag} size={16} />
             </button>
@@ -710,7 +711,7 @@ function NightDeck({
               data-action="polarity"
               aria-label="Draw positive up. On a sleep record negative is up"
               onClick={() => setPositiveUp(!positiveUp)}
-              className={`grid size-10 place-items-center rounded-full ${positiveUp ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
+              className={`grid size-11 place-items-center rounded-full sm:size-10 ${positiveUp ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
             >
               <Icon as={ArrowUpDown} size={16} />
             </button>

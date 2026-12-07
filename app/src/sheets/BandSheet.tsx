@@ -5,7 +5,7 @@ import { CATALOGUE, deviceById, SIZES, sizeFor, type Device, type ElectrodeConta
 import { useState } from 'react';
 import { GlassTabs } from '@/components/liquid-glass';
 import { FIT_LIMITS, withDevice, withFit, type Setup } from '@/session/setup';
-import { ChoiceRow, SliderRow } from '@/ui/controls';
+import { PickRow, SliderRow } from '@/ui/controls';
 import { Sheet } from '@/ui/Sheet';
 
 interface BandSheetProps {
@@ -115,7 +115,7 @@ export function BandSheet({ open, onClose, setup, onChange, contact }: BandSheet
 
           {worn && (
             <div>
-              <ChoiceRow
+              <PickRow
                 label="Size"
                 does={`A band made for a smaller head sits tighter. This head measures ${setup.profile.headCircumferenceCm} cm around: size ${fits} is made for it.`}
                 value={fit.size}
