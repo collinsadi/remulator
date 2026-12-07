@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CAST } from '@remulator/engine';
-import { BROWS, LAYER, LONGEST, MOST_LAYERS, cropOf, grownTriangles, shadeUnder, type Hair } from '../src/stage/hair.ts';
+import { BROWS, LASHES, LAYER, LONGEST, MOST_LAYERS, cropOf, grownTriangles, shadeUnder, type Hair } from '../src/stage/hair.ts';
 
 const coily: Hair = { type: 'coily', style: 'short-crop', density: 0.8, lengthCm: 2 };
 
@@ -69,5 +71,12 @@ describe('the triangles hair grows on', () => {
     expect(grownTriangles([0, 1, 1], uvs, grows)).toHaveLength(0);
     // A trace of hair is not hair.
     expect(grownTriangles([0, 1, 2], uvs, () => 0.02)).toHaveLength(0);
+  });
+});
+
+describe('the lashes', () => {
+  it("are as many across a band as the build reckoned with when it set a lid's second band half a lash along", () => {
+    const build = readFileSync(join(import.meta.dirname, '../../tools/assets/src/remulator_assets/lashes.py'), 'utf8');
+    expect(Number(/^ACROSS = (\d+)$/m.exec(build)?.[1])).toBe(LASHES);
   });
 });

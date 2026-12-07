@@ -10,6 +10,7 @@
 import * as THREE from 'three/webgpu';
 import {
   Fn,
+  abs,
   cos,
   float,
   floor,
@@ -197,4 +198,37 @@ export function cropOn(skin: THREE.SkinnedMesh, grows: THREE.Texture, channel: 0
     layers.add(mesh);
   }
   return layers;
+}
+
+/** How many lashes a lid has. */
+export const LASHES = 64;
+
+/**
+ * The material that draws lashes on the band a head's file has along each lid: fine lines from
+ * the lid's edge to the band's far side, each a little different in length and in lean, and
+ * tapering to nothing. Across the band its square of texture runs from the nose outward, and
+ * along it from a lash's root to its tip.
+ */
+export function lashesOf(colour: THREE.Color): THREE.MeshStandardNodeMaterial {
+  const material = new THREE.MeshStandardNodeMaterial();
+  material.name = 'lashes';
+  material.roughness = 0.7;
+  material.metalness = 0;
+  material.side = THREE.DoubleSide;
+  material.colorNode = vec3(colour.r, colour.g, colour.b).mul(0.7);
+  material.opacityNode = Fn(() => {
+    const along = uv().y;
+    const place = uv().x.mul(LASHES);
+    const which = floor(place);
+    // A lash leans to one side or the other as it goes, by up to a third of the room it has.
+    const lean = hash(which).sub(0.5).mul(0.66).mul(along);
+    const off = abs(fract(place).sub(0.5).sub(lean));
+    const wide = mix(float(0.4), float(0.04), along);
+    const reaches = float(1).sub(smoothstep(float(0.6), float(1), along.div(hash(which.add(0.5)).mul(0.4).add(0.6))));
+    return float(1)
+      .sub(smoothstep(wide.mul(0.5), wide, off))
+      .mul(reaches);
+  })();
+  material.alphaTest = 0.4;
+  return material;
 }
