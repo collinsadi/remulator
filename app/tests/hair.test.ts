@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { CAST } from '@remulator/engine';
+import { BROWS, LAYER, LONGEST, MOST_LAYERS, cropOf, grownTriangles, shadeUnder, type Hair } from '../src/stage/hair.ts';
+
+const coily: Hair = { type: 'coily', style: 'short-crop', density: 0.8, lengthCm: 2 };
+
+describe('a crop of hair', () => {
+  it('is drawn for short hair, and not for a bare head or for hair worn long', () => {
+    expect(cropOf(coily)).not.toBeNull();
+    expect(cropOf({ ...coily, style: 'shaved', density: 0, lengthCm: 0 })).toBeNull();
+    expect(cropOf({ ...coily, density: 0 })).toBeNull();
+    for (const style of ['loose', 'braids', 'cornrows', 'locs'] as const) expect(cropOf({ ...coily, style, lengthCm: 30 })).toBeNull();
+  });
+
+  it('stands as far off the head as the hair is long, less what it loses by winding', () => {
+    const straight = cropOf({ ...coily, type: 'straight' })!;
+    const wound = cropOf(coily)!;
+    expect(straight.length).toBeGreaterThan(0.018);
+    expect(straight.length).toBeLessThanOrEqual(0.02);
+    expect(wound.length).toBeLessThan(0.75 * straight.length);
+    expect(wound.wind).toBeGreaterThan(4 * straight.wind);
+    expect(wound.turns).toBeGreaterThan(4 * straight.turns);
+    // Coily hair grows in locks: fewer of them across the head, each with room to wind.
+    expect(wound.across).toBeLessThan(straight.across);
+    // A hair and its winding stay inside the room the hair has, and its neighbour's half.
+    for (const type of ['straight', 'wavy', 'curly', 'coily'] as const) {
+      const crop = cropOf({ ...coily, type })!;
+      expect(0.35 + crop.wind + crop.thick).toBeLessThan(1);
+    }
+  });
+
+  it('has a layer for every millimetre or so of its length, and no more than can be afforded', () => {
+    expect(cropOf(coily)!.layers).toBe(Math.round(cropOf(coily)!.length / LAYER));
+    expect(cropOf({ ...coily, type: 'straight', lengthCm: 4 })!.layers).toBe(MOST_LAYERS);
+    // Hair longer than shells can stand for is drawn at their limit.
+    const longest = cropOf({ ...coily, type: 'straight', lengthCm: 30 })!.length;
+    expect(longest).toBeLessThanOrEqual(LONGEST);
+    expect(longest).toBe(cropOf({ ...coily, type: 'straight', lengthCm: LONGEST * 100 })!.length);
+    // Stubble on a shaved head is a millimetre or two, in a few layers.
+    const stubble = cropOf({ ...coily, style: 'shaved', lengthCm: 0.4 })!;
+    expect(stubble.length).toBeLessThanOrEqual(0.002);
+    expect(stubble.layers).toBe(3);
+  });
+
+  it('is thinner for a thinner head of hair, and shades the skin under it less', () => {
+    const full = cropOf({ ...coily, density: 1 })!;
+    const thin = cropOf({ ...coily, density: 0.2 })!;
+    expect(full.density).toBe(1);
+    expect(thin.density).toBeLessThan(full.density);
+    expect(shadeUnder(null)).toBe(1);
+    expect(shadeUnder(full)).toBeLessThan(shadeUnder(thin));
+    expect(shadeUnder(full)).toBeGreaterThan(0);
+    expect(shadeUnder(cropOf({ ...coily, style: 'shaved', lengthCm: 0.1 }))).toBeGreaterThan(shadeUnder(full));
+  });
+
+  it('can be drawn for the sleepers of the cast whose hair is short', () => {
+    const drawn = CAST.filter((one) => cropOf(one.profile.hair)).map((one) => one.id);
+    expect(drawn).toEqual(['sam', 'kai']);
+    expect(BROWS.length).toBeLessThan(0.006);
+  });
+});
+
+describe('the triangles hair grows on', () => {
+  it('are those with a corner where the picture says any grows', () => {
+    // Four corners in a row across the square, and hair on the right half of it.
+    const uvs = [0.1, 0.5, 0.4, 0.5, 0.6, 0.5, 0.9, 0.5];
+    const grows = (u: number): number => (u > 0.5 ? 1 : 0);
+    expect([...grownTriangles([0, 1, 1, 0, 1, 2, 1, 2, 3], uvs, grows)]).toEqual([0, 1, 2, 1, 2, 3]);
+    expect(grownTriangles([0, 1, 1], uvs, grows)).toHaveLength(0);
+    // A trace of hair is not hair.
+    expect(grownTriangles([0, 1, 2], uvs, () => 0.02)).toHaveLength(0);
+  });
+});
