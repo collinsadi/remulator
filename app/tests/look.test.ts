@@ -8,7 +8,7 @@ describe('a shot, read from an address', () => {
 
   it('takes the asset, the faces, the gaze, the turn of the head and the place of the camera', () => {
     const shot = shotOf(
-      '?asset=sam/head.glb&face=wink_left:0.5,happy&gaze=25,-10&turn=-30,5&view=40,10,0.8&aim=0.07,0.27,0.02&sites=1&flat=1.3&webgl=1'
+      '?asset=sam/head.glb&face=wink_left:0.5,happy&gaze=25,-10&turn=-30,5&view=40,10,0.8&aim=0.07,0.27,0.02&sites=1&flat=1.3&light=raking&lids=0&webgl=1'
     );
     expect(shot).toEqual({
       asset: 'sam/head.glb',
@@ -19,6 +19,8 @@ describe('a shot, read from an address', () => {
       aim: [0.07, 0.27, 0.02],
       sites: true,
       flat: 1.3,
+      raking: true,
+      lids: false,
       webgl: true
     });
   });
@@ -41,5 +43,7 @@ describe('a shot, read from an address', () => {
     expect(shot.aim).toBeNull();
     expect(shot.sites).toBe(false);
     expect(shot.flat).toBeNull();
+    expect(shot.raking).toBe(false);
+    expect(shot.lids).toBe(true);
   });
 });

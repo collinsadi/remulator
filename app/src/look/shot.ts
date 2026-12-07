@@ -18,6 +18,10 @@ export interface Shot {
   sites: boolean;
   /** With no perspective, as a contact sheet wants: how many metres of the scene the picture is tall. */
   flat: number | null;
+  /** True to light the scene from low at the side, so that a low swell of the surface throws a shadow. */
+  raking: boolean;
+  /** False to draw the lids as the faces alone leave them, without keeping them out of the eyes. */
+  lids: boolean;
   /** True to draw with WebGL 2 even where WebGPU is there. */
   webgl: boolean;
 }
@@ -31,6 +35,8 @@ export const FIRST_SHOT: Shot = {
   aim: null,
   sites: false,
   flat: null,
+  raking: false,
+  lids: true,
   webgl: false
 };
 
@@ -60,6 +66,8 @@ export function shotOf(search: string): Shot {
     aim: numbers(asked.get('aim'), 3) as [number, number, number] | null,
     sites: asked.get('sites') === '1',
     flat: (numbers(asked.get('flat'), 1) ?? []).find((tall) => tall > 0) ?? null,
+    raking: asked.get('light') === 'raking',
+    lids: asked.get('lids') !== '0',
     webgl: asked.get('webgl') === '1'
   };
 }
