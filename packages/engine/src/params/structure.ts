@@ -29,15 +29,15 @@ const TURNS = tuned(
   'about 1.8 changes of position an hour, as Skarpsno et al. 2017 report for adults of 20 to 34. No row holds it: a test of the engine does, at that age'
 );
 const STRUCTURE = tuned('night structure in healthy adults by age (rows night.structure.*)');
-const ONSET = tuned('time to fall asleep and its spread (row night.structure.sleep_onset_latency)');
+const ONSET = tuned('time to fall asleep and its spread (row night.structure.sleep_onset_latency_25)');
 const WAKE = tuned(
-  'wake after sleep onset, number of awakenings and sleep efficiency by age (rows night.structure.waso, night.structure.efficiency)'
+  'wake after sleep onset, number of awakenings and sleep efficiency by age (rows night.structure.waso_*, night.structure.sleep_efficiency_*)'
 );
-const AROUSALS = tuned('arousals per hour of sleep by age (row night.structure.arousal_index)');
+const AROUSALS = tuned('arousals per hour of sleep by age (rows night.structure.arousal_index_*)');
 const CYCLES = tuned(
-  'number and length of NREM-REM cycles, time to first REM, share of REM (rows night.structure.cycles, night.structure.rem_latency, night.structure.rem_share)'
+  'number and length of NREM-REM cycles, time to first REM, share of REM (rows night.structure.rem_periods_25, night.structure.rem_latency_25, night.structure.rem_share_25)'
 );
-const DEEP = tuned('share of N3 and where in the night it falls (rows night.structure.n3_share, night.cycles.n3_by_cycle)');
+const DEEP = tuned('share of N3 by age (rows night.structure.n3_share_*). Where in the night it falls has no row yet');
 
 /** Sleep pressure (Process S of the two-process model). It runs from 0 to 1. */
 export const pressure = {
@@ -150,7 +150,7 @@ export const nrem = {
     -0.08,
     'share per decade',
     'How much less sleep pressure holds REM off with each decade of age, as slow waves weaken: the first REM period comes sooner in older sleepers.',
-    tuned('time to first REM by age (row night.structure.rem_latency)')
+    tuned('time to first REM (row night.structure.rem_latency_25). How it changes with age has no row yet')
   ),
   peakDepthBase: p('nrem.peak_depth_base', 0.3, '0–1', 'Deepest point of an NREM episode when sleep pressure is spent.', DEEP),
   peakDepthGain: p('nrem.peak_depth_gain', 1.4, 'per unit of pressure', 'How much sleep pressure deepens an NREM episode.', DEEP),
@@ -197,14 +197,14 @@ export const nrem = {
     0.6,
     'min',
     'Time constant with which sleep that has been knocked lighter than settled N2 finds its way back there. It is quicker than the deepening that follows.',
-    tuned('share of N1 by age (row night.structure.n1_share)')
+    tuned('share of N1 (row night.structure.n1_share_25)')
   ),
   afterWake: p(
     'nrem.after_wake',
     0.2,
     '0–1',
     'Depth of NREM sleep when it returns after an awakening.',
-    tuned('share of N1 by age (row night.structure.n1_share)')
+    tuned('share of N1 (row night.structure.n1_share_25)')
   ),
   depthNoise: p('nrem.depth_noise', 0.004, 'per √s', 'How much the depth of sleep wanders from second to second.', DEEP),
   remGateDepth: p('nrem.rem_gate_depth', 0.5, '0–1', 'REM does not begin from sleep deeper than this.', CYCLES),

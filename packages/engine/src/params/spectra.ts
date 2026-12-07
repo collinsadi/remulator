@@ -12,7 +12,7 @@ const STILL = tuned(
   'how far the values of half a minute of trace depart from steady noise, against real nights (the compass: docs/validation/compass)'
 );
 const SPACE = tuned(
-  'where on the head each rhythm is largest, and how alike channels are by their distance (rows night.spectra.* and night.likeness.alike_*)'
+  'where on the head each rhythm is largest, and how alike channels are by their distance (rows night.spectra.* and night.likeness.channels_alike)'
 );
 
 /**

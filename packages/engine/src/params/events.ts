@@ -48,15 +48,19 @@ const SPINDLES = tuned(
   'spindle density, length and size as a detector finds them on the lab montage and on real nights (rows night.events.spindle_*)'
 );
 const SLOW = tuned(
-  'slow-wave density and size as a detector finds them, and the share of N3 by age (rows night.events.slow_wave_*, night.structure.n3_share)'
+  'slow-wave density and size as a detector finds them, and the share of N3 by age (rows night.events.slow_wave_*, night.structure.n3_share_*)'
 );
-const EYES = tuned('eye-movement density in REM and the look of the eye channels (rows night.events.rem_*, night.eyes.*)');
-const MUSCLE = tuned('chin muscle tone by stage (row night.muscle.tone_by_stage)');
-const HEART = tuned('heart rate and its variability by stage (rows night.heart.*)');
-const BREATH = tuned('breathing rate and regularity by stage (rows night.breathing.*)');
-const LOOK = tuned('how the event looks beside real recordings (the discriminator, and the human check)');
+const EYES = tuned('eye-movement density in REM and the look of the eye channels (rows night.eyes.*, night.likeness.eyes_in_wake)');
+const MUSCLE = tuned('chin muscle tone in REM against N2 (row night.muscle.rem_over_n2)');
+const HEART = tuned('heart rate and its variability by stage, as textbooks describe them. No row holds it yet');
+const BREATH = tuned('breathing rate and regularity by stage, as textbooks describe them. No row holds it yet');
+const LOOK = tuned(
+  'how the event looks beside real recordings: by eye, and by what the classifier of docs/validation/compass leans on. No row holds it'
+);
 
-const WHERE = tuned('how large each kind of event is on each channel of the lab montage (rows night.events.*_topography)');
+const WHERE = tuned(
+  'how large each kind of event is on each channel of the lab montage. It has no row of its own yet: the spectra by site hold it loosely (rows night.spectra.shape_*)'
+);
 const POLE = tuned(
   'the size of slow waves through a band on the forehead against their size at F3 and F4, on real nights recorded with both (rows lens.paired.*)'
 );

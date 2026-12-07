@@ -24,7 +24,7 @@ const AASM = unread(
 );
 const EOG = tuned('the size of eye movements on the eye channels of the lab montage (rows night.eyes.*)');
 const DEPTH = tuned(
-  'how far each rhythm and event spreads from channel to channel (rows night.spectra.topography_*, night.spectra.coherence_*)'
+  'how far each rhythm and event spreads from channel to channel (rows night.spectra.shape_n3_front, night.spectra.shape_n2_back, night.likeness.channels_alike)'
 );
 
 export const head = {
