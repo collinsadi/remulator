@@ -145,7 +145,7 @@ try {
     await page.getByRole('button', { name: 'Close your eyes' }).click();
     const said = page.locator('[data-last-asked]');
     await said.waitFor();
-    assert.match(await said.textContent(), /Asked at 23:00:0\d: Sam closed the eyes\./);
+    assert.match(await said.textContent(), /Asked at 23:00:0\d: Sam closed their eyes\./);
     if (shots) {
       await page.waitForTimeout(3000);
       await page.screenshot({ path: `${shots}/first-fitting.png` });

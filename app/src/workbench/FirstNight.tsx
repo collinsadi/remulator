@@ -2,6 +2,7 @@
 // second and the third the sleeper sits awake with the band on, and can be asked to do what a
 // technician asks before lights-out, to see that every channel answers.
 import { castMember, deviceById, type UserEventKind } from '@remulator/engine';
+import { useId } from 'react';
 import { GlassSlideToConfirm } from '@/components/liquid-glass';
 import { SleeperCards } from '@/sheets/SleeperCards';
 import type { Setup } from '@/session/setup';
@@ -58,12 +59,12 @@ export function PutOnBand({ setup, onFit, onOtherBand }: { setup: Setup; onFit()
 
 /** What an awake sleeper can be asked to do, in the order a technician asks. */
 export const CHECKS: readonly { kind: UserEventKind; label: string; done: string }[] = [
-  { kind: 'eyes-closed', label: 'Close your eyes', done: 'closed the eyes' },
-  { kind: 'eyes-open', label: 'Open them', done: 'opened the eyes' },
+  { kind: 'eyes-closed', label: 'Close your eyes', done: 'closed their eyes' },
+  { kind: 'eyes-open', label: 'Open them', done: 'opened their eyes' },
   { kind: 'look-left', label: 'Look left', done: 'looked left' },
   { kind: 'look-right', label: 'Look right', done: 'looked right' },
   { kind: 'blink', label: 'Blink', done: 'blinked' },
-  { kind: 'clench', label: 'Clench your jaw', done: 'clenched the jaw' }
+  { kind: 'clench', label: 'Clench your jaw', done: 'clenched their jaw' }
 ];
 
 interface ChecksProps {
@@ -74,13 +75,18 @@ interface ChecksProps {
 
 /** The third step, and the checks before it. */
 export function Checks({ name, onAsk, onGoodNight }: ChecksProps) {
+  const said = useId();
   return (
     <div
       className="flex w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-[30px] border border-line bg-frost p-3 backdrop-blur-frost"
       data-sheet=""
       data-first-night="checks"
     >
-      <div role="group" aria-label={`Ask ${name} to`} className="flex flex-wrap gap-2">
+      <div role="group" aria-labelledby={said} className="flex flex-wrap items-center gap-2">
+        {/* The words on the buttons are spoken to the sleeper, not to the visitor: this says so. */}
+        <span id={said} className="px-2 text-small text-fg-2">
+          Say to {name}:
+        </span>
         {CHECKS.map((check) => (
           <button
             key={check.kind}
@@ -93,7 +99,15 @@ export function Checks({ name, onAsk, onGoodNight }: ChecksProps) {
         ))}
       </div>
       <div className="ml-auto w-[min(320px,100%)]">
-        <GlassSlideToConfirm onConfirm={onGoodNight} size="lg" fillClassName="bg-accent text-on-accent" resetAfter={0}>
+        {/* The kit's label is dim under a band of light that keeps crossing it. Here it stands still, and plain to read. */}
+        <GlassSlideToConfirm
+          onConfirm={onGoodNight}
+          size="lg"
+          fillClassName="bg-accent text-on-accent"
+          resetAfter={0}
+          shimmer={false}
+          className="text-fg-soft!"
+        >
           Slide to say good night
         </GlassSlideToConfirm>
       </div>
