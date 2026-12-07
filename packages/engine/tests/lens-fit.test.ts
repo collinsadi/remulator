@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { FOREHEAD_BAND, FRONTAL_BAND, LAB } from '../src/devices.ts';
-import { siteDirection } from '../src/head/sites.ts';
+import { siteDirection, type SiteName } from '../src/head/sites.ts';
 import { scalpRadiusOf } from '../src/head/sphere.ts';
 import { dot } from '../src/head/vector.ts';
 import { createContact, electrodePlaces } from '../src/lens/contact.ts';
 import type { Device } from '../src/lens/device.ts';
 import { AS_DESIGNED, fitFor, isWorn, landing, pressure, raisedMm, sizeFor } from '../src/lens/fit.ts';
+import { landings } from '../src/lens/landings.ts';
 import { createNight } from '../src/night.ts';
 import { buildScore } from '../src/score/score.ts';
 import type { FitState, Lens, SleeperProfile } from '../src/types.ts';
@@ -193,5 +194,36 @@ describe('a band moved on the head', () => {
       night.signals(lens(worn({ heightMm: 20, tiltDeg: 10, turnDeg: 15, tension: 0, size: 'L' }), 'psg'), range).streams[0]!.data[0]!
     );
     expect(asked).toEqual(glued);
+  });
+});
+
+describe('where the electrodes of a device lie', () => {
+  it('is, for a band worn as designed, where the places its channels name are', () => {
+    const band = FOREHEAD_BAND;
+    const lie = landings(band, AS_DESIGNED, RADIUS);
+    // Each place once, in the order the channels name them: the four it listens at, and the one it measures them against.
+    expect(lie.map((one) => one.place)).toEqual(['TP9', 'Fpz', 'AF7', 'AF8', 'TP10']);
+    for (const one of lie) {
+      expect(one.designed).toEqual(siteDirection(one.place as SiteName));
+      // To the last place of a number or the one before it: a direction is made one long again as it lands.
+      expect(dot(one.at, one.designed)).toBeCloseTo(1, 12);
+    }
+  });
+
+  it('is where the fit has carried them, all together, for a band worn otherwise', () => {
+    const band = FOREHEAD_BAND;
+    const fit = worn({ heightMm: 9, tiltDeg: 4, turnDeg: -6 });
+    for (const one of landings(band, fit, RADIUS)) {
+      expect(one.at).toEqual(landing(one.designed, fit, RADIUS));
+      expect(one.at).not.toEqual(one.designed);
+    }
+  });
+
+  it("is where they were glued, for a laboratory's cups, whatever is said of a fit", () => {
+    const lie = landings(LAB, worn({ heightMm: 20, turnDeg: 15 }), RADIUS);
+    expect(lie.length).toBeGreaterThan(6);
+    for (const one of lie) expect(one.at).toBe(one.designed);
+    // Its eye electrodes are places too, though no site of the head is named for them.
+    expect(lie.map((one) => one.place)).toEqual(expect.arrayContaining(['E1', 'E2']));
   });
 });

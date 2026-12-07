@@ -27,7 +27,8 @@ import type { FitState, Room, SignalBlock, Stream as SignalStream, TimeRange } f
 import { createContact, electrodePlaces, type Contact } from './contact.ts';
 import { numberOf, type Channel, type Device, type Place } from './device.ts';
 import { filter, highPass, lowPass, type Section } from './filters.ts';
-import { fitFor, isWorn, landing } from './fit.ts';
+import { fitFor } from './fit.ts';
+import { landings } from './landings.ts';
 import { createClockedResampler, createResampler, type ClockedResampler, type Resampler } from './resample.ts';
 
 /** Seconds in a block. */
@@ -127,8 +128,7 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
   const places: Place[] = electrodePlaces(device);
   const contact = createContact(score, device, places, fit);
   // A worn device's electrodes lie where its fit has carried them.
-  const carried = isWorn(device);
-  const directions = places.map((place) => (carried ? landing(directionOf(place), fit, head.scalpRadius) : directionOf(place)));
+  const directions = landings(device, fit, head.scalpRadius).map((one) => one.at);
   const cortexGain = patchGains(head, directions);
 
   // The eyes: each a dipole at its centre that points where the eye looks. Both move together, so
