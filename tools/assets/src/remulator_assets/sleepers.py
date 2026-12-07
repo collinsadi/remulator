@@ -135,6 +135,63 @@ def bed_of(seed: int, one: heads.Made, body: bodies.Body, told: dict[str, dict[s
     }
 
 
+def write_bed(name: str, seed: int, one: heads.Made, body: bodies.Body, told: dict[str, dict[str, object]]) -> Path:
+    """Build a sleeper's bed in Blender and write it beside the sleeper's file. Blender's scene is emptied first."""
+    from .blender import bed as in_blender
+    from .blender import export, scene
+
+    sheets = bed_of(seed, one, body, told)
+    scene.empty()
+    made = [in_blender.mattress(), *(in_blender.laid(thing, by_pose) for thing, by_pose in sheets.items())]
+    path = export.gltf(OUT_DIR / "sleepers" / name / "bed.gltf", *made)
+    failures = check_bed(path, sheets)
+    for line in failures:
+        print(f"FAIL  {line}")
+    if failures:
+        raise ValueError(f"the bed written for {name} is not the bed that was worked out")
+    return path
+
+
+def check_bed(path: Path, sheets: dict[str, dict[str, bedding.Sheet]]) -> list[str]:
+    """Everything about a written bed that is not as it was worked out."""
+    document, binary = glb.read(path)
+    failures: list[str] = []
+    meshes = {mesh["name"]: mesh for mesh in document.get("meshes", [])}
+    if set(meshes) != {"mattress", *sheets}:
+        return [f"the bed's file holds {sorted(meshes)}, not a mattress and {sorted(sheets)}"]
+    left, right, head, foot = bedding.MATTRESS
+    block = glb.accessor(document, binary, meshes["mattress"]["primitives"][0]["attributes"]["POSITION"])
+    reach = np.array([[left, -bedding.DEEP, head], [right, 0.0, foot]])
+    if float(np.abs(np.stack([block.min(axis=0), block.max(axis=0)]) - reach).max()) > CLOSE:
+        failures.append("the mattress is not written where a lying sleeper is set down")
+    for thing, by_pose in sheets.items():
+        mesh = meshes[thing]
+        poses_named = list(by_pose)
+        if mesh.get("extras", {}).get("targetNames", []) != poses_named[1:] or any(mesh.get("weights", [])):
+            failures.append(f"the {thing} is not written with a shape for each of {poses_named[1:]}, all at rest")
+            continue
+        primitive = mesh["primitives"][0]
+        positions = glb.accessor(document, binary, primitive["attributes"]["POSITION"])
+        first = by_pose[poses_named[0]].vertices()
+        source = heads.nearest(positions, first)
+        if float(np.abs(positions - first[source]).max()) > CLOSE or len(np.unique(source)) != len(first):
+            failures.append(f"the {thing} is not written where it was worked out")
+        for target, pose in zip(primitive.get("targets", []), poses_named[1:], strict=True):
+            moved = glb.accessor(document, binary, target["POSITION"])
+            apart = float(np.abs(moved - (by_pose[pose].vertices() - first)[source]).max())
+            if apart > CLOSE:
+                failures.append(f"the {thing} for lying on the {pose} is off by {apart * 1000:.4f} mm")
+    return failures
+
+
+def only_bed(name: str) -> int:
+    """Work a sleeper's bed out again and write it beside the sleeper's file, without building anything else."""
+    recipe, one, body = worked_out(name)
+    path = write_bed(recipe.name, recipe.seed, one, body, poses_of(one, body))
+    print(f"Wrote {path.relative_to(TOOL_DIR)}: a mattress, and a pillow and a duvet for lying on the {', the '.join(LYING)}")
+    return 0
+
+
 def write_poses(name: str, one: heads.Made, body: bodies.Body) -> Path:
     path = OUT_DIR / "sleepers" / name / "poses.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -179,7 +236,6 @@ def of(name: str) -> int:
     under = (np.asarray(one.rest, dtype=np.float64)[bib], normals(head, one.rest)[bib])
     rest += [in_blender.cloth(piece, joints, body.joint_names, CLOTH[piece.name], under) for piece in body.clothes]
     export.gltf(path, top, *rest, joints)
-    heads.tidy(path.parent)
     write_poses(recipe.name, one, body)
 
     beside = sorted(one for one in path.parent.iterdir() if one != path and (one.stem == path.stem or one.suffix == ".png"))
@@ -192,6 +248,9 @@ def of(name: str) -> int:
     )
     failures += heads.check(path, head, one.rest, body.joints, one.faces, one.frame, one.eyes, name, body.joint_names, one.lashes)
     failures += check(path, figure, body, name, one.rest)
+    # The bed is built last: Blender's scene is emptied for it.
+    write_bed(recipe.name, recipe.seed, one, body, poses_of(one, body))
+    heads.tidy(path.parent)
     for line in failures:
         print(f"FAIL  {line}")
     print("The file holds the sleeper as it was worked out." if not failures else f"{len(failures)} checks failed.")

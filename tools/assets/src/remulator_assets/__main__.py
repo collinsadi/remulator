@@ -9,6 +9,7 @@
     python -m remulator_assets head NAME                the same for a sleeper's head, from its recipe
     python -m remulator_assets sleeper NAME             build a whole sleeper: that head on a body of the sleeper's build, dressed
     python -m remulator_assets poses NAME               work the sleeper's poses out again, and write them beside its file
+    python -m remulator_assets bed NAME                 work the sleeper's bed out again: a mattress, a pillow and a duvet for each way of lying
     python -m remulator_assets candidates 1-18          the heads of a run of seeds, side by side in one file, to choose from
     python -m remulator_assets keep NAME --seed N --circumference 0.58 --skin 0.13,0.05,0.025 --hair 0.012,0.008,0.006
                                                         write a sleeper's recipe: the numbers a seed gives, the head's size,
@@ -39,7 +40,7 @@ EXIT_FAILED = 1
 EXIT_USAGE = 2
 
 # Commands that import Blender.
-NEEDS_BLENDER = frozenset({"doctor", "head", "sleeper", "candidates"})
+NEEDS_BLENDER = frozenset({"doctor", "head", "sleeper", "bed", "candidates"})
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -61,6 +62,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     whole.add_argument("name", help="a sleeper, by the name of its recipe")
     posing = commands.add_parser("poses", help="work a sleeper's poses out again and write them beside its file")
     posing.add_argument("name", help="a sleeper, by the name of its recipe")
+    bedding = commands.add_parser("bed", help="work a sleeper's bed out again and write it beside its file")
+    bedding.add_argument("name", help="a sleeper, by the name of its recipe")
     kept = commands.add_parser("keep", help="write a sleeper's recipe: the numbers a seed gives, and the size the head is to be")
     kept.add_argument("name")
     kept.add_argument("--seed", type=int, required=True)
@@ -117,6 +120,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             from . import sleepers
 
             return sleepers.only_poses(args.name)
+        if args.command == "bed":
+            from . import sleepers
+
+            return sleepers.only_bed(args.name)
         if args.command == "keep":
             from . import heads
 
