@@ -4,6 +4,7 @@
 // particular night: a night that has no deep sleep has no moment for it.
 
 import type { NightView, Stage } from '@remulator/engine';
+import type { View } from '../stage/framing';
 import { EVENT_NOTES, type MadeKind } from './notes';
 
 export interface Moment {
@@ -16,7 +17,24 @@ export interface Moment {
   text: string;
   /** This moment in its own numbers, where it has any. */
   detail?: string;
+  /** Where the camera stands for it: what the caption speaks of is what is looked at. */
+  view: View;
 }
+
+/**
+ * Where the camera stands at each moment. A moment that speaks of the eyes or of a sleeper
+ * falling still is seen from the face, one that speaks of the whole sleeper from the bed.
+ */
+export const VIEW_OF: Record<Moment['id'], View> = {
+  'lights-out': 'bed',
+  sleep: 'face',
+  'k-complex': 'shoulder',
+  spindle: 'face',
+  deep: 'shoulder',
+  turn: 'bed',
+  rem: 'face',
+  morning: 'bed'
+};
 
 /** The captions. Fixed words, a dozen or so each, and no number among them. */
 export const CAPTIONS = {
@@ -55,13 +73,14 @@ export function guidedMoments(view: NightView): Moment[] {
   const moments: Moment[] = [];
   const told = (kind: MadeKind, event: NonNullable<ReturnType<typeof firstEvent>>): string => EVENT_NOTES[kind].says(event);
 
-  moments.push({ id: 'lights-out', time: 20, title: 'Lights out', text: CAPTIONS['lights-out'] });
+  moments.push({ id: 'lights-out', view: VIEW_OF['lights-out'], time: 20, title: 'Lights out', text: CAPTIONS['lights-out'] });
 
   const asleep = stages.findIndex((stage) => stage !== 'W');
   if (asleep >= 0) {
     const stage = stages[asleep]!;
     moments.push({
       id: 'sleep',
+      view: VIEW_OF['sleep'],
       time: Math.max(0, asleep * 30 - LEAD),
       title: 'Sleep begins',
       text: CAPTIONS.sleep[stage],
@@ -75,6 +94,7 @@ export function guidedMoments(view: NightView): Moment[] {
     if (complex)
       moments.push({
         id: 'k-complex',
+        view: VIEW_OF['k-complex'],
         time: Math.max(0, complex.start - LEAD),
         title: 'A K-complex',
         text: CAPTIONS['k-complex'],
@@ -84,6 +104,7 @@ export function guidedMoments(view: NightView): Moment[] {
     if (spindle)
       moments.push({
         id: 'spindle',
+        view: VIEW_OF['spindle'],
         time: Math.max(0, spindle.start - LEAD),
         title: 'A spindle',
         text: CAPTIONS.spindle,
@@ -95,6 +116,7 @@ export function guidedMoments(view: NightView): Moment[] {
   if (deep >= 0) {
     moments.push({
       id: 'deep',
+      view: VIEW_OF['deep'],
       time: deep * 30 + 30,
       title: 'Deep sleep',
       text: CAPTIONS.deep,
@@ -104,6 +126,7 @@ export function guidedMoments(view: NightView): Moment[] {
     if (turn)
       moments.push({
         id: 'turn',
+        view: VIEW_OF['turn'],
         time: Math.max(0, turn.start - LEAD),
         title: 'Turning over',
         text: CAPTIONS.turn,
@@ -117,6 +140,7 @@ export function guidedMoments(view: NightView): Moment[] {
     const dart = view.events({ from: dreaming * 30, to: end }, ['eye-movement']).find((event) => event.values.kind === 0);
     moments.push({
       id: 'rem',
+      view: VIEW_OF['rem'],
       time: Math.max(dreaming * 30, (dart?.start ?? dreaming * 30 + 30) - LEAD),
       title: 'REM sleep',
       text: CAPTIONS.rem,
@@ -129,6 +153,7 @@ export function guidedMoments(view: NightView): Moment[] {
   while (last > 0 && stages[last] === 'W') last -= 1;
   moments.push({
     id: 'morning',
+    view: VIEW_OF['morning'],
     time: Math.min(end - 30, (last + 1) * 30 - LEAD),
     title: 'Morning',
     text: CAPTIONS.morning,

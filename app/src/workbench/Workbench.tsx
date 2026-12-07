@@ -9,7 +9,7 @@ import {
   type UserEvent,
   type UserEventKind
 } from '@remulator/engine';
-import { ArrowUpDown, Headphones, Layers2, Link2, Minus, Moon, Plus, Search, Settings, Tag, UserRound, X } from 'lucide-react';
+import { ArrowUpDown, Camera, Headphones, Layers2, Link2, Minus, Moon, Plus, Search, Settings, Tag, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import type { EngineClient, OpenNight } from '@/engine/client';
@@ -29,7 +29,8 @@ import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
 import { clockSeconds, clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
 import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
-import { askFor, showBody, showClock } from '@/stage/asked';
+import { askFor, lookFrom, showBody, showClock } from '@/stage/asked';
+import { VIEWS, type View } from '@/stage/framing';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
 import { Dock, type DockItem } from '@/ui/Dock';
@@ -47,6 +48,8 @@ const PAGES = [30, 10] as const;
 const GAINS = [0.5, 1, 2, 4] as const;
 
 type SheetId = 'sleeper' | 'band' | 'night' | 'settings';
+/** What the button that moves the camera says it will do, by where the camera will then stand. */
+const LOOKS: Record<View, string> = { bed: 'Look at the whole bed', face: 'Look at the face', shoulder: 'Look over the shoulder' };
 const DOCK: readonly DockItem<SheetId>[] = [
   { id: 'sleeper', label: 'Sleeper', icon: UserRound },
   { id: 'band', label: 'Band', icon: Headphones },
@@ -171,12 +174,17 @@ export default function Workbench() {
           setGuided(true);
         }
       : undefined;
+  // Where the camera stands in the bedroom, and where it goes next when it is asked to move.
+  const [place, setPlace] = useState<View>('bed');
+  useEffect(() => lookFrom(place), [place]);
+  const nextPlace = VIEWS[(VIEWS.indexOf(place) + 1) % VIEWS.length]!;
   // What can be done here, for the palette and the keyboard as for the buttons.
   useActions({
     sleeper: atNight ? () => openSheet('sleeper') : undefined,
     band: atNight ? () => openSheet('band') : undefined,
     night: atNight ? () => openSheet('night') : undefined,
     compare: atNight && comparable ? () => setCompare(!compare) : undefined,
+    look: atNight ? () => setPlace(nextPlace) : undefined,
     link: atNight ? share : undefined,
     settings: () => openSheet('settings'),
     guide
@@ -246,6 +254,17 @@ export default function Workbench() {
           </SceneGlassButton>
         )}
         {phase === 'night' && (
+          <SceneGlassButton
+            aria-label={LOOKS[nextPlace]}
+            title={LOOKS[nextPlace]}
+            data-action="look"
+            data-looking={place}
+            onClick={() => setPlace(nextPlace)}
+          >
+            <Icon as={Camera} />
+          </SceneGlassButton>
+        )}
+        {phase === 'night' && (
           <SceneGlassButton aria-label="Copy a link to this night" title="Copy a link to this night" data-action="link" onClick={share}>
             <Icon as={Link2} />
           </SceneGlassButton>
@@ -306,6 +325,7 @@ export default function Workbench() {
             autoplay={fitting ? 1 : first ? FIRST_SPEED : undefined}
             // The guide waits for the night it is to go through: until then the fitting room's is still on show.
             guided={!fitting && guided && state.settled}
+            onLook={setPlace}
             onGuideEnd={() => {
               markGuided();
               setGuided(false);
@@ -406,6 +426,8 @@ interface NightDeckProps {
   /** True while the night is guided: the deck stops at a few moments of it, each with a caption. */
   guided: boolean;
   onGuideEnd(): void;
+  /** Asks for the camera to stand at one of its places in the bedroom: the guide puts it where each moment is best seen. */
+  onLook(view: View): void;
   /** In the fitting room: who sits there, what they were last asked, and how to ask and to say good night. */
   fitting: {
     name: string;
@@ -429,6 +451,7 @@ function NightDeck({
   onTime,
   guided,
   onGuideEnd,
+  onLook,
   fitting
 }: NightDeckProps) {
   const { view } = night;
@@ -543,6 +566,14 @@ function NightDeck({
   };
   // The guide waits at each moment until it is told to go on: nothing leaves the page by itself.
   const shown = moments[step];
+  // At each moment the camera stands where what the caption speaks of can be seen, and the guide
+  // gives it back as it leaves.
+  const looking = shown?.view;
+  useEffect(() => {
+    if (!looking) return;
+    onLook(looking);
+    return () => onLook('bed');
+  }, [looking, onLook]);
 
   const timeline = useMemo(() => view.timeline(), [view]);
   // Played fast, a page of thirty seconds would flick past: the page then holds minutes, drawn

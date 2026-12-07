@@ -1,7 +1,7 @@
 import { castMember, createNight, EVENT_KINDS, type NightConfig, type SleepEvent, type Stage } from '@remulator/engine';
 import { describe, expect, it } from 'vitest';
 import { EVENT_NOTES, pageSummary, STAGE_NOTES, type MadeKind } from '../src/explain/notes.ts';
-import { CAPTIONS, guidedMoments } from '../src/explain/tour.ts';
+import { CAPTIONS, VIEW_OF, guidedMoments } from '../src/explain/tour.ts';
 
 const STAGES: Stage[] = ['W', 'N1', 'N2', 'N3', 'R'];
 const event = (kind: MadeKind, duration: number, values: Record<string, number>): SleepEvent => ({
@@ -96,6 +96,20 @@ describe('the guided night', () => {
       expect(moment.time).toBeLessThan(night.duration);
       expect(`${moment.title} ${moment.text} ${moment.detail ?? ''}`).not.toMatch(/NaN|undefined/);
     }
+  });
+
+  it('looks at each moment from where what it speaks of can be seen', () => {
+    for (const moment of moments) expect(moment.view).toBe(VIEW_OF[moment.id]);
+    // The eyes are seen from the face, a turn and the room from the bed.
+    expect([VIEW_OF.rem, VIEW_OF.sleep, VIEW_OF.turn, VIEW_OF['lights-out'], VIEW_OF.morning]).toEqual([
+      'face',
+      'face',
+      'bed',
+      'bed',
+      'bed'
+    ]);
+    // And every one of the camera's places is used.
+    expect(new Set(Object.values(VIEW_OF))).toEqual(new Set(['bed', 'face', 'shoulder']));
   });
 
   it('says each moment in about a dozen words, and keeps its numbers apart', () => {

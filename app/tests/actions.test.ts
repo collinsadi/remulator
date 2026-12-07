@@ -10,6 +10,10 @@ describe('the actions of the page', () => {
     expect(new Set(keys).size).toBe(keys.length);
     // What the dock opens and what the transport does are all in the list.
     for (const id of ['sleeper', 'band', 'night', 'play', 'speed', 'next-rem', 'sound']) expect(ids).toContain(id);
+    // So is moving the camera, which has a key of its own.
+    expect(ACTIONS.find((action) => action.id === 'look')).toMatchObject({ key: 'v', where: 'top' });
+    expect(matching('camera', ACTIONS).map((action) => action.id)).toEqual(['look']);
+    expect(matching('face', ACTIONS)[0]!.id).toBe('look');
     expect([keyName(' '), keyName('ArrowLeft'), keyName('r')]).toEqual(['Space', '←', 'R']);
   });
 
