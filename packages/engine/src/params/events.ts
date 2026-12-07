@@ -49,6 +49,9 @@ const BREATH = tuned('breathing rate and regularity by stage (rows night.breathi
 const LOOK = tuned('how the event looks beside real recordings (the discriminator, and the human check)');
 
 const WHERE = tuned('how large each kind of event is on each channel of the lab montage (rows night.events.*_topography)');
+const POLE = tuned(
+  'the size of slow waves through a band on the forehead against their size at F3 and F4, on real nights recorded with both (rows lens.paired.*)'
+);
 
 /**
  * Where on the head each kind of event shows, as a share of where it is largest. The size of an
@@ -64,8 +67,22 @@ export const where = {
     'where.polar_slow',
     2.2,
     'times',
-    'How much larger slow waves and the slow background are at the frontal pole than over the rest of the frontal region.',
+    'How much larger the slow background is at the frontal pole than over the rest of the frontal region.',
     WHERE
+  ),
+  polarFast: p(
+    'where.polar_fast',
+    1.3,
+    'times',
+    'How much larger the background above the slow waves is at the frontal pole than over the rest of the frontal region.',
+    POLE
+  ),
+  polarSlowWave: p(
+    'where.polar_slow_wave',
+    3.6,
+    'times',
+    'How much larger a slow wave or a K-complex is at the frontal pole than over the rest of the frontal region.',
+    POLE
   ),
   vertexAside: p(
     'where.vertex_aside',

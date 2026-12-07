@@ -81,6 +81,27 @@ describe('the patches of cortex on the head', () => {
     expect(weights.fastSpindle[patch('Cz')]).toBeGreaterThan(weights.fastSpindle[patch('Fz')]!);
     expect(read(weights.fastSpindle, 1)).toBeGreaterThan(read(weights.fastSpindle, 0));
   });
+
+  it('reads a slow wave a little larger at the frontal pole than over the rest of the front', () => {
+    const weights = eventWeights(head);
+    const gains = patchGains(head, (['AF7', 'AF8', 'F3', 'F4', 'O1', 'M1'] as const).map(siteDirection));
+    // What a channel reads of a slow wave: the weights of the patches through the head, against the mastoid.
+    const read = (site: number): number => {
+      let sum = 0;
+      for (let p = 0; p < PATCHES.length; p += 1)
+        sum += weights.slowWave[p]! * (gains[site * PATCHES.length + p]! - gains[5 * PATCHES.length + p]!);
+      return sum;
+    };
+    for (const [pole, front] of [
+      [0, 2],
+      [1, 3]
+    ] as const) {
+      // On real nights a band on the forehead reads slow waves 3 to 27 percent larger than F3 and F4 do.
+      expect(read(pole) / read(front)).toBeGreaterThan(1.03);
+      expect(read(pole) / read(front)).toBeLessThan(1.35);
+    }
+    expect(Math.abs(read(4))).toBeLessThan(0.5 * read(2));
+  });
 });
 
 describe('the sources of a night', () => {

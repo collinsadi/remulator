@@ -112,7 +112,7 @@ export function eventWeights(head: Head): EventWeights {
     return weights;
   };
   return {
-    slowWave: scaled((patch) => where.slowWave[patch.region]! * (patch.polar ? where.polarSlow : 1), 0),
+    slowWave: scaled((patch) => where.slowWave[patch.region]! * (patch.polar ? where.polarSlowWave : 1), 0),
     fastSpindle: scaled((patch) => where.fastSpindle[patch.region]!, 1),
     slowSpindle: scaled((patch) => where.slowSpindle[patch.region]!, 0),
     vertex: scaled((patch) => where.vertex[patch.region]! * (patch.side === 0 ? 1 : where.vertexAside), 2),

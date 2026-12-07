@@ -127,7 +127,7 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
         const hz = m * BIN_HZ;
         // How much of the background is slow activity, which is largest at the front, at this frequency.
         const slowShare = 1 / (1 + (hz / 4) * (hz / 4));
-        const place = slowHere * slowShare + topography.fast[region]! * (1 - slowShare);
+        const place = slowHere * slowShare + topography.fast[region]! * (polar ? where.polarFast : 1) * (1 - slowShare);
 
         let flat: number; // power with no rhythm in it
         let rhythms: number; // power of the rhythms that stand on it
