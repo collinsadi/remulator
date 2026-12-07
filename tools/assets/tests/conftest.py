@@ -1,9 +1,9 @@
-"""What the tests share. A test that needs the head model or its sampler takes it from here, and is
-skipped where the inputs have not been fetched: nothing in the tests asks the network."""
+"""What the tests share. A test that needs the head model, its sampler or MakeHuman's figure takes it
+from here, and is skipped where the inputs have not been fetched: nothing in the tests asks the network."""
 
 import pytest
 
-from remulator_assets import gnm
+from remulator_assets import gnm, makehuman
 from remulator_assets.lock import load_lock
 from remulator_assets.paths import CACHE_DIR
 
@@ -44,3 +44,13 @@ def sampler() -> gnm.Sampler:
     from remulator_assets import inputs
 
     return inputs.sampler()
+
+
+@pytest.fixture(scope="session")
+def figure() -> makehuman.Figure:
+    sources = load_lock()
+    if not (CACHE_DIR / f"mpfb-{sources['mpfb'].sha256[:12]}" / ".unpacked").exists():
+        pytest.skip("MakeHuman's figure has not been fetched and unpacked: npm run assets -- fetch mpfb, then build a body")
+    from remulator_assets import inputs
+
+    return inputs.figure()

@@ -1,14 +1,16 @@
-"""The outside inputs of the head, fetched and checked, as paths and as loaded objects."""
+"""The outside inputs of a sleeper, fetched and checked, as paths and as loaded objects."""
 
 import functools
 from pathlib import Path
 
-from . import gnm
+from . import gnm, makehuman
 from .fetch import fetch, unpacked
 from .lock import load_lock
 
 # Where the sampler's weights sit inside the add-on's source.
 _SAMPLER_FILE = Path("addon") / "data" / "semantic_sampler.npz"
+# Where MakeHuman's data sits inside the source of the add-on that carries it.
+_FIGURE_FOLDER = Path("src") / "mpfb" / "data"
 
 
 def head_path() -> Path:
@@ -32,3 +34,17 @@ def head() -> gnm.Head:
 @functools.cache
 def sampler() -> gnm.Sampler:
     return gnm.Sampler(sampler_path())
+
+
+def figure_path() -> Path:
+    """MakeHuman's folder of data: the one part of its add-on that is used. None of the add-on's code is run."""
+    folder = unpacked("mpfb", load_lock())
+    found = [top / _FIGURE_FOLDER for top in folder.iterdir() if (top / _FIGURE_FOLDER / "3dobjs").is_dir()]
+    if len(found) != 1:
+        raise FileNotFoundError(f"the add-on's source holds {len(found)} folders of data where one was expected")
+    return found[0]
+
+
+@functools.cache
+def figure() -> makehuman.Figure:
+    return makehuman.load(figure_path())
