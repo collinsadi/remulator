@@ -32,6 +32,7 @@
     "validate": "uv run --project tools/validate python -m remulator_validate",
     "test:validate": "uv run --project tools/validate pytest -q tools/validate",
     "assets": "uv run --project tools/assets python -m remulator_assets",
+    "look": "npm run build:bench --workspace @remulator/app && node scripts/look.mjs",
     "test:assets": "uv run --project tools/assets pytest -q tools/assets/tests",
     "engines": "node scripts/engines.mjs"
   },
