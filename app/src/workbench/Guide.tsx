@@ -30,7 +30,8 @@ export function Guide({ moments, index, onGo, onEnd }: GuideProps) {
       {/* Read out as the guide moves on. */}
       <div aria-live="polite">
         <h2 className="mt-0.5 text-body font-medium text-fg">{moment.title}</h2>
-        <p className="mt-1 text-label text-fg-soft">{moment.text}</p>
+        <p className="mt-1 text-small text-fg-soft">{moment.text}</p>
+        {moment.detail && <p className="mt-1 text-label text-fg-2 tabular-nums">{moment.detail}</p>}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button

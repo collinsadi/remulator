@@ -1,7 +1,7 @@
 import { castMember, createNight, EVENT_KINDS, type NightConfig, type SleepEvent, type Stage } from '@remulator/engine';
 import { describe, expect, it } from 'vitest';
 import { EVENT_NOTES, pageSummary, STAGE_NOTES, type MadeKind } from '../src/explain/notes.ts';
-import { guidedMoments } from '../src/explain/tour.ts';
+import { CAPTIONS, guidedMoments } from '../src/explain/tour.ts';
 
 const STAGES: Stage[] = ['W', 'N1', 'N2', 'N3', 'R'];
 const event = (kind: MadeKind, duration: number, values: Record<string, number>): SleepEvent => ({
@@ -94,8 +94,23 @@ describe('the guided night', () => {
     for (const moment of moments) {
       expect(moment.time).toBeGreaterThanOrEqual(0);
       expect(moment.time).toBeLessThan(night.duration);
-      expect(`${moment.title} ${moment.text}`).not.toMatch(/NaN|undefined/);
+      expect(`${moment.title} ${moment.text} ${moment.detail ?? ''}`).not.toMatch(/NaN|undefined/);
     }
+  });
+
+  it('says each moment in about a dozen words, and keeps its numbers apart', () => {
+    const words = (text: string): number => text.split(/\s+/).filter(Boolean).length;
+    const all = [...Object.values(CAPTIONS).flatMap((one) => (typeof one === 'string' ? [one] : Object.values(one)))];
+    for (const caption of all) {
+      expect(words(caption)).toBeLessThanOrEqual(16);
+      expect(caption.replace(/\bN[123]\b/g, '')).not.toMatch(/\d/);
+    }
+    for (const moment of moments) {
+      expect(all).toContain(moment.text);
+      expect(moment.title).not.toMatch(/\d/);
+    }
+    // A whole number of hours is said as that.
+    expect(moments.at(-1)!.detail).toMatch(/^Asleep for \d+ h( \d+ min)? of 8 h in bed\.$/);
   });
 
   it('stops only at what the night holds', () => {
@@ -104,8 +119,8 @@ describe('the guided night', () => {
       const moment = byId.get(kind)!;
       const found = night.events({ from: moment.time, to: moment.time + 6 }, [kind]);
       expect(found.length).toBeGreaterThan(0);
-      // The caption gives that event's own numbers.
-      expect(moment.text).toContain(`This one: ${EVENT_NOTES[kind].says(found[0]!)}`);
+      // Under the caption are that event's own numbers.
+      expect(moment.detail).toBe(EVENT_NOTES[kind].says(found[0]!));
     }
     expect(stageAt(byId.get('deep')!.time)).toBe('N3');
     expect(stageAt(byId.get('rem')!.time + 5)).toBe('R');
