@@ -63,18 +63,41 @@ def _mesh(head: gnm.Head, vertices: np.ndarray, name: str) -> bpy.types.Mesh:
     return mesh
 
 
-def _dress(material: bpy.types.Material, pictures: Mapping[str, Path]) -> None:
-    """Give a material its pictures: what it reflects, and how dull it is."""
+# The name by which Blender's glTF exporter knows the node that carries what a material says beyond
+# the shader's own inputs. A node group of this name with an input called Occlusion is what it reads.
+_BEYOND = "glTF Material Output"
+
+
+def dress(body: bpy.types.Object, pictures: Mapping[str, Path]) -> None:
+    """Give the skin of a head its pictures.
+
+    `colour` is what the skin reflects. `orm` is one picture of three things, as glTF keeps them:
+    its red says how open each texel is to the light about it, its green how dull the skin is
+    there, and its blue how much of a metal it is, which is not at all.
+    """
+    material = body.data.materials[gnm.PARTS.index("skin")]
     nodes, links = material.node_tree.nodes, material.node_tree.links
     shader = nodes.get("Principled BSDF")
-    for kind, socket, is_colour in (("colour", "Base Color", True), ("roughness", "Roughness", False)):
-        if kind not in pictures:
-            continue
-        picture = nodes.new("ShaderNodeTexImage")
-        picture.image = bpy.data.images.load(str(pictures[kind]))
-        # Only what is seen as a colour is stored the way a screen shows colour.
-        picture.image.colorspace_settings.name = "sRGB" if is_colour else "Non-Color"
-        links.new(picture.outputs["Color"], shader.inputs[socket])
+
+    colour = nodes.new("ShaderNodeTexImage")
+    colour.image = bpy.data.images.load(str(pictures["colour"]))
+    links.new(colour.outputs["Color"], shader.inputs["Base Color"])
+
+    three = nodes.new("ShaderNodeTexImage")
+    three.image = bpy.data.images.load(str(pictures["orm"]))
+    # Numbers, not a colour: they are not to be read the way a screen shows colour.
+    three.image.colorspace_settings.name = "Non-Color"
+    apart = nodes.new("ShaderNodeSeparateColor")
+    links.new(three.outputs["Color"], apart.inputs["Color"])
+    links.new(apart.outputs["Green"], shader.inputs["Roughness"])
+    links.new(apart.outputs["Blue"], shader.inputs["Metallic"])
+    group = bpy.data.node_groups.get(_BEYOND)
+    if group is None:
+        group = bpy.data.node_groups.new(_BEYOND, "ShaderNodeTree")
+        group.interface.new_socket("Occlusion", socket_type="NodeSocketFloat", in_out="INPUT")
+    beyond = nodes.new("ShaderNodeGroup")
+    beyond.node_tree = group
+    links.new(apart.outputs["Red"], beyond.inputs["Occlusion"])
 
 
 def plain(
@@ -100,19 +123,15 @@ def build(
     faces: Mapping[str, np.ndarray],
     name: str,
     notes: Mapping[str, object] | None = None,
-    skin: Mapping[str, Path] | None = None,
 ) -> tuple[bpy.types.Object, bpy.types.Object]:
     """Build a head and its rig. Returns the mesh and the armature.
 
     `vertices` and `joints` are the head at rest, in the model's axes. `faces` maps the name of each
     face the head can make to its (V, 3) offsets from rest. `notes` is kept on the mesh as it is
     given, and goes into the file with it: plain numbers, names, and lists and tables of them, in
-    the model's axes. `skin` names the pictures of the skin, if it has any: its `colour` and its
-    `roughness`.
+    the model's axes.
     """
     mesh = _mesh(head, vertices, name)
-    if skin:
-        _dress(mesh.materials[gnm.PARTS.index("skin")], skin)
 
     body = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(body)

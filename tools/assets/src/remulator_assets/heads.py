@@ -51,8 +51,9 @@ def build(
     is made larger or smaller, evenly, until it is that far round. With a `tone` the head is
     given a skin of that tone, mottled as `seed` decides. Without one it is left plain.
     """
-    from .blender import export, scene
+    from .blender import bake, export, scene
     from .blender.head import build as in_blender
+    from .blender.head import dress
 
     head = inputs.head()
     sampler = inputs.sampler()
@@ -69,14 +70,34 @@ def build(
         frame = sites.measure(head, rest)
 
     eyes = {eye.side: expressions.eye_shape(rest, joints, eye) for eye in expressions.eyes(head)}
-    pictures: dict[str, Path] = {}
+    notes: dict[str, object] = {"frame": frame.notes(), "eyes": eyes}
     if tone is not None:
-        made = skins.skin_of(head, rest, uvspace.skin_layout(head, SKIN_SIZE), tone, seed)
-        for kind in ("colour", "roughness", "flush", "thickness"):
-            pictures[kind] = png.write(WORK_DIR / name / "skin" / f"{kind}.png", getattr(made, kind))
+        # Two pictures go out beside the head that glTF has no place for. The head says what they are called.
+        notes["skin"] = {"flush": "flush.png", "thickness": "thickness.png"}
 
     scene.empty()
-    body, rig = in_blender(head, rest, joints, faces, name, {"frame": frame.notes(), "eyes": eyes}, pictures)
+    body, rig = in_blender(head, rest, joints, faces, name, notes)
+    failures: list[str] = []
+    if tone is not None:
+        layout = uvspace.skin_layout(head, SKIN_SIZE)
+        made = skins.skin_of(head, rest, layout, tone, seed)
+        # How open each texel is to the light about it, from the head as it now stands in Blender.
+        shut_in = bake.open_to_the_sky(body, "skin", SKIN_SIZE)
+        failures += _unlikely(head, layout, shut_in)
+        opened = np.round(np.clip(layout.spread(np.where(layout.covered, shut_in, 0.0)), 0, 1) * 255).astype(np.uint8)
+        work = WORK_DIR / name / "skin"
+        dress(
+            body,
+            {
+                "colour": png.write(work / "colour.png", made.colour),
+                "orm": png.write(work / "orm.png", np.dstack([opened, made.roughness, np.zeros_like(opened)])),
+            },
+        )
+        # A sleeper's folder is the sleeper's alone: pictures left in it by an earlier build are not left to be served.
+        for stale in path.parent.glob("*.png"):
+            stale.unlink()
+        for kind in ("flush", "thickness"):
+            png.write(path.parent / f"{kind}.png", getattr(made, kind))
     export.gltf(path, body, rig)
     beside = sorted(one for one in path.parent.iterdir() if one != path and (one.stem == path.stem or one.suffix == ".png"))
     size = sum(one.stat().st_size for one in (path, *beside))
@@ -86,14 +107,42 @@ def build(
         f" and {frame.ear_to_ear * 100:.1f} cm from ear to ear, with {len(frame.sites)} sites."
     )
 
-    failures = check(path, head, rest, joints, faces, frame, eyes)
-    skin_material = next(one for one in glb.read(path)[0]["materials"] if one["name"] == "skin")
-    if (tone is not None) != ("baseColorTexture" in skin_material.get("pbrMetallicRoughness", {})):
+    failures += check(path, head, rest, joints, faces, frame, eyes)
+    document = glb.read(path)[0]
+    skin_material = next(one for one in document["materials"] if one["name"] == "skin")
+    held = skin_material.get("pbrMetallicRoughness", {})
+    if (tone is not None) != ("baseColorTexture" in held):
         failures.append("the skin has pictures where it should have none, or none where it should have them")
+    if tone is not None:
+        three = [held.get("metallicRoughnessTexture", {}).get("index"), skin_material.get("occlusionTexture", {}).get("index")]
+        if three[0] is None or three[0] != three[1]:
+            failures.append("how dull the skin is and how open it is to the light are not one picture in the file")
+        named = [image.get("uri") for image in document.get("images", [])]
+        if sorted(named) != ["colour.png", "orm.png"]:
+            failures.append(f"the head's pictures are {named}, not colour.png and orm.png beside it")
     for line in failures:
         print(f"FAIL  {line}")
     print("The file holds the head as the model gives it." if not failures else f"{len(failures)} checks failed.")
     return 0 if not failures else 1
+
+
+def _unlikely(head: gnm.Head, layout: uvspace.Layout, shut_in: np.ndarray) -> list[str]:
+    """What is wrong with a picture of how open the skin is to the light, if anything is."""
+
+    def over(*names: str) -> float:
+        share = np.zeros(len(head.vertices))
+        for name in names:
+            share = np.maximum(share, head.group(name))
+        return float(shut_in[(layout.of(share.astype(np.float64)) > 0.9) & layout.covered].mean())
+
+    wrong = []
+    if over("forehead_region") < 0.95:
+        wrong.append(f"the forehead is in the open, and the bake has it {over('forehead_region'):.2f} open")
+    if over("mouth_sock") > 0.4 or over("eye_sockets") > 0.4:
+        wrong.append("the lining of the mouth and of the lids is shut in, and the bake has it in the open")
+    if not over("forehead_region") > over("ears") > over("mouth_sock"):
+        wrong.append("an ear should be less open than the forehead and more than the inside of the mouth")
+    return wrong
 
 
 def keep(name: str, seed: int, circumference: float, tone: tuple[float, float, float]) -> int:
@@ -191,8 +240,9 @@ def check(
             if apart > CLOSE:
                 failures.append(f"the {side} eye's shape is written {apart * 1000:.4f} mm from what was measured")
 
-    # A file says where a head's sites are, how its eyes are shaped and what its faces are called, and nothing else of its own.
-    stray = [key for node in document["nodes"] for key in node.get("extras", {}) if key not in ("frame", "eyes")]
+    # A file says where a head's sites are, how its eyes are shaped, what its faces are called and which pictures
+    # lie beside it, and nothing else of its own.
+    stray = [key for node in document["nodes"] for key in node.get("extras", {}) if key not in ("frame", "eyes", "skin")]
     stray += [key for mesh in meshes for key in mesh.get("extras", {}) if key != "targetNames"]
     stray += [key for key in document.get("scenes", [{}])[0].get("extras", {})]
     if stray:
