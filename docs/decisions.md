@@ -953,3 +953,43 @@ eye that looks up or down are built without a swell of their own.
 
 **Also considered.** A face for each way the eye can point: the eye moves without steps, and each face costs every vertex
 again.
+
+## A head is a glTF description with its data and pictures beside it
+
+7 December 2026
+
+**Decided.** A built head is written as `head.gltf`, with its data in `head.bin` and each picture of its skin as a file of its
+own in the same folder. The reader in the asset build and the validator take a description's data and pictures from its own
+folder and from nowhere else.
+
+**Why.** The site's policy lets a page ask only its own origin for anything. Pictures packed inside one binary file reach the
+page as addresses of another kind, made up in the browser, and the policy refused them: a head drew with no skin, and the
+page said why. Files of their own are asked for from the site's own origin like everything else. They can also arrive after
+the mesh, and be swapped for smaller ones on a slower machine.
+
+**Also considered.** Letting the policy allow those made-up addresses. It is a small widening and may yet be needed, for the
+worker that unpacks compressed textures. It was not worth making for what plain files do without it.
+
+## The head's skin is made by rule, and a painted skin is kept for the body
+
+7 December 2026
+
+**Decided.** The skin of a sleeper's head is worked out by script, and no photograph or painting is in it. A sleeper's recipe
+gives the skin's tone as three numbers: what the skin itself reflects of red, green and blue. Over the face that tone shifts
+with blood and with the skin's brown pigment, each given as so much more or less than plain skin for the parts the head model
+marks on its mesh: more blood in the lips, the cheeks, the nose and the ears, more pigment round the eyes, less on the lips.
+Noise mottles both, worked out at each texel's place on the surface, so that the pattern has no seam. Four pictures come of
+it at 2048 texels a side: colour, roughness, where a flush shows, and how much flesh is behind the skin.
+
+**Why.** The other source that could be had was the skins of the MakeHuman project, which are free of any condition. Each is
+one picture of 2048 texels of a whole body. The face in it is about two texels to a millimetre, where the head's own square
+holds four to five; short hair is painted onto the scalp and brows over the eyes, and a sleeper here wears hair of their own;
+and the skins come in a handful of kinds, named for groups of people, where a tone as three numbers can be any tone. For a
+body under a duvet, with its own layout, they will serve.
+
+**What is not right yet.** There are no pores and no creases: skin this smooth reads as plastic. The inside of a nostril is
+as bright as a lip, because nothing yet says how little light reaches it. Light does not pass into the skin. Every number in
+the rule was set by eye against lit pictures of one head, and none is a measurement.
+
+**Also considered.** The procedural skin of the add-on that carries the sampler's weights: none of that add-on's code is run.
+A painted skin moved onto the head's layout: the figures above.

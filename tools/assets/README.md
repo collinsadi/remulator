@@ -61,18 +61,31 @@ is chosen by eye from the heads of a run of seeds, and kept as a recipe:
 ```sh
 npm run assets -- candidates 1-18 --name sheet-1                # eighteen heads side by side: out/candidates/sheet-1.glb
 npm run look -- --out some/folder --at 'asset=candidates/sheet-1.glb&flat=1.25&view=0,0,3' --name sheet-1
-npm run assets -- keep sam --seed 27 --circumference 0.58       # writes recipes/sleepers/sam.json
+npm run assets -- keep sam --seed 27 --circumference 0.58 --skin 0.1301,0.0513,0.0252   # writes recipes/sleepers/sam.json
 ```
 
-A recipe holds a name, the seed, the 253 numbers the seed gave, and how far round the finished
-head is to be, in metres. It holds nothing else, and a recipe with anything else in it is refused.
-The build makes the head larger or smaller, evenly, until it measures what the recipe says. Who a
-sleeper is (an age, a sex, a way of sleeping) is said once, in the engine's cast.
+A recipe holds a name, the seed, how far round the finished head is to be in metres, the tone of
+the skin as what it reflects of red, green and blue, and the 253 numbers the seed gave. It holds
+nothing else, and a recipe with anything else in it is refused. The build makes the head larger or
+smaller, evenly, until it measures what the recipe says. Who a sleeper is (an age, a sex, a way of
+sleeping) is said once, in the engine's cast.
+
+### A skin
+
+`skin.py` makes the skin of a head by rule: no photograph is in it. On the recipe's tone, each
+part of the face that the head model marks shows more or less blood and more or less of the
+skin's brown pigment (the lips, the cheeks, the nose, the ears, the skin round the eyes), and
+noise mottles both. The noise is worked out at each texel's own place on the surface
+(`uvspace.py` says where that is, `noise.py` has no state), so the pattern runs unbroken over the
+head. Four pictures come of it, 2048 texels a side: `colour`, `roughness`, `flush` (where a rush
+of blood shows) and `thickness` (where light comes through). The first two go out with the head.
 
 ### What a head's file holds
 
-A head's file is one binary glTF, in the model's own axes: metres, +Y up, the face toward +Z, the
-sleeper's left toward +X. It holds:
+A head is a glTF description (`head.gltf`) with its data (`head.bin`) and its pictures
+(`colour.png`, `roughness.png`) beside it, each a plain file: a page that may ask only its own
+origin for things can load those. It is in the model's own axes: metres, +Y up, the face toward
++Z, the sleeper's left toward +X. It holds:
 
 - the mesh in five parts, each with its own material: skin, eye, cornea, teeth, tongue;
 - a morph target for each face a sleeper makes: `eyes_closed`, `lids_up`, `lids_down`, `mouth_open`,
