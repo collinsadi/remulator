@@ -135,14 +135,11 @@ def test_the_poses_are_the_five_ways_the_engine_has_a_sleeper_lie():
 
 
 @pytest.fixture(scope="module")
-def sam(head, figure, sampler):
-    from remulator_assets import inputs, sleepers
+def posed(sam):
+    """Sam's head, his body, and his poses as they are told."""
+    from remulator_assets import sleepers
 
-    try:
-        inputs.garment(bodies.SUIT)
-    except FileNotFoundError:
-        pytest.skip("MakeHuman's clothes have not been fetched: npm run assets -- fetch makehuman-system-assets")
-    _, one, body = sleepers.worked_out("sam")
+    _, one, body = sam
     return one, body, sleepers.poses_of(one, body)
 
 
@@ -167,7 +164,8 @@ def hands_of(sam, parts: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     return {side: parts["body"][np.abs(np.linalg.norm(parts["body"] - wrist, axis=1) - 0.13) < 0.07] for side, wrist in wrists.items()}
 
 
-def test_every_pose_is_told_as_turns_of_joints_the_sleeper_has_and_a_move(sam):
+def test_every_pose_is_told_as_turns_of_joints_the_sleeper_has_and_a_move(posed):
+    sam = posed
     _, body, told = sam
     assert list(told) == list(POSES)
     for name, pose in told.items():
@@ -179,7 +177,8 @@ def test_every_pose_is_told_as_turns_of_joints_the_sleeper_has_and_a_move(sam):
     assert "seat" in told["upright"] and "seat" not in told["back"]
 
 
-def test_on_the_back_the_sleeper_lies_level_with_a_hand_on_the_belly(sam):
+def test_on_the_back_the_sleeper_lies_level_with_a_hand_on_the_belly(posed):
+    sam = posed
     _, body, _ = sam
     parts = laid(sam, "back")
     names = body.joint_names
@@ -199,7 +198,8 @@ def test_on_the_back_the_sleeper_lies_level_with_a_hand_on_the_belly(sam):
     assert 0.002 < far.min() < 0.02
 
 
-def test_on_a_side_the_shoulder_and_the_hip_both_come_down_and_the_other_side_is_its_mirror_image(sam):
+def test_on_a_side_the_shoulder_and_the_hip_both_come_down_and_the_other_side_is_its_mirror_image(posed):
+    sam = posed
     _, body, _ = sam
     names = body.joint_names
     left, right = laid(sam, "left"), laid(sam, "right")
@@ -221,7 +221,8 @@ def test_on_a_side_the_shoulder_and_the_hip_both_come_down_and_the_other_side_is
     assert (left["joints"][names.index("left_eye")] - left["joints"][names.index("head")])[0] > 0.05
 
 
-def test_on_the_front_the_face_is_turned_aside_and_the_hands_lie_on_the_bed(sam):
+def test_on_the_front_the_face_is_turned_aside_and_the_hands_lie_on_the_bed(posed):
+    sam = posed
     _, body, _ = sam
     names = body.joint_names
     parts = laid(sam, "front")
@@ -234,7 +235,8 @@ def test_on_the_front_the_face_is_turned_aside_and_the_hands_lie_on_the_bed(sam)
         assert 0.002 < hand[:, 1].min() < 0.02
 
 
-def test_upright_the_sleeper_sits_with_the_feet_on_the_floor_and_the_hands_on_the_thighs(sam):
+def test_upright_the_sleeper_sits_with_the_feet_on_the_floor_and_the_hands_on_the_thighs(posed):
+    sam = posed
     _, body, told = sam
     names = body.joint_names
     parts = laid(sam, "upright")

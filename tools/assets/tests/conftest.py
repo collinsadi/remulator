@@ -54,3 +54,15 @@ def figure() -> makehuman.Figure:
     from remulator_assets import inputs
 
     return inputs.figure()
+
+
+@pytest.fixture(scope="session")
+def sam(head, figure, sampler):
+    """Sam worked out whole: the recipe, the head, and the body under it."""
+    from remulator_assets import bodies, inputs, sleepers
+
+    try:
+        inputs.garment(bodies.SUIT)
+    except FileNotFoundError:
+        pytest.skip("MakeHuman's clothes have not been fetched: npm run assets -- fetch makehuman-system-assets")
+    return sleepers.worked_out("sam")
