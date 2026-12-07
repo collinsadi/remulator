@@ -30,11 +30,24 @@ const ROUND: readonly BodyPosition[] = ['back', 'left', 'front', 'right'];
 /** How long a sleeper takes to turn from one way of lying to the next, in seconds. */
 const TURNS_IN = 1.5;
 /** From one room to the other, in seconds: how long the picture takes to go dark, how long it stays dark, and how long it takes to come back. */
-const DIP = { out: 0.32, dark: 0.08, back: 0.6 };
+const DIP = { out: 0.7, dark: 0.1, back: 0.9 };
 /** How closely the chest that is drawn follows the breath it is told, in seconds. */
 const BREATHES_IN = 0.12;
-/** How closely the bedroom's light follows the clock, in seconds: a lamp put out, or a playhead dragged to dawn, is seen to change and not to cut. */
-const LIGHTS_IN = 0.3;
+/**
+ * How closely the bedroom's light follows the clock, in seconds: a lamp put out, or a playhead
+ * dragged to dawn, is seen to change and not to cut. Nineteen parts in twenty of a change are
+ * made in three times this: no brightness on the page changes faster than over a second and a half.
+ */
+const LIGHTS_IN = 0.6;
+/**
+ * A dark face in a dark room is all but lost at the opening that suits the room. From the face's
+ * own place the lens opens up to this much further, in full where the room is at its darkest and
+ * not at all by day: the two openings between which that is judged are the room's own, by night
+ * and by day.
+ */
+const FACE_OPENS = 0.7;
+const NIGHT_LENS = 1.7;
+const DAY_LENS = 1;
 /** A bedroom that has not been told the time is as a night begins: late, with the lamp on. */
 const EVENING: StageClock = { hour: 23, since: 0 };
 
@@ -215,6 +228,8 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
   let hour = EVENING.hour;
   let lamp = lampAt(EVENING.since);
   let lit = 0;
+  // How much further open the lens is than the room alone asks for.
+  let opened = 1;
   // Turning over in bed: from one way of lying to the next, and the ways still to come after that.
   let roll: { from: BodyPosition; to: BodyPosition; then: BodyPosition[]; began: number } | null = null;
   // Going from one room to the other: the picture goes dark, the room is changed, and it comes back.
@@ -245,11 +260,20 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       hour = Math.abs(hours) * (1 - by) < 0.004 ? at.hour : hour + hours * by;
       lamp = Math.abs(level) * (1 - by) < 0.01 ? lampAt(at.since) : lamp + level * by;
       bedroom.setLight(daylightAt(((hour % 24) + 24) % 24), lamp);
+      // For the face the lens opens further, the darker the room is: see FACE_OPENS.
+      const wide = opening();
+      opened = Math.abs(wide - opened) * (1 - by) < 0.004 ? wide : opened + (wide - opened) * by;
     }
-    renderer.toneMappingExposure = (room === 'bedroom' && bedroom ? bedroom.exposure : studio.exposure) * dim;
+    renderer.toneMappingExposure = (room === 'bedroom' && bedroom ? bedroom.exposure * opened : studio.exposure) * dim;
   }
+  /** How much further the lens is to be open than the room alone asks for: for the face, by as much as the room is dark. */
+  const opening = (): number => {
+    if (view !== 'face' || !bedroom) return 1;
+    return 1 + FACE_OPENS * Math.min(1, Math.max(0, (bedroom.exposure - DAY_LENS) / (NIGHT_LENS - DAY_LENS)));
+  };
   // (Going round the day leaves a hair's breadth of rounding: nothing that small is light still to come.)
-  const lighting = (): boolean => room === 'bedroom' && behind().some((left) => Math.abs(left) > 1e-9);
+  const lighting = (): boolean =>
+    room === 'bedroom' && (behind().some((left) => Math.abs(left) > 1e-9) || Math.abs(opening() - opened) > 1e-9);
 
   /** Puts the sleeper in a pose at once, in the room that goes with it: one who sits in the fitting room, one who lies in the bedroom. */
   function enter(pose: BodyPosition) {
@@ -462,6 +486,7 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       if (next === view) return;
       view = next;
       compose(false);
+      // The lens opens or closes for the new place over the moments that follow.
       schedule();
     },
     get showing() {
