@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './look.css';
+import { frameOf, marksOf } from './marks';
 import { shotOf } from './shot';
 
 const RADIANS = Math.PI / 180;
@@ -47,6 +48,15 @@ file.scene.traverse((node) => {
   const skinned = node as THREE.SkinnedMesh;
   if (skinned.isSkinnedMesh) for (const bone of skinned.skeleton.bones) joints.set(bone.name, bone);
 });
+// The sites the file carries are where they lie on the head at rest. Marked while the head is
+// still at rest and handed to its joint, they go where the head goes.
+const frame = shot.sites ? frameOf(file.scene) : null;
+if (frame) {
+  const marks = marksOf(frame);
+  scene.add(marks);
+  joints.get('head')?.attach(marks);
+}
+
 // A joint at rest has no turn of its own in the file, so a turn given to it is a turn in the head's
 // axes: about Y to the sleeper's left, about X downward.
 const turnTo = (name: string, [left, up]: readonly [number, number]): void => {
@@ -61,6 +71,7 @@ const box = new THREE.Box3().setFromObject(file.scene);
 const middle = box.getCenter(new THREE.Vector3());
 const eyes = joints.get('left_eye')?.getWorldPosition(new THREE.Vector3());
 if (eyes) middle.set(0, eyes.y - 0.02, middle.z);
+if (shot.aim) middle.set(...shot.aim);
 const [round, above, away] = shot.view;
 camera.position.set(
   middle.x + away * Math.sin(round * RADIANS) * Math.cos(above * RADIANS),
@@ -83,3 +94,4 @@ draw();
 const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2';
 document.body.dataset.ready = backend;
 document.body.dataset.faces = said.join(',');
+document.body.dataset.sites = String(frame ? Object.keys(frame.sites).length : 0);

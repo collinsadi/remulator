@@ -12,6 +12,10 @@ export interface Shot {
   turn: readonly [left: number, up: number];
   /** Where the camera stands: degrees round to the sleeper's left, degrees above, and metres away. */
   view: readonly [round: number, above: number, away: number];
+  /** What the camera looks at, in the asset's own axes in metres. The middle of what is shown, if nothing is said. */
+  aim: readonly [x: number, y: number, z: number] | null;
+  /** True to mark the electrode sites the file carries for its head. */
+  sites: boolean;
   /** True to draw with WebGL 2 even where WebGPU is there. */
   webgl: boolean;
 }
@@ -22,6 +26,8 @@ export const FIRST_SHOT: Shot = {
   gaze: [0, 0],
   turn: [0, 0],
   view: [28, 6, 0.62],
+  aim: null,
+  sites: false,
   webgl: false
 };
 
@@ -48,6 +54,8 @@ export function shotOf(search: string): Shot {
     gaze: (numbers(asked.get('gaze'), 2) as [number, number] | null) ?? FIRST_SHOT.gaze,
     turn: (numbers(asked.get('turn'), 2) as [number, number] | null) ?? FIRST_SHOT.turn,
     view: (numbers(asked.get('view'), 3) as [number, number, number] | null) ?? FIRST_SHOT.view,
+    aim: numbers(asked.get('aim'), 3) as [number, number, number] | null,
+    sites: asked.get('sites') === '1',
     webgl: asked.get('webgl') === '1'
   };
 }
