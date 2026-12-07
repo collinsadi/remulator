@@ -237,7 +237,7 @@ const ALL_ROUND = { round: null, high: [-10, 55], near: [0.6, 1.7], closest: 0.4
  * and clear of the lamp by the pillow.
  */
 export const LIMITS: Readonly<Record<View, Limits>> = {
-  seated: { ...ALL_ROUND, near: [0.5, 1.7], drops: 0.5 },
+  seated: { ...ALL_ROUND, near: [0.45, 1.7], drops: 0.6 },
   eyes: { ...ALL_ROUND, closest: 0.25 },
   side: ALL_ROUND,
   bed: { round: [22, 96], high: [3, 45], near: [0.75, 1.5], closest: 1.5 },

@@ -275,11 +275,11 @@ describe('a camera turned by hand', () => {
     const limits = LIMITS.seated;
     const back = held({ round: 0, high: 0, near: 0.001 }, seated, limits);
     const drawn = turned(seated, back, limits);
-    // As far back as it goes of all it could: it has come down by that share of half a metre, and still looks along the same line.
+    // As far back as it goes of all it could: it has come down by that share of six tenths of a metre, and still looks along the same line.
     const share = (1 / back.near - 1) / (1 / limits.near[0] - 1);
     expect(share).toBeGreaterThan(0.5);
     expect(share).toBeLessThanOrEqual(1);
-    expect(seated.aim[1] - drawn.aim[1]).toBeCloseTo(0.5 * share);
+    expect(seated.aim[1] - drawn.aim[1]).toBeCloseTo(0.6 * share);
     expect(stands(drawn).high).toBeCloseTo(stands(seated).high);
     expect(stands(drawn).round).toBeCloseTo(stands(seated).round);
     // Brought nearer it stays on the head, and so does a camera that looks at the eyes or the ear, wherever it is drawn to.
