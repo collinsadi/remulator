@@ -1,0 +1,254 @@
+// A sleeper on the stage: the file the asset build writes, with everything that is drawn by
+// rule put on it, and a small handle to move it by.
+//
+// The file holds a head, or a whole sleeper: a head on a body, dressed. What is drawn by rule is
+// the hair, the brows and the lashes, the swell of each cornea under a closed lid, and the clear
+// front of each eye. What moves it is a pose for the whole body, a turn of the head and of the
+// eyes on top of that, and the faces the head can make.
+//
+// Nothing here decides what is shown. It is told, and draws that.
+import * as THREE from 'three/webgpu';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { texture, uniform, uv } from 'three/tsl';
+import type { EyeShape } from './cornea';
+import { BROWS, cropOf, cropOn, lashesOf, shadeUnder } from './hair';
+import type { Hair } from './hair';
+import { lidsOverCorneas } from './lids';
+import type { LidEye } from './lids';
+
+const RADIANS = Math.PI / 180;
+
+/** One of the ways a sleeper lies, as the file of poses beside the sleeper's own tells it. */
+export interface Pose {
+  /** For every joint that turns: an axis times an angle in radians, in the axes the joints above have left it in. */
+  turns: Readonly<Record<string, readonly [number, number, number]>>;
+  /** Added to where the first joint stands: it sets the sleeper down on the level of Y = 0. */
+  move: readonly [number, number, number];
+  /** For one who sits: how high the top of the seat is above the floor. */
+  seat?: number;
+}
+
+/** Where hair grows on a head, as its file says. */
+interface Grown {
+  grows: string;
+  colour: [number, number, number];
+}
+
+export interface SleeperOptions {
+  /** False to leave the lids as the faces alone put them, without the swell of the cornea under them. */
+  lids?: boolean;
+}
+
+export interface Sleeper {
+  /** What to add to a scene. */
+  readonly scene: THREE.Group;
+  /** The joints, by the names the file gives them. */
+  readonly joints: ReadonlyMap<string, THREE.Object3D>;
+  /** The poses the file of poses holds, by name. None for a head alone. */
+  readonly poses: Readonly<Record<string, Pose>>;
+  /** The faces the head can make, by name. */
+  readonly faces: readonly string[];
+  /** How far each face is turned up, from 0 to 1. A face not named is not made. */
+  setFaces(weights: Readonly<Record<string, number>>): void;
+  /** Puts the sleeper in a pose, or at rest with nothing. Gives back the pose, or nothing if there is none of that name. */
+  setPose(name: string | null): Pose | null;
+  /** Turns the head on top of the pose, in degrees: to the sleeper's left, and up. */
+  setTurn(left: number, up: number): void;
+  /** Turns both eyes, in degrees: to the sleeper's left, and up. */
+  setGaze(left: number, up: number): void;
+  /** Gives the head its hair, or none. Brows and lashes stay. */
+  setHair(hair: Hair | null): void;
+  /** To be called before each frame is drawn: the lids are told where the eyes now point. */
+  beforeFrame(): void;
+  /** The room the sleeper takes up as it is posed. */
+  reach(): THREE.Box3;
+}
+
+/**
+ * Loads a sleeper, or a head alone, from the file at an address, with its picture of where hair
+ * grows and its poses from beside it. A file that holds neither is given back as it is, to be looked at.
+ */
+export async function loadSleeper(address: string, { lids = true }: SleeperOptions = {}): Promise<Sleeper> {
+  const beside = (name: string): string => address.replace(/[^/]+$/, name);
+  const file = await new GLTFLoader().loadAsync(address);
+  const scene = file.scene;
+
+  scene.traverse((node) => {
+    node.castShadow = true;
+    node.receiveShadow = true;
+    // The clear front of an eye adds the light it throws back to what lies behind it, and nothing else:
+    // it has no colour of its own to lay over the iris, and it throws no shadow.
+    const front = (node as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (front?.name === 'cornea') {
+      front.color.set(0x000000);
+      front.opacity = 1;
+      front.roughness = 0.04;
+      front.transparent = true;
+      front.depthWrite = false;
+      front.blending = THREE.AdditiveBlending;
+      node.castShadow = false;
+    }
+  });
+
+  // The joints, from the skins themselves: a mesh and a joint may share a name.
+  const joints = new Map<string, THREE.Object3D>();
+  const morphed: THREE.Mesh[] = [];
+  const faces: string[] = [];
+  scene.traverse((node) => {
+    const mesh = node as THREE.SkinnedMesh;
+    if (mesh.isSkinnedMesh) for (const bone of mesh.skeleton.bones) joints.set(bone.name, bone);
+    if (mesh.isMesh && mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
+      morphed.push(mesh);
+      for (const name of Object.keys(mesh.morphTargetDictionary)) if (!faces.includes(name)) faces.push(name);
+    }
+  });
+  const rest = new Map<THREE.Object3D, THREE.Vector3>();
+  for (const joint of joints.values()) rest.set(joint, joint.position.clone());
+
+  // The head is the node that says how its eyes are shaped. Its skin is drawn by a material that
+  // can be given steps of its own: the one the file gives it, as a node material.
+  const lidEyes: [THREE.Object3D, LidEye][] = [];
+  const heads: { node: THREE.Object3D; skin: THREE.SkinnedMesh; material: THREE.MeshStandardNodeMaterial }[] = [];
+  scene.traverse((node) => {
+    const shapes = (node.userData as { eyes?: Record<string, EyeShape> }).eyes;
+    if (!shapes) return;
+    const told: LidEye[] = [];
+    for (const [side, shape] of Object.entries(shapes)) {
+      const joint = joints.get(`${side}_eye`);
+      if (!joint) continue;
+      const eye: LidEye = { shape, centre: new THREE.Vector3(), ahead: new THREE.Vector3(0, 0, 1), straight: new THREE.Vector3(0, 0, 1) };
+      told.push(eye);
+      lidEyes.push([joint, eye]);
+    }
+    node.traverse((part) => {
+      const mesh = part as THREE.SkinnedMesh;
+      const plain = mesh.material as THREE.Material | undefined;
+      if (!mesh.isMesh || plain?.name !== 'skin') return;
+      const material = new THREE.MeshStandardNodeMaterial();
+      for (const key in plain) (material as unknown as Record<string, unknown>)[key] = (plain as unknown as Record<string, unknown>)[key];
+      if (lids && told.length) material.positionNode = lidsOverCorneas(told);
+      mesh.material = material;
+      if (mesh.isSkinnedMesh) heads.push({ node, skin: mesh, material });
+    });
+  });
+
+  // Where hair grows is a picture beside the file. Under hair the skin is in the hair's shade,
+  // and under a brow a little: how deep that shade is depends on the hair, so it can be changed.
+  const shade = uniform(1);
+  const haired: { skin: THREE.SkinnedMesh; grows: THREE.Texture; colour: THREE.Color; crop: THREE.Object3D | null }[] = [];
+  for (const { node, skin, material } of heads) {
+    const grown = (node.userData as { hair?: Grown }).hair;
+    if (!grown) continue;
+    const grows = await new THREE.TextureLoader().loadAsync(beside(grown.grows));
+    // Numbers and not colours, laid out as the file's own pictures are.
+    grows.colorSpace = THREE.NoColorSpace;
+    grows.flipY = false;
+    const colour = new THREE.Color().setRGB(...grown.colour, THREE.LinearSRGBColorSpace);
+    const where = texture(grows, uv());
+    if (material.map) material.colorNode = texture(material.map, uv()).mul(where.r.mul(shade.sub(1)).add(1).mul(where.g.mul(-0.6).add(1)));
+    skin.parent?.add(cropOn(skin, grows, 1, colour, BROWS));
+    // The lashes are of the hair's colour, and are there whatever the hair on the head is.
+    node.traverse((part) => {
+      const mesh = part as THREE.Mesh;
+      if (mesh.isMesh && (mesh.material as THREE.Material).name === 'lashes') {
+        mesh.material = lashesOf(colour);
+        mesh.castShadow = false;
+      }
+    });
+    haired.push({ skin, grows, colour, crop: null });
+  }
+
+  // A whole sleeper comes with its poses in a file beside its own. A head alone has none.
+  let poses: Record<string, Pose> = {};
+  if (joints.has('root')) {
+    try {
+      const answer = await fetch(beside('poses.json'));
+      if (answer.ok) poses = (await answer.json()) as Record<string, Pose>;
+    } catch {
+      // No poses: the sleeper stays as it stands at rest.
+    }
+  }
+
+  let pose: Pose | null = null;
+  let turn: readonly [number, number] = [0, 0];
+  let gaze: readonly [number, number] = [0, 0];
+  const axis = new THREE.Vector3();
+  const further = new THREE.Quaternion();
+  // A turn asked of the head or of an eye: about Y to the sleeper's left, about X downward, in the axes the joint is left in.
+  const onTop = (name: string, [left, up]: readonly [number, number]): void => {
+    joints.get(name)?.quaternion.multiply(further.setFromEuler(new THREE.Euler(-up * RADIANS, left * RADIANS, 0, 'YXZ')));
+  };
+  // A joint at rest has no turn of its own in the file, so what a pose says of it is its whole turn.
+  const stand = (): void => {
+    for (const [joint, place] of rest) {
+      joint.quaternion.identity();
+      joint.position.copy(place);
+    }
+    if (pose) {
+      for (const [name, by] of Object.entries(pose.turns)) {
+        const angle = axis.set(...by).length();
+        if (angle > 0) joints.get(name)?.quaternion.setFromAxisAngle(axis.divideScalar(angle), angle);
+      }
+      joints.get('root')?.position.add(axis.set(...pose.move));
+    }
+    onTop('head', turn);
+    onTop('left_eye', gaze);
+    onTop('right_eye', gaze);
+  };
+
+  return {
+    scene,
+    joints,
+    poses,
+    faces,
+    setFaces(weights) {
+      for (const mesh of morphed)
+        for (const [name, place] of Object.entries(mesh.morphTargetDictionary!)) mesh.morphTargetInfluences![place] = weights[name] ?? 0;
+    },
+    setPose(name) {
+      pose = name ? (poses[name] ?? null) : null;
+      stand();
+      return pose;
+    },
+    setTurn(left, up) {
+      turn = [left, up];
+      stand();
+    },
+    setGaze(left, up) {
+      gaze = [left, up];
+      stand();
+    },
+    setHair(hair) {
+      const crop = hair ? cropOf(hair) : null;
+      shade.value = shadeUnder(crop);
+      for (const head of haired) {
+        head.crop?.removeFromParent();
+        head.crop = crop ? cropOn(head.skin, head.grows, 0, head.colour, crop) : null;
+        if (head.crop) head.skin.parent?.add(head.crop);
+      }
+    },
+    beforeFrame() {
+      for (const [joint, eye] of lidEyes) {
+        joint.getWorldPosition(eye.centre);
+        eye.ahead.set(0, 0, 1).transformDirection(joint.matrixWorld);
+        // Straight ahead is the way the joint above the eye faces: the head's.
+        eye.straight.set(0, 0, 1).transformDirection((joint.parent ?? joint).matrixWorld);
+      }
+    },
+    reach() {
+      scene.updateMatrixWorld(true);
+      const box = new THREE.Box3();
+      let skinned = false;
+      scene.traverse((node) => {
+        const mesh = node as THREE.SkinnedMesh;
+        // The hair's layers lie where the skin lies: they add nothing to the room it takes up.
+        if (!mesh.isSkinnedMesh || mesh.userData.up !== undefined) return;
+        mesh.skeleton.update();
+        mesh.computeBoundingBox();
+        if (mesh.boundingBox) box.union(mesh.boundingBox.clone().applyMatrix4(mesh.matrixWorld));
+        skinned = true;
+      });
+      return skinned ? box : box.setFromObject(scene);
+    }
+  };
+}
