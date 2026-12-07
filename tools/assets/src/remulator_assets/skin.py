@@ -30,6 +30,8 @@ BLOOD = np.array([0.02, 0.55, 0.40])
 PIGMENT = np.array([0.45, 0.62, 0.75])
 # The wet lining of the mouth and of the lids, which is not skin: what it reflects, in linear light.
 LINING = np.array([0.42, 0.11, 0.10])
+# How much of what skin reflects the inside of a nostril does: it is skin, deep in a hollow, and a lamp's shadows are too coarse to find it.
+NOSTRIL = 0.18
 
 # For each part of the face the model marks: how much more blood shows there, how much more
 # pigment, how much duller it is than the rest (less than nothing: shinier), how much it flushes,
@@ -53,8 +55,8 @@ PARTS: dict[str, tuple[float, float, float, float, float]] = {
     "left_orbital_region": (0.16, 0.26, -0.04, 0.1, 0.35),
     "right_orbital_region": (0.16, 0.26, -0.04, 0.1, 0.35),
     "ears": (0.34, 0.08, 0.04, 0.7, 0.12),
-    "upper_lip": (1.00, -0.50, -0.22, 0.5, 0.5),
-    "lower_lip": (1.00, -0.50, -0.22, 0.5, 0.5),
+    "upper_lip": (1.00, -0.50, -0.14, 0.5, 0.5),
+    "lower_lip": (1.00, -0.50, -0.14, 0.5, 0.5),
 }
 # How dull skin is where nothing is said of it, from 0 (a mirror) to 1 (chalk).
 DULL = 0.56
@@ -105,8 +107,11 @@ def skin_of(head: gnm.Head, vertices: np.ndarray, layout: Layout, tone: tuple[fl
     covered = layout.covered
     parts = layout.of(at_vertices(head))[covered]
     places = layout.of(np.asarray(vertices, dtype=np.float64))[covered]
-    # What is not outer skin: the lining of the mouth, of the nostrils and of the lids.
-    lining = 1.0 - layout.of(head.group("skin_exterior").astype(np.float64))[covered]
+    # What is not outer skin: the lining of the mouth and of the lids, which is wet, and the inside of the nostrils, which is skin that no light gets to.
+    inner = 1.0 - layout.of(head.group("skin_exterior").astype(np.float64))[covered]
+    wet = layout.of(head.within("mouth_sock", "eye_sockets").astype(np.float64))[covered]
+    lining = inner * wet
+    nostril = inner * (1 - wet)
 
     blood = parts[:, 0] + MOTTLE_BLOOD * noise.fractal(places, PATCH_BLOOD, seed, layers=3)
     pigment = parts[:, 1] + MOTTLE_PIGMENT * noise.fractal(places, PATCH_PIGMENT, seed + 1, layers=3)
@@ -116,10 +121,12 @@ def skin_of(head: gnm.Head, vertices: np.ndarray, layout: Layout, tone: tuple[fl
     pigment += 0.03 * speck
     light = np.asarray(tone, dtype=np.float64) * np.exp(-np.outer(blood, BLOOD) - np.outer(pigment, PIGMENT))
     light = light * (1 - lining[:, None]) + LINING * lining[:, None]
+    light *= 1 - (1 - NOSTRIL) * nostril[:, None]
 
     dull = DULL + parts[:, 2] + 0.04 * noise.smooth(places, 0.004, seed + 3)
-    # The lining is wet.
+    # The lining is wet. The inside of a nostril is not.
     dull = dull * (1 - lining) + 0.2 * lining
+    dull = dull * (1 - nostril) + 0.8 * nostril
 
     size = layout.size
     colour = np.zeros((size, size, 3))
