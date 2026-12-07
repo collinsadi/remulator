@@ -137,10 +137,34 @@ const tellOfTheEyes = (): void => {
   }
 };
 
-// A joint at rest has no turn of its own in the file, so a turn given to it is a turn in the head's
-// axes: about Y to the sleeper's left, about X downward.
+// A whole sleeper comes with its poses in a file beside its own: for each, what every joint that
+// turns is turned by (an axis times an angle), and the move that sets the sleeper down on the level
+// of Y = 0. A joint at rest has no turn of its own, so the turn is the joint's whole turn.
+interface Pose {
+  turns: Record<string, [number, number, number]>;
+  move: [number, number, number];
+  /** For one who sits: how high the top of the seat is above the floor. */
+  seat?: number;
+}
+let posed: Pose | null = null;
+if (shot.pose) {
+  const poses = (await (await fetch(`/pack/${shot.asset.replace(/[^/]+$/, 'poses.json')}`)).json()) as Record<string, Pose>;
+  const pose = poses[shot.pose];
+  if (pose) {
+    for (const [name, turn] of Object.entries(pose.turns)) {
+      const by = new THREE.Vector3(...turn);
+      const angle = by.length();
+      joints.get(name)?.quaternion.setFromAxisAngle(by.normalize(), angle);
+    }
+    joints.get('root')?.position.add(new THREE.Vector3(...pose.move));
+    posed = pose;
+  }
+}
+
+// A turn asked of the head or of an eye is made on top of what the pose has done: about Y to the
+// sleeper's left, about X downward, in the axes the joint is left in.
 const turnTo = (name: string, [left, up]: readonly [number, number]): void => {
-  joints.get(name)?.rotation.set(-up * RADIANS, left * RADIANS, 0, 'YXZ');
+  joints.get(name)?.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-up * RADIANS, left * RADIANS, 0, 'YXZ')));
 };
 turnTo('head', shot.turn);
 turnTo('left_eye', shot.gaze);
@@ -168,11 +192,38 @@ for (const [node, words] of noted) {
   node.position.add(about).sub(about.clone().applyEuler(node.rotation));
 }
 
+// A posed sleeper rests on something: a level floor where the lowest of it is, and a seat under one who sits.
+let lying: THREE.Box3 | null = null;
+if (posed) {
+  scene.updateMatrixWorld(true);
+  const reach = new THREE.Box3();
+  lying = reach;
+  file.scene.traverse((node) => {
+    const skinned = node as THREE.SkinnedMesh;
+    if (!skinned.isSkinnedMesh) return;
+    skinned.skeleton.update();
+    skinned.computeBoundingBox();
+    if (skinned.boundingBox) reach.union(skinned.boundingBox.clone().applyMatrix4(skinned.matrixWorld));
+  });
+  const plain = new THREE.MeshStandardMaterial({ color: 0x3b3936, roughness: 0.95 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), plain);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  if (posed.seat) {
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, posed.seat, 0.42), plain);
+    seat.position.set(0, posed.seat / 2, 0.0);
+    seat.castShadow = true;
+    seat.receiveShadow = true;
+    scene.add(seat);
+  }
+}
+
 // The camera looks at the middle of what is shown, from where the shot puts it.
-const box = new THREE.Box3().setFromObject(file.scene);
+const box = lying ?? new THREE.Box3().setFromObject(file.scene);
 const middle = box.getCenter(new THREE.Vector3());
 const eyes = joints.get('left_eye')?.getWorldPosition(new THREE.Vector3());
-if (eyes) middle.set(0, eyes.y - 0.02, middle.z);
+if (eyes && !lying) middle.set(0, eyes.y - 0.02, middle.z);
 if (shot.aim) middle.set(...shot.aim);
 const [round, above, away] = shot.view;
 camera.position.set(
