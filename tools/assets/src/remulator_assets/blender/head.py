@@ -9,7 +9,7 @@ from pathlib import Path
 import bpy
 import numpy as np
 
-from .. import gnm
+from .. import gnm, mouth
 from ..lashes import Fringe
 from .material import pictured
 from .rig import joints_of, tie
@@ -21,8 +21,9 @@ _PLAIN = {
     "skin": (0.55, 0.42, 0.36, 1.0),
     "eye": (0.85, 0.85, 0.82, 1.0),
     "cornea": (0.0, 0.0, 0.0, 0.12),
-    "teeth": (0.8, 0.78, 0.7, 1.0),
-    "tongue": (0.6, 0.3, 0.3, 1.0),
+    # The teeth, the gums and the tongue are coloured at their vertices: see `mouth.py`.
+    "teeth": (1.0, 1.0, 1.0, 1.0),
+    "tongue": (1.0, 1.0, 1.0, 1.0),
 }
 # Inside the eye the iris and the pupil are told from the white by a colour on their vertices,
 # until the eye has a texture: it is what shows which way an eye looks.
@@ -60,7 +61,7 @@ def _mesh(head: gnm.Head, vertices: np.ndarray, name: str, fringe: Fringe | None
             shader = material.node_tree.nodes.get("Principled BSDF")
             shader.inputs["Base Color"].default_value = _PLAIN[part]
             shader.inputs["Alpha"].default_value = _PLAIN[part][3]
-            shader.inputs["Roughness"].default_value = 0.05 if part == "cornea" else 0.5
+            shader.inputs["Roughness"].default_value = 0.05 if part == "cornea" else mouth.DULL.get(part, 0.5)
             if _PLAIN[part][3] < 1:
                 # The cornea is clear and has no colour of its own: what shows of it is the light it throws back.
                 material.surface_render_method = "BLENDED"
@@ -73,6 +74,7 @@ def _mesh(head: gnm.Head, vertices: np.ndarray, name: str, fringe: Fringe | None
     mesh.polygons.foreach_set("material_index", parts)
 
     tints = np.ones((len(everything), 4), dtype=np.float32)
+    tints[: len(vertices)] = mouth.tints(head)
     for group, tint in _TINTS:
         tints[: len(vertices)][head.within(group)] = tint
     colours = mesh.color_attributes.new("tint", "FLOAT_COLOR", "POINT")
@@ -83,7 +85,7 @@ def _mesh(head: gnm.Head, vertices: np.ndarray, name: str, fringe: Fringe | None
     return mesh
 
 
-def dress(body: bpy.types.Object, pictures: Mapping[str, Path]) -> None:
+def dress(body: bpy.types.Object, pictures: Mapping[str, Path], head: gnm.Head) -> None:
     """Give the skin and the eyes of a head their pictures.
 
     `colour` is what the skin reflects. `orm` is one picture of three things, as glTF keeps them:
@@ -98,7 +100,11 @@ def dress(body: bpy.types.Object, pictures: Mapping[str, Path]) -> None:
     # The eye is wet. And the tints that stood in for its picture are taken off: the picture has the iris in it.
     eye.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value = 0.3
     tints = body.data.color_attributes.get("tint")
-    tints.data.foreach_set("color", np.ones(len(tints.data) * 4, dtype=np.float32))
+    held = np.empty(len(tints.data) * 4, dtype=np.float32)
+    tints.data.foreach_get("color", held)
+    held = held.reshape(-1, 4)
+    held[: len(head.vertices)][head.within(*(group for group, _ in _TINTS))] = 1.0
+    tints.data.foreach_set("color", held.reshape(-1))
     pictured(body.data.materials[gnm.PARTS.index("skin")], pictures["colour"], pictures["orm"])
 
 

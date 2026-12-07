@@ -118,6 +118,7 @@ def painted(name: str, one: Made, body: object, tone: tuple[float, float, float]
             "orm": png.write(work / "orm.png", np.dstack([opened, skin.roughness, np.zeros_like(opened)])),
             "eye": png.write(work / "eye.png", eyeball.picture(head, one.rest, one.joints, eyeball.eye_layout(head, EYE_SIZE), seed)),
         },
+        head,
     )
     folder.mkdir(parents=True, exist_ok=True)
     for kind in ("flush", "thickness"):
