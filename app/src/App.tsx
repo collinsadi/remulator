@@ -8,7 +8,7 @@ const Workbench = lazy(() => import('@/workbench/Workbench'));
 export function App() {
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-screen">
-      <StageView />
+      <StageView seated />
       {/* As high as the row of buttons across from it, so that the name and the buttons stand on one line. */}
       <header className="absolute top-0 left-0 z-10 flex h-[88px] items-center gap-3 px-5">
         <DuetMark />

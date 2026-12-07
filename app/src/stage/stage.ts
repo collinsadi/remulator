@@ -3,6 +3,9 @@
 // It is a plain module with a small handle. The page hands it a canvas and tells it what to show;
 // nothing in here decides that. Drawn with WebGPU where the browser has it, with WebGL 2 where not.
 import * as THREE from 'three/webgpu';
+import type { Hair } from './hair';
+import { loadSleeper } from './sleeper';
+import type { Sleeper } from './sleeper';
 import { buildStudio } from './studio';
 
 /** The poster is this wide for its height. The camera is framed so a still of it fits any window. */
@@ -21,8 +24,20 @@ export interface StageOptions {
   populate?: (scene: THREE.Scene) => (seconds: number) => void;
 }
 
+/** A sleeper as the stage is given one: where its file is, and its hair as it now is. */
+export interface StageSleeper {
+  address: string;
+  hair: Hair | null;
+}
+
 export interface Stage {
   readonly backend: StageBackend;
+  /**
+   * Seats a sleeper in the room, or leaves it empty. The room is shown meanwhile, and stays
+   * empty if the sleeper's file does not come. The same sleeper asked for again is only given
+   * the hair now asked for. What it gives back is done when the sleeper is seated, or has not come.
+   */
+  setSleeper(sleeper: StageSleeper | null): Promise<void>;
   /** Frames drawn since the stage was made. */
   readonly framesDrawn: number;
   /** Asks for a frame. Nothing is drawn unless something asks. */
@@ -54,6 +69,7 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
   await renderer.init();
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1;
+  renderer.shadowMap.enabled = true;
 
   const scene = new THREE.Scene();
   const studio = buildStudio(scene);
@@ -78,7 +94,13 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
     frameCamera(camera, width / height);
   }
 
+  // Who sits in the room, if anyone, and whose file was asked for last: a file that arrives late is not seated.
+  let sleeper: Sleeper | null = null;
+  let wanted: string | null = null;
+
   function draw() {
+    scene.updateMatrixWorld();
+    sleeper?.beforeFrame();
     renderer.render(scene, camera);
     frames += 1;
     for (const listener of listeners) listener();
@@ -114,6 +136,35 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       return frames;
     },
     invalidate: schedule,
+    setSleeper(next) {
+      if (next && next.address === wanted) {
+        sleeper?.setHair(next.hair);
+        schedule();
+        return Promise.resolve();
+      }
+      wanted = next?.address ?? null;
+      if (sleeper) {
+        scene.remove(sleeper.scene);
+        sleeper = null;
+        studio.setSeat(null);
+        schedule();
+      }
+      if (!next) return Promise.resolve();
+      return (
+        loadSleeper(next.address)
+          .then((made) => {
+            if (disposed || wanted !== next.address) return;
+            made.setHair(next.hair);
+            // In the fitting room a sleeper sits.
+            studio.setSeat(made.setPose('upright')?.seat ?? null);
+            scene.add(made.scene);
+            sleeper = made;
+            schedule();
+          })
+          // No file for this sleeper: the room stays empty, and nothing is broken.
+          .catch(() => undefined)
+      );
+    },
     setMotion(next) {
       moving = next;
       last = 0;

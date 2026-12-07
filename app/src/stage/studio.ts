@@ -4,6 +4,8 @@ import * as THREE from 'three/webgpu';
 export interface Studio {
   /** Moves what moves to where it is at `seconds`. */
   advance(seconds: number): void;
+  /** Sets a seat in the middle of the room, its top so high above the floor, or takes it away. */
+  setSeat(height: number | null): void;
   dispose(): void;
 }
 
@@ -15,6 +17,16 @@ export function buildStudio(scene: THREE.Scene): Studio {
     new THREE.MeshStandardNodeMaterial({ color: 0x1d1d20, roughness: 0.92, metalness: 0 })
   );
   floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+
+  // A plain block to sit on, as dark as the room.
+  const seat = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 1, 0.42),
+    new THREE.MeshStandardNodeMaterial({ color: 0x141416, roughness: 0.85, metalness: 0 })
+  );
+  seat.castShadow = true;
+  seat.receiveShadow = true;
+  seat.visible = false;
 
   // A curved wall with no corner, so the light falls away instead of meeting an edge.
   const wall = new THREE.Mesh(
@@ -27,6 +39,13 @@ export function buildStudio(scene: THREE.Scene): Studio {
   const key = new THREE.SpotLight(0xfff0e2, 300, 0, 0.6, 0.95, 2);
   key.position.set(-2.4, 3.6, 2.8);
   key.target.position.set(0.1, 0.3, -1.1);
+  // What stands in the lamp's way throws a shadow: a sitter on the floor, a nose on a cheek.
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.004;
+  key.shadow.camera.near = 1;
+  key.shadow.camera.far = 12;
 
   // A wide, weak wash on the wall, so the room has a far side. It is as warm as the lamp, and
   // the fill below a little warm too: the room's greys lean cool, and under a cool light the
@@ -37,7 +56,7 @@ export function buildStudio(scene: THREE.Scene): Studio {
 
   const fill = new THREE.HemisphereLight(0x34322f, 0x0b0b0c, 0.7);
 
-  scene.add(floor, wall, key, key.target, wash, wash.target, fill);
+  scene.add(floor, wall, seat, key, key.target, wash, wash.target, fill);
 
   return {
     advance(seconds) {
@@ -45,8 +64,15 @@ export function buildStudio(scene: THREE.Scene): Studio {
       key.position.x = -2.4 + Math.sin(seconds * 0.5) * 0.9;
       key.position.z = 2.8 + Math.cos(seconds * 0.37) * 0.5;
     },
+    setSeat(height) {
+      seat.visible = height !== null && height > 0;
+      if (seat.visible) {
+        seat.scale.y = height!;
+        seat.position.y = height! / 2;
+      }
+    },
     dispose() {
-      for (const mesh of [floor, wall]) {
+      for (const mesh of [floor, wall, seat]) {
         mesh.geometry.dispose();
         (mesh.material as THREE.Material).dispose();
       }

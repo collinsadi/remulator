@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sceneDrew } from './activity';
+import { fileOf, onAsked } from './asked';
 import type { Stage, StageOptions } from './stage';
 
 /** What the page shows behind everything: a still at once, then the live scene over it. */
@@ -10,14 +11,21 @@ export type StageCanvas = HTMLCanvasElement & { stage?: Stage };
 
 /** How long the live scene takes to come in over the still. */
 const FADE_MS = 700;
+/** How long the still waits for the sleeper to be seated before the live scene comes in without them. */
+const SEATED_WITHIN_MS = 8000;
 
 interface StageViewProps {
   /** Keeps the scene moving. At rest nothing is drawn. */
   motion?: boolean;
   populate?: StageOptions['populate'];
+  /**
+   * True where a sleeper will be asked for: the still shows them seated, so the live scene waits
+   * until they are before it takes over, and the one is the other.
+   */
+  seated?: boolean;
 }
 
-export function StageView({ motion = false, populate }: StageViewProps) {
+export function StageView({ motion = false, populate, seated = false }: StageViewProps) {
   const canvas = useRef<StageCanvas>(null);
   const copy = useRef<HTMLCanvasElement>(null);
   const [showing, setShowing] = useState<Showing>('poster');
@@ -28,6 +36,7 @@ export function StageView({ motion = false, populate }: StageViewProps) {
     const element = canvas.current!;
     let stage: Stage | undefined;
     let stopCopy: (() => void) | undefined;
+    let stopAsked: (() => void) | undefined;
     let settle: ReturnType<typeof setTimeout> | undefined;
     let left = false;
 
@@ -43,6 +52,16 @@ export function StageView({ motion = false, populate }: StageViewProps) {
         if (!document.documentElement.hasAttribute('data-plain') && copy.current) {
           stopCopy = keepSceneCopy({ stage: made, source: element, copy: copy.current });
         }
+        // Whoever the workbench asks for is seated in the room, now and whenever it asks again.
+        const first = new Promise<void>((done) => {
+          stopAsked = onAsked((sleeper) => {
+            const address = sleeper && fileOf(sleeper.id);
+            const settled = made.setSleeper(address ? { address, hair: sleeper.hair } : null);
+            if (address) void settled.then(done);
+          });
+        });
+        if (seated) await Promise.race([first, new Promise((done) => setTimeout(done, SEATED_WITHIN_MS))]);
+        if (left) return;
         const stop = made.onFrame(() => {
           stop();
           setShowing('live');
@@ -57,11 +76,12 @@ export function StageView({ motion = false, populate }: StageViewProps) {
     return () => {
       left = true;
       clearTimeout(settle);
+      stopAsked?.();
       stopCopy?.();
       element.stage = undefined;
       stage?.dispose();
     };
-  }, [motion, populate]);
+  }, [motion, populate, seated]);
 
   return (
     <div className="absolute inset-0" data-stage={showing}>
