@@ -109,6 +109,33 @@ rule), and in its `extras` the two that glTF has no place for, `flush.png` and `
 order are the engine's. `docs/decisions.md` says how the construction was settled where a head is
 not a ball.
 
+## A whole sleeper
+
+```sh
+npm run assets -- fetch mpfb makehuman-system-assets   # MakeHuman's figure and its clothes
+npm run assets -- sleeper sam                          # out/sleepers/sam/sleeper.gltf
+```
+
+A sleeper is its head, as above, on a body. The body is MakeHuman's figure, read by `makehuman.py`
+(the base mesh and its shapes), `rig.py` (its joints and weights) and `clothes.py` (a garment and
+how it hangs on the figure). None of the add-on that carries MakeHuman's data is run.
+
+- **Who.** `cast.py` reads the sleeper's age, sex and body mass index from the engine's cast. The
+  body is shaped for those: `Figure.build_for` looks for the weight that gives the index.
+- **Under the head.** `bodies.py` lays the figure under the head by one scale and one move, moves
+  its surface to meet the lower edge of the head model, hangs the cloth on it and keeps the cloth
+  clear of the skin. The head is not changed.
+- **Joints.** One set for everything: the body's (`root`, `spine05` to `spine01`, `neck`, and for
+  each side `clavicle`, `shoulder01`, `upperarm01`, `upperarm02`, `lowerarm01`, `lowerarm02`,
+  `wrist`, four `metacarpal` and fifteen `finger` joints, `pelvis`, `upperleg01`, `upperleg02`,
+  `lowerleg01`, `lowerleg02`, `foot`, with `_L` or `_R`), then `head`, `left_eye` and
+  `right_eye`. No joint is turned at rest, and no vertex is tied to more than four.
+- **What is drawn.** The head; the hands and the feet (`<name>-body`); a `top` and `trousers`.
+  What the cloth covers of the body is not in the file.
+
+The build prints how tall the sleeper stands and what the body weighs, then reads the file back
+and checks every mesh, joint and tie against what was worked out.
+
 ## Licences
 
 The scripts here are under the repository's licence. They import `bpy`, which is under the GNU
