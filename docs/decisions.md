@@ -1131,9 +1131,10 @@ there, whatever the joints above it have done. A forearm may be told which way i
 bend, and any joint a turn in degrees. The turn of the first joint lays the whole sleeper down. The pose on the right side
 is the pose on the left, mirrored.
 
-Aiming brings a hand only near. Each pose says what each hand rests on (the bed, the top, the trousers), and when the pose is
-worked out for a sleeper the hand is laid level and the forearm lowered a degree at a time while the hand stays clear, or
-raised until it is, so that it ends four millimetres above what is under it.
+Aiming brings a hand only near. Each pose says what each hand rests on (the bed, the pillow, the top, the trousers), and when
+the pose is worked out for a sleeper the hand is laid level and the forearm lowered a degree at a time while the hand stays
+clear, or raised until it is, so that it ends four millimetres above what is under it. A hand on the pillow sinks a
+centimetre into it.
 
 With each pose goes the move that sets the sleeper down: the underside of the trunk and legs on the level of the bed, with
 the head over the middle; or, sitting, the feet on the floor with the hips over the middle, and how high the seat is. The
@@ -1146,7 +1147,7 @@ alone hangs over a thin sleeper's belly and sinks into a stout one's.
 
 **What is not right yet.** The poses are stiff: nobody lies this straight. Cloth is carried by the joints and does not fall
 or fold, so it passes through itself behind a shoulder that has come forward, and a top's hem hangs between the thighs of
-one who sits. The head rests on nothing until there is a pillow.
+one who sits.
 
 **Also considered.** MakeHuman's own poses: they are standing poses for other rigs. Poses made by hand in Blender and kept
 as a file: nothing here is kept that a script cannot make again.
@@ -1239,9 +1240,132 @@ eased move, to what the traces in fact leave.
 shape and the traces any height, so the framing has to be worked out, not fixed. And a still that did not match the first
 live frame would be seen to jump.
 
-**What is not right yet.** The sleeper always sits: lying down waits for the bed. The stage draws its frame one animation
-frame after the traces draw theirs. Breathing is not drawn. The camera cannot be turned by the visitor.
+**What is not right yet.** The stage draws its frame one animation frame after the traces draw theirs. The camera cannot be
+turned by the visitor.
 
 **Also considered.** Handing the sleeper to the stage as a property of its component: the page that hosts the stage would
 then have to load the engine to know who sleeps, and the page is to be usable before either has arrived. Putting the
 sleeper beside the traces instead of above them: on a narrow window there is no beside.
+
+## A sleeper's bed is made by rule: a duvet laid over the sleeper, and a pillow that gives way
+
+7 December 2026
+
+**Decided.** Each sleeper has a bed of their own, built with them: a mattress, a pillow and a duvet, in the axes a lying pose
+sets the sleeper down in (the top of the mattress at the level the trunk lies on, the head's joint over the middle). The
+pillow and the duvet are worked out once for each way of lying, from the sleeper as that pose leaves them, and written as
+one mesh each with a shape to take for every other way. No cloth is simulated.
+
+The duvet is a cloth of its own size, 2.2 m by 1.6 m, stitched in squares. Over the bed it lies 22 mm above whatever is
+under it (the sleeper, the mattress) where it is held up, and between such places it hangs: each point of it wants to be
+the mean of the points about it, less a little for its weight, and is never let through what is under it. The cloth is
+then measured out along that surface, row by row, from the middle of the bed outward, round the mattress's edge and down
+its side. So a sleeper who lies high under it takes cloth up and less is left to hang, and the hem rises where the
+shoulder is. Each square is filled out from the cloth's top, by nothing at its stitching and most at its middle, and the
+cloth's edge is rolled under all the way round, as thick as the cloth.
+
+The pillow stands 15 cm high with nothing on it. It is pressed down to two millimetres under whatever lies on it, and
+about that it rises again as far as its filling and its cover let it: a point of its cover can stand only so far above
+the points beside it.
+
+Two poses were changed to fit. Lying on a side, the shoulder holds the neck a quarter of a metre off the bed, so the head
+is tilted down to the pillow, and the hand of the arm lain on rests on the pillow by the face. Lying on the front, the
+neck is bent back so that the head lies on the pillow and not through it.
+
+**Why.** A rule this plain can be tested: no point of the sleeper is ever nearer the duvet's cloth than the cloth is thick,
+the pillow is under everything that lies on it and touches the skull in every pose, and both are the same on every
+machine. A duvet is thick and does not crease, which is what lets a rule stand in for the fall of cloth. Measuring the
+cloth out, and not just drawing the surface, is what makes it a thing of one size: without it the squares stretch over a
+shoulder and the hem hangs straight whoever is under it. And one mesh with a shape for each pose is what lets a sleeper
+be seen to turn over.
+
+**What is not right yet.** The cloth has no folds of its own: between the places that hold it up it is smooth. Its length
+is not measured out as its width is, so it does not draw up at the foot over the toes. At the foot it stops on the
+mattress and does not hang. A pillow's corners are square. The mattress does not give under a shoulder or a hip.
+
+**Also considered.** Blender's cloth simulation, settled once for each pose: it gives folds, and it also gives a different
+answer for a different thread count, a cloth that has slid off the bed when the settling runs long, and toes that come
+through a thick quilt, each of which then needs a rule of its own to catch. A heightfield alone, with the stitching drawn
+on it where it is shown: the hang down the side of the mattress is then a wall with the pattern smeared down it.
+
+## The bedroom is built where it is shown, and lit by the clock
+
+7 December 2026
+
+**Decided.** The bedroom is not a file. The page builds it, about the mattress the sleeper's bed brings: a floor of boards,
+painted walls and a ceiling, a base and a headboard for the bed, a bedside table with a lamp on it, and in one wall a
+window with its frame, its sill and a curtain at each side. The wood is made by rule where it is drawn (boards of one
+width, each piece its own shade, a grain along it). No texture pack and no picture of a sky is fetched.
+
+A wall faces into the room and is drawn from inside alone, so the camera can stand back further than the room is wide.
+Seen from outside a wall is not there. To light it is: it still stops what comes from behind it.
+
+The room is lit by the clock and by nothing else. The night is one on which day and night are equally long and the moon
+is full, 50 degrees from the equator: the moon is then where the sun was twelve hours before, and both are found from the
+hour alone. The window looks toward the equator and the head of the bed is to the east. One light stands for whichever of
+the two is up and throws the window's shape across the room: the moon's falls across the foot of the bed early in the
+night and reaches the pillow in the small hours; it pales as the sky lightens and is out before the sun is up, so that at
+the moment the one goes down and the other comes up there is no beam to be seen changing sides. The sky's own light comes
+in at the window, blue and faint by night, grey before dawn, nearly white by morning, and the lens stays open longer by
+night, as an eye opens to the dark. What the walls give back is a share of whatever comes in.
+
+The bedside lamp is on as a night begins and goes out over the first eight seconds after lights-out: an evening ends, and
+the night is under way. A lit shade is the one thing in the room that shines of itself.
+
+**Why.** Light that follows the clock has to be the same for the same moment of the same night, so it is a function of the
+hour. With the window and the lamp both on the far side of the bed from the camera, the sleeper is lit from beyond, and
+what is seen is shaped by its shadows. The side the window is on, and which way is east, were chosen so that the moon is
+on the face during the long REM periods late in the night. A room built in the page costs nothing to fetch, and the first
+sleeper and their room have a budget to keep.
+
+**What is not right yet.** Nothing in the room shades what is near it: where the bed meets the floor and the pillow meets
+the sheet there is no soft dark. What the walls give back is one flat light from the camera's side and one from
+everywhere. The window is a plain colour. A dark face in the head's own shadow is hard to read before dawn. There is no
+rug, no book, no glass of water: nothing that says someone lives there.
+
+**Also considered.** CC0 textures and a CC0 sky from an open library, as rooms are usually dressed: tens of megabytes for a
+room seen mostly at night, each a download to pin and credit. A real date and place, with the moon's own phase and path:
+the clock would then light the same hour differently on different nights of the same sleeper, for no gain to anyone
+watching a brain. A bulb that throws shadows every way round: six pictures of the room for one lamp.
+
+## One who sits is in the fitting room, and one who lies is in bed
+
+7 December 2026
+
+**Decided.** How the sleeper lies is part of what the engine says the body is doing, and the stage draws it as it draws the
+lids and the eyes. One who sits is in the fitting room. One who lies is in their bed in the bedroom. Between the two the
+picture goes dark for a moment, the room is changed, and it comes back: nobody is seen to walk. A sleeper who turns over
+is seen to: every joint goes part of the way from the one pose to the other by its shortest turn, and the duvet and the
+pillow go from the one shape to the other with it. Those shapes are for lying still, and a knee that comes up between two
+of them would come through: so for as long as the turn lasts the duvet is also held up by the sleeper, as a ridge along
+each limb and along the trunk, and it settles into the new shape as the turn ends. From one side to the other is by way of
+the back, and from the back to the front by way of a side. Where less motion is asked for, each of these is a cut.
+
+The engine now has the sleeper of the fitting room sitting. It had them lying as the night was set to begin, which pressed
+the electrodes at the back of the head as a pillow does.
+
+The duvet rises over the chest as the breath is drawn in, by up to twelve millimetres, and what is drawn follows what the
+engine says closely and not exactly: when a night is played fast a breath is shorter than a frame, and a chest drawn at
+whatever point of its breath each frame fell on would flicker.
+
+The bedroom is told the time with the body, and lights itself by it: its light follows the clock over a third of a
+second, so that a lamp put out, or a playhead dragged from midnight to dawn, is seen to change and is not a cut. The body and the time are told only for the night the
+traces belong to: while a new night is being made the one before it is still on show, and a sleeper who lay down in the
+fitting room for a third of a second, or sat up in bed, would be a fault.
+
+The camera has three places in the bedroom. The bed: from the sleeper's left and a little from the foot, low, as far off
+as the bed needs to fill the window from side to side. The face: from the side the face is turned to, so that it goes
+round the bed when the sleeper turns away. Over the shoulder: from behind the head and above it, down the bed toward the
+window. Each puts what it looks at in the part of the window the traces leave free.
+
+**Why.** The body is the signal. If the record says the sleeper turned onto their left side at ten past three, that is when
+they turn. And a mesh on joints is judged in or out of view once, where it is first drawn, which for a sleeper who sat
+first is not where they lie: so a sleeper is always drawn.
+
+**What is not right yet.** A turn takes a second and a half whatever the engine says it took. The ridges that hold the
+duvet up are straight lines with a thickness, not the sleeper: a patch of sleeve can show for a moment. A playhead dragged
+across several turns plays each of them. The chest and the belly of one who sits do not move. Nothing yet asks for the camera's other two
+places but a test. The visitor cannot turn the camera.
+
+**Also considered.** Lying down as a move from the seat to the bed: it is two rooms and a walk that nobody came to see. A
+turn as a cut: at the speed of a guided night a cut is a flicker, and it is the one large movement a sleeper makes.
