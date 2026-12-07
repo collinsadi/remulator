@@ -1,37 +1,12 @@
 """The head model as this tool reads it. These tests need the model's file and the sampler's weights
-in the cache, and are skipped where they have not been fetched: nothing here asks the network."""
+in the cache, and are skipped where they have not been fetched."""
 
 import numpy as np
 import pytest
 
 from remulator_assets import gnm
-from remulator_assets.lock import load_lock
-from remulator_assets.paths import CACHE_DIR
-
-_SOURCES = load_lock()
-_HEAD = CACHE_DIR / _SOURCES["gnm-head"].file
-_UNPACKED = CACHE_DIR / f"genome-{_SOURCES['genome'].sha256[:12]}"
-needs_inputs = pytest.mark.skipif(
-    not _HEAD.exists() or not (_UNPACKED / ".unpacked").exists(),
-    reason="the head model has not been fetched: npm run assets -- fetch gnm-head genome",
-)
 
 
-@pytest.fixture(scope="module")
-def head() -> gnm.Head:
-    from remulator_assets import inputs
-
-    return inputs.head()
-
-
-@pytest.fixture(scope="module")
-def sampler() -> gnm.Sampler:
-    from remulator_assets import inputs
-
-    return inputs.sampler()
-
-
-@needs_inputs
 def test_the_model_is_the_one_this_was_written_for(head):
     assert head.version == "3.0"
     assert head.vertices.shape == (17821, 3)
@@ -43,7 +18,6 @@ def test_the_model_is_the_one_this_was_written_for(head):
     assert head.vertices[:, 2].max() > -head.vertices[:, 2].min()
 
 
-@needs_inputs
 def test_every_quad_is_in_one_part(head):
     parts = head.quad_parts()
     assert parts.min() == 0 and parts.max() == len(gnm.PARTS) - 1
@@ -55,7 +29,6 @@ def test_every_quad_is_in_one_part(head):
     assert head.quad_uvs.min() >= 0 and head.quad_uvs.max() <= 1
 
 
-@needs_inputs
 def test_a_head_is_the_template_plus_what_its_numbers_add(head):
     rng = np.random.default_rng(1)
     one, other = rng.normal(size=(2, 253)).astype(np.float32)
@@ -69,7 +42,6 @@ def test_a_head_is_the_template_plus_what_its_numbers_add(head):
         head.shape(None, np.zeros(10))
 
 
-@needs_inputs
 def test_the_blocks_of_expression_are_where_the_model_names_them(head):
     assert (head.block("left_eye_region").start, head.block("left_eye_region").stop) == (0, 100)
     assert (head.block("right_eye_region").start, head.block("right_eye_region").stop) == (100, 200)
@@ -79,7 +51,6 @@ def test_the_blocks_of_expression_are_where_the_model_names_them(head):
         head.block("forehead")
 
 
-@needs_inputs
 def test_a_turn_of_an_eye_moves_that_eye_and_nothing_else(head):
     rest, joints = head.shape(), head.joints_of()
     assert np.abs(head.posed(rest, joints, np.zeros((4, 3))) - rest).max() < 1e-6
@@ -98,7 +69,6 @@ def test_a_turn_of_an_eye_moves_that_eye_and_nothing_else(head):
     assert turned[front][0] > rest[front][0]
 
 
-@needs_inputs
 def test_a_turn_of_the_head_carries_the_eyes_with_it(head):
     rest, joints = head.shape(), head.joints_of()
     turns = np.zeros((4, 3))
@@ -112,7 +82,6 @@ def test_a_turn_of_the_head_carries_the_eyes_with_it(head):
         assert np.abs(centre_after - expected).max() < 1e-4, joint
 
 
-@needs_inputs
 def test_a_seed_is_a_head_and_another_seed_another(sampler):
     steer = np.full(sampler.traits, 1 / sampler.traits)
     one = sampler.identity(7, steer)
@@ -123,7 +92,6 @@ def test_a_seed_is_a_head_and_another_seed_another(sampler):
         sampler.identity(7, steer[:2])
 
 
-@needs_inputs
 def test_a_wink_closes_the_eye_it_names(head, sampler):
     left = np.linalg.norm(head.expression_offsets(sampler.expression("wink_left")), axis=1)
     right = np.linalg.norm(head.expression_offsets(sampler.expression("wink_right")), axis=1)

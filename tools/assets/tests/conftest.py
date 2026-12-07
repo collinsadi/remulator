@@ -1,0 +1,36 @@
+"""What the tests share. A test that needs the head model or its sampler takes it from here, and is
+skipped where the inputs have not been fetched: nothing in the tests asks the network."""
+
+import pytest
+
+from remulator_assets import gnm
+from remulator_assets.lock import load_lock
+from remulator_assets.paths import CACHE_DIR
+
+
+def _fetched() -> bool:
+    sources = load_lock()
+    model = CACHE_DIR / sources["gnm-head"].file
+    unpacked = CACHE_DIR / f"genome-{sources['genome'].sha256[:12]}" / ".unpacked"
+    return model.exists() and unpacked.exists()
+
+
+def _or_skip() -> None:
+    if not _fetched():
+        pytest.skip("the head model has not been fetched: npm run assets -- fetch gnm-head genome")
+
+
+@pytest.fixture(scope="session")
+def head() -> gnm.Head:
+    _or_skip()
+    from remulator_assets import inputs
+
+    return inputs.head()
+
+
+@pytest.fixture(scope="session")
+def sampler() -> gnm.Sampler:
+    _or_skip()
+    from remulator_assets import inputs
+
+    return inputs.sampler()
