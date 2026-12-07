@@ -494,3 +494,58 @@ because no open recordings give impedance beside the signal through a night.
   of the catalogue's devices fall clearly on one side or the other.
 - Noise that follows the physics of a resistor: thermal noise is far below what poor contacts show in practice, which comes from
   the skin and from movement. The rule used is a stand-in that grows as recordings do.
+
+## A band beside a laboratory: what the real pairs changed, and what they still show
+
+7 December 2026
+
+**Decided.** The lens is set against real nights that were recorded twice at once, by a sleep laboratory and by a forehead band
+with two dry electrodes near AF7 and AF8 against the left mastoid. The same night is simulated through the engine's copies of both
+devices and measured by the same code. Six figures are rows of the lens suite, each asked to lie between the 10th and the 90th
+percentile of the eight real nights. Four things in the engine were changed by what the pairs showed:
+
+- **Slow waves are larger at the frontal pole.** On the real nights the band reads slow waves 3 to 27 percent larger than F3 and F4
+  do, and the excess sits below 1.5 Hz: at 2 to 4 Hz the band reads a little less than the laboratory. The simulated band read them
+  the same size. A slow wave or a K-complex is now 3.6 times as large in the two patches of cortex at the pole as over the rest of
+  the front (2.2 before, shared with the background), which makes the band read them 7 percent larger. The size at F4, where a
+  slow wave is measured, is unchanged, since every event is scaled to its size there.
+- **The background above the slow waves is a little larger at the pole** (1.3 times). The real band holds 0.6 to 1 times the power
+  of F3 from 6 to 30 Hz; the simulated one held 0.5 throughout.
+- **A dry electrode wanders from second to second as well as slowly.** The difference of the band's two channels holds no
+  reference, so what its slowest activity shows is the two electrodes on the forehead. Simulated, it lay under the real one below
+  0.75 Hz and on it above. A wander of 5 microvolts over about a second, for dry electrodes, brings the two together from 0.25 to
+  4 Hz.
+- **A movement knocks an electrode all the way through, and the laboratory's too.** On the one real night whose band carried a
+  motion sensor, the band's channels are thrown 120 to 140 microvolts at a movement in sleep and the laboratory's frontal channel
+  190; half have settled in three seconds, a quarter take over twelve. Simulated, the band was thrown 70 to 80 and the laboratory
+  35 to 45, and both had settled within a second. An electrode is now knocked every 0.7 seconds for as long as the body moves, by
+  steps that differ widely in size, and settles in two parts: most within a second or two, the rest over several. The step of a
+  gel cup went from 4 to 45 microvolts: a laboratory's leads are pulled when the sleeper turns.
+
+**What the pairs still show, and is not yet made.**
+
+- In N2 the real band holds twice the laboratory's power from 0.5 to 1 Hz, and the simulated one about the same as the
+  laboratory. Part of the difference is on the laboratory's side: the simulated F3 holds 1.4 to 1.7 times the real one's power
+  below 1 Hz in N2.
+- In wake the real band holds three to five times the laboratory's power below 4 Hz, the simulated one two to five times below
+  1 Hz and about the same above: blinks and eye movements reach the simulated forehead less than the real one.
+- The simulated band is too like the frontal channel on its side: their slow waves agree to 0.95 where the real ones agree to
+  0.89. Front and back are also too alike (0.2 to 0.3 where the real nights show none).
+- In two of three real nights a wave of 6 to 12 microvolts is locked to the pulse in both of the band's channels, at the
+  electrode they share behind the ear. It is under a hundredth of the band's power round 1 Hz, and is not made.
+- The real band's clock ran 8 to 31 milliseconds an hour behind the laboratory's (2 to 9 parts in a million), always the same
+  way. A simulated device's clock is drawn within 20 parts in a million either way.
+
+**Why these rows and not more.** A row is kept where the real nights give a range the simulation can be held to. The three figures
+above that fall outside the real range are named here with their sizes and are not rows: a row that is known to fail tells
+nothing new each time it runs, and a row loosened until it passes tells nothing at all.
+
+**Also considered.**
+
+- An artefact of the pulse and one of the breath at every worn electrode, to account for the band's excess round 1 Hz and below
+  0.5 Hz. Three real nights were measured for it (`tools/validate/reference/band_artifacts.json`): nothing of the band's slow
+  activity moves with the breath, and what is locked to the pulse is far too small.
+- Making the slow background larger at the pole together with the slow waves. It brings the band to the real nights in N2 as well
+  as N3, and takes the laboratory's frontal channels away from them: the background there is not scaled back as an event is.
+- Larger slow spindles at the pole, to bring the band's spindle band up. The band's spindle band is set by the background, and
+  did not move.
