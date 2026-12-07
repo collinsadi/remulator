@@ -844,3 +844,40 @@ behind the lobe.
 
 **Also considered.** Leaving the sites where the fractions put them and moving the electrode when a device is fitted. The picture
 and the lens would then each need the rule, and could differ.
+
+## A sleeper's head is drawn from a seed, chosen by eye, and kept as numbers
+
+7 December 2026
+
+**Decided.** A head is drawn from a seed and from nothing else. The head model's sampler takes, beside a random draw, a few
+weights that steer it toward one kind of head or another. Those weights are drawn from the seed as well, used once and thrown
+away: no one chooses them, the code has no way to be given them, and what they stand for is named nowhere. A sleeper's head is
+picked by looking: the heads of a run of seeds are built side by side in one file and seen from the front, turned and in
+profile, each with its seed and its size beside it. What is kept of the one chosen is a recipe of four things: a name, the
+seed, the 253 numbers the seed gave, and how far round the finished head is to be. The build makes the head larger or smaller,
+evenly, until it measures that, and then measures its electrode sites on it.
+
+Sam's head is that of seed 27, picked from 54. It came 58.2 cm round and is built 58.0.
+
+**Why.** The sleepers are made up. None is modelled on a person, and none is sorted into a group of people: a sleeper has an
+age, a sex, a build, a tone of skin and a kind of hair, said once, in the engine's cast. A head that can be had again from its
+seed alone cannot have been fitted to anyone's face. And a recipe that can hold only numbers cannot carry a label.
+
+The size is the cast's to say because the engine already uses it: how far round a head is decides how large the lens takes
+the head to be, which size of band fits it and how hard the band presses. A head drawn at random comes 55 to 59 cm round,
+and a change of a few parts in a hundred, made evenly, is within what heads of one shape do.
+
+**How it is held.** Tests fail if a recipe holds anything but its four things, in the one form the tool writes; if a
+recipe's numbers are not exactly what its seed gives; if a recipe names a sleeper the cast does not have, or a size the cast
+does not give; if the sampler can be given anything but a seed and a spread; and if any file the site or a sleeper is made
+from holds a word that sorts people into groups by descent. A built head's file is checked for notes other than its sites.
+
+**Also considered.**
+
+- Steering the sampler by hand toward a kind of head for each sleeper. It would write into the build which group of people a
+  sleeper is taken to belong to, which is what the cast is careful not to say.
+- Taking the size the chosen head came with, and changing the cast to it. The cast's figures were settled for the sleepers
+  as a set, and the lens was tuned with them.
+- Leaving the head as it came and making it larger or smaller when it is drawn. The sites behind the ears keep an
+  electrode's width from the ear, which does not grow with the head, so the sites are measured on the head at its final
+  size.
