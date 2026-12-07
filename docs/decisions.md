@@ -995,3 +995,23 @@ the skin. Every number in the rule was set by eye against lit pictures of one he
 
 **Also considered.** The procedural skin of the add-on that carries the sampler's weights: none of that add-on's code is run.
 A painted skin moved onto the head's layout: the figures above.
+
+## An eye is painted by rule, and its clear front adds only light
+
+7 December 2026
+
+**Decided.** The inside of a sleeper's eye has a picture made by script, 1024 texels a side: a pupil that reflects nothing; an
+iris of fibres that run out from the pupil, with a paler ring a third of the way out and a dark edge; and a white that is
+warmer and redder away from the front, with a few fine vessels. The model draws both eyes from one square of texture, so the
+two are one picture. Every sleeper's iris is dark brown for now. The cornea, the clear front of the eye, has no colour of its
+own: where a head is drawn it adds the light it throws back to what lies behind it, and nothing else.
+
+**Why.** The model has no picture of an eye, only its shape. A flat tint made a disc, not an iris. A photograph of an iris
+is a photograph of a person: an iris is as much one's own as a fingerprint, and the sleepers are nobody. And the cornea had
+been given a tenth of white, to show at all, which laid a milky film over the iris: a clear thing shows only by what it
+reflects.
+
+**What is not right yet.** Light is not bent by the cornea, so the iris has no depth. There is no line of wet along the lid
+and there are no lashes. One colour of iris serves every sleeper.
+
+**Also considered.** A picture of an eye from a library of free textures: see why above.

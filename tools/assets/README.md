@@ -86,8 +86,9 @@ nostril and the folds of an ear.
 
 A head is a glTF description (`head.gltf`) with its data (`head.bin`) and its pictures beside
 it, each a plain file: a page that may ask only its own origin for things can load those. The
-description names `colour.png` and `orm.png` (red: how open to the light; green: roughness), and
-in its `extras` the two that glTF has no place for, `flush.png` and `thickness.png`. It is in the model's own axes: metres, +Y up, the face toward
+description names `colour.png` and `orm.png` for the skin (red: how open to the light; green:
+roughness) and `eye.png` for the eyes (`eyeball.py` paints a pupil, an iris and a white by
+rule), and in its `extras` the two that glTF has no place for, `flush.png` and `thickness.png`. It is in the model's own axes: metres, +Y up, the face toward
 +Z, the sleeper's left toward +X. It holds:
 
 - the mesh in five parts, each with its own material: skin, eye, cornea, teeth, tongue;
