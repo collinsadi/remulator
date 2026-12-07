@@ -1,8 +1,9 @@
 // What the stage is asked to show. The workbench says it, and the stage hears it when it is
 // there: the two load apart from the page and from each other, so neither can hand it to the other.
 import type { BodyState } from '@remulator/engine';
-import type { Free } from './framing';
+import type { Free, View } from './framing';
 import type { Hair } from './hair';
+import type { StageClock } from './stage';
 
 /** A sleeper as the stage is asked for one: who, by the name the cast knows them by, and their hair as it now is. */
 export interface AskedSleeper {
@@ -67,4 +68,36 @@ export function onFree(framer: (free: Free | null) => void): () => void {
   framers.add(framer);
   framer(free);
   return () => framers.delete(framer);
+}
+
+let clock: StageClock | null = null;
+const timers = new Set<(clock: StageClock | null) => void>();
+
+/** Tells the stage what time it is at the moment the traces show, or that no night is open: the bedroom is lit by it. */
+export function showClock(next: StageClock | null): void {
+  clock = next;
+  for (const timer of timers) timer(next);
+}
+
+/** Hears what time it is, beginning with what was said last. Gives back how to stop hearing. */
+export function onClock(timer: (clock: StageClock | null) => void): () => void {
+  timers.add(timer);
+  timer(clock);
+  return () => timers.delete(timer);
+}
+
+let view: View = 'bed';
+const lookers = new Set<(view: View) => void>();
+
+/** Asks the stage to look at the bed from one of the camera's places in the bedroom. */
+export function lookFrom(next: View): void {
+  view = next;
+  for (const looker of lookers) looker(next);
+}
+
+/** Hears where the camera is to stand, beginning with what was asked last. Gives back how to stop hearing. */
+export function onView(looker: (view: View) => void): () => void {
+  lookers.add(looker);
+  looker(view);
+  return () => lookers.delete(looker);
 }

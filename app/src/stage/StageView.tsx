@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sceneDrew } from './activity';
-import { fileOf, onAsked, onBody, onFree } from './asked';
+import { fileOf, onAsked, onBody, onClock, onFree, onView } from './asked';
 import type { Stage, StageOptions } from './stage';
 
 /** What the page shows behind everything: a still at once, then the live scene over it. */
@@ -38,6 +38,8 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     let stopCopy: (() => void) | undefined;
     let stopAsked: (() => void) | undefined;
     let stopBody: (() => void) | undefined;
+    let stopClock: (() => void) | undefined;
+    let stopView: (() => void) | undefined;
     let stopFree: (() => void) | undefined;
     let settle: ReturnType<typeof setTimeout> | undefined;
     let left = false;
@@ -64,7 +66,10 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         });
         if (seated) await Promise.race([first, new Promise((done) => setTimeout(done, SEATED_WITHIN_MS))]);
         if (left) return;
-        // And does, at each moment of the night, what the engine says the body is doing.
+        // And does, at each moment of the night, what the engine says the body is doing, in a
+        // bedroom that is lit as the clock has it then.
+        stopClock = onClock((clock) => made.setClock(clock));
+        stopView = onView((view) => made.setView(view));
         stopBody = onBody((body) => made.setBody(body));
         const stop = made.onFrame(() => {
           stop();
@@ -90,6 +95,8 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       clearTimeout(settle);
       stopAsked?.();
       stopBody?.();
+      stopClock?.();
+      stopView?.();
       stopFree?.();
       stopCopy?.();
       element.stage = undefined;

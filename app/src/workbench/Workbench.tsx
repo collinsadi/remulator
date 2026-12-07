@@ -27,9 +27,9 @@ import { BandSheet } from '@/sheets/BandSheet';
 import { NightSheet } from '@/sheets/NightSheet';
 import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
-import { clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
+import { clockSeconds, clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
 import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
-import { askFor, showBody } from '@/stage/asked';
+import { askFor, showBody, showClock } from '@/stage/asked';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
 import { Dock, type DockItem } from '@/ui/Dock';
@@ -436,8 +436,15 @@ function NightDeck({
   const [time, setTime] = useState(clock.current.time);
   useEffect(() => onTime(time));
   // The body is the signal: the sleeper on the stage does what the engine says the body is doing at the moment the traces show.
-  useEffect(() => showBody(bodyAt(night.score, time)), [night.score, time]);
+  // While the night on show is still the one from before (the fitting room's as a night begins, a
+  // night's as the fitting room is entered), it is not this deck's to show: the sleeper waits, at rest.
+  const own = Boolean(view.config.night.awake) === Boolean(fitting);
+  useEffect(() => showBody(own ? bodyAt(night.score, time) : null), [own, night.score, time]);
   useEffect(() => () => showBody(null), []);
+  // And what time it is then: the bedroom is lit by the clock.
+  const lightsOut = view.config.night.bedtime;
+  useEffect(() => showClock(own ? { hour: clockSeconds(lightsOut, time) / 3600, since: time } : null), [own, lightsOut, time]);
+  useEffect(() => () => showClock(null), []);
   // The deck covers the lower part of the window: the stage is told what is left above it, to keep the sleeper there.
   const deck = useRef<HTMLDivElement>(null);
   useCovered(deck);

@@ -108,10 +108,15 @@ export function pageStart(time: number, pageSeconds: number): number {
   return Math.floor(Math.max(0, time) / pageSeconds) * pageSeconds;
 }
 
+/** The seconds since midnight, a number of seconds after a bedtime written as "23:00": always a moment of one day. */
+export function clockSeconds(bedtime: string, seconds: number): number {
+  const [hours, minutes] = bedtime.split(':').map(Number) as [number, number];
+  return (((hours * 3600 + minutes * 60 + seconds) % 86400) + 86400) % 86400;
+}
+
 /** A clock time as "03:10:25", for a number of seconds after a bedtime written as "23:00". */
 export function clockText(bedtime: string, seconds: number): string {
-  const [hours, minutes] = bedtime.split(':').map(Number) as [number, number];
-  const total = (hours * 3600 + minutes * 60 + Math.floor(seconds)) % 86400;
+  const total = clockSeconds(bedtime, Math.floor(seconds));
   const two = (value: number): string => (value < 10 ? `0${value}` : `${value}`);
   return `${two(Math.floor(total / 3600))}:${two(Math.floor((total % 3600) / 60))}:${two(total % 60)}`;
 }

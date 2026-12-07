@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { envelope } from '../src/traces/envelope.ts';
-import { clockText, LABEL_WIDTH, layoutTraces, pageStart, roundSize, RULER_HEIGHT } from '../src/traces/layout.ts';
+import { clockSeconds, clockText, LABEL_WIDTH, layoutTraces, pageStart, roundSize, RULER_HEIGHT } from '../src/traces/layout.ts';
 
 describe('a trace reduced to what the screen can show', () => {
   it('keeps the lowest and the highest sample of every column', () => {
@@ -84,6 +84,10 @@ describe('a page of traces', () => {
     expect(clockText('23:00', 0)).toBe('23:00:00');
     expect(clockText('23:00', 3725.9)).toBe('00:02:05');
     expect(clockText('22:30', 8 * 3600)).toBe('06:30:00');
+    // The seconds of the day keep their fraction, and stay within one day either way.
+    expect(clockSeconds('23:00', 0)).toBe(23 * 3600);
+    expect(clockSeconds('23:00', 3725.5)).toBe(125.5);
+    expect(clockSeconds('00:10', -900)).toBe(86400 - 300);
   });
 });
 
