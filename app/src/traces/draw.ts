@@ -42,7 +42,9 @@ export function drawTraces(ctx: Context, layout: TraceLayout, page: TracePage, c
 
   // A line each second, stronger every five. A page that holds minutes has a line for each epoch
   // of thirty seconds instead, and one that holds many minutes a line every five.
-  const [every, strong] = page.seconds <= 30 ? [1, 5] : page.seconds <= 120 ? [10, 30] : page.seconds <= 600 ? [30, 300] : [300, 1800];
+  const [finest, strong] = page.seconds <= 30 ? [1, 5] : page.seconds <= 120 ? [10, 30] : page.seconds <= 600 ? [30, 300] : [300, 1800];
+  // On a narrow screen the finer lines would stand too close to count by: only the stronger ones are drawn.
+  const every = finest * layout.perSecond < 12 ? strong : finest;
   ctx.lineWidth = 1;
   const rowsEnd = layout.height - layout.ruler;
   for (let second = 0; second <= page.seconds; second += every) {
@@ -141,6 +143,15 @@ export function drawTraces(ctx: Context, layout: TraceLayout, page: TracePage, c
   }
   ctx.fillStyle = colours.label;
   ctx.lineWidth = 1;
+
+  // Which way is up for the channels on the head, in the corner under the labels: a sleep record
+  // draws negative up, and a reader used to the other way has to be told.
+  const head = layout.rows.find((row) => row.channel.kind === 'head');
+  if (head && layout.ruler > 0) {
+    ctx.font = SMALL_FONT;
+    ctx.fillText(head.scale > 0 ? 'negative up' : 'positive up', 12, layout.height - layout.ruler / 2 + 0.5);
+    ctx.font = FONT;
+  }
 
   // The scale, in the corner of the label column: how tall the first row's unit is.
   const first = layout.rows[0];

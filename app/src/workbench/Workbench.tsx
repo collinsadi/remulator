@@ -26,7 +26,7 @@ import { BandSheet } from '@/sheets/BandSheet';
 import { NightSheet } from '@/sheets/NightSheet';
 import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
-import { clockText, pageStart, type TraceChannel } from '@/traces/layout';
+import { clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
 import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
@@ -50,9 +50,12 @@ const DOCK: readonly DockItem<SheetId>[] = [
   { id: 'night', label: 'Night', icon: Moon }
 ];
 
-/** The laboratory's channels that a band is compared with: the front, the centre and the back of the head. */
+/**
+ * The laboratory's channels that a band is compared with: the front, the centre and the back of
+ * the head, and the two eyes and the chin, which the rule that scores an epoch reads as well.
+ */
 const REFERENCE_DEVICE = 'psg';
-const REFERENCE_CHANNELS = ['F4-M1', 'C4-M1', 'O2-M1'];
+const REFERENCE_CHANNELS = ['F4-M1', 'C4-M1', 'O2-M1', 'E1-M2', 'E2-M2', 'Chin'];
 
 /** The share of the window's height the traces take: as the visitor leaves it, between these. */
 const DECK = { least: 0.2, most: 0.7, first: 0.44, step: 0.04 } as const;
@@ -548,6 +551,8 @@ function NightDeck({
         view.events({ from, to: from + shownSeconds })
       ),
     [view, timeline, from, shownSeconds]
+  // The channels by name, each with how its electrodes touch the head where that is known: what the canvas draws beside each row.
+  const drawn = channels.map((channel) => (channel.contact ? `${channel.label} (contact ${channel.contact})` : channel.label)).join(', ');
   );
   const sounds = useMemo(() => view.events({ from: 0, to: view.duration }, ['cue']), [view]);
   const ticks = useMemo(() => sounds.map(({ start }) => ({ time: start })), [sounds]);
@@ -698,8 +703,10 @@ function NightDeck({
               >
                 <Icon as={Minus} size={16} />
               </button>
-              <span className="w-9 text-center font-medium text-fg-soft tabular-nums" aria-live="polite">
-                {gain}×
+              {/* What the scale bar beside the first trace stands for: it halves as the traces are drawn twice as large. */}
+              <span className="w-12 text-center font-medium text-fg-soft tabular-nums" aria-live="polite" data-scale="">
+                <span className="sr-only">The scale bar stands for </span>
+                {roundSize(HEAD_HALF_RANGE / gain)} µV
               </span>
               <button
                 type="button"
@@ -749,7 +756,7 @@ function NightDeck({
             marks={marked ? marks : []}
             live={fitting !== null}
             gain={gain}
-            summary={`Traces of the ${channels.length} channels of the device (${device.name})${beside ? `, with ${beside.channels.length} channels of a sleep laboratory under them for comparison` : ''}, from ${clockText(bedtime, from)} for ${shownSeconds} seconds. Epoch ${epoch + 1}: ${told}`}
+            summary={`Traces of the ${channels.length} channels of the device (${device.name}): ${drawn}${beside ? `. Under them for comparison, ${beside.channels.length} channels of a sleep laboratory: ${beside.channels.map((channel) => channel.label).join(', ')}` : ''}. From ${clockText(bedtime, from)} for ${shownSeconds} seconds, ${positiveUp ? 'positive' : 'negative'} up, the scale bar ${roundSize(HEAD_HALF_RANGE / gain)} microvolts. Epoch ${epoch + 1}: ${told}`}
           />
         </div>
       </div>

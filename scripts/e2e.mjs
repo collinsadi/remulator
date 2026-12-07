@@ -361,14 +361,20 @@ try {
     await compare.click();
     await page.locator('button[aria-label="Compare with the sleep laboratory"][aria-pressed="true"]').waitFor({ timeout: 5_000 });
     await page.waitForFunction(() =>
-      /with 3 channels of a sleep laboratory under them/.test(document.querySelector('[data-trace-deck] canvas').getAttribute('aria-label'))
+      /Under them for comparison, 6 channels of a sleep laboratory: F4-M1, C4-M1, O2-M1, E1-M2, E2-M2, Chin\./.test(
+        document.querySelector('[data-trace-deck] canvas').getAttribute('aria-label')
+      )
     );
     await page.locator('[data-trace-deck][data-ready]').waitFor();
     if (shots) {
       await page.waitForTimeout(500);
       await page.screenshot({ path: `${shots}/compare.png` });
     }
-    assert.match(await plot.getAttribute('aria-label'), /Dry headband, front and back/);
+    // The picture is put into words: the device, its channels and how each touches the head, which way is up, and the scale.
+    assert.match(
+      await plot.getAttribute('aria-label'),
+      /Dry headband, front and back\): F7-O1 \(contact \w+\), .*seconds, negative up, the scale bar 50 microvolts\. Epoch \d+:/
+    );
 
     // How the band is worn changes how it touches the head and what it records, and the sheet
     // says how it touches. The night is not made again: a band only listens.
@@ -564,7 +570,7 @@ try {
     const compare = page.getByRole('button', { name: 'Compare with the sleep laboratory' });
     if ((await compare.getAttribute('aria-pressed')) !== 'true') await compare.click();
     await page.waitForFunction(() =>
-      /under them for comparison/.test(document.querySelector('[data-trace-deck] canvas').getAttribute('aria-label'))
+      /Under them for comparison/.test(document.querySelector('[data-trace-deck] canvas').getAttribute('aria-label'))
     );
     await page.locator('[data-trace-deck][data-ready]').waitFor();
     await page.getByRole('button', { name: 'Copy a link to this night' }).click();

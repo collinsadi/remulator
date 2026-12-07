@@ -41,9 +41,12 @@ export interface TraceLayout {
   perSecond: number;
 }
 
+/** What half a row stands for on the head's channels, in microvolts, before the viewer's gain. */
+export const HEAD_HALF_RANGE = 75;
+
 /** What half a row stands for, by kind of channel, in the channel's own unit, before the viewer's gain. */
 const HALF_RANGE: Readonly<Record<string, number>> = {
-  head: 75,
+  head: HEAD_HALF_RANGE,
   muscle: 40,
   heart: 1.2,
   airflow: 1.4,
