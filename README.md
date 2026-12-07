@@ -29,9 +29,16 @@ empty, lit studio.
 - **Any stretch, at once.** Signals are made from the night on demand, four seconds at a time. A stretch reached by a jump is
   identical to the same stretch reached by playing through.
 - **A lens.** The engine makes sources in the head (fifteen patches of cortex, the eyes, the muscles, the heart, the breath). A device
-  is a description of where it listens, how fast it samples and in what steps. There are five: a sleep laboratory's montage of
-  nineteen channels, a forehead band of four, a frontal band of two, a dry headband read from front to back, and a saline headset
-  of fourteen. Contact, fit and the faults of real hardware are not modelled yet.
+  is a file of data: where it listens, how fast it samples and in what steps, what its electrodes are made of, and where each of
+  those figures was found. There are five: a sleep laboratory's montage of nineteen channels, a forehead band of four, a frontal
+  band of two, a dry headband read from front to back, and a saline headset of fourteen. `docs/science/devices.md` lists them,
+  and a device of your own is one more file.
+- **Contact and fit.** Each electrode has an impedance for every second of the night: from what it is made of, the skin and the hair
+  under it, how long it has been on, how tightly the band sits, and how the sleeper lies. A poor contact adds noise, wander and mains
+  hum, a felt dries, and an electrode that has come off leaves a flat line. A band worn higher, tilted or loose lands elsewhere and
+  touches less well, without the night being made again.
+- **The faults of real hardware.** A converter that reads its channels in turn, packets lost in the air, a clock a few parts in a
+  million off, a battery that runs out before morning.
 - **What if.** A sound can be dropped on the night: by its loudness and the depth of sleep it does nothing, calls up a K-complex,
   arouses or wakes the sleeper. Nothing before it changes.
 - **Awake, on request.** For fitting a band: a sleeper who sits awake and opens or closes the eyes, looks left and right, blinks and
@@ -39,10 +46,13 @@ empty, lit studio.
 - **Files.** A night is written as EDF+ or BDF+ with its hypnogram, and beside it the truth: every stage with the rule that decided
   it, and every event.
 - **The site.** A first visit takes three steps: one of six sleepers, a band on their head (with a fitting room, where they do what
-  is asked and the traces answer), and good night. Then the night: its hypnogram as a ribbon, a page of traces of thirty or ten
-  seconds, the laboratory's channels beside the band's on request, marks for what happened, and sheets for the sleeper, the band
-  and the night. A link carries a night to someone else, who sees the same one. The controls are glass over the scene, with a plain
-  look for anyone who asks their system for less transparency or more contrast.
+  is asked and the traces answer), and good night. The first night is guided: it stops at a few moments found in that night (sleep
+  beginning, a K-complex, a spindle, deep sleep, REM) and says what each is, in the night's own numbers. Then the night is the
+  visitor's: its hypnogram as a ribbon, a page of traces of thirty or ten seconds (minutes when it plays fast), the laboratory's
+  channels beside the band's on request, marks for what happened, the contact of every electrode, and sheets for the sleeper, the
+  band, how it is worn, and the night. Every action is also reached by typing (Cmd-K) and the common ones by a key. A link carries a
+  night to someone else, who sees the same one. The controls are glass over the scene, with a plain look for anyone who asks their
+  system for less transparency or more contrast.
 
 ### Is it sleep?
 
@@ -59,6 +69,11 @@ empty, lit studio.
   same stage and the same rule both ways.
 - A classifier is trained to tell simulated epochs from real ones and reports what it leans on (`docs/validation/compass/`). It can
   still tell. That page is the list of what to fix next.
+- The devices are measured from the files they write: the noise of a loose band against its impedance, mains hum against the
+  imbalance of two contacts, the edges of each amplifier's band, the converter's step, the clock, the battery.
+- A simulated band is set beside a simulated laboratory and asked for what eight real nights recorded with both show: the size of
+  slow waves at the forehead, the spindle band, the fast activity, the alpha rhythm, and how far a movement throws the trace.
+  `docs/decisions.md` says what that changed in the engine, and what the real pairs still show that it does not make.
 
 What every number in the engine is, and where it came from, is in `docs/science/parameters.md`. The scoring rules as applied, and
 where each was read, are in `docs/science/scoring-rules.md`. The head model is in `docs/science/head-model.md`.
@@ -73,18 +88,23 @@ npm run dev        # http://localhost:5200
 npm run check      # types, lint, formatting, unit tests
 npm run build
 npm run e2e        # the built site, driven in Chrome
+npm run a11y       # every screen before an accessibility checker, and a keyboard-only run
 npm run night -- --seed 7 --device psg --out night.edf    # a whole night, as a sleep laboratory records it
+npm run night -- --seed 7 --device all --out nights/      # the same night through every device
 npm run cohort -- --ages 25,70 --nights 5                 # the sleep reports of many nights, without their signals
 ```
 
-`npm run night` also takes `--age`, `--sex`, `--channels`, `--truth-only`, `--threads`, `--sounds` (sounds in the sleeper's room) and
-`--evidence` (what the scoring rules read of the night, for anyone who wants to apply them again). A full night is about 190 MB.
+`npm run night` also takes `--sleeper` (one of the six by name), `--age`, `--sex`, `--bedtime`, `--alarm`, `--fit` (how the device is
+worn: `tension=0.1,height=12`), `--device-file` (a device of your own, as a file), `--channels`, `--truth-only`, `--threads`,
+`--sounds` (sounds in the sleeper's room) and `--evidence` (what the scoring rules read of the night, for anyone who wants to apply
+them again). Beside each recording it writes the truth of the night and the truth of the device: how each electrode touched the
+head minute by minute, what the link lost, how far the clock ran off. A full night of the laboratory is about 190 MB.
 
 The validation tool keeps its own Python environment, managed by [uv](https://docs.astral.sh/uv/):
 
 ```sh
 npm run validate -- --suite night --quick     # two minutes; without --quick, twenty
-npm run validate -- --suite lens
+npm run validate -- --suite lens --quick      # three minutes; without --quick, eight
 npm run validate -- --suite exports
 uv run --project tools/validate python -m remulator_validate.compass --quick
 ```
@@ -95,6 +115,7 @@ uv run --project tools/validate python -m remulator_validate.compass --quick
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run check`       | Types, lint, formatting and unit tests pass                                                                                                                                     |
 | `npm run e2e`         | The built site opens in Chrome; the still matches the first live frame; nothing is drawn while nothing moves; the page carries its policy and asks no other origin for anything |
+| `npm run a11y`        | An accessibility checker finds nothing on any screen, wide or narrow, with glass or plain; a night can be reached, moved in and set up with a keyboard alone                    |
 | `npm run bench:glass` | How long frames take with no controls, with plain controls, and with glass that repaints with the scene                                                                         |
 | `npm run validate`    | One table per suite: metric, value, target, PASS or FAIL                                                                                                                        |
 
