@@ -16,7 +16,8 @@ import { clothOf } from './cloth';
 import type { EyeShape } from './cornea';
 import { eyesOf, lidEdges } from './eyes';
 import type { EyeShade } from './eyes';
-import { BROWS, cropOf, cropOn, lashesOf, shadeUnder } from './hair';
+import { BROWS, cropOf, cropOn, lashesOf, nothingPressed, reader, shadeUnder } from './hair';
+import type { Crop } from './hair';
 import type { Hair } from './hair';
 import { lidsOverCorneas } from './lids';
 import type { LidEye } from './lids';
@@ -73,6 +74,35 @@ export interface SleeperOptions {
   lids?: boolean;
 }
 
+/** What something worn on a head needs of the head. All of it is the head at rest, in the measure its skin is kept in. */
+export interface WornOn {
+  /** The joint the skull goes with, and the way from the skin's own measure to that joint's. */
+  joint: THREE.Object3D;
+  toJoint: THREE.Matrix4;
+  /** The skin: its points, three numbers each; its triangles, three points each; and its points' places on its square of texture. */
+  positions: ArrayLike<number>;
+  index: ArrayLike<number>;
+  uvs: ArrayLike<number> | null;
+  /** Where the head's file has each of the standard sites. */
+  sites: Readonly<Record<string, readonly [number, number, number]>>;
+  /** How deep the hair is, in metres, at a place on the skin's square: as the head wears its hair now. */
+  hair(uv: readonly [number, number]): number;
+  /**
+   * Says what lies on the hair and presses it down, or that nothing does: hair rooted no further
+   * than `half` from the flat through the head whose way up is `normal`, at `height` along that
+   * from `centre`, keeps `keeps` of its height.
+   */
+  press(
+    under: {
+      centre: readonly [number, number, number];
+      normal: readonly [number, number, number];
+      height: number;
+      half: number;
+      keeps: number;
+    } | null
+  ): void;
+}
+
 export interface Sleeper {
   /** What to add to a scene. */
   readonly scene: THREE.Group;
@@ -99,6 +129,8 @@ export interface Sleeper {
   readonly mattress: THREE.Box3 | null;
   /** How light the skin of the head is: the share of the light it gives back, over the whole of its picture. Nothing for a head with no picture of its skin. */
   readonly skin: number | null;
+  /** The head, for what is worn on it. Nothing for a sleeper whose file does not say where its head's sites are. */
+  readonly head: WornOn | null;
   /** Turns the head on top of the pose, in degrees: to the sleeper's left, and up. */
   setTurn(left: number, up: number): void;
   /** Turns both eyes, in degrees: to the sleeper's left, and up. */
@@ -235,6 +267,8 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
   // Where hair grows is a picture beside the file. Under hair the skin is in the hair's shade,
   // and under a brow a little: how deep that shade is depends on the hair, so it can be changed.
   const shade = uniform(1);
+  // What lies on the hair, if anything does: nothing, until something is put on the head.
+  const pressed = nothingPressed();
   const haired: { skin: THREE.SkinnedMesh; grows: THREE.Texture; colour: THREE.Color; crop: THREE.Object3D | null }[] = [];
   for (const { node, skin, material } of heads) {
     const grown = (node.userData as { hair?: Grown }).hair;
@@ -265,6 +299,40 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
       }
     });
     haired.push({ skin, grows, colour, crop: null });
+  }
+
+  // What is worn on the head is told where the head is: its skin at rest, its sites, and its hair as it is now.
+  let worn: Crop | null = null;
+  let wornOn: WornOn | null = null;
+  for (const { node, skin } of heads) {
+    const sites = (node.userData as { frame?: { sites?: WornOn['sites'] } }).frame?.sites;
+    const joint = joints.get('head');
+    const bone = joint ? skin.skeleton.bones.indexOf(joint as THREE.Bone) : -1;
+    if (!sites || !joint || bone < 0) continue;
+    const grown = haired.find((one) => one.skin === skin);
+    const grows = grown ? reader(grown.grows.image as CanvasImageSource & { width: number; height: number }, 0) : null;
+    wornOn = {
+      joint,
+      toJoint: skin.skeleton.boneInverses[bone]!.clone(),
+      positions: skin.geometry.attributes.position!.array,
+      index: skin.geometry.index!.array,
+      uvs: skin.geometry.attributes.uv?.array ?? null,
+      sites,
+      // Hair stands as far off the skin as its layers are drawn, and is shorter where it is only coming in.
+      hair: ([u, v]) => {
+        const much = worn && grows ? grows(u, v) : 0;
+        return worn && much > 0.03 ? worn.length * (0.4 + 0.6 * much) * Math.min(1, much / 0.3) : 0;
+      },
+      press(under) {
+        pressed.half.value = under ? under.half : -1;
+        if (!under) return;
+        pressed.centre.value.set(...under.centre);
+        pressed.normal.value.set(...under.normal);
+        pressed.height.value = under.height;
+        pressed.keeps.value = under.keeps;
+      }
+    };
+    break;
   }
 
   // A whole sleeper comes with its poses in a file beside its own. A head alone has none.
@@ -386,6 +454,7 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
     },
     mattress: bed?.mattress ?? null,
     skin: light,
+    head: wornOn,
     setTurn(left, up) {
       turn = [left, up];
       stand();
@@ -396,10 +465,11 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
     },
     setHair(hair) {
       const crop = hair ? cropOf(hair) : null;
+      worn = crop;
       shade.value = shadeUnder(crop);
       for (const head of haired) {
         head.crop?.removeFromParent();
-        head.crop = crop ? cropOn(head.skin, head.grows, 0, head.colour, crop) : null;
+        head.crop = crop ? cropOn(head.skin, head.grows, 0, head.colour, crop, pressed) : null;
         if (head.crop) head.skin.parent?.add(head.crop);
       }
     },
