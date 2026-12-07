@@ -36,6 +36,36 @@ use the graphics processor, that a bake works, and how much room is left on the 
 Every fetch and every bake checks the free space first and stops if it would leave less than
 5 GiB.
 
+## A head
+
+```sh
+npm run assets -- fetch gnm-head genome      # the head model and its sampler's weights: 61 MB
+npm run assets -- head-spike                 # the model's middle head, written to out/spike/head.glb
+npm run assets -- head-spike --seed 3        # a head the sampler draws from a seed: out/spike/head-3.glb
+npm run look -- --out some/folder            # pictures of what was built, taken in Chrome
+```
+
+The head model is GNM Head 3.0. Its file is arrays of numbers, and `gnm.py` reads it with NumPy: a
+head is the template plus a weighted sum of 253 directions, a face adds a weighted sum of 383
+more, and a pose turns the result about four joints. The sampler's weights come from the source
+of the genome add-on for Blender, which carries them converted to NumPy. That one file is read.
+None of the add-on's code is run.
+
+A head's file is one binary glTF, in the model's own axes: metres, +Y up, the face toward +Z, the
+sleeper's left toward +X. It holds:
+
+- the mesh in five parts, each with its own material: skin, eye, cornea, teeth, tongue;
+- a morph target for each face the head can make;
+- one skin of four joints (neck, head, left eye, right eye), none of which is turned at rest, so
+  that a turn given to a joint is a turn in the head's axes;
+- in the `extras` of the mesh's node, a `frame`: `sites`, the place of each of 77 electrode
+  sites by name, and three lengths, `circumference`, `nasionToInion` and `earToEar`.
+
+`sites.py` places the sites by the construction that defines them (the 10-20 system and its
+10-10 extension), measured over that head's own scalp from four landmarks. The names and their
+order are the engine's. `docs/decisions.md` says how the construction was settled where a head is
+not a ball.
+
 ## Licences
 
 The scripts here are under the repository's licence. They import `bpy`, which is under the GNU

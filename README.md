@@ -16,6 +16,7 @@ scene, the traces and the exported files are all views of the same night.
 | `packages/engine` | The virtual sleeper and the devices. No browser code: it runs in a Worker, in Node and in tests                                 |
 | `app`             | The site: the interface and the 3D stage                                                                                        |
 | `tools/validate`  | Python that reads what the engine exports and checks it against published numbers                                               |
+| `tools/assets`    | Python that builds the 3D models by script, with Blender as a package: nothing is made by hand                                  |
 | `docs`            | The science, the validation reports, the decisions made along the way, and a ledger of everything that came from somewhere else |
 
 ## Where it stands
@@ -55,6 +56,10 @@ empty, lit studio.
   the night. Every action is also reached by typing (Cmd-K) and the common ones by a key, which can be turned off. A link carries
   a night to someone else, who sees the same one. The controls are glass over the scene. Anyone who asks their system for less
   transparency or more contrast, and any browser that cannot draw the glass, gets a plain look with controls of its own.
+- **A head, built and not yet shown.** `tools/assets` makes a head from a published model of the human head (GNM Head, from
+  Google): its mesh, the faces it can make, the joints of the neck and the eyes, and 77 electrode sites measured over its own
+  scalp from the nasion, the inion and the ears, as a technician measures them with a tape. It is written as glTF and read back
+  against the model, vertex by vertex. Skin, hair and a body are still to come.
 
 ### Is it sleep?
 
@@ -117,6 +122,16 @@ npm run validate -- --suite night --quick     # two minutes; without --quick, tw
 npm run validate -- --suite lens --quick      # three minutes; without --quick, eight
 npm run validate -- --suite exports
 uv run --project tools/validate python -m remulator_validate.compass --quick
+```
+
+So does the tool that builds the 3D models. Blender comes to it as a Python package, 245 MB, the first time a command needs it,
+and stays inside `tools/assets`. `tools/assets/README.md` says what is fetched and what a built head holds.
+
+```sh
+npm run assets -- doctor                  # that Blender runs here, and how much room is left
+npm run assets -- fetch gnm-head genome   # the head model and its sampler's weights: 61 MB
+npm run assets -- head-spike              # a head as glTF, with its electrode sites, read back and checked
+npm run look -- --out pictures            # pictures of what was built, taken in Chrome
 ```
 
 ## Checks
