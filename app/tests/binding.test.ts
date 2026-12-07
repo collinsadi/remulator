@@ -1,0 +1,70 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { BodyState } from '@remulator/engine';
+import { LOOK, sameShown, shownFor } from '../src/stage/binding.ts';
+
+const awake: BodyState = {
+  stage: 'W',
+  eyesOpen: 1,
+  gaze: { left: [0, 0], right: [0, 0] },
+  chest: { phase: 0, depth: 0.5 },
+  abdomen: { phase: 0, depth: 0.5 },
+  mouthOpen: 0,
+  snoring: 0,
+  jawClench: 0,
+  browTension: 0.15,
+  facialTwitch: 0,
+  limbMovement: 0,
+  skinFlush: 0,
+  position: 'upright',
+  head: [0, 0, 0]
+};
+
+describe('what a sleeper is told for what the body is doing', () => {
+  it('closes the eyes as far as the engine has them closed, and makes each face the engine names', () => {
+    expect(shownFor(awake).faces).toEqual({
+      eyes_closed: 0,
+      lids_up: 0,
+      lids_down: 0,
+      mouth_open: 0,
+      brow_tension: 0.15,
+      jaw_clench: 0,
+      twitch: 0
+    });
+    const asleep = shownFor({ ...awake, eyesOpen: 0, mouthOpen: 0.4, browTension: 0, jawClench: 1, facialTwitch: 0.5 });
+    expect(asleep.faces).toMatchObject({ eyes_closed: 1, mouth_open: 0.4, jaw_clench: 1, twitch: 0.5 });
+    // Half-way through a blink the lids are half-way down.
+    expect(shownFor({ ...awake, eyesOpen: 0.5 }).faces.eyes_closed).toBe(0.5);
+    // Nothing is made further than it can be.
+    const beyond = shownFor({ ...awake, eyesOpen: 1.4, mouthOpen: 3, jawClench: -1 }).faces;
+    expect([beyond.eyes_closed, beyond.mouth_open, beyond.jaw_clench]).toEqual([0, 1, 0]);
+  });
+
+  it("turns the eyes where the engine has them, which names the sleeper's right and this names the left", () => {
+    const looking = shownFor({ ...awake, gaze: { left: [20, 6], right: [20, 6] } });
+    expect(looking.gaze).toEqual([-20, 6]);
+    // The two eyes are told as one.
+    expect(shownFor({ ...awake, gaze: { left: [10, 0], right: [20, 4] } }).gaze).toEqual([-15, 2]);
+  });
+
+  it('lets an open lid follow the eye up and down, and a closed one stay where it is', () => {
+    const up = shownFor({ ...awake, gaze: { left: [0, 15], right: [0, 15] } }).faces;
+    expect([up.lids_up, up.lids_down]).toEqual([0.5, 0]);
+    const down = shownFor({ ...awake, gaze: { left: [0, -45], right: [0, -45] } }).faces;
+    expect([down.lids_up, down.lids_down]).toEqual([0, 1]);
+    const closed = shownFor({ ...awake, eyesOpen: 0, gaze: { left: [0, 30], right: [0, 30] } }).faces;
+    expect([closed.lids_up, closed.lids_down, closed.eyes_closed]).toEqual([0, 0, 1]);
+    // The look a lid follows all the way is the one its faces were built for.
+    const build = readFileSync(join(import.meta.dirname, '../../tools/assets/src/remulator_assets/expressions.py'), 'utf8');
+    expect(Number(/^LOOK = ([\d.]+)$/m.exec(build)?.[1])).toBe(LOOK);
+  });
+
+  it('turns the head as the engine has it, and knows when two moments ask the same', () => {
+    expect(shownFor({ ...awake, head: [25, 10, 0] }).turn).toEqual([25, -10]);
+    expect(sameShown(shownFor(awake), shownFor({ ...awake, chest: { phase: 0.7, depth: 1 }, stage: 'N2' }))).toBe(true);
+    expect(sameShown(shownFor(awake), shownFor({ ...awake, eyesOpen: 0.99 }))).toBe(false);
+    expect(sameShown(shownFor(awake), shownFor({ ...awake, gaze: { left: [0.5, 0], right: [0.5, 0] } }))).toBe(false);
+    expect(sameShown(shownFor(awake), shownFor({ ...awake, head: [1, 0, 0] }))).toBe(false);
+  });
+});

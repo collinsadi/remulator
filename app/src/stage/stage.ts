@@ -3,6 +3,9 @@
 // It is a plain module with a small handle. The page hands it a canvas and tells it what to show;
 // nothing in here decides that. Drawn with WebGPU where the browser has it, with WebGL 2 where not.
 import * as THREE from 'three/webgpu';
+import type { BodyState } from '@remulator/engine';
+import { sameShown, shownFor } from './binding';
+import type { Shown } from './binding';
 import type { Hair } from './hair';
 import { loadSleeper } from './sleeper';
 import type { Sleeper } from './sleeper';
@@ -38,6 +41,12 @@ export interface Stage {
    * the hair now asked for. What it gives back is done when the sleeper is seated, or has not come.
    */
   setSleeper(sleeper: StageSleeper | null): Promise<void>;
+  /**
+   * Tells the sleeper what its body is doing at this moment of the night: the lids, the eyes, the
+   * mouth, the brow, the jaw and the head are put as the engine has them. With nothing, the
+   * sleeper is left at rest. A frame is drawn only if something has changed.
+   */
+  setBody(body: BodyState | null): void;
   /** Frames drawn since the stage was made. */
   readonly framesDrawn: number;
   /** Asks for a frame. Nothing is drawn unless something asks. */
@@ -97,6 +106,13 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
   // Who sits in the room, if anyone, and whose file was asked for last: a file that arrives late is not seated.
   let sleeper: Sleeper | null = null;
   let wanted: string | null = null;
+  // What the sleeper was last told, to tell it again to one who is seated later.
+  let shown: Shown | null = null;
+  const tell = (to: Sleeper): void => {
+    to.setFaces(shown?.faces ?? {});
+    to.setGaze(...(shown?.gaze ?? [0, 0]));
+    to.setTurn(...(shown?.turn ?? [0, 0]));
+  };
 
   function draw() {
     scene.updateMatrixWorld();
@@ -157,6 +173,7 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
             made.setHair(next.hair);
             // In the fitting room a sleeper sits.
             studio.setSeat(made.setPose('upright')?.seat ?? null);
+            tell(made);
             scene.add(made.scene);
             sleeper = made;
             schedule();
@@ -164,6 +181,14 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
           // No file for this sleeper: the room stays empty, and nothing is broken.
           .catch(() => undefined)
       );
+    },
+    setBody(body) {
+      const next = body ? shownFor(body) : null;
+      if (next === shown || (next && shown && sameShown(next, shown))) return;
+      shown = next;
+      if (!sleeper) return;
+      tell(sleeper);
+      schedule();
     },
     setMotion(next) {
       moving = next;

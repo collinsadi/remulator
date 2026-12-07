@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sceneDrew } from './activity';
-import { fileOf, onAsked } from './asked';
+import { fileOf, onAsked, onBody } from './asked';
 import type { Stage, StageOptions } from './stage';
 
 /** What the page shows behind everything: a still at once, then the live scene over it. */
@@ -37,6 +37,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     let stage: Stage | undefined;
     let stopCopy: (() => void) | undefined;
     let stopAsked: (() => void) | undefined;
+    let stopBody: (() => void) | undefined;
     let settle: ReturnType<typeof setTimeout> | undefined;
     let left = false;
 
@@ -62,6 +63,8 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         });
         if (seated) await Promise.race([first, new Promise((done) => setTimeout(done, SEATED_WITHIN_MS))]);
         if (left) return;
+        // And does, at each moment of the night, what the engine says the body is doing.
+        stopBody = onBody((body) => made.setBody(body));
         const stop = made.onFrame(() => {
           stop();
           setShowing('live');
@@ -77,6 +80,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       left = true;
       clearTimeout(settle);
       stopAsked?.();
+      stopBody?.();
       stopCopy?.();
       element.stage = undefined;
       stage?.dispose();
