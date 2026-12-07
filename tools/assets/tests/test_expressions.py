@@ -190,3 +190,59 @@ def test_a_twitch_is_small_and_on_one_side(head, heads):
         right = np.linalg.norm(twitch[skin & (vertices[:, 0] < -0.01)], axis=1).max()
         assert 0.001 < left < 0.004 and right < 0.6 * left, label
         assert most(head, twitch, "lower_teeth_and_gums", "tongue") < 1e-7, label
+
+
+def test_an_eye_is_a_ball_with_a_smaller_ball_standing_out_of_its_front(eyes, heads):
+    for label, vertices, joints, _ in heads:
+        for eye in eyes:
+            shape = expressions.eye_shape(vertices, joints, eye)
+            assert set(shape) == {"radius", "corneaAhead", "corneaRadius"}
+            # The eye is about three centimetres across, and its cornea stands a millimetre and a half out of it.
+            assert 0.013 < shape["radius"] < 0.016, (label, eye.side)
+            proud = shape["corneaAhead"] + shape["corneaRadius"] - shape["radius"]
+            assert 0.001 < proud < 0.003, (label, eye.side)
+            assert shape["corneaRadius"] < 0.6 * shape["radius"], (label, eye.side)
+            # Every vertex of the eye's surface lies on one ball or the other, to a seventh of a millimetre where the two meet.
+            away = vertices[np.unique(eye.ball)] - joints[eye.joint]
+            on_eye = np.abs(np.linalg.norm(away, axis=1) - shape["radius"])
+            on_cornea = np.abs(np.linalg.norm(away - [0, 0, shape["corneaAhead"]], axis=1) - shape["corneaRadius"])
+            assert np.minimum(on_eye, on_cornea).max() < 0.00015, (label, eye.side)
+
+
+def test_a_closed_lid_rises_over_the_cornea(eyes, heads):
+    for label, vertices, joints, faces in heads:
+        closed = vertices + faces["eyes_closed"]
+        for eye in eyes:
+            shape = expressions.eye_shape(vertices, joints, eye)
+            away = closed[eye.lids] - joints[eye.joint]
+            far = np.linalg.norm(away, axis=1)
+            off = np.degrees(np.arccos(away[:, 2] / far))
+            level = np.abs(np.degrees(np.arcsin(away[:, 1] / far))) < 14
+            # Over the middle of the cornea the skin of the lid stands higher off the eye than beside it,
+            # by about what the cornea stands out, a millimetre and a half: less where the lid is
+            # itself thicker toward its corners.
+            over = np.median((far - shape["radius"])[(off < 9) & level])
+            beside = np.median((far - shape["radius"])[(off > 26) & (off < 40) & level])
+            assert 0.0006 < over - beside < 0.0026, (label, eye.side, over - beside)
+
+
+def test_the_swell_of_a_lid_is_the_height_of_the_cornea_under_it(eyes, heads):
+    _, vertices, joints, _ = heads[0]
+    eye = eyes[0]
+    shape = expressions.eye_shape(vertices, joints, eye)
+    centre = joints[eye.joint]
+    high = shape["corneaAhead"] + shape["corneaRadius"] - shape["radius"]
+
+    def at(degrees: float, out: float) -> np.ndarray:
+        turn = np.radians(degrees)
+        return centre + (shape["radius"] + out) * np.array([np.sin(turn), 0.0, np.cos(turn)])
+
+    lid = 0.0035
+    rise = expressions.swell(np.array([at(off, lid) for off in (0, 10, 20, 30, 45, 90, 180)]), centre, shape)
+    assert rise[0] == pytest.approx(high, abs=2e-5)
+    assert (np.diff(rise) < 0).all() and rise[3] < 0.0001 and rise[-1] < 1e-9
+    # Skin further from the eye takes less of it, and the brow none.
+    further = expressions.swell(np.array([at(0, out) for out in (0.004, expressions.LID, 0.008, expressions.BROW, 0.02)]), centre, shape)
+    assert further[0] == pytest.approx(high, abs=2e-5) and further[1] == pytest.approx(further[0], abs=1e-9)
+    assert further[2] == pytest.approx(further[0] / 2, rel=1e-6)
+    assert abs(further[3]) < 1e-12 and further[4] == 0

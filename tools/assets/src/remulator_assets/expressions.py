@@ -25,6 +25,13 @@ MEET = 0.2
 TOUCH = 0.0003
 # How far from a lid's edge the last of a correction reaches into the lid.
 REACH = 0.004
+# A lid is a layer of even thickness on the eye: where the cornea stands out under it, it stands out
+# by as much. These say how gently it leaves the cornea's rim, and what counts as lid: skin up to
+# LID outside the eye's ball goes with the cornea in full, skin BROW outside it or further not at
+# all. Where a head is drawn the same three numbers move the swell to where the eye points.
+SOFT = 0.0004
+LID = 0.006
+BROW = 0.010
 # The lids follow the eye when it looks up or down. These faces are for a look of this many degrees,
 # and each edge goes this share of the way with the eye: the upper lid nearly all of it.
 LOOK = 30.0
@@ -37,7 +44,7 @@ HINGE = (0.2465, 0.0565)
 # How far a jaw fallen wide open in sleep has turned, in degrees.
 JAW_OPEN = 12.0
 # How much of the model's tightest face the brows take when they are tense.
-BROW = 0.7
+TENSE = 0.7
 # How far the cheek muscle stands out over the angle of the jaw when the teeth are clenched.
 CLENCH = 0.0016
 # How much of the model's sideways pull of the mouth a twitch is.
@@ -222,6 +229,23 @@ def _on_the_eye(vertices: np.ndarray, centre: np.ndarray, eye: Eye, points: np.n
     return np.array(placed)
 
 
+def swell(points: np.ndarray, centre: np.ndarray, shape: dict[str, float]) -> np.ndarray:
+    """How far each of some points on a lid stands out because the cornea is under it, the eye looking straight ahead.
+
+    The cornea stands out of the eye's ball by a millimetre and a half where the eye points and
+    by less toward its rim, and a lid lying on it stands out by as much, less gently at the rim.
+    Skin further from the eye takes less of it, and the brow none.
+    """
+    away = points - centre
+    far = np.linalg.norm(away, axis=1)
+    along = away[:, 2] / far
+    inside = shape["corneaRadius"] ** 2 - shape["corneaAhead"] ** 2 * (1 - along**2)
+    proud = along * shape["corneaAhead"] + np.sqrt(np.maximum(inside, 0.0)) - shape["radius"]
+    smooth = SOFT * np.log1p(np.exp(np.minimum(proud / SOFT, 30.0)))
+    fade = np.clip((far - shape["radius"] - LID) / (BROW - LID), 0.0, 1.0)
+    return smooth * (1 - fade * fade * (3 - 2 * fade))
+
+
 def closed_eye(head: gnm.Head, vertices: np.ndarray, joints: np.ndarray, eye: Eye) -> np.ndarray:
     """The (V, 3) offsets that close one eye as in sleep: the lids meet low on the eye, and the brow and cheek stay."""
     vertices = np.asarray(vertices, dtype=np.float64)
@@ -262,6 +286,18 @@ def closed_eye(head: gnm.Head, vertices: np.ndarray, joints: np.ndarray, eye: Ey
     upper_now = (vertices + offsets)[upper_line]
     for index in eye.lower:
         offsets[index] += _nearest_on(upper_now, vertices[index] + offsets[index]) - (vertices[index] + offsets[index])
+
+    # The model's closed lid is smooth where a real one rises over the cornea. So the skin of the
+    # lid is raised by as much as the cornea stands out under it, the eye looking straight ahead.
+    # The edges of the lids and the skin just behind them lie on the eye itself and have its shape
+    # already: the nearer the eye's surface, the less is added.
+    surface = tuple(vertices[eye.ball[:, corner]] for corner in range(3))
+    closed = vertices[eye.lids] + offsets[eye.lids]
+    above = np.array([_depth(surface, centre, point)[0] for point in closed])
+    off_the_eye = np.clip((np.nan_to_num(above, nan=1.0) - 0.0005) / 0.002, 0.0, 1.0)
+    away = closed - centre
+    rise = swell(closed, centre, eye_shape(vertices, joints, eye)) * off_the_eye * off_the_eye * (3 - 2 * off_the_eye)
+    offsets[eye.lids] += away / np.linalg.norm(away, axis=1, keepdims=True) * rise[:, None]
     return offsets.astype(np.float32)
 
 
@@ -326,7 +362,7 @@ def brow_tension(head: gnm.Head, vertices: np.ndarray, sampler: gnm.Sampler, eye
     edges = np.concatenate([eye.upper, eye.lower, [eye.inner, eye.outer]])
     below = np.flatnonzero(reached & head.within(f"{eye.side}_cheek_region", f"{eye.side}_infraorbital_region", f"{eye.side}_zygomatic_region", "nose_region"))
     asked = [
-        (brow, BROW * tight[brow], 3.0),
+        (brow, TENSE * tight[brow], 3.0),
         (edges, np.zeros((len(edges), 3)), 30.0),
         (below, np.zeros((len(below), 3)), 1.0),
     ]
@@ -383,6 +419,27 @@ def twitch(head: gnm.Head, vertices: np.ndarray, sampler: gnm.Sampler) -> np.nda
     offsets = np.tensordot(_solve(basis, asked, 1e-4), basis, axes=1)
     offsets[teeth] = 0.0
     return offsets.astype(np.float32)
+
+
+def eye_shape(vertices: np.ndarray, joints: np.ndarray, eye: Eye) -> dict[str, float]:
+    """An eye as two balls: the eye itself about its joint, and the cornea, a smaller ball that stands out of the front of it.
+
+    It is what is needed, where a head is drawn, to keep a lid out of the eye wherever the eye
+    points: the radius of the eye, how far ahead of the joint the middle of the cornea's ball
+    lies, and that ball's radius. Metres.
+    """
+    centre = np.asarray(joints[eye.joint], dtype=np.float64)
+    away = np.asarray(vertices, dtype=np.float64)[np.unique(eye.ball)] - centre
+    far = np.linalg.norm(away, axis=1)
+    # Away from the front, the surface is the eye's own ball.
+    radius = float(np.median(far[away[:, 2] < 0.75 * far]))
+    proud = away[far > radius + 0.0002]
+    # The ball that best fits what stands out: least squares on |p - c|^2 = r^2.
+    answer, *_ = np.linalg.lstsq(np.c_[2 * proud, np.ones(len(proud))], (proud**2).sum(axis=1), rcond=None)
+    middle = answer[:3]
+    if len(proud) < 30 or np.linalg.norm(middle[:2]) > 0.0005:
+        raise gnm.NotAModel(f"the {eye.side} eye's cornea is not a ball straight ahead of its joint")
+    return {"radius": radius, "corneaAhead": float(middle[2]), "corneaRadius": float(np.sqrt(answer[3] + middle @ middle))}
 
 
 def faces(head: gnm.Head, vertices: np.ndarray, joints: np.ndarray, sampler: gnm.Sampler) -> dict[str, np.ndarray]:

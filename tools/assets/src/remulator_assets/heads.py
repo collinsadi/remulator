@@ -56,8 +56,10 @@ def build(name: str, identity: np.ndarray | None, path: Path, circumference: flo
         # so the sites behind the ears do not simply move out with the rest.
         frame = sites.measure(head, rest)
 
+    eyes = {eye.side: expressions.eye_shape(rest, joints, eye) for eye in expressions.eyes(head)}
+
     scene.empty()
-    body, rig = in_blender(head, rest, joints, faces, name, {"frame": frame.notes()})
+    body, rig = in_blender(head, rest, joints, faces, name, {"frame": frame.notes(), "eyes": eyes})
     export.gltf(path, body, rig)
     print(f"Wrote {path.relative_to(TOOL_DIR)}, {path.stat().st_size / 1e6:.1f} MB")
     print(
@@ -65,7 +67,7 @@ def build(name: str, identity: np.ndarray | None, path: Path, circumference: flo
         f" and {frame.ear_to_ear * 100:.1f} cm from ear to ear, with {len(frame.sites)} sites."
     )
 
-    failures = check(path, head, rest, joints, faces, frame)
+    failures = check(path, head, rest, joints, faces, frame, eyes)
     for line in failures:
         print(f"FAIL  {line}")
     print("The file holds the head as the model gives it." if not failures else f"{len(failures)} checks failed.")
@@ -80,7 +82,15 @@ def keep(name: str, seed: int, circumference: float) -> int:
     return 0
 
 
-def check(path, head: gnm.Head, rest: np.ndarray, joints: np.ndarray, faces: dict[str, np.ndarray], frame: sites.Frame) -> list[str]:
+def check(
+    path: Path,
+    head: gnm.Head,
+    rest: np.ndarray,
+    joints: np.ndarray,
+    faces: dict[str, np.ndarray],
+    frame: sites.Frame,
+    eyes: dict[str, dict[str, float]],
+) -> list[str]:
     """Everything about the written file that is not as the model has it, or not as the head was measured."""
     document, binary = glb.read(path)
     failures: list[str] = []
@@ -150,8 +160,17 @@ def check(path, head: gnm.Head, rest: np.ndarray, joints: np.ndarray, faces: dic
             if abs(noted[0].get(length, 0.0) - wanted[length]) > CLOSE:
                 failures.append(f"the head's {length} is written as {noted[0].get(length)}, not {wanted[length]}")
 
-    # A file says where a head's sites are and what its faces are called, and nothing else of its own.
-    stray = [key for node in document["nodes"] for key in node.get("extras", {}) if key != "frame"]
+    shapes = [node["extras"]["eyes"] for node in document["nodes"] if "eyes" in node.get("extras", {})]
+    if len(shapes) != 1 or set(shapes[0]) != set(eyes):
+        failures.append("the file does not hold the shape of each eye, once")
+    else:
+        for side, shape in eyes.items():
+            apart = max(abs(shapes[0][side].get(key, 0.0) - value) for key, value in shape.items())
+            if apart > CLOSE:
+                failures.append(f"the {side} eye's shape is written {apart * 1000:.4f} mm from what was measured")
+
+    # A file says where a head's sites are, how its eyes are shaped and what its faces are called, and nothing else of its own.
+    stray = [key for node in document["nodes"] for key in node.get("extras", {}) if key not in ("frame", "eyes")]
     stray += [key for mesh in meshes for key in mesh.get("extras", {}) if key != "targetNames"]
     stray += [key for key in document.get("scenes", [{}])[0].get("extras", {})]
     if stray:
