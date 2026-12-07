@@ -94,7 +94,8 @@ rule), and in its `extras` the two that glTF has no place for, `flush.png` and `
 
 - the mesh in six parts, each with its own material: the model's five (skin, eye, cornea, teeth,
   tongue) and `lashes`, two narrow bands along each lid's edge, made by `lashes.py`, on which a
-  head's lashes are drawn where it is shown;
+  head's lashes are drawn where it is shown. The teeth, the gums and the tongue are coloured at
+  their vertices, darker toward the back of the mouth (`mouth.py`);
 - a morph target for each face a sleeper makes: `eyes_closed`, `lids_up`, `lids_down`, `mouth_open`,
   `brow_tension`, `jaw_clench`, `twitch`. `expressions.py` works them out on each head from the
   model's own directions for the face, so that on that head the lids meet and the teeth go with
