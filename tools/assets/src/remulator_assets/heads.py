@@ -6,6 +6,7 @@ file to the file the web loads. The head may be the model's middle one, the one 
 sleeper's: the numbers of its recipe, brought to the size the recipe names.
 """
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -38,6 +39,75 @@ def of_sleeper(name: str) -> int:
     return build(recipe.name, recipe.identity, path, recipe.circumference, recipe.skin, recipe.seed)
 
 
+@dataclass(frozen=True)
+class Made:
+    """A head worked out and not yet built: its shape at rest, its joints, its faces and what was measured on it."""
+
+    rest: np.ndarray  # (V, 3)
+    joints: np.ndarray  # (4, 3)
+    faces: dict[str, np.ndarray]  # each (V, 3), from rest
+    frame: sites.Frame
+    eyes: dict[str, dict[str, float]]
+    notes: dict[str, object]  # what the file says of the head beyond its mesh
+
+
+def made(identity: np.ndarray | None, circumference: float | None = None, skinned: bool = False) -> Made:
+    """Work a head out from its numbers. With a `circumference` it is made larger or smaller, evenly, until it is that far round."""
+    head = inputs.head()
+    rest = head.shape(identity)
+    joints = head.joints_of(identity)
+    faces = expressions.faces(head, rest, joints, inputs.sampler())
+    frame = sites.measure(head, rest)
+    if circumference is not None:
+        by = circumference / frame.circumference
+        rest, joints = rest * by, joints * by
+        faces = {face: offsets * by for face, offsets in faces.items()}
+        # Measured again at its new size: an electrode is as wide on a large head as on a small one,
+        # so the sites behind the ears do not simply move out with the rest.
+        frame = sites.measure(head, rest)
+    eyes = {eye.side: expressions.eye_shape(rest, joints, eye) for eye in expressions.eyes(head)}
+    notes: dict[str, object] = {"frame": frame.notes(), "eyes": eyes}
+    if skinned:
+        # Two pictures go out beside the head that glTF has no place for. The head says what they are called.
+        notes["skin"] = {"flush": "flush.png", "thickness": "thickness.png"}
+    return Made(rest, joints, faces, frame, eyes, notes)
+
+
+def painted(name: str, one: Made, body: object, tone: tuple[float, float, float], seed: int, folder: Path) -> list[str]:
+    """Give a head that stands in Blender its skin and its eyes, of a tone, mottled as a seed decides.
+
+    The pictures the file names are written where the exporter takes them from, and the two it
+    has no place for into `folder`, beside where the file will be. Returns what is wrong with
+    them, if anything is. Nothing but the head may stand in the scene: how open the skin is to
+    the light is worked out from what is there.
+    """
+    from .blender import bake
+    from .blender.head import dress
+
+    head = inputs.head()
+    layout = uvspace.skin_layout(head, SKIN_SIZE)
+    skin = skins.skin_of(head, one.rest, layout, tone, seed)
+    # How open each texel is to the light about it, from the head as it now stands in Blender.
+    shut_in = bake.open_to_the_sky(body, "skin", SKIN_SIZE)
+    opened = np.round(np.clip(layout.spread(np.where(layout.covered, shut_in, 0.0)), 0, 1) * 255).astype(np.uint8)
+    work = WORK_DIR / name / "skin"
+    dress(
+        body,
+        {
+            "colour": png.write(work / "colour.png", skin.colour),
+            "orm": png.write(work / "orm.png", np.dstack([opened, skin.roughness, np.zeros_like(opened)])),
+            "eye": png.write(work / "eye.png", eyeball.picture(head, one.rest, one.joints, eyeball.eye_layout(head, EYE_SIZE), seed)),
+        },
+    )
+    # A sleeper's folder is the sleeper's alone: pictures left in it by an earlier build are not left to be served.
+    folder.mkdir(parents=True, exist_ok=True)
+    for stale in folder.glob("*.png"):
+        stale.unlink()
+    for kind in ("flush", "thickness"):
+        png.write(folder / f"{kind}.png", getattr(skin, kind))
+    return _unlikely(head, layout, shut_in)
+
+
 def build(
     name: str,
     identity: np.ndarray | None,
@@ -52,54 +122,18 @@ def build(
     is made larger or smaller, evenly, until it is that far round. With a `tone` the head is
     given a skin of that tone, mottled as `seed` decides. Without one it is left plain.
     """
-    from .blender import bake, export, scene
+    from .blender import export, scene
     from .blender.head import build as in_blender
-    from .blender.head import dress
 
     head = inputs.head()
-    sampler = inputs.sampler()
-    rest = head.shape(identity)
-    joints = head.joints_of(identity)
-    faces = expressions.faces(head, rest, joints, sampler)
-    frame = sites.measure(head, rest)
-    if circumference is not None:
-        by = circumference / frame.circumference
-        rest, joints = rest * by, joints * by
-        faces = {face: offsets * by for face, offsets in faces.items()}
-        # Measured again at its new size: an electrode is as wide on a large head as on a small one,
-        # so the sites behind the ears do not simply move out with the rest.
-        frame = sites.measure(head, rest)
-
-    eyes = {eye.side: expressions.eye_shape(rest, joints, eye) for eye in expressions.eyes(head)}
-    notes: dict[str, object] = {"frame": frame.notes(), "eyes": eyes}
-    if tone is not None:
-        # Two pictures go out beside the head that glTF has no place for. The head says what they are called.
-        notes["skin"] = {"flush": "flush.png", "thickness": "thickness.png"}
+    one = made(identity, circumference, tone is not None)
+    rest, joints, faces, frame, eyes = one.rest, one.joints, one.faces, one.frame, one.eyes
 
     scene.empty()
-    body, rig = in_blender(head, rest, joints, faces, name, notes)
+    body, rig = in_blender(head, rest, joints, faces, name, one.notes)
     failures: list[str] = []
     if tone is not None:
-        layout = uvspace.skin_layout(head, SKIN_SIZE)
-        made = skins.skin_of(head, rest, layout, tone, seed)
-        # How open each texel is to the light about it, from the head as it now stands in Blender.
-        shut_in = bake.open_to_the_sky(body, "skin", SKIN_SIZE)
-        failures += _unlikely(head, layout, shut_in)
-        opened = np.round(np.clip(layout.spread(np.where(layout.covered, shut_in, 0.0)), 0, 1) * 255).astype(np.uint8)
-        work = WORK_DIR / name / "skin"
-        dress(
-            body,
-            {
-                "colour": png.write(work / "colour.png", made.colour),
-                "orm": png.write(work / "orm.png", np.dstack([opened, made.roughness, np.zeros_like(opened)])),
-                "eye": png.write(work / "eye.png", eyeball.picture(head, rest, joints, eyeball.eye_layout(head, EYE_SIZE), seed)),
-            },
-        )
-        # A sleeper's folder is the sleeper's alone: pictures left in it by an earlier build are not left to be served.
-        for stale in path.parent.glob("*.png"):
-            stale.unlink()
-        for kind in ("flush", "thickness"):
-            png.write(path.parent / f"{kind}.png", getattr(made, kind))
+        failures += painted(name, one, body, tone, seed, path.parent)
     export.gltf(path, body, rig)
     beside = sorted(one for one in path.parent.iterdir() if one != path and (one.stem == path.stem or one.suffix == ".png"))
     size = sum(one.stat().st_size for one in (path, *beside))

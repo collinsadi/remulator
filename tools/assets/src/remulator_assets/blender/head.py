@@ -1,16 +1,17 @@
-"""A head in Blender, made from the model's arrays: a mesh in five parts, four bones, and a shape key for each face it can make.
+"""A head in Blender, made from the model's arrays: a mesh in five parts, its joints, and a shape key for each face it can make.
 
 Or the mesh alone, set down at a place, for looking at many heads side by side.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import bpy
 import numpy as np
 
 from .. import gnm
-from .scene import select_only, to_blender
+from .rig import joints_of, tie
+from .scene import to_blender
 
 # A plain colour for each part until it has a material of its own: enough to tell them apart.
 _PLAIN = {
@@ -23,7 +24,6 @@ _PLAIN = {
 # Inside the eye the iris and the pupil are told from the white by a colour on their vertices,
 # until the eye has a texture: it is what shows which way an eye looks.
 _TINTS = (("irises", (0.22, 0.13, 0.08, 1.0)), ("pupils", (0.01, 0.01, 0.01, 1.0)))
-_BONE_LENGTH = 0.03
 
 
 def _mesh(head: gnm.Head, vertices: np.ndarray, name: str) -> bpy.types.Mesh:
@@ -141,47 +141,33 @@ def build(
     given, and goes into the file with it: plain numbers, names, and lists and tables of them, in
     the model's axes.
     """
-    mesh = _mesh(head, vertices, name)
+    rig = joints_of(f"{name}-rig", head.joint_names, head.joint_parents, joints)
+    return on_joints(head, vertices, faces, name, rig, head.joint_names, head.weights.T, notes), rig
 
-    body = bpy.data.objects.new(name, mesh)
+
+def on_joints(
+    head: gnm.Head,
+    vertices: np.ndarray,
+    faces: Mapping[str, np.ndarray],
+    name: str,
+    rig: bpy.types.Object,
+    joint_names: Sequence[str],
+    ties: np.ndarray,
+    notes: Mapping[str, object] | None = None,
+) -> bpy.types.Object:
+    """Build a head on joints that are already there: the head model's own, or those of a whole sleeper.
+
+    `ties` is (V, joints): how much of each joint's move a vertex takes.
+    """
+    body = bpy.data.objects.new(name, _mesh(head, vertices, name))
     bpy.context.scene.collection.objects.link(body)
     for key, value in (notes or {}).items():
         body[key] = value
-
-    # The rig. Every bone stands straight up with no roll. Blender measures a bone's turn from
-    # that pose, and the exporter measures a joint's from the file's own axes (Y up): standing
-    # up, the two agree, so in the exported file a joint at rest has no turn of its own, and a
-    # turn given to it is a turn in the head's axes.
-    data = bpy.data.armatures.new(f"{name}-rig")
-    rig = bpy.data.objects.new(f"{name}-rig", data)
-    bpy.context.scene.collection.objects.link(rig)
-    select_only(rig)
-    bpy.ops.object.mode_set(mode="EDIT")
-    bones = []
-    for place, joint in enumerate(head.joint_names):
-        bone = data.edit_bones.new(joint)
-        bone.head = to_blender(joints[place]).tolist()
-        bone.tail = (bone.head[0], bone.head[1], bone.head[2] + _BONE_LENGTH)
-        bone.roll = 0.0
-        parent = head.joint_parents[place]
-        if parent >= 0:
-            bone.parent = bones[parent]
-        bones.append(bone)
-    bpy.ops.object.mode_set(mode="OBJECT")
-
-    for place, joint in enumerate(head.joint_names):
-        group = body.vertex_groups.new(name=joint)
-        weights = head.weights[place]
-        for index in np.flatnonzero(weights > 0):
-            group.add([int(index)], float(weights[index]), "REPLACE")
-    # The mesh is tied to the rig by its modifier alone, and is not made its child: a skinned
-    # mesh takes no move from a node above it, and a file that puts one there is warned about.
-    modifier = body.modifiers.new("rig", "ARMATURE")
-    modifier.object = rig
+    tie(body, rig, joint_names, ties)
 
     body.shape_key_add(name="Basis", from_mix=False)
     rest = to_blender(vertices)
     for face, offsets in faces.items():
         key = body.shape_key_add(name=face, from_mix=False)
         key.data.foreach_set("co", (rest + to_blender(offsets)).astype(np.float32).reshape(-1))
-    return body, rig
+    return body
