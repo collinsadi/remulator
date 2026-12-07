@@ -1,7 +1,9 @@
 // Takes pictures of built assets in the real renderer: opens the look page in Chrome at each
 // address of a list of shots and saves what it draws.
 //
-//   npm run look -- --out folder                      the shots of the list below
+//   npm run look -- --out folder                      the shots of the list below, of the model's middle head
+//   npm run look -- --out folder --asset sleepers/sam/head.glb
+//                                                     the same shots of another head
 //   npm run look -- --out folder --only sites         those of them whose name holds a word
 //   npm run look -- --out folder --webgl              the same, drawn with WebGL 2
 //   npm run look -- --out folder --at 'asset=heads/middle.glb&view=90,0,0.4' --name ear
@@ -16,21 +18,28 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
-/** What is looked at, by name: each is an address of the look page. */
+/** What is looked at, by name: each is what follows the asset in an address of the look page. */
 const SHOTS = {
-  'head-three-quarter': 'asset=heads/middle.glb',
-  'head-front': 'asset=heads/middle.glb&view=0,0,0.6',
-  'head-eyes-left': 'asset=heads/middle.glb&view=0,0,0.42&gaze=25,0',
-  'head-eyes-up-right': 'asset=heads/middle.glb&view=0,0,0.42&gaze=-20,15',
-  'head-wink': 'asset=heads/middle.glb&view=10,0,0.5&face=wink_left:1',
-  'head-surprise': 'asset=heads/middle.glb&view=-20,4,0.6&face=surprise:1',
-  'head-turned': 'asset=heads/middle.glb&view=0,4,0.7&turn=35,-8&face=happy:0.8',
-  'sites-front': 'asset=heads/middle.glb&sites=1&view=0,8,0.8',
-  'sites-left': 'asset=heads/middle.glb&sites=1&view=90,8,0.8',
-  'sites-back': 'asset=heads/middle.glb&sites=1&view=180,8,0.8',
-  'sites-top': 'asset=heads/middle.glb&sites=1&view=0,82,0.85',
-  'sites-behind-the-ear': 'asset=heads/middle.glb&sites=1&view=128,-6,0.36&aim=0.07,0.27,0.015',
-  'sites-head-turned': 'asset=heads/middle.glb&sites=1&view=20,10,0.8&turn=40,-10'
+  'head-three-quarter': '',
+  'head-front': 'view=0,0,0.6',
+  'head-eyes-left': 'view=0,0,0.42&gaze=25,0',
+  'head-eyes-up': 'view=0,0,0.42&gaze=0,30&face=lids_up:1',
+  'head-eyes-down': 'view=0,0,0.42&gaze=0,-30&face=lids_down:1',
+  'head-asleep': 'view=10,0,0.5&face=eyes_closed:1,mouth_open:0.12',
+  'head-eyes-closed-near': 'view=50,5,0.3&aim=0.03,0.30,0.09&face=eyes_closed:1',
+  'head-half-closed': 'view=0,0,0.42&face=eyes_closed:0.5',
+  'head-mouth-open': 'view=-25,4,0.6&face=eyes_closed:1,mouth_open:1',
+  'head-mouth-open-side': 'view=90,0,0.6&face=eyes_closed:1,mouth_open:1',
+  'head-frown': 'view=0,4,0.45&face=eyes_closed:1,brow_tension:1',
+  'head-clench': 'view=-55,0,0.5&face=eyes_closed:1,jaw_clench:1',
+  'head-twitch': 'view=0,0,0.5&face=eyes_closed:1,twitch:1',
+  'head-turned': 'view=0,4,0.7&turn=35,-8&face=eyes_closed:1',
+  'sites-front': 'sites=1&view=0,8,0.8',
+  'sites-left': 'sites=1&view=90,8,0.8',
+  'sites-back': 'sites=1&view=180,8,0.8',
+  'sites-top': 'sites=1&view=0,82,0.85',
+  'sites-behind-the-ear': 'sites=1&view=128,-6,0.36&aim=0.07,0.27,0.015',
+  'sites-head-turned': 'sites=1&view=20,10,0.8&turn=40,-10'
 };
 
 const { values } = parseArgs({
@@ -38,6 +47,7 @@ const { values } = parseArgs({
     out: { type: 'string' },
     webgl: { type: 'boolean', default: false },
     only: { type: 'string' },
+    asset: { type: 'string', default: 'heads/middle.glb' },
     at: { type: 'string' },
     name: { type: 'string', default: 'shot' }
   }
@@ -63,7 +73,8 @@ try {
     if (message.type() === 'error' || message.type() === 'warning') said.push(message.text());
   });
   page.on('pageerror', (error) => said.push(String(error)));
-  for (const [name, address] of values.at ? [[values.name, values.at]] : Object.entries(SHOTS)) {
+  const listed = Object.entries(SHOTS).map(([name, rest]) => [name, `asset=${values.asset}&${rest}`]);
+  for (const [name, address] of values.at ? [[values.name, values.at]] : listed) {
     if (values.only && !name.includes(values.only)) continue;
     said.length = 0;
     await page.goto(`${origin}/look.html?${address}${values.webgl ? '&webgl=1' : ''}`);
