@@ -1,8 +1,8 @@
 """A head of the model, built in Blender with no window, written as glTF, and read back.
 
-The mesh in its five parts, a morph target for each face asked for, one skin of four joints, the
-head's own frame of electrode sites, and nothing turned or moved on the way from the model's file
-to the file the web loads. The head may be the model's middle one, the one a seed gives, or a
+The mesh in its five parts, a morph target for each face a sleeper makes, one skin of four joints,
+the head's own frame of electrode sites, and nothing turned or moved on the way from the model's
+file to the file the web loads. The head may be the model's middle one, the one a seed gives, or a
 sleeper's: the numbers of its recipe, brought to the size the recipe names.
 """
 
@@ -10,11 +10,9 @@ from pathlib import Path
 
 import numpy as np
 
-from . import glb, gnm, inputs, recipes, sites
+from . import expressions, glb, gnm, inputs, recipes, sites
 from .paths import OUT_DIR, TOOL_DIR
 
-# A few of the sampler's named faces, enough to see the eyes and the mouth move.
-FACES = ("wink_left", "wink_right", "surprise", "happy", "squint")
 # A written number may differ from the model's by this much: positions are kept as 32-bit numbers.
 CLOSE = 2e-6
 
@@ -48,7 +46,7 @@ def build(name: str, identity: np.ndarray | None, path: Path, circumference: flo
     sampler = inputs.sampler()
     rest = head.shape(identity)
     joints = head.joints_of(identity)
-    faces = {face: head.expression_offsets(sampler.expression(face)) for face in FACES}
+    faces = expressions.faces(head, rest, joints, sampler)
     frame = sites.measure(head, rest)
     if circumference is not None:
         by = circumference / frame.circumference
