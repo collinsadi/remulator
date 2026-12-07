@@ -10,7 +10,8 @@ export type NightState =
    * how the night is listened to leaves it as it was.
    */
   | { status: 'ready'; night: OpenNight; client: EngineClient; settled: boolean; made: number }
-  | { status: 'failed'; message: string };
+  /** The engine stopped, or could not make the night. `restart` starts a new engine and asks again. */
+  | { status: 'failed'; message: string; restart(): void };
 
 /**
  * Starts the engine in a Worker of its own and keeps the night of a configuration open in it. A
@@ -23,6 +24,8 @@ export function useNight(config: NightConfig): NightState {
   const client = useRef<EngineClient | null>(null);
   const opened = useRef<NightConfig | null>(null);
   const made = useRef(0);
+  // Counted up to start the engine afresh after it has stopped.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const engine = createClient(workerPort());
@@ -32,7 +35,7 @@ export function useNight(config: NightConfig): NightState {
       opened.current = null;
       engine.close();
     };
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
     const engine = client.current;
@@ -52,13 +55,18 @@ export function useNight(config: NightConfig): NightState {
         if (!left) setState({ status: 'ready', night, client: engine, settled: true, made: made.current });
       },
       (error: unknown) => {
-        if (!left) setState({ status: 'failed', message: error instanceof Error ? error.message : String(error) });
+        if (left) return;
+        const restart = (): void => {
+          setState({ status: 'loading' });
+          setAttempt((now) => now + 1);
+        };
+        setState({ status: 'failed', message: error instanceof Error ? error.message : String(error), restart });
       }
     );
     return () => {
       left = true;
     };
-  }, [config]);
+  }, [config, attempt]);
 
   return state;
 }

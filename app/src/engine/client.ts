@@ -52,9 +52,17 @@ export function createClient(port: Port): EngineClient {
   let next = 1;
   let night: OpenNight | null = null;
   let closed = false;
+  let stopped: string | null = null;
   const waiting = new Map<number, { resolve(reply: Reply): void; reject(error: Error): void }>();
 
   port.listen((reply) => {
+    // An answer to no question: the engine itself has stopped. Everyone waiting is told, and so is whoever asks later.
+    if (reply.id === -1 && reply.kind === 'failed') {
+      stopped = reply.message;
+      for (const asked of waiting.values()) asked.reject(new EngineError(reply.message));
+      waiting.clear();
+      return;
+    }
     const asked = waiting.get(reply.id);
     if (!asked) return;
     waiting.delete(reply.id);
@@ -64,6 +72,7 @@ export function createClient(port: Port): EngineClient {
 
   function ask(request: Request): Promise<Reply> {
     if (closed) return Promise.reject(new EngineError('The engine has been closed.'));
+    if (stopped !== null) return Promise.reject(new EngineError(stopped));
     return new Promise((resolve, reject) => {
       waiting.set(request.id, { resolve, reject });
       port.post(request);
