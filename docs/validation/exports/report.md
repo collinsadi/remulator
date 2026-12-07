@@ -12,4 +12,4 @@
 | Channels in a night recorded with the lab device, as MNE-Python reads it   | 19      | == 19    | PASS   |
 | Length of a recorded night, as edfio reads it (s) (s)                      | 28800   | == 28800 | PASS   |
 | Stage annotations of a recorded night that differ from the truth           | 0       | == 0     | PASS   |
-| Time to make a night of 8 hours and write it as the lab records it (s) (s) | 7.64517 | <= 15    | PASS   |
+| Time to make a night of 8 hours and write it as the lab records it (s) (s) | 10.0148 | <= 15    | PASS   |
