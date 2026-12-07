@@ -2,7 +2,7 @@
 // Escape or a press outside closes it, and focus goes back to what opened it.
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/react/dialog';
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 
 interface SheetProps {
@@ -15,6 +15,22 @@ interface SheetProps {
 }
 
 export function Sheet({ open, onClose, title, about, children }: SheetProps) {
+  // Whether the sheet holds more below than it shows: asked whenever it scrolls or changes size.
+  const body = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const measure = useCallback(() => {
+    const element = body.current;
+    if (element) setMore(element.scrollHeight - element.scrollTop - element.clientHeight > 8);
+  }, []);
+  useEffect(() => {
+    const element = body.current;
+    if (!open || !element) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    for (const child of element.children) observer.observe(child);
+    measure();
+    return () => observer.disconnect();
+  }, [open, measure, children]);
   return (
     <Dialog
       open={open}
@@ -43,7 +59,15 @@ export function Sheet({ open, onClose, title, about, children }: SheetProps) {
             <Icon as={X} />
           </DialogClose>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">{children}</div>
+        {/* Where there is more below than shows, the lower edge fades out, so that it is plain the sheet scrolls. */}
+        <div
+          ref={body}
+          onScroll={measure}
+          data-more={more ? '' : undefined}
+          className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 data-[more]:[mask-image:linear-gradient(to_bottom,black_calc(100%-36px),transparent)]"
+        >
+          {children}
+        </div>
       </DialogContent>
     </Dialog>
   );
