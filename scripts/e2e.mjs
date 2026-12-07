@@ -229,6 +229,22 @@ try {
     await page.keyboard.press('Home');
   });
 
+  await step('Nothing is drawn in the bedroom while the night stands still', async () => {
+    // Back at lights-out the sleeper turns onto their back again and the lamp comes on: that is seen, and takes a few seconds.
+    let before = (await stageInfo()).frames;
+    for (let tries = 0; tries < 20; tries += 1) {
+      await page.waitForTimeout(700);
+      const now = (await stageInfo()).frames;
+      if (now === before) break;
+      before = now;
+    }
+    // Then the sleeper has settled, the camera is at rest and the clock is not running.
+    const { frames, showing } = await stageInfo();
+    assert.deepEqual(showing, { room: 'bedroom', pose: 'back' });
+    await page.waitForTimeout(1500);
+    assert.equal((await stageInfo()).frames, frames);
+  });
+
   await step('A visit after the first opens on the workbench', async () => {
     assert.equal(await page.evaluate(() => localStorage.getItem('remulator:visited')), 'yes');
   });
