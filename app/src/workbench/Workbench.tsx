@@ -1,5 +1,6 @@
 import {
   AS_DESIGNED,
+  bodyAt,
   castMember,
   deviceById,
   HEARD,
@@ -28,7 +29,7 @@ import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
 import { clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
 import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
-import { askFor } from '@/stage/asked';
+import { askFor, showBody } from '@/stage/asked';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
 import { Dock, type DockItem } from '@/ui/Dock';
@@ -433,6 +434,9 @@ function NightDeck({
   const clock = useRef(createClock(view.duration, Math.min(startAt, view.duration)));
   const [time, setTime] = useState(clock.current.time);
   useEffect(() => onTime(time));
+  // The body is the signal: the sleeper on the stage does what the engine says the body is doing at the moment the traces show.
+  useEffect(() => showBody(bodyAt(night.score, time)), [night.score, time]);
+  useEffect(() => () => showBody(null), []);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   // How the page is looked at: its length, how tall the traces are, and whether what happened is marked.
