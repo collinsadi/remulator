@@ -18,6 +18,7 @@ import {
   hash,
   length,
   mix,
+  mx_noise_float,
   normalLocal,
   positionGeometry,
   positionLocal,
@@ -68,9 +69,21 @@ const KINDS: Record<Hair['type'], { wind: number; turnsPerCm: number; across: nu
   straight: { wind: 0.05, turnsPerCm: 0.15, across: 330, thick: 0.34 },
   wavy: { wind: 0.14, turnsPerCm: 0.5, across: 280, thick: 0.32 },
   curly: { wind: 0.26, turnsPerCm: 0.9, across: 190, thick: 0.33 },
-  // Coily hair grows in locks that wind in rings a few millimetres across, close enough together to hide the scalp.
-  coily: { wind: 0.3, turnsPerCm: 1.3, across: 135, thick: 0.34 }
+  // Coily hair grows in locks that wind in rings two or three millimetres across, close enough together to hide the scalp.
+  coily: { wind: 0.3, turnsPerCm: 1.3, across: 200, thick: 0.34 }
 };
+/**
+ * Near the scalp the hairs of a crop are pressed together and nothing is seen between them: so
+ * much of the hair's height, from the root up, is a mat. Above it the hairs stand apart. How
+ * much of the mat's ground is covered goes with how full the head of hair is: this many times it.
+ */
+const MAT = { deep: 0.45, covers: 1.25, patches: 1.3, thins: 0.45 };
+/**
+ * What the outside of a hair gives back of any light, whatever colour the hair is: it is why black
+ * hair is seen to have a shape. Layers cannot carry a highlight, so the tips, which are what the
+ * light reaches, are given this much of it as if it were their colour.
+ */
+const GLOSS = 0.035;
 
 /**
  * How a sleeper's hair is drawn as a crop, or nothing where it is not a crop: a shaved head has
@@ -224,10 +237,25 @@ export function cropOn(skin: THREE.SkinnedMesh, grows: THREE.Texture, channel: 0
       .sub(smoothstep(wide.mul(0.7), wide, off))
       .mul(there);
   };
-  material.opacityNode = channel === 1 ? Fn(() => lying(0).max(lying(0.5)))() : Fn(() => strand(0).max(strand(0.5)))();
+  // The mat near the scalp: whole where the head of hair is full, in patches where it is thin, and
+  // ragged where the hair comes in at its line.
+  const matted = (): THREE.Node<'float'> => {
+    const patch = mx_noise_float(vec3(uv().mul(crop.across * MAT.patches), 0.5))
+      .mul(0.5)
+      .add(0.5);
+    // Where the hair is only coming in there is no mat: single hairs, and skin between them.
+    return step(patch.mul(1 - MAT.thins).add(MAT.thins), grown.mul(crop.density * MAT.covers)).mul(step(up, MAT.deep));
+  };
+  material.opacityNode = channel === 1 ? Fn(() => lying(0).max(lying(0.5)))() : Fn(() => strand(0).max(strand(0.5)).max(matted()))();
   material.alphaTest = 0.5;
-  // Deep in the hair little light arrives: the roots are darker than the tips.
-  material.colorNode = vec3(colour.r, colour.g, colour.b).mul(mix(float(0.35), float(1), up));
+  // The edge of each hair is smoothed by the samples the renderer takes within a pixel: a hair too
+  // fine for a pixel is then a faint one, and not a row of dots.
+  material.alphaToCoverage = true;
+  // Deep in the hair little light arrives: the roots are darker than the tips. And the tips are
+  // where the light is given back from the outside of each hair.
+  material.colorNode = vec3(colour.r, colour.g, colour.b)
+    .mul(mix(float(0.35), float(1), up))
+    .add(up.mul(up).mul(GLOSS));
 
   const layers = new THREE.Group();
   layers.name = material.name;
@@ -279,5 +307,6 @@ export function lashesOf(colour: THREE.Color): THREE.MeshLambertNodeMaterial {
       .mul(there);
   })();
   material.alphaTest = 0.4;
+  material.alphaToCoverage = true;
   return material;
 }
