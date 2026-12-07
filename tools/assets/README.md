@@ -131,7 +131,9 @@ how it hangs on the figure). None of the add-on that carries MakeHuman's data is
   `lowerleg01`, `lowerleg02`, `foot`, with `_L` or `_R`), then `head`, `left_eye` and
   `right_eye`. No joint is turned at rest, and no vertex is tied to more than four.
 - **What is drawn.** The head; the hands and the feet (`<name>-body`); a `top` and `trousers`.
-  What the cloth covers of the body is not in the file.
+  What the cloth covers of the body is not in the file. The hands and feet are painted by the
+  head's rule (`limbs.py`), on a square of their own: `body.png`, and `body-orm.png` for how
+  dull they are. The cloth is made finer and smoothed once, and has a rim where it ends.
 
 The build prints how tall the sleeper stands and what the body weighs, then reads the file back
 and checks every mesh, joint and tie against what was worked out.
