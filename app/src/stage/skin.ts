@@ -7,6 +7,7 @@
 //                  bump worked out where it is drawn, and faded out before it is too fine to draw
 //   two highlights the broad one of the skin itself, and over it the tighter one of the oil on it
 //   light through  where flesh is thin (an ear, the wing of a nostril) a lamp behind it shows red
+//   its hollows    the inside of a nostril, the fold of an ear: a lamp does not get in there either
 import * as THREE from 'three/webgpu';
 import {
   Fn,
@@ -17,6 +18,7 @@ import {
   dot,
   float,
   fwidth,
+  luminance,
   mx_noise_float,
   mx_worley_noise_float,
   normalView,
@@ -41,10 +43,18 @@ const OIL_DULL = 0.34;
 /** How thin flesh has to be, from 0 (thick) to 1 (none), before a lamp behind it begins to show, and where it shows in full. */
 const THIN_FROM = 0.72;
 const THIN_TO = 0.92;
+/**
+ * A hollow of the skin: how little of the light from all round a point gets, by its file's picture
+ * of that, before a lamp's light is kept out of it too, where it is kept out most, and what share
+ * of a lamp's light is left there. A lamp's shadows are too coarse to find the inside of a nostril.
+ */
+const HOLLOW = { from: 0.62, to: 0.22, left: 0.22 };
 /** What comes through thin flesh from a lamp behind it, in red, green and blue. */
 const THROUGH = [0.85, 0.2, 0.1] as const;
 /** The most of it, seen straight along the lamp's light: an ear with a lamp behind it glows, and is no lamp itself. */
 const THROUGH_MOST = 0.3;
+/** How many times what skin reflects it lets through, up to all of it: skin that reflects a quarter of the light is fair enough to let all of it through. */
+const THROUGH_FAIR = 4;
 
 /**
  * The way a surface faces once a relief is laid on it: `height` is how far the relief stands
@@ -77,6 +87,16 @@ export function skinOf(plain: THREE.Material, thin: THREE.Texture | null): THREE
   }
   material.clearcoat = OIL;
   material.clearcoatRoughness = OIL_DULL;
+  // The file's picture of how open each point is to the light from all round also says where the skin is hollow.
+  const from = plain as THREE.MeshStandardMaterial;
+  if (from.map && from.aoMap) {
+    const open = texture(from.aoMap, uv()).r;
+    material.colorNode = texture(from.map, uv()).mul(
+      smoothstep(HOLLOW.to, HOLLOW.from, open)
+        .mul(1 - HOLLOW.left)
+        .add(HOLLOW.left)
+    );
+  }
 
   // The relief: pits where the pores are, on low hills. Each is left out once it is finer than the picture can show.
   const pores = uv().mul(PORES);
@@ -93,7 +113,11 @@ export function skinOf(plain: THREE.Material, thin: THREE.Texture | null): THREE
   // Only flesh as thin as an ear lets a lamp behind it through. The rule that draws it does not
   // know what else stands between the lamp and the skin, so thicker flesh is given none of it.
   const thinness = thin ? smoothstep(THIN_FROM, THIN_TO, float(1).sub(texture(thin, uv()).r)) : float(0);
-  material.thicknessColorNode = vec3(...THROUGH).mul(thinness);
+  // What comes through has passed the skin's pigment twice: dark skin lets less of it through than fair.
+  const fair = from.map ? luminance(texture(from.map, uv()).rgb).mul(THROUGH_FAIR).clamp(0.12, 1) : float(1);
+  material.thicknessColorNode = vec3(...THROUGH)
+    .mul(thinness)
+    .mul(fair);
   material.thicknessDistortionNode = float(0.25);
   material.thicknessAmbientNode = float(0.0);
   material.thicknessAttenuationNode = float(0.6);
