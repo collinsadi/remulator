@@ -35,7 +35,8 @@ export function PutOnBand({ setup, onFit, onOtherBand }: { setup: Setup; onFit()
         <div className="min-w-0">
           <div className="text-body font-medium">{device.name}</div>
           <div className="text-label text-fg-2 tabular-nums">
-            {device.channels.length} channels · {device.channels[0]!.rate} Hz
+            {/channels/.test(device.name) ? '' : `${device.channels.length} channels · `}
+            {device.channels[0]!.rate} samples a second
           </div>
         </div>
         <button

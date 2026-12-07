@@ -90,8 +90,10 @@ export function BandSheet({ open, onClose, setup, onChange, contact }: BandSheet
                     {one.name}
                     {chosen && <Check aria-hidden className="size-4 text-accent" strokeWidth={2.5} />}
                   </span>
+                  {/* A name that already says how many channels is not told again. */}
                   <span className="shrink-0 text-small text-fg-2 tabular-nums">
-                    {one.channels.length} channels · {rate} Hz
+                    {/channels/.test(one.name) ? '' : `${one.channels.length} channels · `}
+                    {rate} Hz
                   </span>
                 </span>
                 {/* What a device is comes from its own file. What it says a device shows or misses, the engine's tests hold it to. */}
