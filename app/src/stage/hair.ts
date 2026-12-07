@@ -65,9 +65,9 @@ export const MOST_LAYERS = 28;
 const KINDS: Record<Hair['type'], { wind: number; turnsPerCm: number; across: number; thick: number }> = {
   straight: { wind: 0.05, turnsPerCm: 0.15, across: 330, thick: 0.34 },
   wavy: { wind: 0.14, turnsPerCm: 0.5, across: 280, thick: 0.32 },
-  curly: { wind: 0.26, turnsPerCm: 0.9, across: 190, thick: 0.27 },
-  // Coily hair grows in locks that wind in rings a few millimetres across.
-  coily: { wind: 0.36, turnsPerCm: 1.3, across: 125, thick: 0.24 }
+  curly: { wind: 0.26, turnsPerCm: 0.9, across: 190, thick: 0.33 },
+  // Coily hair grows in locks that wind in rings a few millimetres across, close enough together to hide the scalp.
+  coily: { wind: 0.3, turnsPerCm: 1.3, across: 135, thick: 0.34 }
 };
 
 /**
@@ -208,25 +208,28 @@ export const LASHES = 64;
  * tapering to nothing. Across the band its square of texture runs from the nose outward, and
  * along it from a lash's root to its tip.
  */
-export function lashesOf(colour: THREE.Color): THREE.MeshStandardNodeMaterial {
-  const material = new THREE.MeshStandardNodeMaterial();
+export function lashesOf(colour: THREE.Color): THREE.MeshLambertNodeMaterial {
+  // A lash is a hair: dark, and with no highlight that a band it is drawn on could carry.
+  const material = new THREE.MeshLambertNodeMaterial();
   material.name = 'lashes';
-  material.roughness = 0.7;
-  material.metalness = 0;
   material.side = THREE.DoubleSide;
   material.colorNode = vec3(colour.r, colour.g, colour.b).mul(0.7);
   material.opacityNode = Fn(() => {
     const along = uv().y;
     const place = uv().x.mul(LASHES);
     const which = floor(place);
-    // A lash leans to one side or the other as it goes, by up to a third of the room it has.
-    const lean = hash(which).sub(0.5).mul(0.66).mul(along);
-    const off = abs(fract(place).sub(0.5).sub(lean));
-    const wide = mix(float(0.4), float(0.04), along);
-    const reaches = float(1).sub(smoothstep(float(0.6), float(1), along.div(hash(which.add(0.5)).mul(0.4).add(0.6))));
+    // No two lashes are alike: each stands a little to one side of its place, leans its own way as it goes, is
+    // of its own thickness and its own length, and one in eight is missing.
+    const stands = hash(which.add(0.23)).sub(0.5).mul(0.6);
+    const lean = hash(which).sub(0.5).mul(0.9).mul(along);
+    const off = abs(fract(place).sub(0.5).sub(stands).sub(lean));
+    const wide = mix(float(0.42), float(0.05), along).mul(hash(which.add(0.61)).mul(0.5).add(0.75));
+    const reaches = float(1).sub(smoothstep(float(0.55), float(1), along.div(hash(which.add(0.5)).mul(0.5).add(0.5))));
+    const there = step(0.125, hash(which.add(0.87)));
     return float(1)
       .sub(smoothstep(wide.mul(0.5), wide, off))
-      .mul(reaches);
+      .mul(reaches)
+      .mul(there);
   })();
   material.alphaTest = 0.4;
   return material;
