@@ -62,7 +62,8 @@ function coloursOf(element: Element): TraceColours {
     ground: token('--color-night'),
     trace: token('--color-trace'),
     reference: token('--color-trace-ref'),
-    warn: token('--color-amber'),
+    // Amber is kept for wake. A contact that is no longer good is told by the shape of its mark, drawn as bright as a trace.
+    warn: token('--color-trace'),
     grid: token('--color-grid'),
     gridStrong: token('--color-grid-strong'),
     label: token('--color-fg-2')

@@ -114,7 +114,7 @@ export function BandSheet({ open, onClose, setup, onChange, contact }: BandSheet
                 {contact.electrodes.map((one) => (
                   <li key={one.place} className="flex items-baseline justify-between gap-2 tabular-nums">
                     <span className="text-fg">{one.place}</span>
-                    <span className={one.state === 'good' ? 'text-fg-2' : one.state === 'off' ? 'text-fg' : 'text-amber-text'}>
+                    <span className={one.state === 'good' ? 'text-fg-2' : 'font-medium text-fg'}>
                       {STATE_WORDS[one.state]} · {one.kohm >= 1000 ? `${(one.kohm / 1000).toFixed(1)} MΩ` : `${Math.round(one.kohm)} kΩ`}
                     </span>
                   </li>

@@ -28,8 +28,8 @@
   --color-track: rgb(255 255 255 / 0.1);
   --color-track-raised: rgb(255 255 255 / 0.17);
 
-  /* Clay is the one accent, with dark text on it, never white. Amber is wake.
-     The cue red is for cues and nothing else. */
+  /* Clay is the one accent, with dark text on it, never white. Amber is wake, and an arousal,
+     which is a few seconds on the way to it. The cue red is for cues and nothing else. */
   --color-accent: #db8058;
   --color-accent-hover: #cf7349;
   --color-on-accent: #0c0c0d;
@@ -148,6 +148,23 @@
     [data-glass-host],
     [data-sheet] {
       border: 1px solid CanvasText;
+    }
+
+    /* A button told from its ground only by its fill has an edge where colours are forced. */
+    button,
+    [role='radio'] {
+      border: 1px solid ButtonText;
+    }
+
+    [role='radio'][aria-checked='true'],
+    [aria-pressed='true'] {
+      border-width: 3px;
+    }
+
+    /* The pictures of the night keep their own colours: the hypnogram, the playheads, the marks. */
+    [data-transport] [role='slider'],
+    [data-trace-deck] {
+      forced-color-adjust: none;
     }
   }
 
