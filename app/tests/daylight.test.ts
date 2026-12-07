@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LAMP, LATITUDE, NOON, daylightAt, lampAt } from '../src/stage/daylight.ts';
+import { LAMP, LATITUDE, NOON, daylightAt, lampAt, openedFor } from '../src/stage/daylight.ts';
 
 const RADIANS = Math.PI / 180;
 const long = (vector: readonly number[]): number => Math.hypot(...vector);
@@ -108,5 +108,26 @@ describe('the bedside lamp', () => {
     const levels = Array.from({ length: 21 }, (_, step) => lampAt(LAMP.on + (step / 20) * LAMP.fades));
     expect(levels.every((level, step) => step === 0 || level <= levels[step - 1]!)).toBe(true);
     expect(lampAt(LAMP.on + LAMP.fades / 2)).toBeCloseTo(0.5);
+  });
+});
+
+describe('the lens, for a face looked at from close', () => {
+  it('opens further the darker the room is, and no further by day', () => {
+    const [night, dawn, day] = [daylightAt(1), daylightAt(6.2), daylightAt(12.5)].map((light) => openedFor(light.exposure));
+    expect(night).toBeCloseTo(1.7);
+    expect(day).toBe(1);
+    expect(dawn).toBeGreaterThan(day);
+    expect(dawn).toBeLessThan(night);
+    // Whatever a room is given, the lens is never closed for a face, and never opened beyond that.
+    expect([openedFor(0.2), openedFor(9)]).toEqual([1, 1.7]);
+  });
+
+  it('opens by degrees through a night, as the room does', () => {
+    let before = openedFor(daylightAt(0).exposure);
+    for (let minute = 1; minute <= 24 * 60; minute += 1) {
+      const now = openedFor(daylightAt(minute / 60).exposure);
+      expect(Math.abs(now - before)).toBeLessThan(0.02);
+      before = now;
+    }
   });
 });

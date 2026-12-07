@@ -92,6 +92,20 @@ export function daylightAt(hour: number): Daylight {
   };
 }
 
+/**
+ * A dark face in a dark room is all but lost at the opening that suits the room. For a face
+ * looked at from close the lens opens up to this much further: in full where the room's own
+ * opening is at its widest, by night, and not at all by day.
+ */
+const FACE_OPENS = 0.7;
+const NIGHT_LENS = 1.7;
+const DAY_LENS = 1;
+
+/** How many times longer the lens stays open for a face looked at from close, in a room that is itself given `exposure`. */
+export function openedFor(exposure: number): number {
+  return 1 + FACE_OPENS * within((exposure - DAY_LENS) / (NIGHT_LENS - DAY_LENS));
+}
+
 /** For how many seconds after lights-out the bedside lamp is still fully on, and how many more it takes to go out. */
 export const LAMP = { on: 3, fades: 5 };
 
