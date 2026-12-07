@@ -47,7 +47,47 @@ async function check(page, name) {
     }));
   }, RULES);
   for (const violation of violations) found.push({ name, ...violation });
-  process.stdout.write(violations.length ? `\n  ${name}: ${violations.map((violation) => violation.id).join(', ')}` : '.');
+  // Anything that can be pressed is large enough to press: 44 px where a finger does it, 40 px in the
+  // dense rows of a wide screen. Two things are let be: a handle that a pointer drags, and the
+  // choices of the glass kit's own tabs, which are 40 px at their largest.
+  const least = page.viewportSize().width < 640 ? 44 : 40;
+  const small = await page.evaluate((size) => {
+    const pressed =
+      'button, a[href], [role="radio"], [role="switch"], [role="slider"], [role="option"], input:not([type="hidden"]), select';
+    const open = document.querySelector('[role="dialog"]');
+    return [...(open ?? document).querySelectorAll(pressed)]
+      .filter((element) => {
+        if (element.closest('[aria-hidden="true"], [hidden]') || element.disabled) return false;
+        const box = element.getBoundingClientRect();
+        // A field kept for a screen reader alone is a dot on the page: nobody presses it.
+        if (box.width <= 2 || box.height <= 2) return false;
+        // A slider is pressed along its length: its height is what a finger has to find.
+        const narrow = element.matches('[role="slider"]') ? box.height : Math.min(box.width, box.height);
+        // A field that sits under a larger label it belongs to is pressed through the label.
+        const label = element.closest('label');
+        const reach = label
+          ? Math.max(narrow, Math.min(label.getBoundingClientRect().width, label.getBoundingClientRect().height))
+          : narrow;
+        return reach < (element.closest('[data-glass-host]') ? Math.min(size, 40) : size) - 0.5;
+      })
+      .map((element) => {
+        const box = element.getBoundingClientRect();
+        return `${(element.getAttribute('aria-label') ?? element.textContent ?? element.tagName).trim().slice(0, 40)} (${Math.round(box.width)} × ${Math.round(box.height)})`;
+      });
+  }, least);
+  if (small.length > 0)
+    found.push({
+      name,
+      id: 'target-size',
+      impact: 'project rule',
+      help: `Anything pressed is ${least} px or more`,
+      nodes: small.map((target) => ({ target, html: '', why: '' }))
+    });
+  process.stdout.write(
+    violations.length || small.length
+      ? `\n  ${name}: ${[...violations.map((violation) => violation.id), ...(small.length ? [`${small.length} small targets`] : [])].join(', ')}`
+      : '.'
+  );
 }
 
 /** Every screen of the app, in turn. */
