@@ -1,7 +1,16 @@
 // The fitting room before anyone is in it: a dark, plain studio with one soft light.
 import * as THREE from 'three/webgpu';
 
+/** How long the lens stays open in the fitting room. */
+const EXPOSURE = 1;
+
 export interface Studio {
+  /** What to add to a scene. */
+  readonly group: THREE.Group;
+  /** What is seen where nothing is. */
+  readonly background: THREE.Color;
+  /** How long the lens is to stay open for the room's light. */
+  readonly exposure: number;
   /** Moves what moves to where it is at `seconds`. */
   advance(seconds: number): void;
   /** Sets a seat in the middle of the room, its top so high above the floor, or takes it away. */
@@ -9,8 +18,9 @@ export interface Studio {
   dispose(): void;
 }
 
-export function buildStudio(scene: THREE.Scene): Studio {
-  scene.background = new THREE.Color(0x060607);
+export function buildStudio(): Studio {
+  const group = new THREE.Group();
+  group.name = 'studio';
 
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(40, 40),
@@ -56,9 +66,12 @@ export function buildStudio(scene: THREE.Scene): Studio {
 
   const fill = new THREE.HemisphereLight(0x34322f, 0x0b0b0c, 0.7);
 
-  scene.add(floor, wall, seat, key, key.target, wash, wash.target, fill);
+  group.add(floor, wall, seat, key, key.target, wash, wash.target, fill);
 
   return {
+    group,
+    background: new THREE.Color(0x060607),
+    exposure: EXPOSURE,
     advance(seconds) {
       // The light drifts a little, as a lamp on a long arm would.
       key.position.x = -2.4 + Math.sin(seconds * 0.5) * 0.9;

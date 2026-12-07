@@ -3,11 +3,14 @@
 // It is a plain module with a small handle. The page hands it a canvas and tells it what to show;
 // nothing in here decides that. Drawn with WebGPU where the browser has it, with WebGL 2 where not.
 import * as THREE from 'three/webgpu';
-import type { BodyState } from '@remulator/engine';
+import type { BodyPosition, BodyState } from '@remulator/engine';
+import { buildBedroom } from './bedroom';
+import type { Bedroom } from './bedroom';
 import { sameShown, shownFor } from './binding';
 import type { Shown } from './binding';
-import { ROOM, STILL, apart, between, portrait } from './framing';
-import type { Framing, Free } from './framing';
+import { daylightAt, lampAt } from './daylight';
+import { ROOM, STILL, TURNED, apart, bedside, between, faceOn, overShoulder, portrait } from './framing';
+import type { Framing, Free, View } from './framing';
 import type { Hair } from './hair';
 import { loadSleeper } from './sleeper';
 import type { Sleeper } from './sleeper';
@@ -16,6 +19,14 @@ import { buildStudio } from './studio';
 /** The poster is this wide for its height. The camera is framed so a still of it fits any window. */
 export const POSTER_ASPECT = 2.4;
 const FIELD_OF_VIEW = 26;
+/** The ways of lying, in the order a sleeper passes through them turning over and over the same way. */
+const ROUND: readonly BodyPosition[] = ['back', 'left', 'front', 'right'];
+/** How long a sleeper takes to turn from one way of lying to the next, in seconds. */
+const TURNS_IN = 1.5;
+/** From one room to the other, in seconds: how long the picture takes to go dark, how long it stays dark, and how long it takes to come back. */
+const DIP = { out: 0.32, dark: 0.08, back: 0.6 };
+/** How closely the chest that is drawn follows the breath it is told, in seconds. */
+const BREATHES_IN = 0.12;
 
 export type StageBackend = 'webgpu' | 'webgl2';
 
@@ -35,6 +46,12 @@ export interface StageSleeper {
   hair: Hair | null;
 }
 
+/** A moment by the clock: the hour of the day, counted from midnight, and the seconds since lights-out. */
+export interface StageClock {
+  hour: number;
+  since: number;
+}
+
 export interface Stage {
   readonly backend: StageBackend;
   /**
@@ -45,14 +62,22 @@ export interface Stage {
   setSleeper(sleeper: StageSleeper | null): Promise<void>;
   /**
    * Tells the sleeper what its body is doing at this moment of the night: the lids, the eyes, the
-   * mouth, the brow, the jaw and the head are put as the engine has them. With nothing, the
-   * sleeper is left at rest. A frame is drawn only if something has changed.
+   * mouth, the brow, the jaw and the head are put as the engine has them, and the sleeper sits or
+   * lies as the engine has it. One who sits is in the fitting room and one who lies is in bed in
+   * the bedroom: the picture goes dark between the two, and a sleeper who turns over in bed is
+   * seen to turn. With nothing, the sleeper sits at rest. A frame is drawn only if something has changed.
    */
   setBody(body: BodyState | null): void;
+  /** Tells the bedroom what time it is: it is lit as the sky is at that hour, and by its lamp at the start of a night. */
+  setClock(clock: StageClock | null): void;
+  /** Where the camera stands in the bedroom: for the whole bed, for the face, or over the sleeper's shoulder. It goes there by an eased move. */
+  setView(view: View): void;
+  /** The room that is shown, and the pose the sleeper is in or is on the way to. */
+  readonly showing: { room: 'studio' | 'bedroom'; pose: BodyPosition };
   /**
-   * Tells the stage which part of the window nothing covers: a seated sleeper's head and
-   * shoulders are put in that part. With nothing, it is the part the still is framed for. The
-   * camera goes there by an eased move, or at once where less motion is asked for.
+   * Tells the stage which part of the window nothing covers: the sleeper is put in that part.
+   * With nothing, it is the part the still is framed for. The camera goes there by an eased
+   * move, or at once where less motion is asked for.
    */
   setFree(free: Free | null): void;
   /** Frames drawn since the stage was made. */
@@ -89,7 +114,11 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
   renderer.shadowMap.enabled = true;
 
   const scene = new THREE.Scene();
-  const studio = buildStudio(scene);
+  const studio = buildStudio();
+  scene.add(studio.group);
+  scene.background = studio.background;
+  // The bedroom is built when someone first lies down in it.
+  let bedroom: Bedroom | null = null;
   const advanceExtras = populate?.(scene);
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 60);
   camera.position.set(...ROOM.from);
@@ -118,17 +147,30 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
     else camera.clearViewOffset();
   }
 
-  /** Works out where the camera is to be: on the sleeper who sits there, or on the room. `cut` goes there at once. */
+  const still = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /** Works out where the camera is to be: on the sleeper who sits or lies there, or on the room. `cut` goes there at once. */
   function compose(cut: boolean) {
     const joint = sleeper?.joints.get('head');
-    if (joint) {
+    if (joint && sleeper) {
       scene.updateMatrixWorld();
       joint.getWorldPosition(head);
-      framing = portrait([head.x, head.y, head.z], free, camera.fov);
+      const at = [head.x, head.y, head.z] as const;
+      const mattress = sleeper.mattress;
+      if (room === 'bedroom' && mattress) {
+        framing =
+          view === 'face'
+            ? faceOn(at, TURNED[lies] ?? 0, free, camera.fov)
+            : view === 'shoulder'
+              ? overShoulder(at, free)
+              : bedside({ min: mattress.min.toArray(), max: mattress.max.toArray() }, free, camera.fov, camera.aspect);
+      } else {
+        framing = portrait(at, free, camera.fov);
+      }
     } else {
       framing = ROOM;
     }
-    if (cut || matchMedia('(prefers-reduced-motion: reduce)').matches) framed = framing;
+    if (cut || still()) framed = framing;
     place();
   }
 
@@ -152,6 +194,87 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
     to.setTurn(...(shown?.turn ?? [0, 0]));
   };
 
+  // The room that is shown, the pose the sleeper is in or on the way to, and where the camera stands in the bedroom.
+  let room: 'studio' | 'bedroom' = 'studio';
+  let lies: BodyPosition = 'upright';
+  let view: View = 'bed';
+  // Whose bed the bedroom's frame was last built about, and what time the bedroom was last told.
+  let bedOf: Sleeper | null = null;
+  let time: StageClock | null = null;
+  // Turning over in bed: from one way of lying to the next, and the ways still to come after that.
+  let roll: { from: BodyPosition; to: BodyPosition; then: BodyPosition[]; began: number } | null = null;
+  // Going from one room to the other: the picture goes dark, the room is changed, and it comes back.
+  let dip: { to: BodyPosition; began: number; from: number; turned: boolean } | null = null;
+  let dim = 1;
+  // How full the chest is drawn, and how full it is to be: the one follows the other closely, and not in jumps.
+  let breath = 0;
+  let breathTo = 0;
+  let eased = 0;
+
+  /** Lights the room that is shown: the bedroom by the clock, the fitting room as it always is. */
+  function light() {
+    if (room === 'bedroom' && bedroom) {
+      // A bedroom that has not been told the time is as a night begins: late, with the lamp on.
+      const at = time ?? { hour: 23, since: 0 };
+      bedroom.setLight(daylightAt(at.hour), lampAt(at.since));
+    }
+    renderer.toneMappingExposure = (room === 'bedroom' && bedroom ? bedroom.exposure : studio.exposure) * dim;
+  }
+
+  /** Puts the sleeper in a pose at once, in the room that goes with it: one who sits in the fitting room, one who lies in the bedroom. */
+  function enter(pose: BodyPosition) {
+    lies = pose;
+    roll = null;
+    room = pose === 'upright' ? 'studio' : 'bedroom';
+    const told = sleeper?.setPose(pose) ?? null;
+    if (room === 'bedroom') {
+      bedroom ??= buildBedroom();
+      if (!bedroom.group.parent) scene.add(bedroom.group);
+      if (sleeper?.mattress && bedOf !== sleeper) {
+        bedroom.setBed(sleeper.mattress);
+        bedOf = sleeper;
+      }
+    }
+    studio.group.visible = room === 'studio';
+    if (bedroom) bedroom.group.visible = room === 'bedroom';
+    studio.setSeat(room === 'studio' ? (told?.seat ?? null) : null);
+    scene.background = room === 'bedroom' && bedroom ? bedroom.background : studio.background;
+    breath = breathTo;
+    sleeper?.setBreath(breath);
+    light();
+    compose(true);
+  }
+
+  /** The ways of lying a sleeper passes through from one to another: straight across is by way of the back, or of a side. */
+  function routeOf(from: BodyPosition, to: BodyPosition): BodyPosition[] {
+    const [a, b] = [ROUND.indexOf(from), ROUND.indexOf(to)];
+    if (a < 0 || b < 0 || (b - a + ROUND.length) % ROUND.length !== 2) return [to];
+    return [from === 'left' || from === 'right' ? 'back' : 'left', to];
+  }
+
+  /** Has the sleeper go to a pose: by turning over, where both are ways of lying, and by way of the dark where the room changes. */
+  function want(pose: BodyPosition) {
+    const going = dip?.to ?? (roll ? (roll.then[roll.then.length - 1] ?? roll.to) : lies);
+    if (pose === going) return;
+    if (!sleeper || still()) {
+      dip = null;
+      dim = 1;
+      enter(pose);
+    } else if (dip && !dip.turned) {
+      // Going dark for a room that is no longer wanted: the picture comes back as it was, from where it has got to.
+      dip = pose === lies ? { to: pose, began: performance.now(), from: dim, turned: true } : { ...dip, to: pose };
+    } else if ((pose === 'upright') !== (room === 'studio')) {
+      dip = { to: pose, began: performance.now(), from: dim, turned: false };
+    } else if (roll) {
+      // Already turning: this turn is finished, and the way goes on from where it ends.
+      roll.then = routeOf(roll.to, pose).filter((next) => next !== roll!.to);
+    } else {
+      const [next, ...then] = routeOf(lies, pose);
+      roll = { from: lies, to: next!, then, began: performance.now() };
+    }
+    schedule();
+  }
+
   function draw() {
     scene.updateMatrixWorld();
     sleeper?.beforeFrame();
@@ -163,6 +286,10 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
   // When the camera last moved toward where it is going, and how fast it closes on it.
   let moved = 0;
   const CLOSES_IN = 0.16;
+  const smooth = (share: number): number => {
+    const by = Math.min(1, Math.max(0, share));
+    return by * by * (3 - 2 * by);
+  };
 
   function tick(now: number) {
     request = 0;
@@ -172,6 +299,46 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       last = now;
       studio.advance(clock);
       advanceExtras?.(clock);
+    }
+    // From one room to the other: dark, then the other room, then light again.
+    if (dip) {
+      const passed = (now - dip.began) / 1000;
+      if (!dip.turned) {
+        dim = dip.from * (1 - smooth(passed / DIP.out));
+        if (passed >= DIP.out) {
+          dim = 0;
+          enter(dip.to);
+          dip = { to: dip.to, began: now, from: 0, turned: true };
+        }
+      } else {
+        // Back from as dark as it had got: from all the way, after a moment of dark.
+        const dark = dip.from > 0 ? 0 : DIP.dark;
+        dim = dip.from + (1 - dip.from) * smooth((passed - dark) / DIP.back);
+        if (passed >= dark + DIP.back) dip = null;
+      }
+      light();
+    }
+    // Turning over: part of the way from one way of lying to the next, and on to the one after.
+    if (roll && sleeper) {
+      const by = smooth((now - roll.began) / 1000 / TURNS_IN);
+      if (by < 1) {
+        sleeper.setPose(roll.from, roll.to, by);
+      } else {
+        lies = roll.to;
+        const next = roll.then.shift();
+        roll = next ? { from: lies, to: next, then: roll.then, began: now } : null;
+        sleeper.setPose(lies);
+        // The face may now be turned the other way: the camera goes round to it.
+        if (!roll) compose(false);
+      }
+    }
+    // The chest follows the breath it is told, closely.
+    if (breath !== breathTo) {
+      const passed = eased ? Math.min(0.1, (now - eased) / 1000) : 1 / 60;
+      breath += (breathTo - breath) * (1 - Math.exp(-passed / BREATHES_IN));
+      if (Math.abs(breathTo - breath) < 0.004) breath = breathTo;
+      eased = breath === breathTo ? 0 : now;
+      sleeper?.setBreath(breath);
     }
     // The camera on its way: it closes most of what is left of the distance in each fraction of a second, and so comes to rest.
     const travelling = framed !== framing;
@@ -183,7 +350,7 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       place();
     }
     draw();
-    if (moving || framed !== framing) schedule();
+    if (moving || framed !== framing || dip || roll || breath !== breathTo) schedule();
   }
 
   function schedule() {
@@ -213,6 +380,8 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       if (sleeper) {
         scene.remove(sleeper.scene);
         sleeper = null;
+        // Nobody is left to turn over.
+        roll = null;
         studio.setSeat(null);
         compose(true);
         schedule();
@@ -223,13 +392,14 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
           .then((made) => {
             if (disposed || wanted !== next.address) return;
             made.setHair(next.hair);
-            // In the fitting room a sleeper sits.
-            studio.setSeat(made.setPose('upright')?.seat ?? null);
             tell(made);
             scene.add(made.scene);
             sleeper = made;
-            // The camera is on whoever sits there from the first frame they are seen in.
-            compose(true);
+            // The sleeper sits or lies as the night has it, in the room that goes with that, and
+            // the camera is on them from the first frame they are seen in.
+            dip = null;
+            dim = 1;
+            enter(shown?.pose ?? 'upright');
             schedule();
           })
           // No file for this sleeper: the room stays empty, and nothing is broken.
@@ -240,9 +410,27 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       const next = body ? shownFor(body) : null;
       if (next === shown || (next && shown && sameShown(next, shown))) return;
       shown = next;
+      breathTo = next?.breath ?? 0;
+      want(next?.pose ?? 'upright');
       if (!sleeper) return;
       tell(sleeper);
       schedule();
+    },
+    setClock(next) {
+      if (next === time || (next && time && next.hour === time.hour && next.since === time.since)) return;
+      time = next;
+      if (room !== 'bedroom') return;
+      light();
+      schedule();
+    },
+    setView(next) {
+      if (next === view) return;
+      view = next;
+      compose(false);
+      schedule();
+    },
+    get showing() {
+      return { room, pose: dip?.to ?? (roll ? (roll.then[roll.then.length - 1] ?? roll.to) : lies) };
     },
     setFree(next) {
       const now = next ?? STILL;
@@ -278,6 +466,7 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       watch.disconnect();
       listeners.clear();
       studio.dispose();
+      bedroom?.dispose();
       renderer.dispose();
     }
   };
