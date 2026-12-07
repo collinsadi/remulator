@@ -705,6 +705,31 @@ try {
     await flat.context().close();
   });
 
+  await step('The first view of every sheet fits a small window, with five things to set or fewer', async () => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    for (const name of ['Sleeper', 'Band', 'Night', 'Settings']) {
+      await page.getByRole('button', { name, exact: true }).click();
+      const sheet = page.getByRole('dialog', { name });
+      await sheet.waitFor();
+      await page.waitForTimeout(300);
+      const view = await sheet.evaluate((element) => {
+        const body = [...element.querySelectorAll('div')].find((div) => getComputedStyle(div).overflowY === 'auto');
+        const shown = (node) => node.offsetParent !== null && !node.closest('[hidden]');
+        // A group of choices is one thing to set; so is each slider, switch, field and button of its own.
+        const groups = [...body.querySelectorAll('[role="radiogroup"]')].filter(shown);
+        const alone = [...body.querySelectorAll('button, [role="slider"], [role="switch"], input, select')].filter(
+          (node) => shown(node) && node.type !== 'hidden' && !groups.some((group) => group.contains(node))
+        );
+        return { spills: body.scrollHeight - body.clientHeight, things: groups.length + alone.length };
+      });
+      assert.ok(view.spills <= 0, `${name} scrolls by ${view.spills} px at 1280 × 720`);
+      assert.ok(view.things <= 5, `${name} opens on ${view.things} things to set`);
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
   await step('The page holds at three sizes', async () => {
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height });
