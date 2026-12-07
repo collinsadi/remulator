@@ -93,10 +93,12 @@ def nearest(points: np.ndarray, among: np.ndarray, count: int = 1) -> tuple[np.n
     far = np.empty((len(points), count))
     among = np.asarray(among, dtype=np.float64)
     # So many points at a time that the table of how far each is from each stays small.
-    step = max(16, 2_000_000 // max(len(among), 1))
+    step = max(16, 16_000_000 // max(len(among), 1))
+    lengths = (among**2).sum(axis=1)
     for start in range(0, len(points), step):
         chunk = np.asarray(points[start : start + step], dtype=np.float64)
-        square = ((chunk[:, None, :] - among[None, :, :]) ** 2).sum(axis=2)
+        # The square of how far apart two points are, from their lengths and what they have in common.
+        square = np.maximum((chunk**2).sum(axis=1)[:, None] + lengths[None, :] - 2.0 * chunk @ among.T, 0.0)
         found = np.argpartition(square, count - 1, axis=1)[:, :count] if count < square.shape[1] else np.argsort(square, axis=1)
         order = np.take_along_axis(square, found, axis=1).argsort(axis=1)
         found = np.take_along_axis(found, order, axis=1)
