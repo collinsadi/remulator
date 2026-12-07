@@ -350,8 +350,9 @@ export function buildBedroom(): Bedroom {
       about.intensity = LAMP_STRENGTH * 0.35 * lamp;
       lit.value = lamp;
       // What the walls give back is of the colour of what lights them, and a share of it.
-      given(daylight, lamp, 0.4, 0.22, 0.3, bounce.color);
-      given(daylight, lamp, 0.25, 0.14, 0.12, back.color);
+      // Most of it comes from everywhere, and so is kept out of a crease or a fold by what stands round it.
+      given(daylight, lamp, 0.22, 0.2, 0.16, bounce.color);
+      given(daylight, lamp, 0.42, 0.22, 0.25, back.color);
       back.groundColor.copy(back.color).multiplyScalar(0.45);
       exposure = daylight.exposure + (LAMP_EXPOSURE - daylight.exposure) * lamp;
     },

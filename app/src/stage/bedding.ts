@@ -2,17 +2,28 @@
 // each way of lying. The file has them built for lying on the back, with a shape to take for
 // each of the other ways.
 //
+// Each of the three comes with a picture, beside the file, of how open its points are to the
+// light that comes from all round: dark in a crease, darker round a head, black under whatever
+// lies on it. The picture has one tile for each way of lying, one under another. That shade is
+// taken off the light from all round and not off a lamp's, which throws shadows of its own.
+//
 // Bed linen is cloth: it has no highlight to speak of, and a soft sheen where light grazes it.
 // The duvet rises a little over the chest of whoever breathes under it. And while a sleeper turns
 // over, it is held up by them: the shapes it has are for lying still, and a knee that comes up
 // between two of them would come through.
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { exp, float, mix, positionLocal, uniform, vec3 } from 'three/tsl';
+import { exp, float, mix, positionLocal, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 
 /** How far the deepest breath lifts the duvet over the chest, and how far from the chest the lift reaches. Metres. */
 export const LIFT = 0.012;
 const REACH = 0.3;
+/**
+ * How much of the shade in a bed's pictures is taken off the light from all round. The pictures
+ * are worked out as if that light came evenly from the whole sky, and a room's does not: some of
+ * it comes back up off the bed itself.
+ */
+const SHADE = 1;
 /** How many pieces of a sleeper the duvet can be held up by at once. */
 export const PIECES = 16;
 /** How far over a piece the duvet is held, in metres, and how steeply it falls away to either side of it. */
@@ -48,8 +59,9 @@ export interface Bed {
   setUnder(pieces: readonly Piece[], by: number): void;
 }
 
-/** The way of lying a bed's sheets are built for: each other way is a shape they take. */
-const BUILT_FOR = 'back';
+/** The ways of lying, in the order of the tiles of a picture of shade. The first is the way a bed's sheets are built for: each other way is a shape they take. */
+export const TILES = ['back', 'left', 'right', 'front'] as const;
+const BUILT_FOR = TILES[0];
 
 /** The material of bed linen, from the plain one the file gives it. */
 function linen(plain: THREE.Material): THREE.MeshPhysicalNodeMaterial {
@@ -65,11 +77,24 @@ function linen(plain: THREE.Material): THREE.MeshPhysicalNodeMaterial {
   return material;
 }
 
-/** Loads a sleeper's bed from the file at an address. */
+/** Loads a sleeper's bed from the file at an address, with the pictures of shade from beside it. */
 export async function loadBed(address: string): Promise<Bed> {
   const file = await new GLTFLoader().loadAsync(address);
+  const beside = (name: string): string => address.replace(/[^/]+$/, name);
+  // Which two tiles the shade is read from, and how far it is from the first to the second.
+  const tiles = uniform(new THREE.Vector2(0, 0));
+  const between = uniform(0);
+  /** How open a point is to the light from all round, read from a picture of tiles at a place on one tile. */
+  const openAt = (picture: THREE.Texture, place: THREE.Node<'vec2'>): THREE.Node<'float'> => {
+    const tall = (picture.image as { height: number }).height / TILES.length;
+    // Kept half a pixel inside its tile, so that one tile never runs into the next.
+    const down = place.y.clamp(0.5 / tall, 1 - 0.5 / tall);
+    const read = (tile: THREE.Node<'float'>): THREE.Node<'float'> => texture(picture, vec2(place.x, down.add(tile).div(TILES.length))).r;
+    return mix(float(1), mix(read(tiles.x), read(tiles.y), between), SHADE);
+  };
+  const pending: Promise<void>[] = [];
   const shaped: THREE.Mesh[] = [];
-  const poses = [BUILT_FOR];
+  const poses: string[] = [BUILT_FOR];
   const mattress = new THREE.Box3();
   const lift = uniform(0);
   const chest = uniform(new THREE.Vector2());
@@ -90,6 +115,23 @@ export async function loadBed(address: string): Promise<Bed> {
     const material = linen(mesh.material as THREE.Material);
     mesh.material = material;
     if (mesh.name === 'mattress') mattress.setFromObject(mesh);
+    const shade = (mesh.userData as { shade?: string }).shade;
+    if (shade)
+      pending.push(
+        new THREE.TextureLoader()
+          .loadAsync(beside(shade))
+          .then((picture) => {
+            // Numbers and not colours, laid out as the file's own pictures are.
+            picture.colorSpace = THREE.NoColorSpace;
+            picture.flipY = false;
+            picture.generateMipmaps = false;
+            picture.minFilter = THREE.LinearFilter;
+            material.aoNode = openAt(picture, uv());
+            material.needsUpdate = true;
+          })
+          // No picture: the linen is lit as if nothing stood round it.
+          .catch(() => undefined)
+      );
     if (mesh.name === 'duvet') {
       // Over each piece the cloth is a ridge along it, highest over its middle line and falling
       // away to either side. The cloth lies where it lies, or on the highest ridge if that is higher.
@@ -119,12 +161,16 @@ export async function loadBed(address: string): Promise<Bed> {
       for (const name of Object.keys(mesh.morphTargetDictionary)) if (!poses.includes(name)) poses.push(name);
     }
   });
+  await Promise.all(pending);
+  const tileOf = (name: string): number => Math.max(0, TILES.indexOf(name as (typeof TILES)[number]));
   return {
     scene: file.scene,
     poses,
     mattress,
     setPose(name, toward = name, by = 0) {
       if (!poses.includes(name) || !poses.includes(toward)) return false;
+      tiles.value.set(tileOf(name), tileOf(toward));
+      between.value = by;
       // Every way but the one it is built for is one shape: taken in full, or in part on the way from one to another.
       for (const mesh of shaped)
         for (const [pose, place] of Object.entries(mesh.morphTargetDictionary!))
