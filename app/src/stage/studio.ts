@@ -54,6 +54,8 @@ export function buildStudio(): Studio {
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.004;
+  // The lamp is a soft one: the edge of a nose's shadow on a cheek is a few millimetres wide.
+  key.shadow.radius = 3;
   key.shadow.camera.near = 1;
   key.shadow.camera.far = 12;
 

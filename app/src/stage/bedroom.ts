@@ -264,6 +264,8 @@ export function buildBedroom(): Bedroom {
   beam.shadow.mapSize.set(2048, 2048);
   beam.shadow.bias = -0.0006;
   beam.shadow.normalBias = 0.012;
+  // The moon is half a degree across, and a window's edge a few metres off is not sharp on a pillow.
+  beam.shadow.radius = 2.5;
   Object.assign(beam.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 0.5, far: 14 });
   beam.target.position.set(0.2, 0, 1.1);
   const glow = new THREE.SpotLight(0xffffff, 0, 0, 1.25, 1, 1.4);
@@ -276,6 +278,8 @@ export function buildBedroom(): Bedroom {
   toBed.shadow.mapSize.set(1024, 1024);
   toBed.shadow.bias = -0.0008;
   toBed.shadow.normalBias = 0.01;
+  // A lampshade is a wide light: what it throws has no hard edge.
+  toBed.shadow.radius = 4;
   toBed.shadow.camera.near = 0.15;
   toBed.shadow.camera.far = 6;
   const about = new THREE.PointLight(linear(LAMP), 0, 0, 2);
