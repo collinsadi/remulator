@@ -1203,3 +1203,37 @@ how wide the mouth is open. Teeth are all one colour, with no stain and no gaps 
 
 **Also considered.** Working out in Blender how open each vertex is to the light, as for the skin: the mouth is closed at
 rest, so everything in it would come out black.
+
+## The stage is told what to show, and the camera keeps the sleeper where they can be seen
+
+7 December 2026
+
+**Decided.** The stage decides nothing. Three things are said to it, by the workbench, through one small module that both
+load: who sleeps tonight and what their hair is like now; what the engine says the sleeper's body is doing at the moment
+the traces show; and which part of the window the traces leave free. The stage and the workbench arrive apart from the
+page and from each other, so neither can hand anything to the other directly: each thing said is kept, and whichever of
+the two comes second hears what was said last.
+
+Who sleeps is seated in the fitting room. Only a sleeper who has been built is asked for: a list says who they are, and for
+the others the room is empty, since asking for a file that is not there is an error the page should never make.
+
+What the body is doing becomes what the sleeper does by one rule in one place: the lids close as far as the engine has the
+eyes closed, an open lid follows the eye up and down, the eyes turn where the engine has them, and the mouth, the brow, the
+jaw and the twitch of the face are each made as far as the engine says. Nothing is drawn unless something has changed.
+
+The camera looks at a seated sleeper's head and shoulders and stands back far enough for them to take four fifths of the
+free part of the window, with the middle of the picture moved to the middle of that part by shifting the picture and not
+by tilting the camera. The still that shows before the live scene is framed for the upper half of the window, and the
+live scene comes in framed exactly so, so that the one is the other. Only when it has come in does the camera move, by an
+eased move, to what the traces in fact leave.
+
+**Why.** The traces take the lower part of the window, and a face behind them is no face at all. The window can be any
+shape and the traces any height, so the framing has to be worked out, not fixed. And a still that did not match the first
+live frame would be seen to jump.
+
+**What is not right yet.** The sleeper always sits: lying down waits for the bed. The stage draws its frame one animation
+frame after the traces draw theirs. Breathing is not drawn. The camera cannot be turned by the visitor.
+
+**Also considered.** Handing the sleeper to the stage as a property of its component: the page that hosts the stage would
+then have to load the engine to know who sleeps, and the page is to be usable before either has arrived. Putting the
+sleeper beside the traces instead of above them: on a narrow window there is no beside.
