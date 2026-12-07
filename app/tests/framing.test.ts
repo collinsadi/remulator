@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { ROOM, STILL, TURNED, VIEWS, apart, bedside, between, faceOn, overShoulder, portrait } from '../src/stage/framing.ts';
+import {
+  LIMITS,
+  ROOM,
+  STILL,
+  TURNED,
+  UNTURNED,
+  VIEWS,
+  apart,
+  bedside,
+  between,
+  eyesOn,
+  faceOn,
+  held,
+  overShoulder,
+  portrait,
+  roomOf,
+  sideOn,
+  turned
+} from '../src/stage/framing.ts';
+import type { Framing } from '../src/stage/framing.ts';
 
 const ALL = { top: 0, bottom: 1 };
 
@@ -75,7 +94,8 @@ const far = (framing: ReturnType<typeof portrait>): number =>
 
 describe('the camera in the bedroom', () => {
   it('has three places', () => {
-    expect(VIEWS).toEqual(['bed', 'face', 'shoulder']);
+    expect(VIEWS.bedroom).toEqual(['bed', 'face', 'shoulder']);
+    for (const view of VIEWS.bedroom) expect(roomOf(view)).toBe('bedroom');
   });
 
   it("sees the whole bed from the sleeper's left, a little from the foot, and low", () => {
@@ -156,5 +176,175 @@ describe('the camera in the bedroom', () => {
     const moved = overShoulder([LYING[0] + 0.1, LYING[1], LYING[2] - 0.05], HALF);
     expect(moved.from[0] - framing.from[0]).toBeCloseTo(0.1);
     expect(moved.aim[2] - framing.aim[2]).toBeCloseTo(-0.05);
+  });
+});
+
+/** Where a camera stands from what it looks at: metres off, degrees round from +Z toward +X, degrees above the level. */
+function stands(framing: Framing): { away: number; round: number; high: number } {
+  const [x, y, z] = framing.from.map((value, place) => value - framing.aim[place]!) as [number, number, number];
+  const away = Math.hypot(x, y, z);
+  return { away, round: (Math.atan2(x, z) * 180) / Math.PI, high: (Math.asin(y / away) * 180) / Math.PI };
+}
+
+describe('the closer places in the fitting room', () => {
+  const BETWEEN_EYES = [0.0, 1.27, 0.09] as const;
+
+  it('has three places, and begins at the head and shoulders', () => {
+    expect(VIEWS.studio).toEqual(['seated', 'eyes', 'side']);
+    for (const view of VIEWS.studio) expect(roomOf(view)).toBe('studio');
+  });
+
+  it('looks at the eyes from nearly straight ahead and level with them, close', () => {
+    const framing = eyesOn(BETWEEN_EYES, HALF, FOV);
+    expect(framing.aim).toEqual([...BETWEEN_EYES]);
+    const { away, round, high } = stands(framing);
+    expect(round).toBeGreaterThan(0);
+    expect(round).toBeLessThan(12);
+    expect(high).toBeGreaterThan(0);
+    expect(high).toBeLessThan(6);
+    // Both eyes and the bridge between them, 0.15 m of the face, take four fifths of the free part.
+    expect(0.15 / (2 * away * Math.tan((FOV * Math.PI) / 360)) / 0.5).toBeCloseTo(0.8, 2);
+    expect(away).toBeLessThan(far(portrait(HEAD, HALF, FOV)) / 3);
+    expect(framing.shift).toBe(-0.25);
+    // Never so near that the lens is in the face.
+    expect(far(eyesOn(BETWEEN_EYES, ALL, 70))).toBeCloseTo(0.3);
+  });
+
+  it("looks at the side of the head from the sleeper's right, where the lamp is: at the ear and the hair above it", () => {
+    const framing = sideOn(HEAD, HALF, FOV);
+    const { away, round, high } = stands(framing);
+    expect(round).toBeLessThan(-60);
+    expect(round).toBeGreaterThan(-90);
+    expect(high).toBeGreaterThan(0);
+    expect(high).toBeLessThan(10);
+    // What it looks at is on the right of the head and above its joint: the ear, not the neck.
+    expect(framing.aim[0]).toBeLessThan(HEAD[0] - 0.02);
+    expect(framing.aim[1]).toBeGreaterThan(HEAD[1] + 0.04);
+    expect(away).toBeLessThan(far(portrait(HEAD, HALF, FOV)));
+    expect(away).toBeGreaterThan(far(eyesOn(BETWEEN_EYES, HALF, FOV)));
+  });
+});
+
+describe('a camera turned by hand', () => {
+  const seated = portrait(HEAD, HALF, FOV);
+  const bed = bedside(MATTRESS, HALF, FOV, 1.6);
+
+  it('is where its place puts it until it is turned', () => {
+    expect(turned(seated, UNTURNED)).toBe(seated);
+    expect(held(UNTURNED, seated, LIMITS.seated)).toEqual(UNTURNED);
+    for (const view of [...VIEWS.studio, ...VIEWS.bedroom]) expect(LIMITS[view].near[0]).toBeLessThan(1);
+  });
+
+  it('goes round what it looks at, up over it and nearer, and keeps looking at it', () => {
+    const was = stands(seated);
+    const now = turned(seated, { round: 40, high: 10, near: 1.25 });
+    expect(now.aim).toEqual(seated.aim);
+    expect(now.shift).toBe(seated.shift);
+    const is = stands(now);
+    expect(is.round).toBeCloseTo(was.round + 40);
+    expect(is.high).toBeCloseTo(was.high + 10);
+    expect(is.away).toBeCloseTo(was.away / 1.25);
+    // Round to the camera's own right: in front of a sitter who faces +Z, that is toward +X.
+    expect(now.from[0]).toBeGreaterThan(seated.from[0]);
+  });
+
+  it('goes all the way round a sitter, but not under the floor, over the top or into the face', () => {
+    const limits = LIMITS.seated;
+    expect(limits.round).toBeNull();
+    // Half way round and a little more is the same place as a little less than half way the other way.
+    expect(held({ round: 200, high: 0, near: 1 }, seated, limits).round).toBeCloseTo(-160);
+    const behind = turned(seated, held({ round: 180, high: 0, near: 1 }, seated, limits));
+    expect(behind.from[2]).toBeLessThan(seated.aim[2] - 1);
+    const low = stands(turned(seated, held({ round: 0, high: -90, near: 1 }, seated, limits)));
+    const top = stands(turned(seated, held({ round: 0, high: 90, near: 1 }, seated, limits)));
+    expect(low.high).toBeCloseTo(-10);
+    expect(top.high).toBeCloseTo(55);
+    const near = stands(turned(seated, held({ round: 0, high: 0, near: 100 }, seated, limits)));
+    const off = stands(turned(seated, held({ round: 0, high: 0, near: 0.001 }, seated, limits)));
+    expect(near.away).toBeCloseTo(stands(seated).away / 1.7);
+    expect(near.away).toBeGreaterThan(0.45);
+    // The room's wall is all round it: the camera stays this side of it.
+    expect(off.away).toBeLessThanOrEqual(5.6 + 1e-9);
+    expect(off.away).toBeGreaterThan(stands(seated).away);
+    // The eyes are looked at from close: from there the camera comes no nearer than the lens allows.
+    const eyes = eyesOn([0, 1.27, 0.09], ALL, FOV);
+    expect(stands(turned(eyes, held({ round: 0, high: 0, near: 100 }, eyes, LIMITS.eyes))).away).toBeCloseTo(0.25);
+  });
+
+  it('comes down as it is drawn back from a sitter, to take in the sitter and not the air over them', () => {
+    const limits = LIMITS.seated;
+    const back = held({ round: 0, high: 0, near: 0.001 }, seated, limits);
+    const drawn = turned(seated, back, limits);
+    // As far back as it goes of all it could: it has come down by that share of half a metre, and still looks along the same line.
+    const share = (1 / back.near - 1) / (1 / limits.near[0] - 1);
+    expect(share).toBeGreaterThan(0.5);
+    expect(share).toBeLessThanOrEqual(1);
+    expect(seated.aim[1] - drawn.aim[1]).toBeCloseTo(0.5 * share);
+    expect(stands(drawn).high).toBeCloseTo(stands(seated).high);
+    expect(stands(drawn).round).toBeCloseTo(stands(seated).round);
+    // Brought nearer it stays on the head, and so does a camera that looks at the eyes or the ear, wherever it is drawn to.
+    expect(turned(seated, { round: 0, high: 0, near: 1.5 }, limits).aim).toEqual(seated.aim);
+    const side = sideOn(HEAD, HALF, FOV);
+    expect(turned(side, held({ round: 0, high: 0, near: 0.001 }, side, LIMITS.side), LIMITS.side).aim).toEqual(side.aim);
+  });
+
+  it('stays on the side the bedroom is seen from', () => {
+    const limits = LIMITS.bed;
+    const was = stands(bed);
+    const foot = stands(turned(bed, held({ round: -200, high: 0, near: 1 }, bed, limits)));
+    const head = stands(turned(bed, held({ round: 200, high: 0, near: 1 }, bed, limits)));
+    expect(foot.round).toBeCloseTo(22);
+    expect(head.round).toBeCloseTo(96);
+    expect(was.round).toBeGreaterThan(foot.round);
+    expect(was.round).toBeLessThan(head.round);
+    // Never from under the mattress, and never from straight above.
+    expect(stands(turned(bed, held({ round: 0, high: -90, near: 1 }, bed, limits))).high).toBeCloseTo(3);
+    expect(stands(turned(bed, held({ round: 0, high: 90, near: 1 }, bed, limits))).high).toBeCloseTo(45);
+  });
+
+  it("has the same limits on the sleeper's right as on the left, the other way round", () => {
+    const left = faceOn(LYING, 1, HALF, FOV);
+    const right = faceOn(LYING, -1, HALF, FOV);
+    const limits = LIMITS.face;
+    const [feetL, headL] = [-200, 200].map((round) => stands(turned(left, held({ round, high: 0, near: 1 }, left, limits))).round);
+    const [headR, feetR] = [-200, 200].map(
+      (round) => stands(turned(right, held({ round, high: 0, near: 1 }, right, limits), limits)).round
+    );
+    expect(feetL).toBeCloseTo(18);
+    expect(headL).toBeCloseTo(86);
+    expect(feetR).toBeCloseTo(-18);
+    expect(headR).toBeCloseTo(-86);
+  });
+
+  it('is sent from one place to another the short way round what it looks at, and not through it', () => {
+    const front = portrait(HEAD, HALF, FOV);
+    const behind = turned(front, { round: 170, high: 0, near: 1 });
+    const half = between(behind, front, 0.5);
+    // Half way it is at the side, as far off as it was: a straight line would have put it inside the head.
+    expect(stands(half).away).toBeCloseTo(stands(front).away);
+    expect(stands(half).round).toBeCloseTo(stands(front).round + 85);
+    // The short way: from a little past half way round, it goes on round and does not come back.
+    const past = turned(front, { round: -170, high: 0, near: 1 });
+    expect(Math.abs(stands(between(behind, past, 0.5)).round)).toBeCloseTo(180 - Math.abs(stands(front).round), 0);
+    // At each end it is where it was sent from and where it was sent.
+    expect(apart(between(behind, front, 0), behind)).toBeLessThan(1e-9);
+    expect(apart(between(behind, front, 1), front)).toBeLessThan(1e-9);
+  });
+
+  it("stops short of the window's wall, on the line it looks along", () => {
+    const right = faceOn(LYING, -1, HALF, FOV);
+    const limits = LIMITS.face;
+    // As its place puts it, the camera is already this side of the wall.
+    expect(right.from[0]).toBeGreaterThanOrEqual(limits.inside!);
+    const back = turned(right, held({ round: 0, high: -20, near: 0.7 }, right, limits), limits);
+    expect(back.from[0]).toBeCloseTo(limits.inside!);
+    // Still on the line from the face to where it would have stood.
+    const free = turned(right, held({ round: 0, high: -20, near: 0.7 }, right, limits));
+    expect(stands(back).round).toBeCloseTo(stands(free).round);
+    expect(stands(back).high).toBeCloseTo(stands(free).high);
+    expect(stands(back).away).toBeLessThan(stands(free).away);
+    // On the other side of the bed there is no wall in the way.
+    const left = faceOn(LYING, 1, HALF, FOV);
+    expect(turned(left, { round: 0, high: -20, near: 0.7 }, limits).from[0]).toBeGreaterThan(1.5);
   });
 });
