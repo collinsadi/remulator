@@ -193,7 +193,8 @@ still to come), the rule was turned round so that it reads the past only.
 **Why.** A visitor can drop an event on the night: a sound, a wake-up call. The night is then taken up from the second of the event
 and what follows is made again. If anything looked ahead, the event could change what had already been seen. A test adds a loud
 sound at several moments and compares every event and every sample of every channel before it: none changes. Events added in any
-order give the same night as all of them given at once.
+order give the same night as all of them given at once. The stages are a scorer's reading of the night, and one rule of scoring
+reads on: what that leaves open is in "What a later event may change of the stages already scored" below.
 
 **Also considered.** Recomputing a margin before each event: it hides the problem and shows the visitor a past that flickers.
 
@@ -537,8 +538,8 @@ percentile of the eight real nights. Four things in the engine were changed by w
   way. A simulated device's clock is drawn within 20 parts in a million either way.
 
 **Why these rows and not more.** A row is kept where the real nights give a range the simulation can be held to. The three figures
-above that fall outside the real range are named here with their sizes and are not rows: a row that is known to fail tells
-nothing new each time it runs, and a row loosened until it passes tells nothing at all.
+above that fell outside the real range were named here with their sizes and were not rows at first. They are rows now, and two of
+them fail: see "Figures that fall outside the real nights are rows, and fail" below.
 
 **Also considered.**
 
@@ -549,3 +550,177 @@ nothing new each time it runs, and a row loosened until it passes tells nothing 
   as N3, and takes the laboratory's frontal channels away from them: the background there is not scaled back as an event is.
 - Larger slow spindles at the pole, to bring the band's spindle band up. The band's spindle band is set by the background, and
   did not move.
+
+## Two devices on one night are two instruments
+
+7 December 2026
+
+**Decided.** Whatever is drawn for a device is keyed by the device as well as by the night: the noise of each amplifier and of each
+electrode, the size and the moment of each knock when the sleeper moves, how far the band rides and how its electrodes re-seat when
+the sleeper turns. Two devices that record the same night share the head, the skin and the room, and nothing of their own.
+
+**Why.** They were keyed by the place of a channel or an electrode in the device's own list. The first channel of a band and the
+first channel of a laboratory then carried the same noise, sample for sample, each scaled to its own level. A band set beside a
+laboratory, which is what the paired rows of the lens suite do, shared its noise with it.
+
+**What it changed.** Measured again on eight simulated pairs, no figure of the comparison moved by more than its last digit: in N3
+the slow waves dwarf the noise that was shared. The band is still more like the laboratory than a real one is, so the shared noise
+was not the reason for that. One check had asked that the two electrodes behind the ears of a tilted band keep their impedance to
+within a tenth; with other draws the band rides a little lower there and they touch better. It now asks that they touch no worse,
+which is what its point needs: the channels grow noisier though their own electrodes are as good as before, or better.
+
+**Also considered.** Keying by the site on the head. Two devices' electrodes at one site are still two electrodes. What is the
+sleeper's is kept by the site: the skin of a spot, which sets how well any electrode touches there and how much it wanders.
+
+## What a later event may change of the stages already scored
+
+7 December 2026
+
+**Decided.** An event changes no signal, no event and no value of a track before its own moment. Of the stages, it may change the
+epoch it falls in, and the epochs that the rule for the start of REM had reached back over from there. It changes no other.
+Low chin tone is judged against the level the sleeper's chin falls to when it is slack, which is known from the start, and no
+longer against the lowest tone of the whole night.
+
+**Why.** The stage of an epoch was meant to be settled by the night up to it. Two things read further. Low chin tone was counted
+from the fifth percentile of the night's tone, so anything that changed the rest of the night could move it. And the rule for the
+start of REM reaches back from the first epoch with a rapid eye movement over the quiet epochs before it. A loud sound was made
+at 942 moments of six nights and the stages before each compared. Fourteen of them changed a stage before their own epoch, the
+furthest 207 epochs back, an hour and three quarters: one epoch at the edge of the tone that counted as low. With the level fixed,
+four do, each by one or two epochs, and each is the reach back undone: the sleeper was woken before the eye movement came, was
+never seen in REM, and a scorer does not call those epochs REM.
+
+That last is the manual's own rule, and is kept. A test makes sounds throughout two nights and asks for exactly this: a stage
+before the sound's epoch may differ only where it was REM by the reach back, in a run of REM that lasts up to the sound.
+
+**Also considered.**
+
+- The lowest tone so far in the night. At sleep onset the lowest so far is the tone of the moment, and a waking glance would be
+  read as a rapid eye movement of REM.
+- Leaving the reach back out, so that no stage could ever change. The manual scores those epochs R, and a recording scored
+  without the rule would not match one scored by hand.
+- Two events at one instant. They were taken in the order the log held them, so the same events written down another way round
+  could give another night. They now have an order of their own: by the moment, then the kind, then the loudness.
+
+## A K-complex called up by a sound has its trough half a second after it
+
+7 December 2026
+
+**Decided.** A K-complex that a sound calls up begins 0.25 to 0.4 seconds after the sound. The trough of the wave comes a fifth
+of the way into it, so it falls about half a second after the sound (0.35 to 0.85 seconds over the waves of a night, 0.45 to 0.65
+at the middle). An arousal or an awakening that a sound brings still begins 0.35 to 0.9 seconds after it.
+
+**Why.** Both began at the same moment, drawn from 0.35 to 0.9 seconds. The trough of a called-up K-complex then fell from half a
+second to over a second after the sound. Reviews of the evoked K-complex put its large negative wave near 550 milliseconds, and
+anyone who times a cue to the sleeping brain's answer measures from there. The source is cited from memory of it and marked as
+not read.
+
+**Also considered.** One shorter delay for everything a sound does. An arousal takes longer to show than a K-complex does.
+
+## A dry electrode wanders under 1 Hz: what a band shows of its own
+
+7 December 2026
+
+**Decided.** A dry electrode's potential wanders over a second or so by 9 microvolts, at two lengths at once (0.55 and 1 second),
+more over one spot of skin than over another (by a factor that differs from spot to spot and night to night, 0.6 in log units).
+It does not grow with a poorer contact, as the slower drift does.
+
+**Why.** The real nights recorded by a band and a laboratory at once were read again by stage and by part of the slow band. From
+0.5 to 1 Hz the band holds far more than the laboratory's frontal channel in every stage (medians of the eight nights, in square
+microvolts): 125 against 31 awake, 65 against 13 in N1, 209 against 79 in N2, 787 against 377 in N3, 81 against 20 in REM. From
+1 to 4 Hz it holds nothing of its own: taking N2 and N3 together, night by night, what the band adds there is 1 square microvolt
+at the median (from 21 less to 27 more), and it reads the laboratory's activity 1.11 times as large. So a band has slow activity
+of its own, all of it under 1 Hz, plainest where the brain's is least: in N1 and REM, 50 to 60 square microvolts.
+
+The simulated band had next to none: under 1 Hz in N2 it held about what the laboratory held, where the real one holds more
+than twice as much. With the wander above it holds 85 awake, 90 in N1, 216 in N2, 1004 in N3 and 89 in REM (three simulated
+nights, in square microvolts), and the figure for wake, which lay under the real nights, lies among them.
+
+**Also considered.**
+
+- A wander of 22 microvolts. It brings the band's share of N2 (2.16 times the laboratory, the real median) and its likeness to
+  the laboratory (0.905) to the real nights. It also puts 700 to 880 square microvolts under 1 Hz into every stage, eight to
+  eleven times what a real band shows in N1 and REM. The two figures were met for the wrong reason: the simulated laboratory
+  holds too much under 1 Hz in N2 and N3 (see the next entry), and the band was being raised to match it.
+- Letting it grow with a poorer contact. A band just put on then swung 50 microvolts each way at 1 Hz for its first quarter of
+  an hour. Nothing in the real pairs asks for that.
+- One length of 0.7 seconds. Through a high-pass at 0.5 Hz, which the forehead band has, it reads as a rhythm.
+
+## Figures that fall outside the real nights are rows, and fail
+
+7 December 2026
+
+**Decided.** All eight figures that set a simulated band beside a simulated laboratory are rows of the lens suite, each asked to
+lie between the 10th and the 90th percentile of the eight real nights. Two fail, and the suite ends in failure until the engine
+changes:
+
+- the band's power from 0.5 to 4 Hz over the laboratory's in N2: 1.21, where the real nights give 1.22 to 2.6;
+- how alike the band and the frontal channel on its side are in N3: 0.94, where the real nights give 0.82 to 0.91.
+
+**Why.** They had been left out of the table and named in words, on the ground that a row known to fail tells nothing new. But a
+table in which every row passes is read as saying that all is well, and these were not. A failing row also shows, each time the
+suite runs, how far a change has moved it.
+
+**What they point at.** Measured by stage on three simulated nights against the real ones, the laboratory's own frontal channel
+holds too much under 1 Hz: 1.7 times the real power in N2 and 2.2 times in N3 at F3, where the centre of the head holds 1.4 and
+1.0 times and the back 1.6 and 1.1. From 1 to 4 Hz the front holds 1.3 and 1.15 times. Two things follow. The background of N2 is
+too slow everywhere. And slow waves are too large at the front against the centre: the real nights read them at C4 about 0.95 of
+their size at F4 and at O2 0.64, the simulated ones 0.73 and 0.57. The band's share of N2 fails because it is divided by a
+laboratory that holds too much. The likeness fails because a simulated slow wave is seen by the whole head at once, where a real
+one is often local.
+
+**Not yet changed.** N3 is scored on the size of slow waves at the front, and an automatic stager is held to the result. Making
+slow waves broader over the head and N2 less slow means fitting both again. It is the next work on the engine, and the two rows
+are how it will be judged.
+
+## What is known to be wrong in the model, and has not been changed
+
+7 December 2026
+
+The engine and its checks were read by someone who had not seen them made. What was found and changed is in the entries above.
+What was found and stands is listed here, with its size where there is one.
+
+**In the night.**
+
+- **N3 may be too large a share and N2 too small.** At 25, N3 is 26 percent of sleep and N2 42; at 70, N3 is 18. The study the
+  rows take their ranges from gives 27.5 and 45.5 at the median for that age, from ten sleepers; larger pooled samples are
+  remembered as nearer a fifth and a half, and were not read. An automatic stager finds 98 percent of the engine's N3 and about
+  three quarters of its N2, where on real nights it is said to find more of N2 than of N3.
+- **N3 is scored from the waves that were drawn,** each taken as 30 microvolts larger than drawn, and not from the trace itself.
+  The allowance was chosen to bring the stager and the engine together, so the stager's agreement is not an independent check
+  of it.
+- **Slow waves lose too little with age:** 5 percent of their size and 4 percent of their rate a decade. Slow-wave activity
+  about halves by sixty.
+- **Every spindle is seen by the whole head** with one of two fixed shapes over it, and slow spindles have no place of their own
+  on a slow wave. Real spindles are often local.
+- **Muscle activity above 30 Hz is shared too widely.** Five muscles serve the whole head. Awake, F3 and F4 agree to 0.85 from
+  30 to 45 Hz, where real nights show 0.55.
+- **Cycles do not shorten across the night,** and REM periods only lengthen: the published pattern has cycles shortening and REM
+  periods rising and then falling.
+- **A sleeper turns over more often with age,** because a turn comes with an arousal or an awakening and those grow more
+  frequent: 1.9 an hour at 25, 2.4 at 45, 3.1 at 70. The study the rate at 25 comes from is remembered as finding fewer turns in
+  older sleepers. It was not read again.
+- **Mains hum is one steady tone** at exactly 50 or 60 Hz, with no harmonics, and a device with a notch has no hum made for it:
+  the notch is not a filter.
+
+**In the lens.**
+
+- **Devices measured against the forehead.** A slow wave is 3.6 times as large in the two patches at the frontal pole as over the
+  rest of the front, set so that a band at AF7 and AF8 against the mastoid reads slow waves 7 percent larger than F3 and F4, as
+  the real pairs show (and the part of the band from 1 to 4 Hz, where a real band adds nothing of its own, reads 11 percent
+  larger). The same setting makes a channel from behind the ear to the middle of the forehead read slow waves 1.4 to 1.5 times
+  their size at F4 against the mastoid. No real recording against the forehead was measured, so that figure is not checked. One
+  night of an open high-density recording, with electrodes at the pole, the front and the mastoids at once, would settle it.
+
+**In the checks.**
+
+- **Some rows hold the engine to itself.** That N3 follows the slow waves, and the second reading of the scoring rules, apply
+  the rules twice to the engine's own events: they show the rules are coded as written, not that the night is sleep. The share
+  of nights whose first REM period is skipped is read from the engine's own state. The two rows on noise and hum against
+  impedance check that a recording follows the rule the lens was given.
+- **Some ranges are wide.** Spindles a minute (0.5 to 4.1), slow waves a minute (8 to 32) and three figures of the band beside
+  the laboratory span most of what eight real nights show, one of which gave a detector no spindles at all. The forehead band's
+  share of spindles has a ceiling and no floor.
+- **The same eight real nights set the model and judge it.**
+- **Of 398 numbers, 16 come from a source that was read.** Another 47 are cited from a source that was not: an abstract, a
+  second-hand account, memory of it. The other 335 were set by hand or so that a row passes. The page of parameters says which
+  is which, and a test keeps it from naming a row that does not exist.
