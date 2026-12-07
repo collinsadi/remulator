@@ -1,6 +1,9 @@
 // A shot: everything that decides one picture of a built asset, read from the page's address. The
 // same address always gives the same frame, so a picture can be taken again and compared.
 
+export const LIGHTS = ['studio', 'raking', 'lamp', 'moon', 'dawn'] as const;
+export type Light = (typeof LIGHTS)[number];
+
 export interface Shot {
   /** The file to show, under the folder the asset build writes to. */
   asset: string;
@@ -18,8 +21,12 @@ export interface Shot {
   sites: boolean;
   /** With no perspective, as a contact sheet wants: how many metres of the scene the picture is tall. */
   flat: number | null;
-  /** True to light the scene from low at the side, so that a low swell of the surface throws a shadow. */
-  raking: boolean;
+  /**
+   * How the scene is lit. `studio`: a soft lamp from the upper left. `raking`: a lamp low at the
+   * camera's side, so that a low swell of the surface shows. `lamp`, `moon`, `dawn`: a bedside
+   * lamp, moonlight from a window, and first light, as a sleeper is seen through a night.
+   */
+  light: Light;
   /** False to draw the lids as the faces alone leave them, without keeping them out of the eyes. */
   lids: boolean;
   /** True to draw with WebGL 2 even where WebGPU is there. */
@@ -35,7 +42,7 @@ export const FIRST_SHOT: Shot = {
   aim: null,
   sites: false,
   flat: null,
-  raking: false,
+  light: 'studio',
   lids: true,
   webgl: false
 };
@@ -66,7 +73,7 @@ export function shotOf(search: string): Shot {
     aim: numbers(asked.get('aim'), 3) as [number, number, number] | null,
     sites: asked.get('sites') === '1',
     flat: (numbers(asked.get('flat'), 1) ?? []).find((tall) => tall > 0) ?? null,
-    raking: asked.get('light') === 'raking',
+    light: LIGHTS.find((light) => light === asked.get('light')) ?? FIRST_SHOT.light,
     lids: asked.get('lids') !== '0',
     webgl: asked.get('webgl') === '1'
   };

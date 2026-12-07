@@ -19,7 +19,7 @@ describe('a shot, read from an address', () => {
       aim: [0.07, 0.27, 0.02],
       sites: true,
       flat: 1.3,
-      raking: true,
+      light: 'raking',
       lids: false,
       webgl: true
     });
@@ -43,7 +43,9 @@ describe('a shot, read from an address', () => {
     expect(shot.aim).toBeNull();
     expect(shot.sites).toBe(false);
     expect(shot.flat).toBeNull();
-    expect(shot.raking).toBe(false);
+    expect(shot.light).toBe('studio');
+    expect(shotOf('?light=moon').light).toBe('moon');
+    expect(shotOf('?light=noon').light).toBe('studio');
     expect(shot.lids).toBe(true);
   });
 });

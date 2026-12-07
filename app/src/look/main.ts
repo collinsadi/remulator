@@ -20,22 +20,50 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0c0c0d);
-// One soft lamp from the upper left of the picture, a weak one from the other side, and a little from everywhere.
-// Or, where a shot asks, the lamp low at the side the camera is on: it rakes the surface, and a low swell shows.
-const key = new THREE.DirectionalLight(0xfff1e4, shot.raking ? 4.2 : 3.2);
-if (shot.raking) key.position.set(shot.view[0] < 0 ? -1 : 1, 0.12, 0.22);
-else key.position.set(-0.6, 0.7, 0.9);
-const fill = new THREE.DirectionalLight(0xdfe6ff, 0.7);
+// How each kind of light is made: a lamp (its colour, its strength, where it stands from the
+// head), the sky's and the ground's share of what comes from everywhere, and how long the lens
+// stays open. The three of a night are for judging a sleeper as they will be seen: a bedside
+// lamp, the moon through a window, first light.
+interface Lit {
+  lamp: [colour: number, strength: number, x: number, y: number, z: number];
+  around: [sky: number, ground: number, strength: number];
+  exposure: number;
+  fill: number;
+}
+const side = shot.view[0] < 0 ? -1 : 1;
+const LIT: Record<typeof shot.light, Lit> = {
+  studio: { lamp: [0xfff1e4, 3.2, -0.6, 0.7, 0.9], around: [0x8a8782, 0x1a1918, 0.55], exposure: 1, fill: 1 },
+  // Low at the camera's side: it rakes the surface, and a low swell shows.
+  raking: { lamp: [0xfff1e4, 4.2, side, 0.12, 0.22], around: [0x8a8782, 0x1a1918, 0.55], exposure: 1, fill: 1 },
+  lamp: { lamp: [0xffb46b, 3.4, 0.9, 0.25, 0.45], around: [0x5a4a3c, 0x120e0b, 0.35], exposure: 1.1, fill: 0.15 },
+  moon: { lamp: [0xa9c4ff, 1.5, -0.7, 0.8, 0.35], around: [0x26334d, 0x07090d, 0.5], exposure: 1.5, fill: 0.1 },
+  dawn: { lamp: [0xffc9a8, 2.2, -0.9, 0.22, 0.45], around: [0x9db4d6, 0x2a2622, 0.8], exposure: 1.1, fill: 0.3 }
+};
+const lit = LIT[shot.light];
+renderer.toneMappingExposure = lit.exposure;
+// What stands in the lamp's way throws a shadow: the nose on the cheek, a lid on the eye.
+renderer.shadowMap.enabled = true;
+const key = new THREE.DirectionalLight(lit.lamp[0], lit.lamp[1]);
+key.position.set(lit.lamp[2], lit.lamp[3], lit.lamp[4]);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.bias = -0.0004;
+key.shadow.normalBias = 0.0015;
+const fill = new THREE.DirectionalLight(0xdfe6ff, 0.7 * lit.fill);
 fill.position.set(0.9, 0.1, 0.5);
-const rim = new THREE.DirectionalLight(0xffffff, 1.4);
+const rim = new THREE.DirectionalLight(0xffffff, 1.4 * lit.fill);
 rim.position.set(0.3, 0.6, -1);
-scene.add(key, fill, rim, new THREE.HemisphereLight(0x8a8782, 0x1a1918, 0.55));
+scene.add(key, fill, rim, new THREE.HemisphereLight(lit.around[0], lit.around[1], lit.around[2]));
 
 // A long lens, or no perspective at all where a shot asks for a flat picture.
 const camera = shot.flat ? new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50) : new THREE.PerspectiveCamera(26, 1, 0.01, 10);
 
 const file = await new GLTFLoader().loadAsync(`/pack/${shot.asset}`);
 scene.add(file.scene);
+file.scene.traverse((node) => {
+  node.castShadow = true;
+  node.receiveShadow = true;
+});
 
 // The faces the head can make, by name, on every part of it.
 const said: string[] = [];
@@ -141,6 +169,13 @@ camera.position.set(
   middle.z + away * Math.cos(round * RADIANS) * Math.cos(above * RADIANS)
 );
 camera.lookAt(middle);
+// The lamp's shadows are worked out for a box about what is looked at, and no wider.
+key.target.position.copy(middle);
+key.position.add(middle);
+scene.add(key.target);
+const reach = Math.max(0.2, box.getSize(new THREE.Vector3()).length() / 2);
+Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.05, far: 2 + reach });
+key.shadow.camera.updateProjectionMatrix();
 
 const draw = (): void => {
   const { clientWidth: width, clientHeight: height } = canvas;
