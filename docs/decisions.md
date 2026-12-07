@@ -993,8 +993,16 @@ were kept back at first for the body. But all that shows of a body is its hands 
 same rule in the head's own tone (see the entry on what a sleeper wears), so no painted skin is used anywhere and the pack
 of skins is not among the build's inputs.
 
-**What is not right yet.** There are no pores and no creases: skin this smooth reads as plastic. Light does not pass into
-the skin. Every number in the rule was set by eye against lit pictures of one head, and none is a measurement.
+Three things no picture of that size can hold are added where the skin is drawn. Its relief: pores a quarter of a
+millimetre across and low hills between them, worked out at each point from a rule and laid on as a change in the way the
+surface faces, and left out once it is finer than the picture can show. Two highlights: the broad one of the skin, and
+over it the tighter one of the oil on it, on the same relief. And light through thin flesh: an ear with a lamp behind it
+shows red. The rule that draws that does not know what else stands between the lamp and the skin, so only flesh as thin as
+an ear is given any of it.
+
+**What is not right yet.** There are no creases and no lines. Light does not spread under the skin, so the edge of a shadow
+is as hard on a cheek as on a wall. The lips shine too much. Every number in the rule was set by eye against lit pictures
+of one head, and none is a measurement.
 
 **Also considered.** The procedural skin of the add-on that carries the sampler's weights: none of that add-on's code is run.
 A painted skin moved onto the head's layout: the figures above.
