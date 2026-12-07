@@ -48,6 +48,7 @@
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
+    "gltf-validator": "2.0.0-dev.3.10",
     "playwright-core": "1.65.2",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
