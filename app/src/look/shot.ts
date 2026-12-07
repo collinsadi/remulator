@@ -1,6 +1,7 @@
 // A shot: everything that decides one picture of a built asset, read from the page's address. The
 // same address always gives the same frame, so a picture can be taken again and compared.
 
+import { OPEN_LIDS } from '../stage/binding';
 import { VIEWS } from '../stage/framing';
 import type { View } from '../stage/framing';
 import type { Hair } from '../stage/hair';
@@ -103,13 +104,14 @@ const hairOf = (text: string | null): Shot['hair'] => {
 /**
  * The six standard shots a sleeper is judged by, each as the address that makes it: the fitting
  * room at three-quarter view; close on the side of the head, where a band passes the hairline and
- * the ear; the eyes, open; the bed at night; the sleeping face, close; the same face at dawn. An
- * address that names one may say more, and what it says is taken over the shot's own.
+ * the ear; the eyes, open as an awake sitter's are; the bed at night; the sleeping face, close;
+ * the same face at dawn. An address that names one may say more, and what it says is taken over
+ * the shot's own.
  */
 export const SHOTS: Readonly<Record<string, string>> = {
-  'fitting-room': 'pose=upright&light=room&place=seated&orbit=-38,6,0.5',
-  band: 'pose=upright&light=room&place=side',
-  eyes: 'pose=upright&light=room&place=eyes&orbit=0,0,1.2',
+  'fitting-room': `pose=upright&light=room&place=seated&orbit=-38,6,0.45&face=lids_up:${OPEN_LIDS}`,
+  band: `pose=upright&light=room&place=side&face=lids_up:${OPEN_LIDS}`,
+  eyes: `pose=upright&light=room&place=eyes&orbit=0,0,1.2&face=lids_up:${OPEN_LIDS}`,
   'bed-at-night': 'pose=back&clock=1&place=bed&face=eyes_closed:1',
   'sleeping-face': 'pose=back&clock=1&place=face&face=eyes_closed:1',
   'face-at-dawn': 'pose=back&clock=6.3&place=face&face=eyes_closed:1'

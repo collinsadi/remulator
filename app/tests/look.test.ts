@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AWAKE } from '../src/stage/binding.ts';
 import { VIEWS, roomOf } from '../src/stage/framing.ts';
 import { FIRST_SHOT, SHOTS, shotOf } from '../src/look/shot.ts';
 
@@ -101,11 +102,11 @@ describe('a shot, read from an address', () => {
       expect(shot.place).not.toBeNull();
       expect(roomOf(shot.place!)).toBe(shot.pose === 'upright' ? 'studio' : 'bedroom');
     }
-    // The fitting room's three are in its own light, with the eyes open.
+    // The fitting room's three are in its own light, with the eyes open as an awake sitter's are.
     for (const shot of shots.slice(0, 3)) {
       expect(shot.light).toBe('room');
       expect(shot.clock).toBeNull();
-      expect(shot.faces).toEqual({});
+      expect(shot.faces).toEqual(AWAKE.faces);
     }
     expect(shots.slice(0, 3).map((shot) => shot.place)).toEqual(['seated', 'side', 'eyes']);
     // The first is at three-quarter view, from the lamp's side, and drawn back to take in the sitter.
