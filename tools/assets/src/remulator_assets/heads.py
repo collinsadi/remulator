@@ -19,18 +19,19 @@ CLOSE = 2e-6
 
 def middle() -> int:
     """The model's middle head."""
-    return build("middle", None, OUT_DIR / "heads" / "middle.glb")
+    return build("middle", None, OUT_DIR / "heads" / "middle.gltf")
 
 
 def of_seed(seed: int) -> int:
     """The head a seed gives, at the size it comes."""
-    return build(f"seed-{seed}", inputs.sampler().identity(seed), OUT_DIR / "heads" / f"seed-{seed}.glb")
+    return build(f"seed-{seed}", inputs.sampler().identity(seed), OUT_DIR / "heads" / f"seed-{seed}.gltf")
 
 
 def of_sleeper(name: str) -> int:
     """A sleeper's head, from its recipe, at the size the recipe names."""
     recipe = recipes.load(name)
-    return build(recipe.name, recipe.identity, OUT_DIR / "sleepers" / recipe.name / "head.glb", recipe.circumference)
+    path = OUT_DIR / "sleepers" / recipe.name / "head.gltf"
+    return build(recipe.name, recipe.identity, path, recipe.circumference)
 
 
 def build(name: str, identity: np.ndarray | None, path: Path, circumference: float | None = None) -> int:
@@ -61,7 +62,9 @@ def build(name: str, identity: np.ndarray | None, path: Path, circumference: flo
     scene.empty()
     body, rig = in_blender(head, rest, joints, faces, name, {"frame": frame.notes(), "eyes": eyes})
     export.gltf(path, body, rig)
-    print(f"Wrote {path.relative_to(TOOL_DIR)}, {path.stat().st_size / 1e6:.1f} MB")
+    beside = sorted(one for one in path.parent.iterdir() if one != path and (one.stem == path.stem or one.suffix == ".png"))
+    size = sum(one.stat().st_size for one in (path, *beside))
+    print(f"Wrote {path.relative_to(TOOL_DIR)} and {len(beside)} files beside it, {size / 1e6:.1f} MB in all")
     print(
         f"The head is {frame.circumference * 100:.1f} cm round, {frame.nasion_to_inion * 100:.1f} cm from nasion to inion"
         f" and {frame.ear_to_ear * 100:.1f} cm from ear to ear, with {len(frame.sites)} sites."

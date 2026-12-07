@@ -1,10 +1,11 @@
 // Runs the Khronos validator over glTF files and says what it found.
 //
-//   node scripts/gltf-validate.mjs file.glb [more.glb ...]
+//   node scripts/gltf-validate.mjs file.glb [more.gltf ...]
 //
-// Errors and warnings fail the run. Hints and notes are counted and shown, and do not.
+// Errors and warnings fail the run. Hints and notes are counted and shown, and do not. A .gltf
+// file's data and pictures are read from the folder it is in, and from nowhere else.
 import { readFile } from 'node:fs/promises';
-import { basename } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import validator from 'gltf-validator';
 
 const files = process.argv.slice(2);
@@ -15,7 +16,17 @@ if (files.length === 0) {
 
 let failed = false;
 for (const file of files) {
-  const report = await validator.validateBytes(new Uint8Array(await readFile(file)), { uri: basename(file), maxIssues: 200 });
+  const beside = async (uri) => {
+    const name = decodeURIComponent(uri);
+    if (name.includes('/') || name.includes('\\') || name.includes(':') || name.startsWith('.'))
+      throw new Error(`${uri} is not a file beside ${file}`);
+    return new Uint8Array(await readFile(join(dirname(file), name)));
+  };
+  const report = await validator.validateBytes(new Uint8Array(await readFile(file)), {
+    uri: basename(file),
+    maxIssues: 200,
+    externalResourceFunction: beside
+  });
   const { numErrors, numWarnings, numInfos, numHints, messages } = report.issues;
   const { totalVertexCount, totalTriangleCount, drawCallCount, materialCount, hasMorphTargets, hasSkins } = report.info;
   console.log(

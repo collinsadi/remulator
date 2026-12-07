@@ -2,11 +2,11 @@
 // address of a list of shots and saves what it draws.
 //
 //   npm run look -- --out folder                      the shots of the list below, of the model's middle head
-//   npm run look -- --out folder --asset sleepers/sam/head.glb
+//   npm run look -- --out folder --asset sleepers/sam/head.gltf
 //                                                     the same shots of another head
 //   npm run look -- --out folder --only sites         those of them whose name holds a word
 //   npm run look -- --out folder --webgl              the same, drawn with WebGL 2
-//   npm run look -- --out folder --at 'asset=heads/middle.glb&view=90,0,0.4' --name ear
+//   npm run look -- --out folder --at 'asset=heads/middle.gltf&view=90,0,0.4' --name ear
 //                                                     one picture of an address given here
 //   HEADLESS=1 npm run look -- --out folder
 //
@@ -53,7 +53,7 @@ const { values } = parseArgs({
     out: { type: 'string' },
     webgl: { type: 'boolean', default: false },
     only: { type: 'string' },
-    asset: { type: 'string', default: 'heads/middle.glb' },
+    asset: { type: 'string', default: 'heads/middle.gltf' },
     at: { type: 'string' },
     name: { type: 'string', default: 'shot' }
   }

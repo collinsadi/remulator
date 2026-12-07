@@ -40,9 +40,9 @@ Every fetch and every bake checks the free space first and stops if it would lea
 
 ```sh
 npm run assets -- fetch gnm-head genome      # the head model and its sampler's weights: 61 MB
-npm run assets -- head                       # the model's middle head, written to out/heads/middle.glb
-npm run assets -- head --seed 3              # the head a seed gives: out/heads/seed-3.glb
-npm run assets -- head sam                   # a sleeper's head, from its recipe: out/sleepers/sam/head.glb
+npm run assets -- head                       # the model's middle head, written to out/heads/middle.gltf
+npm run assets -- head --seed 3              # the head a seed gives: out/heads/seed-3.gltf
+npm run assets -- head sam                   # a sleeper's head, from its recipe: out/sleepers/sam/head.gltf
 npm run look -- --out some/folder            # pictures of what was built, taken in Chrome
 ```
 

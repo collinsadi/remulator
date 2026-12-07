@@ -1,4 +1,4 @@
-"""Reading a binary glTF file back: a small one made by hand."""
+"""Reading a glTF file back: small ones made by hand, as one binary file and as a description with its data beside it."""
 
 import json
 import struct
@@ -58,4 +58,33 @@ def test_what_is_not_a_glb_file_is_refused(tmp_path):
     whole = make({"asset": {"version": "2.0"}}, b"")
     path.write_bytes(whole[:-4])
     with pytest.raises(glb.NotGlb, match="cut short"):
+        glb.read(path)
+
+
+def test_a_description_with_its_data_beside_it_is_read(tmp_path):
+    positions = np.arange(12, dtype=np.float32).reshape(4, 3)
+    document = {
+        "asset": {"version": "2.0"},
+        "buffers": [{"byteLength": 48, "uri": "small.bin"}],
+        "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 48}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 4, "type": "VEC3"}],
+    }
+    (tmp_path / "small.bin").write_bytes(positions.tobytes())
+    path = tmp_path / "small.gltf"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    read, data = glb.read(path)
+    assert read["buffers"][0]["uri"] == "small.bin"
+    assert np.array_equal(glb.accessor(read, data, 0), positions)
+
+
+@pytest.mark.parametrize("uri", ["../small.bin", "deep/small.bin", "https://example.org/small.bin", "data:application/octet-stream;base64,AAAA", ".hidden", ""])
+def test_data_that_is_not_one_file_beside_the_description_is_refused(tmp_path, uri):
+    (tmp_path / "small.bin").write_bytes(b"\0" * 48)
+    path = tmp_path / "inner" / "small.gltf"
+    path.parent.mkdir()
+    path.write_text(json.dumps({"asset": {"version": "2.0"}, "buffers": [{"byteLength": 48, "uri": uri}]}), encoding="utf-8")
+    with pytest.raises(glb.NotGlb, match="beside it"):
+        glb.read(path)
+    path.write_text("not a description", encoding="utf-8")
+    with pytest.raises(glb.NotGlb, match="not a glTF description"):
         glb.read(path)

@@ -24,6 +24,7 @@ function pagePolicy(): Plugin {
 
 const PACK_TYPES: Readonly<Record<string, string>> = {
   '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
   '.ktx2': 'image/ktx2',
   '.json': 'application/json',
   '.webp': 'image/webp',

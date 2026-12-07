@@ -27,7 +27,7 @@ export interface Shot {
 }
 
 export const FIRST_SHOT: Shot = {
-  asset: 'heads/middle.glb',
+  asset: 'heads/middle.gltf',
   faces: {},
   gaze: [0, 0],
   turn: [0, 0],

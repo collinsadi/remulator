@@ -1,4 +1,7 @@
-"""Reads a binary glTF file back: its description, and the numbers its accessors point at. Enough to check what was written."""
+"""Reads a glTF file back: its description, and the numbers its accessors point at. Enough to check what was written.
+
+The file is one binary .glb, or a .gltf description with its data in one .bin file beside it.
+"""
 
 import json
 import struct
@@ -15,12 +18,24 @@ _WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
 class NotGlb(ValueError):
-    """The file is not a binary glTF file of version 2."""
+    """The file is not a glTF file of version 2 that this reads."""
 
 
 def read(path: Path) -> tuple[dict[str, Any], bytes]:
-    """Return the description of a .glb file and its block of binary data."""
-    data = Path(path).read_bytes()
+    """Return the description of a glTF file and its block of binary data."""
+    path = Path(path)
+    if path.suffix == ".gltf":
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            raise NotGlb(f"{path} is not a glTF description: {error}") from error
+        buffers = document.get("buffers", []) if isinstance(document, dict) else []
+        uri = buffers[0].get("uri", "") if len(buffers) == 1 else ""
+        # The data is one file, in the same folder, named plainly.
+        if not uri or "/" in uri or "\\" in uri or ":" in uri or uri.startswith("."):
+            raise NotGlb(f"{path} does not keep its data in one file beside it")
+        return document, (path.parent / uri).read_bytes()
+    data = path.read_bytes()
     if len(data) < 20:
         raise NotGlb(f"{path} is too short to be a .glb file")
     magic, version, length = struct.unpack_from("<III", data, 0)
