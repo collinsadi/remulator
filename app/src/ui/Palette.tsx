@@ -1,7 +1,7 @@
 // The palette: every action of the page, reached by typing. It opens with Cmd-K or Ctrl-K, lists
 // what can be done now, narrows as words are typed, and does the chosen action at Enter.
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from '@ui-sdk/react/dialog';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { ACTIONS, keyName, matching, type ActionId } from '@/actions/actions';
 import { act, useOffered } from '@/actions/handlers';
 
@@ -20,6 +20,11 @@ export function Palette({ open, onClose }: PaletteProps) {
     ACTIONS.filter((action) => offered.includes(action.id))
   );
   const chosen = found[Math.min(at, found.length - 1)];
+  // The row the arrows have reached is kept in sight.
+  const reached = chosen?.id;
+  useEffect(() => {
+    if (reached) document.getElementById(`${list}-${reached}`)?.scrollIntoView({ block: 'nearest' });
+  }, [reached, list]);
   const close = (): void => {
     setTyped('');
     setAt(0);
