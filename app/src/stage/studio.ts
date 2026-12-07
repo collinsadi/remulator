@@ -1,9 +1,12 @@
-// The fitting room before anyone is in it: a dark, plain studio with one soft light.
+// The fitting room before anyone is in it: a dark, plain studio with one soft light, and a
+// stool to sit on. The lamps and the wall they light are on one frame that goes round the sitter
+// with the camera, as a photographer walks round a sitter with the lamp: from whichever side the
+// head is looked at, it is lit as it is from in front.
 import * as THREE from 'three/webgpu';
+import { buildStool } from './stool';
 
 /** How long the lens stays open in the fitting room. */
 const EXPOSURE = 1;
-
 export interface Studio {
   /** What to add to a scene. */
   readonly group: THREE.Group;
@@ -13,8 +16,10 @@ export interface Studio {
   readonly exposure: number;
   /** Moves what moves to where it is at `seconds`. */
   advance(seconds: number): void;
-  /** Sets a seat in the middle of the room, its top so high above the floor, or takes it away. */
+  /** Sets a stool in the middle of the room, its top so high above the floor, or takes it away. */
   setSeat(height: number | null): void;
+  /** Carries the lamps so many degrees round the middle of the room, toward the right of a camera that stands in front of the sitter. */
+  setRound(degrees: number): void;
   dispose(): void;
 }
 
@@ -29,14 +34,8 @@ export function buildStudio(): Studio {
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
 
-  // A plain block to sit on, as dark as the room.
-  const seat = new THREE.Mesh(
-    new THREE.BoxGeometry(0.46, 1, 0.42),
-    new THREE.MeshStandardNodeMaterial({ color: 0x141416, roughness: 0.85, metalness: 0 })
-  );
-  seat.castShadow = true;
-  seat.receiveShadow = true;
-  seat.visible = false;
+  const stool = buildStool();
+  stool.group.visible = false;
 
   // A curved wall with no corner, so the light falls away instead of meeting an edge.
   const wall = new THREE.Mesh(
@@ -68,7 +67,10 @@ export function buildStudio(): Studio {
 
   const fill = new THREE.HemisphereLight(0x34322f, 0x0b0b0c, 0.7);
 
-  group.add(floor, wall, seat, key, key.target, wash, wash.target, fill);
+  // What goes round the sitter with the camera: the lamps, and the wall behind the sitter that one of them lights.
+  const rig = new THREE.Group();
+  rig.add(wall, key, key.target, wash, wash.target);
+  group.add(floor, stool.group, rig, fill);
 
   return {
     group,
@@ -80,17 +82,17 @@ export function buildStudio(): Studio {
       key.position.z = 2.8 + Math.cos(seconds * 0.37) * 0.5;
     },
     setSeat(height) {
-      seat.visible = height !== null && height > 0;
-      if (seat.visible) {
-        seat.scale.y = height!;
-        seat.position.y = height! / 2;
-      }
+      stool.group.visible = height !== null && stool.setHeight(height);
+    },
+    setRound(degrees) {
+      rig.rotation.y = (degrees * Math.PI) / 180;
     },
     dispose() {
-      for (const mesh of [floor, wall, seat]) {
+      for (const mesh of [floor, wall]) {
         mesh.geometry.dispose();
         (mesh.material as THREE.Material).dispose();
       }
+      stool.dispose();
       key.dispose();
       wash.dispose();
       fill.dispose();
