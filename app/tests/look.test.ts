@@ -10,7 +10,7 @@ describe('a shot, read from an address', () => {
 
   it('takes the asset, the faces, the gaze, the turn of the head and the place of the camera', () => {
     const shot = shotOf(
-      '?asset=sam/head.gltf&face=wink_left:0.5,happy&gaze=25,-10&turn=-30,5&pose=left&hair=coily,short-crop,0.8,2&view=40,10,0.8&aim=0.07,0.27,0.02&place=face&orbit=-20,5,1.2&sites=1&flat=1.3&light=raking&clock=2.5&lamp=0.4&lids=0&webgl=1'
+      '?asset=sam/head.gltf&face=wink_left:0.5,happy&gaze=25,-10&turn=-30,5&pose=left&hair=coily,short-crop,0.8,2&view=40,10,0.8&aim=0.07,0.27,0.02&place=face&orbit=-20,5,1.2&band=forehead-4&fit=5,-3,8&sites=1&flat=1.3&light=raking&clock=2.5&lamp=0.4&lids=0&webgl=1'
     );
     expect(shot).toEqual({
       asset: 'sam/head.gltf',
@@ -23,6 +23,8 @@ describe('a shot, read from an address', () => {
       aim: [0.07, 0.27, 0.02],
       place: 'face',
       orbit: [-20, 5, 1.2],
+      band: 'forehead-4',
+      fit: [5, -3, 8],
       sites: true,
       flat: 1.3,
       light: 'raking',
@@ -93,6 +95,18 @@ describe('a shot, read from an address', () => {
     expect(shotOf('?light=room').light).toBe('room');
   });
 
+  it('puts a band on the sleeper where it is asked to, worn as it is said to be', () => {
+    expect(shotOf('?band=frontal-2').band).toBe('frontal-2');
+    expect([shotOf('').band, shotOf('?band=../psg').band, shotOf('?band=Forehead 4').band]).toEqual([null, null, null]);
+    expect(shotOf('?band=forehead-4&fit=12,0,-9').fit).toEqual([12, 0, -9]);
+    // A fit is three numbers: anything else is the band as it was designed to sit.
+    expect([shotOf('?fit=12').fit, shotOf('?fit=high,0,0').fit, shotOf('').fit]).toEqual([
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0]
+    ]);
+  });
+
   it('knows the six standard shots by name, three in each room', () => {
     expect(Object.keys(SHOTS)).toEqual(['fitting-room', 'band', 'eyes', 'bed-at-night', 'sleeping-face', 'face-at-dawn']);
     const shots = Object.keys(SHOTS).map((name) => shotOf(`?shot=${name}`));
@@ -101,6 +115,9 @@ describe('a shot, read from an address', () => {
       expect(shot.asset).toMatch(/^sleepers\/[a-z]+\/sleeper\.gltf$/);
       expect(shot.place).not.toBeNull();
       expect(roomOf(shot.place!)).toBe(shot.pose === 'upright' ? 'studio' : 'bedroom');
+      // The sleeper wears the first band of the catalogue, as it was designed to sit.
+      expect(shot.band).toBe('forehead-4');
+      expect(shot.fit).toEqual([0, 0, 0]);
     }
     // The fitting room's three are in its own light, with the eyes open as an awake sitter's are.
     for (const shot of shots.slice(0, 3)) {

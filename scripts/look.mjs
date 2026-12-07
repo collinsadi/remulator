@@ -95,9 +95,10 @@ try {
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const backend = await page.locator('body').getAttribute('data-ready');
     const sites = Number(await page.locator('body').getAttribute('data-sites'));
+    const band = await page.locator('body').getAttribute('data-band');
     await page.screenshot({ path: `${values.out}/${name}${values.webgl ? '-webgl' : ''}.png` });
     console.log(
-      `${name}: drawn with ${backend}${sites ? `, ${sites} sites marked` : ''}${said.length ? `. The page said: ${said.join(' | ')}` : ''}`
+      `${name}: drawn with ${backend}${sites ? `, ${sites} sites marked` : ''}${band ? `, a band at ${band}` : ''}${said.length ? `. The page said: ${said.join(' | ')}` : ''}`
     );
     if (said.length) failed = true;
   }

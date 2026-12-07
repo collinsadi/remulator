@@ -2,7 +2,7 @@
 // It is for judging what the asset build makes, and is not part of the site.
 import * as THREE from 'three/webgpu';
 import './look.css';
-import { CAST } from '@remulator/engine';
+import { CAST, DEVICES, fitFor, isWorn, landings, scalpRadiusOf } from '@remulator/engine';
 import { buildBedroom } from '../stage/bedroom';
 import { daylightAt, openedFor } from '../stage/daylight';
 import { LIMITS, TURNED, bedside, eyesOn, faceOn, held, overShoulder, portrait, roomOf, sideOn, turned } from '../stage/framing';
@@ -10,6 +10,7 @@ import type { Framing } from '../stage/framing';
 import { loadSleeper } from '../stage/sleeper';
 import { buildStool } from '../stage/stool';
 import { buildStudio } from '../stage/studio';
+import { wearerOf } from '../stage/worn';
 import { frameOf, label, marksOf } from './marks';
 import { shotOf } from './shot';
 
@@ -85,6 +86,22 @@ if (frame) {
 if (shot.hair !== 'none') {
   const cast = CAST.find((one) => shot.asset.includes(`/${one.id}/`));
   sleeper.setHair(shot.hair === 'cast' ? (cast?.profile.hair ?? null) : shot.hair);
+}
+
+// A device on the head, where the shot asks for one that is worn: on the sleeper the file is of, in the size that fits.
+const device = shot.band !== null && Object.hasOwn(DEVICES, shot.band) ? DEVICES[shot.band] : undefined;
+const began = performance.now();
+const worn = device && isWorn(device) && sleeper.head ? wearerOf(sleeper.head) : null;
+const looked = performance.now();
+if (device && worn) {
+  const round = CAST.find((one) => shot.asset.includes(`/${one.id}/`))?.profile.headCircumferenceCm ?? 57;
+  const [heightMm, tiltDeg, turnDeg] = shot.fit;
+  const fit = { ...fitFor(round), heightMm, tiltDeg, turnDeg };
+  const radius = scalpRadiusOf(round / 100);
+  const laid = worn.put({ fit, scalpRadius: radius, electrodes: landings(device, fit, radius) });
+  // What a script may want to write beside the picture: where the band listens, how clear of the skin it lies, and how long it took.
+  const took = `the head looked at in ${(looked - began).toFixed(0)} ms, the band laid in ${(performance.now() - looked).toFixed(0)} ms`;
+  document.body.dataset.band = `${laid.electrodes.map((one) => one.place).join(',')} clear by ${(laid.clearance * 1000).toFixed(2)} mm; ${took}`;
 }
 
 const posed = sleeper.setPose(shot.pose);

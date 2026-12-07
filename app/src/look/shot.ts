@@ -38,6 +38,10 @@ export interface Shot {
   place: View | null;
   /** How far the camera is turned by hand from that place: degrees round, degrees up, and how many times nearer. */
   orbit: readonly [round: number, high: number, near: number];
+  /** The device a whole sleeper wears on the head, by the name the engine's catalogue has it under. None, if nothing is said. */
+  band: string | null;
+  /** How the device is worn: millimetres above where it was designed to sit, degrees tilted, degrees turned. */
+  fit: readonly [heightMm: number, tiltDeg: number, turnDeg: number];
   /** True to mark the electrode sites the file carries for its head. */
   sites: boolean;
   /** With no perspective, as a contact sheet wants: how many metres of the scene the picture is tall. */
@@ -73,6 +77,8 @@ export const FIRST_SHOT: Shot = {
   aim: null,
   place: null,
   orbit: [0, 0, 1],
+  band: null,
+  fit: [0, 0, 0],
   sites: false,
   flat: null,
   light: 'studio',
@@ -101,6 +107,9 @@ const hairOf = (text: string | null): Shot['hair'] => {
   return { type: kind, style: worn, density: full, lengthCm: long };
 };
 
+/** The band the sleeper of a standard shot wears: the first of the catalogue. */
+const BAND = 'forehead-4';
+
 /**
  * The six standard shots a sleeper is judged by, each as the address that makes it: the fitting
  * room at three-quarter view; close on the side of the head, where a band passes the hairline and
@@ -109,12 +118,12 @@ const hairOf = (text: string | null): Shot['hair'] => {
  * the shot's own.
  */
 export const SHOTS: Readonly<Record<string, string>> = {
-  'fitting-room': `pose=upright&light=room&place=seated&orbit=-38,6,0.45&face=lids_up:${OPEN_LIDS}`,
-  band: `pose=upright&light=room&place=side&face=lids_up:${OPEN_LIDS}`,
-  eyes: `pose=upright&light=room&place=eyes&orbit=0,0,1.2&face=lids_up:${OPEN_LIDS}`,
-  'bed-at-night': 'pose=back&clock=1&place=bed&face=eyes_closed:1',
-  'sleeping-face': 'pose=back&clock=1&place=face&face=eyes_closed:1',
-  'face-at-dawn': 'pose=back&clock=6.3&place=face&face=eyes_closed:1'
+  'fitting-room': `pose=upright&light=room&place=seated&orbit=-38,6,0.45&face=lids_up:${OPEN_LIDS}&band=${BAND}`,
+  band: `pose=upright&light=room&place=side&face=lids_up:${OPEN_LIDS}&band=${BAND}`,
+  eyes: `pose=upright&light=room&place=eyes&orbit=0,0,1.2&face=lids_up:${OPEN_LIDS}&band=${BAND}`,
+  'bed-at-night': `pose=back&clock=1&place=bed&face=eyes_closed:1&band=${BAND}`,
+  'sleeping-face': `pose=back&clock=1&place=face&face=eyes_closed:1&band=${BAND}`,
+  'face-at-dawn': `pose=back&clock=6.3&place=face&face=eyes_closed:1&band=${BAND}`
 };
 /** Whose shots they are until an address says otherwise: the sleeper who is built first. */
 const SITTER = 'sleepers/sam/sleeper.gltf';
@@ -147,6 +156,8 @@ export function shotOf(search: string): Shot {
     aim: numbers(asked.get('aim'), 3) as [number, number, number] | null,
     place: PLACES.find((place) => place === asked.get('place')) ?? null,
     orbit: (numbers(asked.get('orbit'), 3)?.[2] ?? 0) > 0 ? (numbers(asked.get('orbit'), 3) as [number, number, number]) : FIRST_SHOT.orbit,
+    band: /^[a-z0-9-]+$/.test(asked.get('band') ?? '') ? asked.get('band') : null,
+    fit: (numbers(asked.get('fit'), 3) as [number, number, number] | null) ?? FIRST_SHOT.fit,
     sites: asked.get('sites') === '1',
     flat: (numbers(asked.get('flat'), 1) ?? []).find((tall) => tall > 0) ?? null,
     light: LIGHTS.find((light) => light === asked.get('light')) ?? FIRST_SHOT.light,
