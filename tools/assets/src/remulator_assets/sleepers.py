@@ -14,8 +14,9 @@ from . import bodies, cast, glb, heads, inputs, limbs, png, poses, recipes, rig
 from .expressions import normals
 from .paths import OUT_DIR, TOOL_DIR, WORK_DIR
 
-# What the cloth reflects of red, green and blue, in linear light: a washed blue top, and darker trousers.
-CLOTH = {"top": (0.30, 0.36, 0.46), "trousers": (0.09, 0.11, 0.16)}
+# What the cloth reflects of red, green and blue, in linear light: a top of a deep, greyed blue, and darker trousers.
+# Neither is pale: under the one lamp of the fitting room pale cloth burns out, and it is the face that is to be looked at.
+CLOTH = {"top": (0.085, 0.115, 0.175), "trousers": (0.03, 0.036, 0.052)}
 # A written number may differ from what was worked out by this much: positions are kept as 32-bit numbers.
 CLOSE = 4e-6
 
