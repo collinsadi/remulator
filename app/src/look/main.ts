@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './look.css';
-import { frameOf, marksOf } from './marks';
+import { frameOf, label, marksOf } from './marks';
 import { shotOf } from './shot';
 
 const RADIANS = Math.PI / 180;
@@ -26,7 +26,8 @@ const rim = new THREE.DirectionalLight(0xffffff, 1.4);
 rim.position.set(0.3, 0.6, -1);
 scene.add(key, fill, rim, new THREE.HemisphereLight(0x8a8782, 0x1a1918, 0.55));
 
-const camera = new THREE.PerspectiveCamera(26, 1, 0.01, 10);
+// A long lens, or no perspective at all where a shot asks for a flat picture.
+const camera = shot.flat ? new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50) : new THREE.PerspectiveCamera(26, 1, 0.01, 10);
 
 const file = await new GLTFLoader().loadAsync(`/pack/${shot.asset}`);
 scene.add(file.scene);
@@ -66,6 +67,28 @@ turnTo('head', shot.turn);
 turnTo('left_eye', shot.gaze);
 turnTo('right_eye', shot.gaze);
 
+// A node may carry words to be read beside it, and the point it is to be turned about: a contact
+// sheet names each of its heads so. Such a node is turned in place as the shot turns a head, and
+// its words stay where they were.
+interface Noted {
+  text: string;
+  at: [number, number, number];
+  about: [number, number, number];
+}
+const noted: [THREE.Object3D, Noted][] = [];
+file.scene.traverse((node) => {
+  const words = (node.userData as { label?: Noted }).label;
+  if (words?.text) noted.push([node, words]);
+});
+for (const [node, words] of noted) {
+  const text = label(words.text, undefined, 0.017);
+  text.position.copy(node.position).add(new THREE.Vector3(...words.at));
+  node.parent?.add(text);
+  const about = new THREE.Vector3(...words.about);
+  node.rotation.set(-shot.turn[1] * RADIANS, shot.turn[0] * RADIANS, 0, 'YXZ');
+  node.position.add(about).sub(about.clone().applyEuler(node.rotation));
+}
+
 // The camera looks at the middle of what is shown, from where the shot puts it.
 const box = new THREE.Box3().setFromObject(file.scene);
 const middle = box.getCenter(new THREE.Vector3());
@@ -83,7 +106,15 @@ camera.lookAt(middle);
 const draw = (): void => {
   const { clientWidth: width, clientHeight: height } = canvas;
   renderer.setSize(width, height, false);
-  camera.aspect = width / height;
+  if (camera instanceof THREE.OrthographicCamera) {
+    const half = (shot.flat ?? 1) / 2;
+    camera.top = half;
+    camera.bottom = -half;
+    camera.right = (half * width) / height;
+    camera.left = -camera.right;
+  } else {
+    camera.aspect = width / height;
+  }
   camera.updateProjectionMatrix();
   renderer.render(scene, camera);
 };

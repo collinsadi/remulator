@@ -1,5 +1,6 @@
 // Marks for the electrode sites a head's file carries: a dot on each and its name beside it. They
-// are for judging where the asset build put the sites, and are drawn only when a shot asks.
+// are for judging where the asset build put the sites, and are drawn only when a shot asks. And
+// the words a file asks to have read beside one of its nodes.
 import * as THREE from 'three/webgpu';
 
 /** What the asset build notes on a head: where each site is, in the head's own axes in metres, and three lengths. */
@@ -27,7 +28,8 @@ const LETTER = 0.0052;
 const PLAIN = '#f4f4f5';
 const MARKED = '#ffb648';
 
-function label(name: string, colour: string): THREE.Sprite {
+/** A few words on a dark ground, facing the camera, with letters `tall` metres high. */
+export function label(name: string, colour: string = PLAIN, tall: number = LETTER): THREE.Sprite {
   const size = 44;
   const canvas = document.createElement('canvas');
   const pen = canvas.getContext('2d')!;
@@ -46,8 +48,8 @@ function label(name: string, colour: string): THREE.Sprite {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }));
-  const tall = LETTER * (canvas.height / size);
-  sprite.scale.set((tall * canvas.width) / canvas.height, tall, 1);
+  const high = tall * (canvas.height / size);
+  sprite.scale.set((high * canvas.width) / canvas.height, high, 1);
   return sprite;
 }
 

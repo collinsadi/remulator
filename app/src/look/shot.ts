@@ -16,6 +16,8 @@ export interface Shot {
   aim: readonly [x: number, y: number, z: number] | null;
   /** True to mark the electrode sites the file carries for its head. */
   sites: boolean;
+  /** With no perspective, as a contact sheet wants: how many metres of the scene the picture is tall. */
+  flat: number | null;
   /** True to draw with WebGL 2 even where WebGPU is there. */
   webgl: boolean;
 }
@@ -28,6 +30,7 @@ export const FIRST_SHOT: Shot = {
   view: [28, 6, 0.62],
   aim: null,
   sites: false,
+  flat: null,
   webgl: false
 };
 
@@ -56,6 +59,7 @@ export function shotOf(search: string): Shot {
     view: (numbers(asked.get('view'), 3) as [number, number, number] | null) ?? FIRST_SHOT.view,
     aim: numbers(asked.get('aim'), 3) as [number, number, number] | null,
     sites: asked.get('sites') === '1',
+    flat: (numbers(asked.get('flat'), 1) ?? []).find((tall) => tall > 0) ?? null,
     webgl: asked.get('webgl') === '1'
   };
 }
