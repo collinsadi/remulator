@@ -16,7 +16,7 @@ from .scene import select_only, to_blender
 _PLAIN = {
     "skin": (0.55, 0.42, 0.36, 1.0),
     "eye": (0.85, 0.85, 0.82, 1.0),
-    "cornea": (1.0, 1.0, 1.0, 0.12),
+    "cornea": (0.0, 0.0, 0.0, 0.12),
     "teeth": (0.8, 0.78, 0.7, 1.0),
     "tongue": (0.6, 0.3, 0.3, 1.0),
 }
@@ -47,7 +47,7 @@ def _mesh(head: gnm.Head, vertices: np.ndarray, name: str) -> bpy.types.Mesh:
             shader.inputs["Alpha"].default_value = _PLAIN[part][3]
             shader.inputs["Roughness"].default_value = 0.05 if part == "cornea" else 0.5
             if _PLAIN[part][3] < 1:
-                # The cornea is clear: what shows of it is the light it throws back.
+                # The cornea is clear and has no colour of its own: what shows of it is the light it throws back.
                 material.surface_render_method = "BLENDED"
         mesh.materials.append(material)
     mesh.polygons.foreach_set("material_index", head.quad_parts())
@@ -69,12 +69,22 @@ _BEYOND = "glTF Material Output"
 
 
 def dress(body: bpy.types.Object, pictures: Mapping[str, Path]) -> None:
-    """Give the skin of a head its pictures.
+    """Give the skin and the eyes of a head their pictures.
 
     `colour` is what the skin reflects. `orm` is one picture of three things, as glTF keeps them:
     its red says how open each texel is to the light about it, its green how dull the skin is
-    there, and its blue how much of a metal it is, which is not at all.
+    there, and its blue how much of a metal it is, which is not at all. `eye` is the colour of
+    the eye: its pupil, its iris and its white.
     """
+    eye = body.data.materials[gnm.PARTS.index("eye")]
+    painted = eye.node_tree.nodes.new("ShaderNodeTexImage")
+    painted.image = bpy.data.images.load(str(pictures["eye"]))
+    eye.node_tree.links.new(painted.outputs["Color"], eye.node_tree.nodes.get("Principled BSDF").inputs["Base Color"])
+    # The eye is wet. And the tints that stood in for its picture are taken off: the picture has the iris in it.
+    eye.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value = 0.3
+    tints = body.data.color_attributes.get("tint")
+    tints.data.foreach_set("color", np.ones(len(tints.data) * 4, dtype=np.float32))
+
     material = body.data.materials[gnm.PARTS.index("skin")]
     nodes, links = material.node_tree.nodes, material.node_tree.links
     shader = nodes.get("Principled BSDF")

@@ -10,14 +10,15 @@ from pathlib import Path
 
 import numpy as np
 
-from . import expressions, glb, gnm, inputs, png, recipes, sites, uvspace
+from . import expressions, eyeball, glb, gnm, inputs, png, recipes, sites, uvspace
 from . import skin as skins
 from .paths import OUT_DIR, TOOL_DIR, WORK_DIR
 
 # A written number may differ from the model's by this much: positions are kept as 32-bit numbers.
 CLOSE = 2e-6
-# How many texels a side the pictures of a skin are.
+# How many texels a side the pictures of a skin are, and the picture of an eye.
 SKIN_SIZE = 2048
+EYE_SIZE = 1024
 
 
 def middle() -> int:
@@ -91,6 +92,7 @@ def build(
             {
                 "colour": png.write(work / "colour.png", made.colour),
                 "orm": png.write(work / "orm.png", np.dstack([opened, made.roughness, np.zeros_like(opened)])),
+                "eye": png.write(work / "eye.png", eyeball.picture(head, rest, joints, eyeball.eye_layout(head, EYE_SIZE), seed)),
             },
         )
         # A sleeper's folder is the sleeper's alone: pictures left in it by an earlier build are not left to be served.
@@ -118,8 +120,8 @@ def build(
         if three[0] is None or three[0] != three[1]:
             failures.append("how dull the skin is and how open it is to the light are not one picture in the file")
         named = [image.get("uri") for image in document.get("images", [])]
-        if sorted(named) != ["colour.png", "orm.png"]:
-            failures.append(f"the head's pictures are {named}, not colour.png and orm.png beside it")
+        if sorted(named) != ["colour.png", "eye.png", "orm.png"]:
+            failures.append(f"the head's pictures are {named}, not colour.png, eye.png and orm.png beside it")
     for line in failures:
         print(f"FAIL  {line}")
     print("The file holds the head as the model gives it." if not failures else f"{len(failures)} checks failed.")
