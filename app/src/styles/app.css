@@ -38,8 +38,10 @@
   --color-amber-glass: rgb(181 119 76 / 0.16);
   --color-cue: #ff5a45;
 
-  /* Glass floats over the scene and holds controls. Frost holds data. */
-  --color-glass: rgb(255 255 255 / 0.08);
+  /* Glass floats over the scene and holds controls. Frost holds data. This is the ground a body
+     of glass stands on until it has been drawn: dark, as the drawn glass is, so that what it
+     holds reads the same before and after. */
+  --color-glass: rgb(17 17 19 / 0.62);
   /* Frost is this solid so that the quietest text on it holds 4.5 to 1 over a white scene. */
   --color-frost: rgb(18 18 20 / 0.88);
   --blur-glass: 24px;
