@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { GlassTabs } from '@/components/liquid-glass';
 import { FIT_LIMITS, withDevice, withFit, type Setup } from '@/session/setup';
 import { ChoiceRow, SliderRow } from '@/ui/controls';
-import { More } from '@/ui/More';
 import { Sheet } from '@/ui/Sheet';
 
 interface BandSheetProps {
@@ -142,26 +141,15 @@ export function BandSheet({ open, onClose, setup, onChange, contact }: BandSheet
                 max={FIT_LIMITS.heightMm[1]}
                 onChange={(heightMm) => onChange(withFit(setup, { heightMm }))}
               />
-              <More>
-                <SliderRow
-                  label="Tilted"
-                  does="Tilted back, the front of the band rises toward the hair as its back slides down the head."
-                  value={fit.tiltDeg}
-                  shown={angle(fit.tiltDeg, 'back', 'forward')}
-                  min={FIT_LIMITS.tiltDeg[0]}
-                  max={FIT_LIMITS.tiltDeg[1]}
-                  onChange={(tiltDeg) => onChange(withFit(setup, { tiltDeg }))}
-                />
-                <SliderRow
-                  label="Turned"
-                  does="Turned about the head, every electrode listens from a little to one side of its place."
-                  value={fit.turnDeg}
-                  shown={angle(fit.turnDeg, 'to the left', 'to the right')}
-                  min={FIT_LIMITS.turnDeg[0]}
-                  max={FIT_LIMITS.turnDeg[1]}
-                  onChange={(turnDeg) => onChange(withFit(setup, { turnDeg }))}
-                />
-              </More>
+              <SliderRow
+                label="Tilted"
+                does="Tilted back, the front of the band rises toward the hair as its back slides down the head."
+                value={fit.tiltDeg}
+                shown={angle(fit.tiltDeg, 'back', 'forward')}
+                min={FIT_LIMITS.tiltDeg[0]}
+                max={FIT_LIMITS.tiltDeg[1]}
+                onChange={(tiltDeg) => onChange(withFit(setup, { tiltDeg }))}
+              />
             </div>
           )}
         </div>

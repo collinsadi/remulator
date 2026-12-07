@@ -93,7 +93,8 @@ async function everyScreen(page, label) {
   sheet = await open('Band');
   await check(page, at('the Band sheet'));
   await sheet.getByRole('radio', { name: 'How it is worn' }).click();
-  await sheet.getByRole('button', { name: 'More' }).click();
+  // The choice slides across: it is looked at once it has come to rest.
+  await page.waitForTimeout(600);
   await check(page, at('the Band sheet, how it is worn'));
   await sheet.getByRole('radio', { name: 'Which band' }).click();
   await shut();
