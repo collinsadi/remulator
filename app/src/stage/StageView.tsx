@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { sceneDrew } from './activity';
-import { fileOf, onAsked, onBody, onClock, onFree, onView } from './asked';
+import { fileOf, onAsked, onBand, onBody, onClock, onFree, onView } from './asked';
 import { handOn } from './hand';
 import type { Stage, StageOptions } from './stage';
 
@@ -43,6 +43,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     let stopBody: (() => void) | undefined;
     let stopClock: (() => void) | undefined;
     let stopView: (() => void) | undefined;
+    let stopBand: (() => void) | undefined;
     let stopFree: (() => void) | undefined;
     let stopHand: (() => void) | undefined;
     let settle: ReturnType<typeof setTimeout> | undefined;
@@ -75,6 +76,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         // bedroom that is lit as the clock has it then.
         stopClock = onClock((clock) => made.setClock(clock));
         stopView = onView((view) => made.setView(view));
+        stopBand = onBand((band) => made.setBand(band));
         stopBody = onBody((body) => made.setBody(body));
         const stop = made.onFrame(() => {
           stop();
@@ -104,6 +106,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       stopBody?.();
       stopClock?.();
       stopView?.();
+      stopBand?.();
       stopFree?.();
       stopHand?.();
       stopCopy?.();

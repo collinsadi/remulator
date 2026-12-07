@@ -32,6 +32,9 @@ import type { Hair } from './hair';
 import { loadSleeper } from './sleeper';
 import type { Sleeper } from './sleeper';
 import { buildStudio } from './studio';
+import type { WornBand } from './band';
+import { wearerOf } from './worn';
+import type { AskedBand, Wearer } from './worn';
 
 /** The poster is this wide for its height. The camera is framed so a still of it fits any window. */
 export const POSTER_ASPECT = 2.4;
@@ -79,6 +82,9 @@ export interface StageSleeper {
   hair: Hair | null;
 }
 
+/** How long a band takes to settle onto the head once it is put on, in seconds. */
+const SETTLES_IN = 0.9;
+
 /** A moment by the clock: the hour of the day, counted from midnight, and the seconds since lights-out. */
 export interface StageClock {
   hour: number;
@@ -104,6 +110,11 @@ export interface Stage {
   /** Tells the bedroom what time it is: it is lit as the sky is at that hour, and by its lamp at the start of a night. */
   setClock(clock: StageClock | null): void;
   /**
+   * Puts a band on the sleeper's head, worn as it is said to be, or takes it off. Its electrodes
+   * are drawn where the engine has them. One that was not there before settles onto the head.
+   */
+  setBand(band: AskedBand | null): void;
+  /**
    * Where the camera stands in the room the place is in: in the fitting room for the sitter's head
    * and shoulders, for the eyes or for the side of the head; in the bedroom for the whole bed, for
    * the face or over the sleeper's shoulder. It goes there by an eased move, and from there as it
@@ -116,8 +127,19 @@ export interface Stage {
    * the place it stands in. With nothing, the camera goes back to where the place puts it.
    */
   turn(by: Partial<Orbit> | null): void;
-  /** The room that is shown, the pose the sleeper is in or is on the way to, the camera's place in that room, and how far a hand has turned it from there. */
-  readonly showing: { room: Room; pose: BodyPosition; view: View; turned: Orbit };
+  /**
+   * The room that is shown, the pose the sleeper is in or is on the way to, the camera's place
+   * in that room, and how far a hand has turned it from there. And the band on the sleeper's
+   * head, if one is: the least distance between it and the skin under it, and where each of its
+   * electrodes is drawn, in the measure the head's skin is kept in.
+   */
+  readonly showing: {
+    room: Room;
+    pose: BodyPosition;
+    view: View;
+    turned: Orbit;
+    band: { clearance: number; electrodes: { place: string; at: readonly [number, number, number] }[] } | null;
+  };
   /**
    * Tells the stage which part of the window nothing covers: the sleeper is put in that part.
    * With nothing, it is the part the still is framed for. The camera goes there by an eased
@@ -265,6 +287,29 @@ export async function createStage({
   // Who sits in the room, if anyone, and whose file was asked for last: a file that arrives late is not seated.
   let sleeper: Sleeper | null = null;
   let wanted: string | null = null;
+  // The band that is asked for, what puts it on the head of whoever is here, how it is laid there, and when it began to settle.
+  let band: AskedBand | null = null;
+  let wearer: { of: Sleeper; with: Wearer } | null = null;
+  let laid: WornBand | null = null;
+  let settling = 0;
+
+  /** Puts the band that is asked for on the sleeper who is here, or takes off the one that is on. `fresh` for a band that was not there before: it settles. */
+  function dress(fresh: boolean) {
+    if (wearer && (wearer.of !== sleeper || !band)) {
+      wearer.with.dispose();
+      wearer = null;
+    }
+    laid = null;
+    if (!band || !sleeper?.head) return;
+    if (!wearer) {
+      const made = wearerOf(sleeper.head);
+      if (!made) return;
+      wearer = { of: sleeper, with: made };
+    }
+    laid = wearer.with.put(band);
+    settling = fresh && !still() ? performance.now() : 0;
+    wearer.with.worn.settle(settling ? 0 : 1);
+  }
   // What the sleeper was last told, to tell it again to one who is seated later.
   let shown: Shown | null = null;
   const tell = (to: Sleeper): void => {
@@ -457,6 +502,12 @@ export async function createStage({
         }
       }
     }
+    // A band that has just been put on comes down onto the head.
+    if (settling && wearer) {
+      const share = smooth((now - settling) / 1000 / SETTLES_IN);
+      wearer.with.worn.settle(share);
+      if (share >= 1) settling = 0;
+    }
     // The chest follows the breath it is told, closely.
     if (breath !== breathTo) {
       const passed = eased ? Math.min(0.1, (now - eased) / 1000) : 1 / 60;
@@ -480,7 +531,7 @@ export async function createStage({
       place();
     }
     draw();
-    if (moving || framed !== framing || carried !== orbit.round || dip || roll || breath !== breathTo || lighting()) schedule();
+    if (moving || framed !== framing || carried !== orbit.round || dip || roll || breath !== breathTo || lighting() || settling) schedule();
   }
 
   function schedule() {
@@ -503,6 +554,8 @@ export async function createStage({
     setSleeper(next) {
       if (next && next.address === wanted) {
         sleeper?.setHair(next.hair);
+        // A band lies over the hair that is there: over other hair it lies otherwise.
+        dress(false);
         schedule();
         return Promise.resolve();
       }
@@ -510,9 +563,10 @@ export async function createStage({
       if (sleeper) {
         scene.remove(sleeper.scene);
         sleeper = null;
-        // Nobody is left to turn over, or to turn the camera about.
+        // Nobody is left to turn over, to turn the camera about, or to wear a band.
         roll = null;
         orbit = UNTURNED;
+        dress(false);
         studio.setSeat(null);
         compose(true);
         schedule();
@@ -531,6 +585,7 @@ export async function createStage({
             dip = null;
             dim = 1;
             enter(shown?.pose ?? 'upright');
+            dress(false);
             schedule();
           })
           // No file for this sleeper: the room stays empty, and nothing is broken.
@@ -552,6 +607,12 @@ export async function createStage({
       time = next;
       // A room that is not on show has nothing to ease: it is lit for the hour it is told when it is next shown.
       if (room === 'bedroom') schedule();
+    },
+    setBand(next) {
+      const fresh = !band && next !== null;
+      band = next;
+      dress(fresh);
+      schedule();
     },
     setView(next) {
       const of = roomOf(next);
@@ -577,7 +638,13 @@ export async function createStage({
       if (orbit.round !== was.round || orbit.high !== was.high || orbit.near !== was.near) schedule();
     },
     get showing() {
-      return { room, pose: dip?.to ?? (roll ? (roll.then[roll.then.length - 1] ?? roll.to) : lies), view: views[room], turned: orbit };
+      return {
+        room,
+        pose: dip?.to ?? (roll ? (roll.then[roll.then.length - 1] ?? roll.to) : lies),
+        view: views[room],
+        turned: orbit,
+        band: laid ? { clearance: laid.clearance, electrodes: laid.electrodes.map(({ place, at }) => ({ place, at })) } : null
+      };
     },
     setFree(next) {
       const now = next ?? STILL;
@@ -619,6 +686,7 @@ export async function createStage({
       cancelAnimationFrame(request);
       watch.disconnect();
       listeners.clear();
+      wearer?.with.dispose();
       studio.dispose();
       bedroom?.dispose();
       renderer.dispose();

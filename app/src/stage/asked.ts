@@ -5,6 +5,7 @@ import { VIEWS, roomOf } from './framing';
 import type { Free, Room, View } from './framing';
 import type { Hair } from './hair';
 import type { StageClock } from './stage';
+import type { AskedBand } from './worn';
 
 /** A sleeper as the stage is asked for one: who, by the name the cast knows them by, and their hair as it now is. */
 export interface AskedSleeper {
@@ -102,4 +103,20 @@ export function onView(looker: (view: View) => void): () => void {
   looker(views.studio);
   looker(views.bedroom);
   return () => lookers.delete(looker);
+}
+
+let band: AskedBand | null = null;
+const wearers = new Set<(band: AskedBand | null) => void>();
+
+/** Asks the stage to put a band on the sleeper's head, worn as it is said to be, or to take it off. */
+export function wearBand(next: AskedBand | null): void {
+  band = next;
+  for (const wearer of wearers) wearer(next);
+}
+
+/** Hears what band is to be worn, beginning with what was asked last. Gives back how to stop hearing. */
+export function onBand(wearer: (band: AskedBand | null) => void): () => void {
+  wearers.add(wearer);
+  wearer(band);
+  return () => wearers.delete(wearer);
 }
