@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from . import bodies, cast, glb, heads, inputs, limbs, png, poses, recipes, rig
+from .expressions import normals
 from .paths import OUT_DIR, TOOL_DIR, WORK_DIR
 
 # What the cloth reflects of red, green and blue, in linear light: a washed blue top, and darker trousers.
@@ -135,7 +136,9 @@ def of(name: str) -> int:
         "orm": png.write(work / "body-orm.png", np.dstack([open_, painted.roughness, np.zeros_like(open_)])),
     }
     rest = [in_blender.skin(figure, body, f"{name}-body", joints, painted, pictures)]
-    rest += [in_blender.cloth(piece, joints, body.joint_names, CLOTH[piece.name]) for piece in body.clothes]
+    bib = head.within("skin") & (np.asarray(head.weights[0]) >= 0.5)
+    under = (np.asarray(one.rest, dtype=np.float64)[bib], normals(head, one.rest)[bib])
+    rest += [in_blender.cloth(piece, joints, body.joint_names, CLOTH[piece.name], under) for piece in body.clothes]
     export.gltf(path, top, *rest, joints)
     write_poses(recipe.name, one, body)
 
@@ -148,26 +151,34 @@ def of(name: str) -> int:
         f" (a body mass index of {figure.bmi(body.vertices):.1f}), on {len(body.joint_names)} joints."
     )
     failures += heads.check(path, head, one.rest, body.joints, one.faces, one.frame, one.eyes, name, body.joint_names)
-    failures += check(path, figure, body, name)
+    failures += check(path, figure, body, name, one.rest)
     for line in failures:
         print(f"FAIL  {line}")
     print("The file holds the sleeper as it was worked out." if not failures else f"{len(failures)} checks failed.")
     return 0 if not failures else 1
 
 
-def check(path: Path, figure, body: bodies.Body, name: str) -> list[str]:
-    """Everything about the body and the cloth in a written file that is not as they were worked out."""
+def check(path: Path, figure, body: bodies.Body, name: str, rest: np.ndarray) -> list[str]:
+    """Everything about the body and the cloth in a written file that is not as they were worked out.
+
+    The hands and feet are written vertex for vertex. The cloth is written finer than it was
+    worked out, and smoothed: it is held to lying where the worked-out cloth lies, to being
+    tied to the joints, and to standing clear of the head model's skin. `rest` is the head at rest.
+    """
     document, binary = glb.read(path)
     failures: list[str] = []
     meshes = {mesh["name"]: mesh for mesh in document.get("meshes", [])}
     drawn = np.unique(figure.quads[body.drawn])
-    wanted = {f"{name}-body": (body.vertices[drawn], body.ties[drawn], "body")}
-    wanted |= {piece.name: (piece.vertices, piece.ties, piece.name) for piece in body.clothes}
+    wanted = {f"{name}-body": (body.vertices[drawn], body.ties[drawn], "body", True)}
+    wanted |= {piece.name: (piece.vertices, piece.ties, piece.name, False) for piece in body.clothes}
     if set(meshes) != {name, *wanted}:
         return [f"the file holds the meshes {sorted(meshes)}, not the head, the body and each piece of cloth"]
     skins = document.get("skins", [])
     order = [document["nodes"][index]["name"] for index in skins[0]["joints"]] if len(skins) == 1 else []
-    for mesh, (vertices, ties, material) in wanted.items():
+    head = inputs.head()
+    bib = head.within("skin") & (np.asarray(head.weights[0]) >= 0.5)
+    outward = normals(head, rest)
+    for mesh, (vertices, ties, material, exact) in wanted.items():
         primitives = meshes[mesh]["primitives"]
         if len(primitives) != 1 or document["materials"][primitives[0]["material"]]["name"] != material:
             failures.append(f"{mesh} is not drawn once, in {material}")
@@ -175,11 +186,22 @@ def check(path: Path, figure, body: bodies.Body, name: str) -> list[str]:
         held = primitives[0]["attributes"]
         positions = glb.accessor(document, binary, held["POSITION"])
         source = heads.nearest(positions, vertices)
-        apart = float(np.abs(positions - vertices[source]).max())
-        if apart > CLOSE:
+        apart = float(np.linalg.norm(positions - vertices[source], axis=1).max())
+        if exact and apart > CLOSE:
             failures.append(f"{mesh}: a vertex lies {apart * 1000:.4f} mm from where it was worked out")
-        if len(np.unique(source)) != len(vertices):
+        if exact and len(np.unique(source)) != len(vertices):
             failures.append(f"{mesh}: {len(vertices) - len(np.unique(source))} of its vertices were not written")
+        if not exact:
+            # Made finer, a piece of cloth has about four times the vertices, each within a quad's reach of one it was worked out with.
+            if not 3.5 * len(vertices) < len(np.unique(positions, axis=0)) < 6 * len(vertices):
+                failures.append(f"{mesh} was written with {len(positions)} vertices for the {len(vertices)} it was worked out with")
+            if apart > 0.06:
+                failures.append(f"{mesh}: a vertex lies {apart * 100:.1f} cm from the cloth as it was worked out")
+            places, far = bodies.nearest(positions, rest[bib])
+            stands = np.einsum("nd,nd->n", positions - rest[bib][places[:, 0]], outward[bib][places[:, 0]])
+            near = far[:, 0] < bodies.NEAR
+            if near.any() and stands[near].min() < bodies.CLEAR / 2:
+                failures.append(f"{mesh} comes within {stands[near].min() * 1000:.1f} mm of the skin of the head model")
         if "JOINTS_0" not in held or "WEIGHTS_0" not in held or "JOINTS_1" in held:
             failures.append(f"{mesh} is not tied to the joints, or is tied to more than four at a vertex")
             continue
@@ -191,7 +213,9 @@ def check(path: Path, figure, body: bodies.Body, name: str) -> list[str]:
             places = np.array([body.joint_names.index(joint) for joint in order])
             for column in range(4):
                 np.add.at(written, (np.arange(len(positions)), places[which[:, column]]), much[:, column])
+            if abs(written.sum(axis=1) - 1.0).max() > 1e-4:
+                failures.append(f"{mesh}: what ties a vertex to the joints does not add up to one")
             apart = float(np.abs(written - ties[source]).max())
-            if apart > 1e-4:
+            if exact and apart > 1e-4:
                 failures.append(f"{mesh}: a vertex is tied to a joint by {apart:.5f} more or less than was worked out")
     return failures

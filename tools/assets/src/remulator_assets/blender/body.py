@@ -11,7 +11,7 @@ from ..limbs import LimbSkin
 from ..makehuman import Figure
 from .material import pictured, plain
 from .rig import tie
-from .scene import to_blender
+from .scene import from_blender, select_only, to_blender
 
 
 def _object(name: str, vertices: np.ndarray, quads: np.ndarray, uvs: np.ndarray, quad_uvs: np.ndarray, material: bpy.types.Material) -> bpy.types.Object:
@@ -41,8 +41,41 @@ def skin(figure: Figure, body: bodies.Body, name: str, rig: bpy.types.Object, pa
     return made
 
 
-def cloth(piece: bodies.Cloth, rig: bpy.types.Object, joint_names: tuple[str, ...], colour: tuple[float, float, float]) -> bpy.types.Object:
-    """One piece of what the sleeper wears, of one colour."""
+# How thick the cloth is where it ends, at a collar, a cuff or a hem, in metres.
+THICK = 0.003
+
+
+def cloth(
+    piece: bodies.Cloth,
+    rig: bpy.types.Object,
+    joint_names: tuple[str, ...],
+    colour: tuple[float, float, float],
+    skin: tuple[np.ndarray, np.ndarray],
+) -> bpy.types.Object:
+    """One piece of what the sleeper wears, of one colour.
+
+    MakeHuman's cloth is coarse: a collar is a ring of two dozen straight pieces. Each quad is
+    divided in four and the mesh smoothed, once, and what ties the cloth to the joints is
+    divided with it. Then the cloth is given an edge: where it ends, a rim as wide as cloth is
+    thick. Smoothing draws cloth in a little, so it is moved clear of the skin again: `skin` is
+    points of the head model's skin under the cloth and the way out of it at each.
+    """
     made = _object(piece.name, piece.vertices, piece.quads, piece.uvs, piece.quad_uvs, plain(piece.name, colour, 0.9))
+    finer = made.modifiers.new("finer", "SUBSURF")
+    finer.levels = 1
+    edged = made.modifiers.new("edged", "SOLIDIFY")
+    edged.thickness = THICK
+    edged.offset = 1.0
+    edged.use_rim = True
+    edged.use_rim_only = True
     tie(made, rig, joint_names, piece.ties)
+    select_only(made)
+    for modifier in (finer, edged):
+        bpy.ops.object.modifier_apply(modifier=modifier.name)
+    made.data.polygons.foreach_set("use_smooth", np.ones(len(made.data.polygons), dtype=bool))
+    lies = np.empty(len(made.data.vertices) * 3, dtype=np.float32)
+    made.data.vertices.foreach_get("co", lies)
+    lies = to_blender(bodies.cleared(from_blender(lies.reshape(-1, 3).astype(np.float64)), *skin))
+    made.data.vertices.foreach_set("co", lies.astype(np.float32).reshape(-1))
+    made.data.update()
     return made

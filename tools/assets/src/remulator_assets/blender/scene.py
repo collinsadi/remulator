@@ -15,6 +15,12 @@ def to_blender(points: np.ndarray) -> np.ndarray:
     return np.stack([points[..., 0], -points[..., 2], points[..., 1]], axis=-1)
 
 
+def from_blender(points: np.ndarray) -> np.ndarray:
+    """(..., 3) points or offsets from Blender's axes back to the model's."""
+    points = np.asarray(points)
+    return np.stack([points[..., 0], points[..., 2], -points[..., 1]], axis=-1)
+
+
 def select_only(*objects: bpy.types.Object) -> None:
     bpy.ops.object.select_all(action="DESELECT")
     for one in objects:
