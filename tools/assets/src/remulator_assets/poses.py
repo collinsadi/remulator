@@ -20,7 +20,7 @@ that: a pose says where the limbs lie on the body, and then which way up the bod
 
 A name that ends in `_*` is both sides at once, the right as the left's mirror image.
 
-A pose also says what each hand rests on: the bed, the top or the trousers. Bodies differ, and a
+A pose also says what each hand rests on: the bed, the pillow, the top or the trousers. Bodies differ, and a
 hand aimed by numbers alone would hang over a thin sleeper's belly and sink into a stout one's. So
 the aim only brings a hand near. It is then laid level and lowered, or raised, until it lies on
 what is under it: see `settled`.
@@ -73,7 +73,9 @@ class Turn:
 
 
 # What a hand may rest on.
-RESTS_ON = ("bed", "top", "trousers")
+RESTS_ON = ("bed", "pillow", "top", "trousers")
+# How far a hand sinks into a pillow it rests on, in metres.
+SINKS = 0.01
 # How far above what is under it a hand is left, in metres, and how far round about a point of
 # the hand cloth counts as being under it.
 ABOVE = 0.004
@@ -140,9 +142,9 @@ _BACK = Pose(
 )
 
 _LEFT = Pose(
-    "Lying on the left side: the knees drawn up, the upper leg in front of the lower, the hands in front of the chest.",
+    "Lying on the left side: the knees drawn up, the upper leg in front of the lower, one hand on the pillow by the face, the other in front of the chest.",
     "head",
-    {"L": "bed", "R": "bed"},
+    {"L": "pillow", "R": "bed"},
     {
         # Laid on the side, and then tipped a little so that the hip comes down to the bed as the shoulder does.
         "root": steps(("x", -90), ("y", 90), ("z", 7)),
@@ -154,12 +156,14 @@ _LEFT = Pose(
         "lowerleg01_R": aim(0.06, -0.90, -0.42),
         "foot_*": steps(("x", 22)),
         "upperarm01_L": aim(0.0, -0.50, 0.86),
-        "lowerarm01_L": aim(0.04, 0.80, 0.60),
+        "lowerarm01_L": aim(0.04, 0.94, 0.33),
         "lowerarm02_L": facing(-1.0, 0.0, 0.2),
         "upperarm01_R": aim(0.42, -0.62, 0.66),
         "lowerarm01_R": aim(0.74, -0.05, 0.67),
         "lowerarm02_R": facing(1.0, 0.0, 0.0),
-        "head": steps(("x", 10), ("z", -7)),
+        # The shoulder under the sleeper holds the neck well above the bed: the head comes down to the pillow.
+        "neck": steps(("z", -12)),
+        "head": steps(("x", 10), ("z", -16)),
         **_AT_EASE,
     },
 )
@@ -179,7 +183,10 @@ _FRONT = Pose(
         "upperarm01_R": aim(-0.80, 0.56, 0.28),
         "lowerarm01_R": aim(-0.05, 1.0, 0.05),
         "lowerarm02_*": facing(0.0, 0.0, 1.0),
-        "head": steps(("y", -62), ("x", -6)),
+        # The pillow holds the head up off the bed: the neck bends back to it.
+        "spine01": steps(("x", -6)),
+        "neck": steps(("x", -12)),
+        "head": steps(("y", -62), ("x", -8)),
         **_AT_EASE,
     },
 )

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from remulator_assets import bodies, poses, rig
+from remulator_assets import bedding, bodies, poses, rig
 from remulator_assets.poses import POSES, Pose, Turn, aim, facing, steps
 
 # A sleeper small enough to write here: a trunk, and on each side an arm of three joints with the three fingers a pose asks after.
@@ -158,10 +158,16 @@ def laid(sam, name: str) -> dict[str, np.ndarray]:
 
 
 def hands_of(sam, parts: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+    from remulator_assets import inputs
+
     _, body, _ = sam
-    wrists = {side: parts["joints"][body.joint_names.index(f"wrist_{side}")] for side in "LR"}
-    # From the knuckles out: the wrist itself is inside the cuff.
-    return {side: parts["body"][np.abs(np.linalg.norm(parts["body"] - wrist, axis=1) - 0.13) < 0.07] for side, wrist in wrists.items()}
+    drawn = np.unique(inputs.figure().quads[body.drawn])
+    hands = {}
+    for side in "LR":
+        # From the knuckles out: the wrist itself is inside the cuff.
+        beyond = [place for place, name in enumerate(body.joint_names) if name.startswith(("metacarpal", "finger")) and name.endswith(f"_{side}")]
+        hands[side] = parts["body"][body.ties[drawn][:, beyond].sum(axis=1) > 0.5]
+    return hands
 
 
 def test_every_pose_is_told_as_turns_of_joints_the_sleeper_has_and_a_move(posed):
@@ -210,8 +216,16 @@ def test_on_a_side_the_shoulder_and_the_hip_both_come_down_and_the_other_side_is
             assert parts["joints"][names.index(f"{joint}_{down}")][1] < parts["joints"][names.index(f"{joint}_{up}")][1] - 0.1
         assert abs(parts["trousers"][:, 1].min()) < 0.02 and -0.02 < parts["top"][:, 1].min() < 0.03
         assert 0.07 < parts["head"][:, 1].min() < 0.16
-        for hand in hands_of(sam, parts).values():
-            assert 0.002 < hand[:, 1].min() < 0.02
+        # The head has come down to where a pillow holds it: the skull's side, above the neck, is under the pillow's full height.
+        skull = parts["head"][parts["head"][:, 2] < -0.02]
+        assert bedding.PLUMP - 0.04 < skull[:, 1].min() < bedding.PLUMP - 0.005
+        hands = hands_of(sam, parts)
+        # The hand of the arm lain on is on the pillow by the face, a little way into it. The other lies on the bed.
+        on_pillow = hands[down]
+        stands = bedding.stands(on_pillow[:, 0], on_pillow[:, 2])
+        assert (stands > 0.05).mean() > 0.6
+        assert 0.002 < (on_pillow[:, 1] - np.maximum(stands - poses.SINKS, 0.0)).min() < 0.02
+        assert 0.002 < hands[up][:, 1].min() < 0.02
     # No sleeper is quite the same on both sides, the head least of all: to within a centimetre.
     for part in ("top", "trousers", "body"):
         low, high = left[part].min(axis=0), left[part].max(axis=0)
@@ -231,6 +245,9 @@ def test_on_the_front_the_face_is_turned_aside_and_the_hands_lie_on_the_bed(pose
     assert abs(parts["top"][:, 1].min()) < 0.02 and parts["trousers"][:, 1].min() > -0.02
     eyes = (parts["joints"][names.index("left_eye")] + parts["joints"][names.index("right_eye")]) / 2 - parts["joints"][names.index("head")]
     assert abs(eyes[0]) > 0.06 and parts["head"][:, 1].min() > -0.02
+    # The neck is bent back to where a pillow holds the head: neither on the bed nor above the pillow.
+    skull = parts["head"][parts["head"][:, 2] < -0.02]
+    assert 0.06 < skull[:, 1].min() < bedding.PLUMP - 0.03
     for hand in hands_of(sam, parts).values():
         assert 0.002 < hand[:, 1].min() < 0.02
 

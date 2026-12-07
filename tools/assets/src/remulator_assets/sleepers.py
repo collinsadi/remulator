@@ -83,14 +83,22 @@ def poses_of(one: heads.Made, body: bodies.Body) -> dict[str, dict[str, object]]
         lying = pose.rests_by != "root"
         level = min(parts["top"][trunk][:, 1].min(), parts["trousers"][:, 1].min())
         under = {"top": parts["top"][trunk], "trousers": parts["trousers"]}
+        # Where the bed is: a hand moves neither the trunk nor the joint the sleeper is set down by.
+        turn, move = rig.turned(body.joints, body.joint_parents, turns)
+        by = names.index(pose.rests_by)
+        onto_bed = poses.set_down(level, turn[by] @ body.joints[by] + move[by])
         for side, onto in pose.hands.items():
             rest, ties = hand(side)
 
-            def above(tried: np.ndarray, rest: np.ndarray = rest, ties: np.ndarray = ties, onto: str = onto) -> float:
+            def above(tried: np.ndarray, rest: np.ndarray = rest, ties: np.ndarray = ties, onto: str = onto, onto_bed: np.ndarray = onto_bed) -> float:
                 """How far the lowest point of the hand is above what it rests on."""
                 points = rig.posed(rest, ties, body.joints, body.joint_parents, tried)
                 if onto == "bed":
                     return float(points[:, 1].min() - level)
+                if onto == "pillow":
+                    # A hand sinks a little into a pillow. Off the pillow it comes down to the bed.
+                    on_bed = points + onto_bed
+                    return float((on_bed[:, 1] - np.maximum(bedding.stands(on_bed[:, 0], on_bed[:, 2]) - poses.SINKS, 0.0)).min())
                 cloth_under = under[onto]
                 near = ((points[:, None, [0, 2]] - cloth_under[None, :, [0, 2]]) ** 2).sum(axis=2) < poses.UNDER**2
                 tops = np.where(near, cloth_under[None, :, 1], -np.inf).max(axis=1)
