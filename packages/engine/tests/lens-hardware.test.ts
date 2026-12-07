@@ -9,7 +9,7 @@ import { buildScore } from '../src/score/score.ts';
 import { BLOCK, FS } from '../src/synth/background.ts';
 import { createSources } from '../src/synth/sources.ts';
 import { ordinaryNight } from './fixtures.ts';
-import { correlation } from './measure.ts';
+import { correlation, variance } from './measure.ts';
 
 const HOUR = 3600;
 const config = ordinaryNight(9);
@@ -83,10 +83,31 @@ describe('a converter that reads its channels in turn', () => {
   });
 });
 
+describe('two devices on one night', () => {
+  it('are two instruments: the same head under both, and noise of their own', () => {
+    // The laboratory twice over, under two names. All that differs is what is drawn for each.
+    const twin: Device = { ...LAB, id: 'twin' };
+    const [one, other, again] = [createLens(sources, LAB, room), createLens(sources, twin, room), createLens(sources, LAB, room)];
+    let [apart, alike] = [0, 0];
+    for (let index = 1800; index < 1808; index += 1) {
+      const [a, b, c] = [one.block(index)[0]!, other.block(index)[0]!, again.block(index)[0]!];
+      // One device is itself however often it is asked.
+      expect(Array.from(c)).toEqual(Array.from(a));
+      apart += variance(a.map((value, n) => value - b[n]!)) / 8;
+      alike += correlation(a, b) / 8;
+    }
+    // The two hear the same brain, and each adds electrodes and an amplifier that the other has not.
+    expect(alike).toBeGreaterThan(0.9);
+    expect(Math.sqrt(apart)).toBeGreaterThan(1);
+    expect(Math.sqrt(apart)).toBeLessThan(15);
+  });
+});
+
 describe('a link through the air', () => {
   // A link that loses far more than any real one, so that every case turns up in a few minutes.
   const lossy: Device = { ...FOREHEAD_BAND, id: 'lossy', link: { packetSamples: 12, burstsPerHour: 1500, burstSeconds: 0.8 } };
-  const sure: Device = { ...FOREHEAD_BAND, id: 'sure', link: undefined } as Device;
+  // The same band with a wire for a link. It keeps its id, and with it everything else drawn for it.
+  const sure: Device = { ...FOREHEAD_BAND, link: undefined } as Device;
 
   it('loses a few short stretches of a night, on every channel at once', () => {
     const lens = createLens(sources, FOREHEAD_BAND, room);

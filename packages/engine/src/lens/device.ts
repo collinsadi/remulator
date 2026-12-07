@@ -114,3 +114,14 @@ export interface Device {
    */
   driftMicrovolts: number;
 }
+
+/**
+ * A number for a device, from its id. Whatever is drawn for a device is keyed by it, so that two
+ * devices on one night are two instruments: neither shares its noise, its knocks or its lost
+ * packets with the other.
+ */
+export function numberOf(device: Pick<Device, 'id'>): number {
+  let number = 0x811c9dc5;
+  for (let i = 0; i < device.id.length; i += 1) number = Math.imul(number ^ device.id.charCodeAt(i), 0x01000193);
+  return number;
+}

@@ -25,7 +25,7 @@ import type { SourceBlock, Sources } from '../synth/sources.ts';
 import { overlapping } from '../score/table.ts';
 import type { FitState, Room, SignalBlock, Stream as SignalStream, TimeRange } from '../types.ts';
 import { createContact, electrodePlaces, type Contact } from './contact.ts';
-import type { Channel, Device, Place } from './device.ts';
+import { numberOf, type Channel, type Device, type Place } from './device.ts';
 import { filter, highPass, lowPass, type Section } from './filters.ts';
 import { fitFor, isWorn, landing } from './fit.ts';
 import { createClockedResampler, createResampler, type ClockedResampler, type Resampler } from './resample.ts';
@@ -108,10 +108,9 @@ export interface Lens {
 export function createLens(sources: Sources, device: Device, room: Room, worn?: FitState, clock: 'night' | 'device' = 'night'): Lens {
   const { head, score } = sources;
   const fit = worn ?? fitFor(score.config.sleeper.headCircumferenceCm);
-  // A number for the device, from its id: what is drawn for one device's way to the recorder is
-  // not drawn for another's.
-  let deviceNumber = 0x811c9dc5;
-  for (let i = 0; i < device.id.length; i += 1) deviceNumber = Math.imul(deviceNumber ^ device.id.charCodeAt(i), 0x01000193);
+  // What is drawn for one device is not drawn for another: two devices on one night are two
+  // instruments, each with electrodes, amplifiers and a way to the recorder of its own.
+  const deviceNumber = numberOf(device);
   // How far this device's clock is off on this night, and whether its samples are counted by it.
   const clockPpm = device.clockPpm ? device.clockPpm * (2 * uniform(stream(score.config.seed, STREAM.link, deviceNumber, 1), 0) - 1) : 0;
   const clockRate = clock === 'device' ? 1 + clockPpm * 1e-6 : 1;
@@ -220,11 +219,11 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
   // ---------------------------------------------------------------- a block before its filters
 
   const noise = new Float64Array(BLOCK);
-  const amplifiers = device.channels.map((_, c) => stream(seed, STREAM.amplifier, c));
+  const amplifiers = device.channels.map((_, c) => stream(seed, STREAM.amplifier, c, deviceNumber));
   // Each electrode on the head has noise of its own and a potential that wanders. A channel shows
   // the difference of its two electrodes, so channels that share one (a mastoid, say) share that
   // much of their noise and their drift.
-  const electrodes = places.map((_, e) => stream(seed, STREAM.amplifier, 1000 + e));
+  const electrodes = places.map((_, e) => stream(seed, STREAM.amplifier, 1000 + e, deviceNumber));
   const electrodeNoise = places.map(() => new Float32Array(BLOCK));
   const electrodeDrift = places.map(() => new Float32Array(BLOCK));
   let electrodesAt = -1;
@@ -232,7 +231,7 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
   // What a body movement does to an electrode: it is knocked again and again while the body
   // moves, each knock a step in its potential, and it settles back once the body is still: most
   // of the way in a second or two, the rest over several.
-  const knocks = stream(seed, STREAM.contact, 1);
+  const knocks = stream(seed, STREAM.contact, 1, deviceNumber);
   const popSize = electrodeKinds[device.electrode].popMicrovolts;
   const moves = score.drivers.moves;
 

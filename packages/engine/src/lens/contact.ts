@@ -15,7 +15,7 @@ import { scalpRadiusOf } from '../head/sphere.ts';
 import { contact as cp, electrodes, fit as fp, hairCover as cover, hairLift as lift } from '../params/contact.ts';
 import type { Score } from '../score/score.ts';
 import type { ContactState, FitState, SleeperProfile } from '../types.ts';
-import type { Device, Place } from './device.ts';
+import { numberOf, type Device, type Place } from './device.ts';
 import { isWorn, landing, pressure, raisedMm } from './fit.ts';
 
 export interface Contact {
@@ -109,7 +109,7 @@ export function createContact(score: Score, device: Device, places: readonly Pla
 
   // Each time the sleeper turns over, a worn device shifts: it rides a little up or down the head,
   // and its electrodes have some of their settling to do again.
-  const shifts = stream(score.config.seed, STREAM.contact, 2);
+  const shifts = stream(score.config.seed, STREAM.contact, 2, numberOf(device));
   const turns: number[] = [];
   const ridden: number[] = [];
   if (worn) {

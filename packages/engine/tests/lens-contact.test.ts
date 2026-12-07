@@ -124,11 +124,19 @@ describe('what a poor contact does to a channel', () => {
   const mains = (signal: Float32Array, rate = 256): number => bandPower(signal, rate, 49.5, 50.5);
 
   it('adds noise and mains hum when the band is loose', () => {
-    const snug = createLens(sources, FOREHEAD_BAND, room, AS_DESIGNED).block(at)[1]!;
-    const loose = createLens(sources, FOREHEAD_BAND, room, { ...AS_DESIGNED, tension: 0 }).block(at)[1]!;
+    const [snug, loose] = [
+      createLens(sources, FOREHEAD_BAND, room, AS_DESIGNED),
+      createLens(sources, FOREHEAD_BAND, room, { ...AS_DESIGNED, tension: 0 })
+    ];
+    // Over half a minute, so that it is the level that is compared and not one stretch of noise.
+    const over = (lens: typeof snug, measure: (signal: Float32Array) => number): number => {
+      let sum = 0;
+      for (let k = 0; k < 8; k += 1) sum += measure(lens.block(at + k)[1]!);
+      return sum;
+    };
     // The muscles of the forehead are in that band too, and do not change: the electrodes' own noise is what grows.
-    expect(fast(loose)).toBeGreaterThan(1.1 * fast(snug));
-    expect(mains(loose)).toBeGreaterThan(2 * mains(snug));
+    expect(over(loose, fast)).toBeGreaterThan(1.1 * over(snug, fast));
+    expect(over(loose, mains)).toBeGreaterThan(2 * over(snug, mains));
   });
 
   it('shows nothing of the head once an electrode has come off', () => {

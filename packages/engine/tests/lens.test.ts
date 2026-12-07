@@ -264,7 +264,8 @@ describe('the devices worn at home', () => {
   it('hold the signal a device sampling faster would, where both can carry it', () => {
     // The dry headband samples 250 times a second and lets through 0.4 to 35 Hz. The same band at
     // the engine's own rate holds the same signal: as large, over the same four seconds.
-    const fine: Device = { ...DRY_HEADBAND, id: 'fine', channels: DRY_HEADBAND.channels.map((c) => ({ ...c, rate: 256 })) };
+    // It keeps the band's id: what is drawn for a device goes by it, and this is the same device.
+    const fine: Device = { ...DRY_HEADBAND, channels: DRY_HEADBAND.channels.map((c) => ({ ...c, rate: 256 })) };
     const [coarse, same] = [make(DRY_HEADBAND), make(fine)];
     for (const index of settled.slice(0, 12)) {
       const at250 = coarse.block(index);
