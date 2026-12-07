@@ -368,6 +368,11 @@ const HEARING = unread(
   'Not taken from a source that was read'
 );
 
+const EVOKED = unread(
+  'Colrain 2005, "The K-complex: a 7-decade history", Sleep 28(2): 255-273',
+  'Not read here. As reviews give it: the large negative wave of a K-complex called up by a sound peaks about 550 ms after the sound'
+);
+
 /** A sound in the night: what it takes to be heard through sleep. */
 export const sound = {
   thresholdLight: p(
@@ -390,7 +395,15 @@ export const sound = {
   ),
   habituation: p('sound.habituation', 8, 'dB', 'How much a sound is dulled by another just before it.', HEARING),
   habituationSeconds: p('sound.habituation_seconds', 90, 's', 'How long that dulling takes to fade.', HEARING),
-  delay: range('sound.delay', 0.35, 0.9, 's', 'Time from a sound to the start of what it does to the sleeper.', HEARING)
+  delay: range('sound.delay', 0.35, 0.9, 's', 'Time from a sound to the start of an arousal or an awakening it brings.', HEARING),
+  kComplexDelay: range(
+    'sound.k_complex_delay',
+    0.25,
+    0.4,
+    's',
+    'Time from a sound to the start of a K-complex it calls up. The trough of the wave comes a fifth of the way into it, so it falls about half a second after the sound.',
+    EVOKED
+  )
 };
 
 export const position = {

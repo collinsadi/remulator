@@ -136,6 +136,7 @@ describe('a sound in the night', () => {
     // Over many moments of light sleep, a soft sound brings a K-complex at some and not at others.
     let called = 0;
     let tried = 0;
+    const troughs: number[] = [];
     const run = night.score.drivers;
     for (let t = 3600; t < run.seconds - 600 && tried < 40; t += 61) {
       if (run.hidden[t] !== NREM || run.depth[t]! > 0.55 || run.depth[t]! < 0.25 || run.aroused[t]) continue;
@@ -143,16 +144,25 @@ describe('a sound in the night', () => {
       const branch = night.branch(sound(t + 0.25, 38));
       if (outcome(branch) !== HEARD.kComplex) continue;
       called += 1;
-      const heard = branch.score.drivers.sounds.columns.start[branch.score.drivers.sounds.count - 1]!;
-      // The wave it calls up starts then, or as soon as a wave already under way has passed.
-      const waves = branch.events({ from: heard - 0.01, to: heard + 2.5 }, ['k-complex', 'slow-oscillation']);
-      expect(waves.some((wave) => wave.values.evoked === 1 && wave.start >= heard - 1e-9)).toBe(true);
-      // It comes a fraction of a second after the sound.
-      expect(heard - (t + 0.25)).toBeGreaterThan(0.3);
-      expect(heard - (t + 0.25)).toBeLessThan(1);
+      const made = t + 0.25;
+      // The wave it calls up starts a quarter of a second or so after the sound, or as soon as a
+      // wave already under way has passed.
+      const waves = branch.events({ from: made, to: made + 3 }, ['k-complex', 'slow-oscillation']);
+      const wave = waves.find((one) => one.values.evoked === 1)!;
+      expect(wave).toBeDefined();
+      expect(wave.start - made).toBeGreaterThan(0.249);
+      // Its trough, a fifth of the way into it, is what a recording shows about half a second after the sound.
+      if (wave.start - made < 0.401) troughs.push(wave.start + 0.21 * wave.duration - made);
     }
     expect(tried).toBe(40);
     expect(called).toBeGreaterThan(8);
+    troughs.sort((a, b) => a - b);
+    expect(troughs.length).toBeGreaterThan(6);
+    expect(troughs[0]).toBeGreaterThan(0.35);
+    expect(troughs[troughs.length - 1]).toBeLessThan(0.85);
+    const middle = troughs[Math.floor(troughs.length / 2)]!;
+    expect(middle).toBeGreaterThan(0.45);
+    expect(middle).toBeLessThan(0.65);
   });
 
   it('is heard less in deep sleep than in light sleep', () => {

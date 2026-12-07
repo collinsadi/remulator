@@ -2,7 +2,9 @@
 // It is worked out once, in well under a second, and everything else (signals for any device, the
 // body the 3D shows, the scoring mode, exports) is read from it.
 
+import { clamp } from '../core/maths.ts';
 import { sleeperModel, type SleeperModel } from '../model/sleeper.ts';
+import { sound } from '../params/structure.ts';
 import type { NightConfig } from '../types.ts';
 import { buildBreaths, buildHeartbeats, type Breaths, type Heartbeats } from './body.ts';
 import { HEARD, runDrivers, type DriverRun } from './drivers.ts';
@@ -44,11 +46,19 @@ export function buildScore(config: NightConfig, options: ScoreOptions = {}): Sco
   const seed = config.seed;
 
   const tracks = buildTracks(seed, drivers);
-  // The K-complexes that sounds called up.
+  // The K-complexes that sounds called up. One begins sooner after its sound than an arousal
+  // would: the draw that timed the sound's effect is read on the K-complex's own, shorter scale,
+  // so its start is a place fixed by the moment the sound was made.
   const called: number[] = [];
+  const [soonest, latest] = sound.delay;
+  const [waveSoonest, waveLatest] = sound.kComplexDelay;
   for (let i = 0; i < drivers.sounds.count; i += 1) {
-    if (drivers.sounds.columns.outcome[i] === HEARD.kComplex) called.push(drivers.sounds.columns.start[i]!);
+    if (drivers.sounds.columns.outcome[i] !== HEARD.kComplex) continue;
+    const made = drivers.sounds.columns.at[i]!;
+    const share = clamp((drivers.sounds.columns.start[i]! - made - soonest) / (latest - soonest), 0, 1);
+    called.push(made + waveSoonest + (waveLatest - waveSoonest) * share);
   }
+  called.sort((a, b) => a - b);
   const slowWaves = buildSlowWaves(seed, drivers, sleeper, called);
   const spindles = buildSpindles(seed, drivers, sleeper, slowWaves);
   const vertexWaves = buildVertexWaves(seed, drivers);
