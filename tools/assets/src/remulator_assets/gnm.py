@@ -15,6 +15,10 @@ it: nothing is turned on the way.
 The sampler is a small network, also Google's, that turns a random draw and a few weights into the
 253 numbers of a believable head, or into the 383 of a named expression. Its weights are read from
 the copy that the genome add-on for Blender carries, converted to NumPy.
+
+A head is drawn from a seed and from nothing else. The weights that steer the sampler toward one
+kind of head or another are drawn from the seed too, used once and thrown away: they are never
+chosen here, never named and never kept, and a head is known only by its numbers and its seed.
 """
 
 from collections.abc import Sequence
@@ -35,6 +39,12 @@ _PART_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 # A vertex belongs to a group from this weight up.
 _IN_GROUP = 1e-4
+
+# The sampler is steered by sets of weights, and the weights of each set add up to one.
+_STEERED_BY = (2, 4)
+# How a seed's steering weights are spread within a set. Below one, a draw leans toward one weight
+# of the set, and a head that lies between two is the rarer case.
+_LEAN = 0.35
 
 # The named expressions the sampler knows, in its own order.
 EXPRESSIONS = (
@@ -254,21 +264,21 @@ class Sampler:
         with np.load(path, allow_pickle=False) as data:
             self._identity = _Network(data, "identity")
             self._expression = _Network(data, "expression")
+        if self._identity.labels != sum(_STEERED_BY):
+            raise NotAModel(f"{path} steers a head by {self._identity.labels} weights: this was written for {sum(_STEERED_BY)}")
         if self._expression.labels != len(EXPRESSIONS):
             raise NotAModel(f"{path} knows {self._expression.labels} expressions: this was written for {len(EXPRESSIONS)}")
         self._usual: list[float] | None = None
 
-    @property
-    def traits(self) -> int:
-        """How many weights steer a head. What they stand for is the sampler's business and is never kept."""
-        return self._identity.labels
+    def identity(self, seed: int, spread: float = 1.0) -> np.ndarray:
+        """The 253 numbers of the head a seed gives.
 
-    def identity(self, seed: int, steer: Sequence[float], spread: float = 1.0) -> np.ndarray:
-        """The 253 numbers of a head. `steer` is the sampler's own weights, used here and thrown away: a head is kept as its numbers and its seed."""
-        steer = np.asarray(steer, dtype=np.float32)
-        if steer.shape != (self.traits,):
-            raise ValueError(f"the sampler is steered by {self.traits} weights, not {steer.size}")
-        draw = np.random.default_rng(seed).normal(size=(1, self._identity.draws)).astype(np.float32) * np.float32(spread)
+        `spread` is how far from the middle of its kind a head may fall: 1 is as heads are, less
+        is nearer the middle. Everything else comes from the seed, the steering weights included.
+        """
+        rng = np.random.default_rng(seed)
+        steer = np.concatenate([rng.dirichlet(np.full(count, _LEAN)) for count in _STEERED_BY]).astype(np.float32)
+        draw = rng.normal(size=(1, self._identity.draws)).astype(np.float32) * np.float32(spread)
         return self._identity(draw, steer)[0]
 
     def expression(self, name: str) -> np.ndarray:

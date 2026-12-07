@@ -19,15 +19,15 @@ CLOSE = 2e-6
 def run(seed: int | None = None) -> int:
     """Build the head, write it, and check what was written. Returns 0 if every check holds.
 
-    With no seed it is the model's middle head. With one it is a head the sampler draws from that
-    seed, steered evenly.
+    With no seed it is the model's middle head. With one it is the head the sampler draws from
+    that seed.
     """
     from .blender import export, scene
     from .blender.head import build
 
     head = inputs.head()
     sampler = inputs.sampler()
-    identity = None if seed is None else sampler.identity(seed, np.full(sampler.traits, 1 / sampler.traits))
+    identity = None if seed is None else sampler.identity(seed)
     rest = head.shape(identity)
     joints = head.joints_of(identity)
     faces = {name: head.expression_offsets(sampler.expression(name)) for name in FACES}

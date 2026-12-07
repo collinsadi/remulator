@@ -83,13 +83,23 @@ def test_a_turn_of_the_head_carries_the_eyes_with_it(head):
 
 
 def test_a_seed_is_a_head_and_another_seed_another(sampler):
-    steer = np.full(sampler.traits, 1 / sampler.traits)
-    one = sampler.identity(7, steer)
-    assert one.shape == (253,) and np.isfinite(one).all()
-    assert np.array_equal(one, sampler.identity(7, steer))
-    assert not np.allclose(one, sampler.identity(8, steer))
-    with pytest.raises(ValueError, match="weights"):
-        sampler.identity(7, steer[:2])
+    one = sampler.identity(7)
+    assert one.shape == (253,) and one.dtype == np.float32 and np.isfinite(one).all()
+    assert np.array_equal(one, sampler.identity(7))
+    assert not np.allclose(one, sampler.identity(8))
+    # Nearer the middle of its kind, a head is nearer the model's middle head.
+    assert np.linalg.norm(sampler.identity(7, 0.2)) < np.linalg.norm(one)
+
+
+def test_a_head_is_drawn_from_its_seed_and_nothing_else(sampler):
+    """Nothing but a seed and a spread can be given: the weights that steer the sampler are not for a caller to choose."""
+    import inspect
+
+    assert list(inspect.signature(sampler.identity).parameters) == ["seed", "spread"]
+    assert not [name for name in vars(type(sampler)) if not name.startswith("_") and name not in ("identity", "expression")]
+    # Heads of many seeds are not all of a kind: they differ far more from each other than a head does from itself.
+    heads = np.stack([sampler.identity(seed) for seed in range(40)])
+    assert np.linalg.norm(heads - heads.mean(axis=0), axis=1).min() > 0.2 * np.linalg.norm(heads, axis=1).mean()
 
 
 def test_a_wink_closes_the_eye_it_names(head, sampler):

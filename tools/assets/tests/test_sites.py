@@ -254,8 +254,7 @@ def test_a_ball_with_no_ears_moves_nothing(whole):
 @pytest.fixture(scope="module")
 def heads(head, sampler) -> list[tuple[str, np.ndarray, Scalp, dict[str, np.ndarray]]]:
     """The model's middle head and three that the sampler draws, each with its scalp and its sites."""
-    steer = np.full(sampler.traits, 1 / sampler.traits)
-    shapes = [("the middle head", head.shape())] + [(f"seed {seed}", head.shape(sampler.identity(seed, steer))) for seed in (1, 2, 3)]
+    shapes = [("the middle head", head.shape())] + [(f"seed {seed}", head.shape(sampler.identity(seed))) for seed in (1, 2, 3)]
     out = []
     for label, vertices in shapes:
         scalp = Scalp.of(head, vertices)
