@@ -277,4 +277,27 @@ describe('a branch of a night', () => {
     }
     expect(together.config.events.length).toBe(3);
   });
+
+  it('comes out the same whichever way round two events at one instant were written down', () => {
+    // A quiet sound, a loud one and a wake-up call, all at the same moment of deep sleep.
+    const at = moments[1]![1];
+    const three: UserEvent[] = [
+      { kind: 'sound', at, loudnessDb: 45 },
+      { kind: 'sound', at, loudnessDb: 95 },
+      { kind: 'awakening', at }
+    ];
+    const one = createNight({ ...config, events: three });
+    for (const order of [
+      [2, 1, 0],
+      [1, 0, 2],
+      [0, 2, 1]
+    ]) {
+      const other = createNight({ ...config, events: order.map((k) => three[k]!) });
+      expect(Array.from(other.score.labels.stages)).toEqual(Array.from(one.score.labels.stages));
+      expect(recorded(other, at - 10, at + 50)).toBe(recorded(one, at - 10, at + 50));
+      const added = order.reduce((built, k) => built.branch(three[k]!), night);
+      expect(added.config.events).toEqual(one.branch({ kind: 'sound', at: 1, loudnessDb: 0 }).config.events.slice(1));
+      expect(recorded(added, at - 10, at + 50)).toBe(recorded(one, at - 10, at + 50));
+    }
+  });
 });

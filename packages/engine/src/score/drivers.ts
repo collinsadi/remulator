@@ -14,7 +14,7 @@ import { normal, stream, STREAM, uniform, uniformOpen, type Stream } from '../co
 import { clockHours, secondsBetween } from '../core/time.ts';
 import { pressureAtBedtime, type SleeperModel } from '../model/sleeper.ts';
 import { arousal, awakening, clock, nrem, onset, position as positionParams, pressure, rem, sound } from '../params/structure.ts';
-import type { NightConfig } from '../types.ts';
+import type { NightConfig, UserEvent } from '../types.ts';
 import { addEvent, createTable, keepUpTo, type EventTable } from './table.ts';
 
 /** The hidden state of the sleeper: what is really going on, before anyone scores it. */
@@ -30,6 +30,21 @@ export const CAUSE = { chance: 0, remEnd: 1, sound: 2, forced: 3 } as const;
 
 /** What an awake sleeper was asked to do, by number. */
 export const ASKED = { eyesOpen: 0, eyesClosed: 1, lookLeft: 2, lookRight: 3, blink: 4, clench: 5 } as const;
+
+/** How loud a sound is taken to be when its loudness is not given, in decibels. */
+const QUIET_CALL = 60;
+
+/**
+ * The visitor's events in the order they are taken in. The order is total: by the moment, then
+ * the kind, then the loudness. Two logs that hold the same events are one log, however they were
+ * written down, and two events at one instant never leave the night to the order they came in.
+ */
+export function inOrder(events: readonly UserEvent[]): UserEvent[] {
+  return [...events].sort(
+    (a, b) => a.at - b.at || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0) || (b.loudnessDb ?? QUIET_CALL) - (a.loudnessDb ?? QUIET_CALL)
+  );
+}
+
 const ASKED_BY_KIND: Readonly<Record<string, number>> = {
   'eyes-open': ASKED.eyesOpen,
   'eyes-closed': ASKED.eyesClosed,
@@ -468,7 +483,8 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
   // What an awake sleeper is asked to do. Each request stands at its own moment and depends on
   // nothing else, so the list is simply written down. Whether the sleeper is awake to hear it is
   // judged where it is used.
-  for (const event of [...config.events].sort((a, b) => a.at - b.at)) {
+  const events = inOrder(config.events);
+  for (const event of events) {
     const kind = ASKED_BY_KIND[event.kind];
     if (kind !== undefined && event.at >= 0 && event.at < seconds) addEvent(run.asked, { start: event.at, kind });
   }
@@ -476,12 +492,12 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
   // Each sound or wake-up call takes effect a moment after it is made. When, is settled by the
   // moment it is made, so a call never changes anything before itself.
   const [soonest, latest] = sound.delay;
-  const calls = config.events
+  const calls = events
     .filter((event) => event.kind === 'sound' || event.kind === 'awakening')
     .map((event) => {
       const made = Math.max(0, event.at);
       const effect = made + soonest + (latest - soonest) * uniform(draws, Math.floor(made), D.soundDelay);
-      return { at: made, effect, second: Math.floor(effect), wakes: event.kind === 'awakening', loudness: event.loudnessDb ?? 60 };
+      return { at: made, effect, second: Math.floor(effect), wakes: event.kind === 'awakening', loudness: event.loudnessDb ?? QUIET_CALL };
     })
     .sort((a, b) => a.effect - b.effect || a.at - b.at);
   let call = 0;

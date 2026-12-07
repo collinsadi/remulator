@@ -8,6 +8,7 @@ import { deviceById } from './devices.ts';
 import { createContact, electrodePlaces, type Contact } from './lens/contact.ts';
 import { fitKey } from './lens/fit.ts';
 import { createLens, type Lens as DeviceLens } from './lens/lens.ts';
+import { inOrder } from './score/drivers.ts';
 import { REASONS, STAGE_NAMES } from './score/labels.ts';
 import { buildScore, type Score } from './score/score.ts';
 import { overlapping, type EventTable } from './score/table.ts';
@@ -207,7 +208,7 @@ function nightOf(config: NightConfig, score: Score): EngineNight {
     branch(event: UserEvent): EngineNight {
       // The same night with one more event. The score is taken up from the second the event falls
       // in, so nothing before it is made again, and nothing before it can change.
-      const next: NightConfig = { ...config, events: [...config.events, event].sort((a, b) => a.at - b.at) };
+      const next: NightConfig = { ...config, events: inOrder([...config.events, event]) };
       const from = Math.max(0, Math.min(score.seconds, Math.floor(event.at)));
       return nightOf(next, buildScore(next, { resume: { from, score } }));
     }
