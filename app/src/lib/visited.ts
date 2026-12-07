@@ -4,6 +4,7 @@
 
 const STORAGE_KEY = 'remulator:visited';
 const GUIDED_KEY = 'remulator:guided';
+const NIGHT_KEY = 'remulator:night';
 
 export function hasVisited(): boolean {
   try {
@@ -39,6 +40,24 @@ export function markGuided(): void {
   }
 }
 
+/** The night as it was left on the last visit, as the link that reopens it. Null if none was kept. */
+export function lastNight(): string | null {
+  try {
+    return localStorage.getItem(NIGHT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps the night on show, as the link that reopens it, for the next visit. */
+export function keepNight(link: string): void {
+  try {
+    localStorage.setItem(NIGHT_KEY, link);
+  } catch {
+    // Nothing to keep it in.
+  }
+}
+
 /** True when the browser lets the page keep anything from one visit to the next. */
 export function canRemember(): boolean {
   try {
@@ -50,7 +69,7 @@ export function canRemember(): boolean {
   }
 }
 
-/** Forgets everything the page has kept: that a night was started here, that the guide was seen, the look chosen for the controls. */
+/** Forgets everything the page has kept: that a night was started here, that the guide was seen, the night as it was left, the look chosen for the controls. */
 export function forgetEverything(): void {
   try {
     for (const key of Object.keys(localStorage)) if (key.startsWith('remulator:')) localStorage.removeItem(key);

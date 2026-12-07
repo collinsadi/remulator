@@ -17,7 +17,7 @@ import { ACTIONS } from '@/actions/actions';
 import { act, useActions } from '@/actions/handlers';
 import { pageSummary } from '@/explain/notes';
 import { guidedMoments } from '@/explain/tour';
-import { hasBeenGuided, hasVisited, markGuided, markVisited } from '@/lib/visited';
+import { hasBeenGuided, hasVisited, keepNight, lastNight, markGuided, markVisited } from '@/lib/visited';
 import { createClock } from '@/session/clock';
 import { linkOf, openLink } from '@/session/link';
 import { SPEEDS } from '@/session/clock';
@@ -68,8 +68,9 @@ const CARRY_MS = 1400;
 
 /** The workbench: the night's setup, its ribbon and a page of its traces, over the scene. */
 export default function Workbench() {
-  // A link to a night opens that night, and skips the steps of a first visit.
-  const [opened] = useState(() => openLink(location.hash));
+  // A link to a night opens that night, and skips the steps of a first visit. Without one, a
+  // visitor who has been here before finds the night as they left it.
+  const [opened] = useState(() => openLink(location.hash) ?? (hasVisited() ? openLink(lastNight() ?? '') : null));
   const [setup, setSetup] = useState<Setup>(() => opened?.setup ?? firstSetup());
   const [phase, setPhase] = useState<Phase>(() => (opened || hasVisited() ? 'night' : 'sleeper'));
   // What the top of the page has to say: that a link was copied, or that the one opened may not give the night it was made from.
@@ -109,6 +110,24 @@ export default function Workbench() {
     [compare, fitting, comparable, night.room]
   );
   const lastAsked = asked.at(-1);
+
+  // The night on show is kept for the next visit, with the place it is at when the page is left.
+  const kept = useRef(() => undefined as void);
+  useEffect(() => {
+    kept.current = () => {
+      if (phase === 'night') keepNight(linkOf(setup, { time: moment.current, compare: compare && comparable }));
+    };
+    kept.current();
+  }, [setup, compare, comparable, phase]);
+  useEffect(() => {
+    const keep = (): void => kept.current();
+    window.addEventListener('pagehide', keep);
+    document.addEventListener('visibilitychange', keep);
+    return () => {
+      window.removeEventListener('pagehide', keep);
+      document.removeEventListener('visibilitychange', keep);
+    };
+  }, []);
 
   /** Another setup. What was said about the last one no longer holds. */
   const change = (next: Setup): void => {

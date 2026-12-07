@@ -607,6 +607,37 @@ try {
     await other.context().close();
   });
 
+  await step('The next visit finds the night as it was left', async () => {
+    const bench = page.locator('[data-workbench]');
+    const left = {
+      sleeper: await bench.getAttribute('data-sleeper'),
+      age: await bench.getAttribute('data-age'),
+      seed: await bench.getAttribute('data-seed'),
+      device: await bench.getAttribute('data-device'),
+      at: await page.locator('[data-transport] [role="slider"]').getAttribute('aria-valuenow')
+    };
+    assert.notEqual(left.sleeper, 'sam', 'the night on show is no longer the one a first visit opens on');
+    // Leaving the page keeps the place the night is at.
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    const again = await context.newPage();
+    await again.goto(origin);
+    await again.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    const theirs = again.locator('[data-workbench]');
+    assert.deepEqual(
+      {
+        sleeper: await theirs.getAttribute('data-sleeper'),
+        age: await theirs.getAttribute('data-age'),
+        seed: await theirs.getAttribute('data-seed'),
+        device: await theirs.getAttribute('data-device'),
+        at: await again.locator('[data-transport] [role="slider"]').getAttribute('aria-valuenow')
+      },
+      left
+    );
+    // No first steps, and no guide: both have been seen.
+    assert.equal(await again.locator('[data-first-night], [data-guide]').count(), 0);
+    await again.close();
+  });
+
   await step('A recording ends when the battery does, and the page says so', async () => {
     // Ten and a half hours in bed, in a headset whose battery lasts nine.
     const packed = { m: 0, s: 'sam', k: 7, d: 'saline-14', n: { bedtime: '21:00', alarm: '07:30' }, t: 9 * 3600 + 120 };
