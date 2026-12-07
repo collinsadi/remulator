@@ -724,3 +724,123 @@ What was found and stands is listed here, with its size where there is one.
 - **Of 398 numbers, 16 come from a source that was read.** Another 47 are cited from a source that was not: an abstract, a
   second-hand account, memory of it. The other 335 were set by hand or so that a row passes. The page of parameters says which
   is which, and a test keeps it from naming a row that does not exist.
+
+## Models are built by script, with Blender as a package
+
+7 December 2026
+
+**Decided.** Every 3D model is made by the scripts under `tools/assets/`, from a recipe, and none by hand. Blender does the
+modelling, the baking and the export. It runs as the `bpy` Python package (5.2.5, the long-term-support line), with no window, in
+an environment of its own that is made the first time a command needs it. Every outside input is named in
+`tools/assets/sources.lock.json` with its address, version, size, hash and licence: the fetch step takes nothing that is not
+named there and keeps nothing whose bytes do not match. Downloads, Blender's working files and what is built are not committed.
+Models are delivered as glTF.
+
+**Why.** A model that a script makes can be made again, checked by a test, and changed by changing a number. A file made by hand
+can only be kept. The package is 245 MB to fetch and installs inside the project with nothing to click. Blender is under the GNU
+General Public License: the scripts run it and copy none of it, and what it produces is not under its licence.
+
+**Also considered.** The Blender application, run from the command line. It is the same Blender, installed for the whole machine
+(346 MB to fetch), and stays the way out if the package ever lacks something. Models bought or downloaded ready-made: few come
+with a licence that allows a public site, and a face that belongs to a real person is not wanted.
+
+## A head is read from the model's file by this project's own code
+
+7 December 2026
+
+**Decided.** The sleepers' heads come from GNM Head 3.0, which Google publishes under the Apache License 2.0: a mesh of 17,821
+vertices, 253 numbers that tell one head from another, 383 for the face it makes, and four joints (neck, head and the two eyes).
+Its file is arrays of numbers and of names. `tools/assets` reads it with NumPy: a head is the template plus a weighted sum of
+directions, and a pose turns it about the joints. The numbers of a believable head come from the sampler Google publishes beside
+the model, whose weights are read from the copy that the genome add-on for Blender carries (also Apache 2.0, pinned to one
+commit). None of the add-on's code is run or copied. A head is kept as its 253 numbers and the seed they were drawn from, and
+what the sampler was steered by is not stored.
+
+**Why.** The file needs no program of its own to be read, and the sums are short. Google's Python package for the model depends
+on TensorFlow for them. The add-on builds a head inside Blender's interface; it was a week old when this was decided, with one
+author and no release, and running it would run an outside program with the build's rights where 300 lines here do the work. The
+reading is checked against the model itself: a head with no numbers is the template, a turned eye moves that eye alone and keeps
+every vertex of it at its distance from the joint, a wink closes the eye it names. And the file that is built is read back:
+every vertex, every face it can make and every joint lies where the model has it, to within two thousandths of a millimetre.
+
+**Also considered.** Running the add-on and exporting what it builds. The head of MakeHuman, whose shapes were sculpted, where
+this model's were learned from scans of about five thousand people: it will serve for the body, which this model does not have.
+
+## One set of axes from the head model to the stage, and joints with no turn at rest
+
+7 December 2026
+
+**Decided.** Metres, Y up, the face toward +Z, the sleeper's left toward +X. Those are the head model's own axes, glTF's, the
+stage's, and those of the head the lens works with, so nothing is turned on the way from one to the next. In a head's file no
+joint has a rotation at rest. A turn given to a joint is then a turn in those axes: about Y to the sleeper's left, about X
+downward. The mesh is tied to its joints by its skin alone and is not placed under any of them.
+
+**Why.** The engine says where the eyes point and how the head lies, as angles, and the stage must draw exactly that. With no
+rotation at rest to undo, an asset and the stage have nothing to disagree about. Blender measures a bone's turn from the bone's
+own length: a bone laid along Blender's forward axis leaves the exporter with a quarter turn, and one standing straight up
+leaves it with none. So every bone stands straight up. A skinned mesh takes no move from a node above it, by the rules of glTF,
+and the format's validator warns of a file that puts one there.
+
+**Also considered.** Undoing the quarter turn in the stage: every reader of the file would have to know of it.
+
+## Electrode sites are measured over each head's own scalp
+
+7 December 2026
+
+**Decided.** Each head that is built carries the 77 sites the engine names: the 10-20 system, its 10-10 extension, the two ear
+points and the two mastoid electrodes. They are placed on that head by the construction that defines them. Four landmarks are
+fixed vertices of the model's mesh, the same on every head it makes: the nasion, the inion, and the point in front of each ear.
+An arc is the line a plane cuts in the scalp, with the ears taken off and their places closed over, and a site lies at a fraction
+of an arc's length. The head's file holds the sites and three lengths (round the head, nasion to inion, ear to ear), in metres,
+in the head's own axes.
+
+Three things that the definition leaves open on a head that is not a ball were settled as follows.
+
+- **An arc that runs through a site placed before it is divided on each side of that site by itself.** The arc from ear to ear
+  puts T7 a tenth of the way up it. The ring from Fpz to Oz runs through T7, and on fifty heads T7 lay 4 to 12 mm in front of
+  half-way round. So the ring's sites are at fifths from Fpz to T7 and at fifths from T7 to Oz (27 and 29 mm apart on the
+  model's middle head), and the rows are divided in the same way about their midline sites.
+- **T9 and T10 are the ear points.** A tenth of the ear-to-ear arc below T7 is where that arc begins. F9, FT9, TP9 and P9 are a
+  quarter as far again from Cz as F7, FT7, TP7 and P7, each on the line that runs down from Cz through the site above it. On
+  a sphere that is the ring through the nasion, the ear points and the inion, which on a head would run through the eyes.
+- **The four sites behind the ears are moved clear of them.** See the next entry.
+
+**Why.** A band is drawn on the head, and where its electrodes touch decides what it records. The engine's sites are directions
+on a sphere. A head is longer than it is wide and flat at the temples, and each sleeper's is its own. Measured this way a site
+is where a technician with a tape would mark it on that head, and the picture and the lens can use one place for it.
+
+**How it was checked.** On a ball of 57.6 cm the construction puts every site within 0.03 mm of where the engine has it on its
+sphere. The names and their order are read from the engine's source by a test. On 168 sampled heads no arc failed; the heads
+were 54.6 to 61.9 cm round, 33.4 to 37.2 cm from nasion to inion and 33.3 to 36.2 from ear to ear. On three sampled heads and
+the model's middle one, every site lies on the skin, the left mirrors the right on the middle head to half a millimetre, and
+neighbours along an arc are evenly spaced by straight-line distance too. Six deliberate faults in the code (a fraction, two
+names changed over, a rule left out) each made a test fail.
+
+**What is not settled by it.** The inion has nothing to mark it on a smooth head. Its vertex is on the midline at the height of
+the ear points, low on the swell of the back of the skull. A vertex 5 mm higher or lower changes the arc from nasion to inion
+by half a centimetre, and every midline site by a share of that.
+
+**Also considered.**
+
+- Casting each of the sphere's directions out from the middle of the head onto its skin. On twelve heads the sites so found lay
+  4 mm from the measured ones at the median, 7 to 9 mm at F7, T7 and AF7, where a forehead band's outer electrodes sit, and more
+  than a centimetre at the nasion, the inion and the ear points: the landmarks themselves would not be where their names say.
+- For the ring, fractions of the whole way from Fpz to Oz, with T7 left where the ear-to-ear arc put it. The steps on either
+  side of T7 are then 23 and 33 mm on the middle head, where all the others are 28.
+- T7 moved to half-way round the ring. It leaves the ear-to-ear arc by those 4 to 12 mm.
+
+## The electrodes behind the ears sit behind them
+
+7 December 2026
+
+**Decided.** TP9, TP10, M1 and M2 are moved straight back along the scalp, level with the ear points and the inion, until each
+is 4 mm behind the line where the ear meets the rest of the skin: about half the width of an electrode. A site that is already
+clear stays where it is.
+
+**Why.** On every one of 168 sampled heads the fractions put all four under the ear, where nothing can be stuck or pressed. A
+technician puts a mastoid electrode on the bone behind the ear, and the rear electrodes of a headband rest there. The move was
+9 to 18 mm. After it TP9 is 38 to 50 mm from the ear point, behind the ear, and M1 is 19 to 21 mm from TP9, below it and
+behind the lobe.
+
+**Also considered.** Leaving the sites where the fractions put them and moving the electrode when a device is fitted. The picture
+and the lens would then each need the rule, and could differ.
