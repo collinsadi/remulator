@@ -1,6 +1,7 @@
 """Fetch an outside input into the cache: only what the lock file names, and only if its bytes match."""
 
 import hashlib
+import tarfile
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
@@ -73,6 +74,25 @@ def fetch(
     finally:
         part.unlink(missing_ok=True)
     return target
+
+
+def unpacked(name: str, sources: Mapping[str, Source], cache: Path = CACHE_DIR) -> Path:
+    """Return the folder a fetched archive is unpacked into, unpacking it first if that has not been done.
+
+    Only plain files and folders are taken out of an archive, and only to places inside that
+    folder: no link, no device, no path that climbs out. Nothing taken out is run.
+    """
+    archive = fetch(name, sources, cache)
+    source = sources[name]
+    folder = cache / f"{name}-{source.sha256[:12]}"
+    done = folder / ".unpacked"
+    if done.exists():
+        return folder
+    folder.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(archive) as tar:
+        tar.extractall(folder, filter="data")
+    done.write_text(source.sha256 + "\n", encoding="utf-8")
+    return folder
 
 
 def fetch_all(names: Iterable[str], sources: Mapping[str, Source]) -> list[Path]:
