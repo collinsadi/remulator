@@ -51,7 +51,8 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     // The 3D loads apart from the page, which is usable without it.
     Promise.all([import('./stage'), import('./scene-copy')])
       .then(async ([{ createStage }, { keepSceneCopy }]) => {
-        const made = await createStage({ canvas: element, populate });
+        // An address that asks for it has the GPU's time for each frame kept, for the command that measures it.
+        const made = await createStage({ canvas: element, populate, measure: new URLSearchParams(location.search).has('measure') });
         if (left) return made.dispose();
         stage = made;
         element.stage = made;

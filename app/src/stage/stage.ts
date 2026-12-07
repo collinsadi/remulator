@@ -69,6 +69,8 @@ export interface StageOptions {
   maxPixelRatio?: number;
   /** Adds things to the scene, and returns what moves them: used to try the stage with a busy scene. */
   populate?: (scene: THREE.Scene) => (seconds: number) => void;
+  /** Keeps the time the GPU itself takes over each frame, where the browser will tell it: for the command that measures what a frame costs. */
+  measure?: boolean;
 }
 
 /** A sleeper as the stage is given one: where its file is, and its hair as it now is. */
@@ -132,6 +134,11 @@ export interface Stage {
   onFrame(listener: () => void): () => void;
   /** The scene as an image, framed as the still is whatever part of the window is free just now, and drawn afresh for it. */
   capture(type?: string, quality?: number): Promise<Blob>;
+  /**
+   * The time the GPU took over the frames drawn since this was last asked, in milliseconds:
+   * every pass of each, the shadows' among them. Nothing where it is not kept, or the browser will not tell.
+   */
+  gpuTime(): Promise<number | null>;
   dispose(): void;
 }
 
@@ -143,12 +150,19 @@ function frameCamera(camera: THREE.PerspectiveCamera, aspect: number) {
   camera.updateProjectionMatrix();
 }
 
-export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 2, populate }: StageOptions): Promise<Stage> {
+export async function createStage({
+  canvas,
+  forceWebGL = false,
+  maxPixelRatio = 2,
+  populate,
+  measure = false
+}: StageOptions): Promise<Stage> {
   const renderer = new THREE.WebGPURenderer({
     canvas,
     antialias: true,
     // Asking for WebGPU where there is none makes the renderer warn before it falls back.
-    forceWebGL: forceWebGL || !('gpu' in navigator)
+    forceWebGL: forceWebGL || !('gpu' in navigator),
+    trackTimestamp: measure
   });
   await renderer.init();
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -595,6 +609,10 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       return new Promise((resolve, reject) => {
         canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The canvas gave no image.'))), type, quality);
       });
+    },
+    async gpuTime() {
+      if (!measure) return null;
+      return (await renderer.resolveTimestampsAsync('render')) ?? null;
     },
     dispose() {
       disposed = true;

@@ -143,6 +143,7 @@ npm run look -- --out pictures            # pictures of what was built, taken in
 | `npm run e2e`         | The built site opens in Chrome; the still matches the first live frame; nothing is drawn while nothing moves; the page carries its policy and asks no other origin for anything |
 | `npm run a11y`        | An accessibility checker finds nothing on any screen, wide or narrow, with glass or plain; a night can be reached, moved in and set up with a keyboard alone                    |
 | `npm run bench:glass` | How long frames take with no controls, with plain controls, and with glass that repaints with the scene                                                                         |
+| `npm run cost`        | What the GPU takes over a frame in each room, from each of the camera's places, and whether any frame came late                                                                 |
 | `npm run validate`    | One table per suite: metric, value, target, PASS or FAIL                                                                                                                        |
 
 ## Licence
