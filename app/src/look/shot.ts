@@ -1,9 +1,11 @@
 // A shot: everything that decides one picture of a built asset, read from the page's address. The
 // same address always gives the same frame, so a picture can be taken again and compared.
 
+import { VIEWS } from '../stage/framing';
+import type { View } from '../stage/framing';
 import type { Hair } from '../stage/hair';
 
-export const LIGHTS = ['studio', 'raking', 'lamp', 'moon', 'dawn'] as const;
+export const LIGHTS = ['studio', 'raking', 'lamp', 'moon', 'dawn', 'room'] as const;
 export type Light = (typeof LIGHTS)[number];
 const TYPES = ['straight', 'wavy', 'curly', 'coily'] as const;
 const STYLES = ['shaved', 'short-crop', 'loose', 'braids', 'cornrows', 'locs'] as const;
@@ -28,6 +30,13 @@ export interface Shot {
   view: readonly [round: number, above: number, away: number];
   /** What the camera looks at, in the asset's own axes in metres. The middle of what is shown, if nothing is said. */
   aim: readonly [x: number, y: number, z: number] | null;
+  /**
+   * One of the places the site's own camera has, for a sleeper who sits or lies: the camera then
+   * stands where the site would put it with the whole picture free, and `view` and `aim` are left aside.
+   */
+  place: View | null;
+  /** How far the camera is turned by hand from that place: degrees round, degrees up, and how many times nearer. */
+  orbit: readonly [round: number, high: number, near: number];
   /** True to mark the electrode sites the file carries for its head. */
   sites: boolean;
   /** With no perspective, as a contact sheet wants: how many metres of the scene the picture is tall. */
@@ -35,7 +44,8 @@ export interface Shot {
   /**
    * How the scene is lit. `studio`: a soft lamp from the upper left. `raking`: a lamp low at the
    * camera's side, so that a low swell of the surface shows. `lamp`, `moon`, `dawn`: a bedside
-   * lamp, moonlight from a window, and first light, as a sleeper is seen through a night.
+   * lamp, moonlight from a window, and first light, as a sleeper is seen through a night. `room`:
+   * for one who sits, the fitting room as the site has it, with its lamps, its wall and its stool.
    */
   light: Light;
   /**
@@ -60,6 +70,8 @@ export const FIRST_SHOT: Shot = {
   hair: 'cast',
   view: [28, 6, 0.62],
   aim: null,
+  place: null,
+  orbit: [0, 0, 1],
   sites: false,
   flat: null,
   light: 'studio',
@@ -88,9 +100,32 @@ const hairOf = (text: string | null): Shot['hair'] => {
   return { type: kind, style: worn, density: full, lengthCm: long };
 };
 
+/**
+ * The six standard shots a sleeper is judged by, each as the address that makes it: the fitting
+ * room at three-quarter view; close on the side of the head, where a band passes the hairline and
+ * the ear; the eyes, open; the bed at night; the sleeping face, close; the same face at dawn. An
+ * address that names one may say more, and what it says is taken over the shot's own.
+ */
+export const SHOTS: Readonly<Record<string, string>> = {
+  'fitting-room': 'pose=upright&light=room&place=seated&orbit=-38,6,0.5',
+  band: 'pose=upright&light=room&place=side',
+  eyes: 'pose=upright&light=room&place=eyes&orbit=0,0,1.2',
+  'bed-at-night': 'pose=back&clock=1&place=bed&face=eyes_closed:1',
+  'sleeping-face': 'pose=back&clock=1&place=face&face=eyes_closed:1',
+  'face-at-dawn': 'pose=back&clock=6.3&place=face&face=eyes_closed:1'
+};
+/** Whose shots they are until an address says otherwise: the sleeper who is built first. */
+const SITTER = 'sleepers/sam/sleeper.gltf';
+const PLACES: readonly View[] = [...VIEWS.studio, ...VIEWS.bedroom];
+
 /** The shot an address asks for. What it leaves out, or gets wrong, is as in the first shot. */
 export function shotOf(search: string): Shot {
-  const asked = new URLSearchParams(search);
+  const said = new URLSearchParams(search);
+  const name = said.get('shot') ?? '';
+  const named = Object.hasOwn(SHOTS, name) ? SHOTS[name] : undefined;
+  // A standard shot is its own address, with whatever this one says laid over it.
+  const asked = new URLSearchParams(named ? `asset=${SITTER}&${named}` : '');
+  for (const [name, value] of said) asked.set(name, value);
   const faces: Record<string, number> = {};
   for (const part of (asked.get('face') ?? '').split(',')) {
     const [name, weight] = part.split(':');
@@ -108,6 +143,8 @@ export function shotOf(search: string): Shot {
     hair: hairOf(asked.get('hair')),
     view: (numbers(asked.get('view'), 3) as [number, number, number] | null) ?? FIRST_SHOT.view,
     aim: numbers(asked.get('aim'), 3) as [number, number, number] | null,
+    place: PLACES.find((place) => place === asked.get('place')) ?? null,
+    orbit: (numbers(asked.get('orbit'), 3)?.[2] ?? 0) > 0 ? (numbers(asked.get('orbit'), 3) as [number, number, number]) : FIRST_SHOT.orbit,
     sites: asked.get('sites') === '1',
     flat: (numbers(asked.get('flat'), 1) ?? []).find((tall) => tall > 0) ?? null,
     light: LIGHTS.find((light) => light === asked.get('light')) ?? FIRST_SHOT.light,

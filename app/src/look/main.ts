@@ -4,8 +4,12 @@ import * as THREE from 'three/webgpu';
 import './look.css';
 import { CAST } from '@remulator/engine';
 import { buildBedroom } from '../stage/bedroom';
-import { daylightAt } from '../stage/daylight';
+import { daylightAt, openedFor } from '../stage/daylight';
+import { LIMITS, TURNED, bedside, eyesOn, faceOn, held, overShoulder, portrait, roomOf, sideOn, turned } from '../stage/framing';
+import type { Framing } from '../stage/framing';
 import { loadSleeper } from '../stage/sleeper';
+import { buildStool } from '../stage/stool';
+import { buildStudio } from '../stage/studio';
 import { frameOf, label, marksOf } from './marks';
 import { shotOf } from './shot';
 
@@ -37,7 +41,9 @@ const LIT: Record<typeof shot.light, Lit> = {
   raking: { lamp: [0xfff1e4, 4.2, side, 0.12, 0.22], around: [0x8a8782, 0x1a1918, 0.55], exposure: 1, fill: 1 },
   lamp: { lamp: [0xffb46b, 3.4, 0.9, 0.25, 0.45], around: [0x5a4a3c, 0x120e0b, 0.35], exposure: 1.1, fill: 0.15 },
   moon: { lamp: [0xa9c4ff, 1.5, -0.7, 0.8, 0.35], around: [0x26334d, 0x07090d, 0.5], exposure: 1.5, fill: 0.1 },
-  dawn: { lamp: [0xffc9a8, 2.2, -0.9, 0.22, 0.45], around: [0x9db4d6, 0x2a2622, 0.8], exposure: 1.1, fill: 0.3 }
+  dawn: { lamp: [0xffc9a8, 2.2, -0.9, 0.22, 0.45], around: [0x9db4d6, 0x2a2622, 0.8], exposure: 1.1, fill: 0.3 },
+  // The fitting room brings its own lamps. Where there is no sitter to put in it, the plain lamp serves.
+  room: { lamp: [0xfff1e4, 3.2, -0.6, 0.7, 0.9], around: [0x8a8782, 0x1a1918, 0.55], exposure: 1, fill: 1 }
 };
 const lit = LIT[shot.light];
 renderer.toneMappingExposure = lit.exposure;
@@ -57,7 +63,8 @@ const plainLight = [key, fill, rim, new THREE.HemisphereLight(lit.around[0], lit
 scene.add(...plainLight);
 
 // A long lens, or no perspective at all where a shot asks for a flat picture.
-const camera = shot.flat ? new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50) : new THREE.PerspectiveCamera(26, 1, 0.01, 10);
+const FIELD_OF_VIEW = 26;
+const camera = shot.flat ? new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50) : new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.01, 10);
 
 // What is shown: a head, a whole sleeper, or a sheet of heads to choose from. A sleeper is told
 // what the shot asks of it: its faces, its pose, how its head and its eyes are turned, its hair.
@@ -106,6 +113,41 @@ for (const [node, words] of noted) {
   node.position.add(about).sub(about.clone().applyEuler(node.rotation));
 }
 
+// One of the site's own places for the camera, where the shot asks for one and the sleeper is
+// posed for it: where the site would put the camera with the whole picture free, and turned from
+// there as the shot says a hand has turned it.
+let placed: Framing | null = null;
+let carried = 0;
+const place = shot.place && posed && roomOf(shot.place) === (sleeper.inBed ? 'bedroom' : 'studio') ? shot.place : null;
+if (place) {
+  const whole = { top: 0, bottom: 1 };
+  const at = (name: string): [number, number, number] => sleeper.joints.get(name)!.getWorldPosition(new THREE.Vector3()).toArray();
+  const head = at('head');
+  const [left, right] = [at('left_eye'), at('right_eye')];
+  const mattress = sleeper.mattress;
+  const composed =
+    place === 'bed' && mattress
+      ? bedside(
+          { min: mattress.min.toArray(), max: mattress.max.toArray() },
+          whole,
+          FIELD_OF_VIEW,
+          canvas.clientWidth / canvas.clientHeight
+        )
+      : place === 'face'
+        ? faceOn(head, TURNED[shot.pose ?? ''] ?? 0, whole, FIELD_OF_VIEW)
+        : place === 'shoulder'
+          ? overShoulder(head, whole)
+          : place === 'eyes'
+            ? eyesOn([(left[0] + right[0]) / 2, (left[1] + right[1]) / 2, (left[2] + right[2]) / 2], whole, FIELD_OF_VIEW)
+            : place === 'side'
+              ? sideOn(head, whole, FIELD_OF_VIEW)
+              : portrait(head, whole, FIELD_OF_VIEW);
+  const [round, high, near] = shot.orbit;
+  const orbit = held({ round, high, near }, composed, LIMITS[place]);
+  placed = turned(composed, orbit, LIMITS[place]);
+  carried = orbit.round;
+}
+
 // A posed sleeper rests on something: a level floor, a seat under one who sits, and a bed under one who lies.
 // A sleeper in bed, shown at an hour of the day, is in the bedroom, lit as the sky is then.
 const lying = posed ? sleeper.reach() : null;
@@ -116,7 +158,18 @@ if (shot.clock !== null && sleeper.inBed && sleeper.mattress) {
   scene.remove(...plainLight);
   scene.add(room.group);
   scene.background = room.background;
+  // From the face's own place the lens opens further by night, as the site's does.
+  renderer.toneMappingExposure = room.exposure * (place === 'face' ? openedFor(room.exposure) : 1);
+} else if (posed?.seat && shot.light === 'room') {
+  // One who sits, in the fitting room as the site has it: its lamps go round with the camera.
+  const room = buildStudio();
+  room.setSeat(posed.seat);
+  room.setRound(carried);
+  scene.remove(...plainLight);
+  scene.add(room.group);
+  scene.background = room.background;
   renderer.toneMappingExposure = room.exposure;
+  if (camera instanceof THREE.PerspectiveCamera) Object.assign(camera, { near: 0.1, far: 60 });
 } else if (posed) {
   const plain = new THREE.MeshStandardMaterial({ color: 0x3b3936, roughness: 0.95 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), plain);
@@ -126,11 +179,8 @@ if (shot.clock !== null && sleeper.inBed && sleeper.mattress) {
   floor.receiveShadow = true;
   scene.add(floor);
   if (posed.seat) {
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, posed.seat, 0.42), plain);
-    seat.position.set(0, posed.seat / 2, 0.0);
-    seat.castShadow = true;
-    seat.receiveShadow = true;
-    scene.add(seat);
+    const stool = buildStool();
+    if (stool.setHeight(posed.seat)) scene.add(stool.group);
   }
 }
 
@@ -147,6 +197,11 @@ camera.position.set(
   middle.z + away * Math.cos(round * RADIANS) * Math.cos(above * RADIANS)
 );
 camera.lookAt(middle);
+if (placed) {
+  camera.position.set(...placed.from);
+  camera.lookAt(...placed.aim);
+  middle.set(...placed.aim);
+}
 // The lamp's shadows are worked out for a box about what is looked at, and no wider.
 key.target.position.copy(middle);
 key.position.add(middle);

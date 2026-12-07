@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_SHOT, shotOf } from '../src/look/shot.ts';
+import { VIEWS, roomOf } from '../src/stage/framing.ts';
+import { FIRST_SHOT, SHOTS, shotOf } from '../src/look/shot.ts';
 
 describe('a shot, read from an address', () => {
   it('is the first shot when the address says nothing', () => {
@@ -8,7 +9,7 @@ describe('a shot, read from an address', () => {
 
   it('takes the asset, the faces, the gaze, the turn of the head and the place of the camera', () => {
     const shot = shotOf(
-      '?asset=sam/head.gltf&face=wink_left:0.5,happy&gaze=25,-10&turn=-30,5&pose=left&hair=coily,short-crop,0.8,2&view=40,10,0.8&aim=0.07,0.27,0.02&sites=1&flat=1.3&light=raking&clock=2.5&lamp=0.4&lids=0&webgl=1'
+      '?asset=sam/head.gltf&face=wink_left:0.5,happy&gaze=25,-10&turn=-30,5&pose=left&hair=coily,short-crop,0.8,2&view=40,10,0.8&aim=0.07,0.27,0.02&place=face&orbit=-20,5,1.2&sites=1&flat=1.3&light=raking&clock=2.5&lamp=0.4&lids=0&webgl=1'
     );
     expect(shot).toEqual({
       asset: 'sam/head.gltf',
@@ -19,6 +20,8 @@ describe('a shot, read from an address', () => {
       hair: { type: 'coily', style: 'short-crop', density: 0.8, lengthCm: 2 },
       view: [40, 10, 0.8],
       aim: [0.07, 0.27, 0.02],
+      place: 'face',
+      orbit: [-20, 5, 1.2],
       sites: true,
       flat: 1.3,
       light: 'raking',
@@ -70,5 +73,63 @@ describe('a shot, read from an address', () => {
     expect(shotOf('?hair=coily,short-crop').hair).toBe('cast');
     expect(shotOf('?hair=frizzy,short-crop,0.5,2').hair).toBe('cast');
     expect(shotOf('?hair=straight,loose,2,40').hair).toBe('cast');
+  });
+
+  it("stands the camera at one of the site's own places, turned by hand, where it is asked to", () => {
+    expect([shotOf('?place=eyes').place, shotOf('?place=bed').place, shotOf('?place=roof').place, shotOf('').place]).toEqual([
+      'eyes',
+      'bed',
+      null,
+      null
+    ]);
+    expect(shotOf('?orbit=30,-5,0.8').orbit).toEqual([30, -5, 0.8]);
+    // A camera is some number of times nearer, and never no times: an orbit that says otherwise is no orbit.
+    expect([shotOf('?orbit=30,-5,0').orbit, shotOf('?orbit=30,-5').orbit, shotOf('?orbit=round').orbit]).toEqual([
+      [0, 0, 1],
+      [0, 0, 1],
+      [0, 0, 1]
+    ]);
+    expect(shotOf('?light=room').light).toBe('room');
+  });
+
+  it('knows the six standard shots by name, three in each room', () => {
+    expect(Object.keys(SHOTS)).toEqual(['fitting-room', 'band', 'eyes', 'bed-at-night', 'sleeping-face', 'face-at-dawn']);
+    const shots = Object.keys(SHOTS).map((name) => shotOf(`?shot=${name}`));
+    for (const shot of shots) {
+      // Each is of a whole sleeper, posed, from one of the camera's own places in the room the pose belongs to.
+      expect(shot.asset).toMatch(/^sleepers\/[a-z]+\/sleeper\.gltf$/);
+      expect(shot.place).not.toBeNull();
+      expect(roomOf(shot.place!)).toBe(shot.pose === 'upright' ? 'studio' : 'bedroom');
+    }
+    // The fitting room's three are in its own light, with the eyes open.
+    for (const shot of shots.slice(0, 3)) {
+      expect(shot.light).toBe('room');
+      expect(shot.clock).toBeNull();
+      expect(shot.faces).toEqual({});
+    }
+    expect(shots.slice(0, 3).map((shot) => shot.place)).toEqual(['seated', 'side', 'eyes']);
+    // The first is at three-quarter view, from the lamp's side, and drawn back to take in the sitter.
+    expect(Math.abs(shots[0]!.orbit[0])).toBeGreaterThan(25);
+    expect(Math.abs(shots[0]!.orbit[0])).toBeLessThan(55);
+    expect(shots[0]!.orbit[2]).toBeLessThan(1);
+    // The bedroom's three are by the clock, asleep: the bed and the face in the night, and the same face at dawn.
+    for (const shot of shots.slice(3)) expect(shot.faces).toEqual({ eyes_closed: 1 });
+    expect(shots.slice(3).map((shot) => shot.place)).toEqual(['bed', 'face', 'face']);
+    expect(shots[3]!.clock).toBe(shots[4]!.clock);
+    expect(shots[4]!.clock).toBeLessThan(4);
+    expect(shots[5]!.clock).toBeGreaterThan(5.5);
+    expect(shots[5]!.clock).toBeLessThan(7.5);
+    expect({ ...shots[5]!, clock: 0 }).toEqual({ ...shots[4]!, clock: 0 });
+    for (const place of [...VIEWS.studio, ...VIEWS.bedroom]) expect(shotOf(`?place=${place}`).place).toBe(place);
+  });
+
+  it('takes what an address says over what the shot it names says, and a name it does not know for nothing', () => {
+    const shot = shotOf('?shot=eyes&gaze=20,0&orbit=10,0,1.5&asset=sleepers/kai/sleeper.gltf');
+    expect(shot.place).toBe('eyes');
+    expect(shot.gaze).toEqual([20, 0]);
+    expect(shot.orbit).toEqual([10, 0, 1.5]);
+    expect(shot.asset).toBe('sleepers/kai/sleeper.gltf');
+    expect(shotOf('?shot=selfie')).toEqual(FIRST_SHOT);
+    expect(shotOf('?shot=toString')).toEqual(FIRST_SHOT);
   });
 });
