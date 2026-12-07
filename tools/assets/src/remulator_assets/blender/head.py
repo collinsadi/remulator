@@ -1,4 +1,7 @@
-"""A head in Blender, made from the model's arrays: a mesh in five parts, four bones, and a shape key for each face it can make."""
+"""A head in Blender, made from the model's arrays: a mesh in five parts, four bones, and a shape key for each face it can make.
+
+Or the mesh alone, set down at a place, for looking at many heads side by side.
+"""
 
 from collections.abc import Mapping
 
@@ -22,6 +25,59 @@ _TINTS = (("irises", (0.22, 0.13, 0.08, 1.0)), ("pupils", (0.01, 0.01, 0.01, 1.0
 _BONE_LENGTH = 0.03
 
 
+def _mesh(head: gnm.Head, vertices: np.ndarray, name: str) -> bpy.types.Mesh:
+    """The mesh of a head at rest: its quads, its texture squares, a material for each part and a tint for the iris and the pupil."""
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(to_blender(vertices).tolist(), [], head.quads.tolist())
+    mesh.polygons.foreach_set("use_smooth", np.ones(len(head.quads), dtype=bool))
+
+    # Each part in its own unit square of the texture, as the model lays it out.
+    layer = mesh.uv_layers.new(name="UVMap")
+    layer.data.foreach_set("uv", head.quad_uvs.reshape(-1))
+
+    # One material for each part, shared by every head in the file.
+    for part in gnm.PARTS:
+        material = bpy.data.materials.get(part)
+        if material is None:
+            material = bpy.data.materials.new(part)
+            material.use_nodes = True
+            shader = material.node_tree.nodes.get("Principled BSDF")
+            shader.inputs["Base Color"].default_value = _PLAIN[part]
+            shader.inputs["Alpha"].default_value = _PLAIN[part][3]
+            shader.inputs["Roughness"].default_value = 0.05 if part == "cornea" else 0.5
+            if _PLAIN[part][3] < 1:
+                # The cornea is clear: what shows of it is the light it throws back.
+                material.surface_render_method = "BLENDED"
+        mesh.materials.append(material)
+    mesh.polygons.foreach_set("material_index", head.quad_parts())
+
+    tints = np.ones((len(vertices), 4), dtype=np.float32)
+    for group, tint in _TINTS:
+        tints[head.within(group)] = tint
+    colours = mesh.color_attributes.new("tint", "FLOAT_COLOR", "POINT")
+    colours.data.foreach_set("color", tints.reshape(-1))
+    mesh.color_attributes.active_color = colours
+    mesh.color_attributes.render_color_index = 0
+    mesh.update()
+    return mesh
+
+
+def plain(
+    head: gnm.Head,
+    vertices: np.ndarray,
+    name: str,
+    at: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    notes: Mapping[str, object] | None = None,
+) -> bpy.types.Object:
+    """A head with nothing to move it: the mesh alone, set down at a place given in the model's axes."""
+    body = bpy.data.objects.new(name, _mesh(head, vertices, name))
+    bpy.context.scene.collection.objects.link(body)
+    body.location = to_blender(np.asarray(at, dtype=np.float64)).tolist()
+    for key, value in (notes or {}).items():
+        body[key] = value
+    return body
+
+
 def build(
     head: gnm.Head,
     vertices: np.ndarray,
@@ -37,35 +93,7 @@ def build(
     given, and goes into the file with it: plain numbers, names, and lists and tables of them, in
     the model's axes.
     """
-    mesh = bpy.data.meshes.new(name)
-    mesh.from_pydata(to_blender(vertices).tolist(), [], head.quads.tolist())
-    mesh.polygons.foreach_set("use_smooth", np.ones(len(head.quads), dtype=bool))
-
-    # Each part in its own unit square of the texture, as the model lays it out.
-    layer = mesh.uv_layers.new(name="UVMap")
-    layer.data.foreach_set("uv", head.quad_uvs.reshape(-1))
-
-    for part in gnm.PARTS:
-        material = bpy.data.materials.new(part)
-        material.use_nodes = True
-        shader = material.node_tree.nodes.get("Principled BSDF")
-        shader.inputs["Base Color"].default_value = _PLAIN[part]
-        shader.inputs["Alpha"].default_value = _PLAIN[part][3]
-        shader.inputs["Roughness"].default_value = 0.05 if part == "cornea" else 0.5
-        if _PLAIN[part][3] < 1:
-            # The cornea is clear: what shows of it is the light it throws back.
-            material.surface_render_method = "BLENDED"
-        mesh.materials.append(material)
-    mesh.polygons.foreach_set("material_index", head.quad_parts())
-
-    tints = np.ones((len(vertices), 4), dtype=np.float32)
-    for group, tint in _TINTS:
-        tints[head.within(group)] = tint
-    colours = mesh.color_attributes.new("tint", "FLOAT_COLOR", "POINT")
-    colours.data.foreach_set("color", tints.reshape(-1))
-    mesh.color_attributes.active_color = colours
-    mesh.color_attributes.render_color_index = 0
-    mesh.update()
+    mesh = _mesh(head, vertices, name)
 
     body = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(body)

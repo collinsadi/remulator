@@ -4,6 +4,7 @@
     python -m remulator_assets sources                  list what the lock file holds
     python -m remulator_assets doctor                   show that Blender runs here, and how much room is left
     python -m remulator_assets head-spike [--seed N]    build the model's middle head, or a sampled one, write it as glTF, check it
+    python -m remulator_assets candidates 1-18          the heads of a run of seeds, side by side in one file, to choose from
 
 A command that needs Blender is run again in an environment of its own, which is made the first
 time one is asked for: Blender is 0.7 GB, and nothing else here should have to carry it.
@@ -27,7 +28,7 @@ EXIT_FAILED = 1
 EXIT_USAGE = 2
 
 # Commands that import Blender.
-NEEDS_BLENDER = frozenset({"doctor", "head-spike"})
+NEEDS_BLENDER = frozenset({"doctor", "head-spike", "candidates"})
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -40,6 +41,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands.add_parser("doctor", help="show that Blender runs here, and how much room is left")
     spike = commands.add_parser("head-spike", help="build a head of the model, write it as glTF, and check what was written")
     spike.add_argument("--seed", type=int, help="a head the sampler draws from this seed, in place of the model's middle head")
+    sheet = commands.add_parser("candidates", help="the heads of a run of seeds, side by side in one file, to choose from by eye")
+    sheet.add_argument("seeds", help="the seeds: 7, 1-18 or 3,9,40-42")
+    sheet.add_argument("--spread", type=float, default=1.0, help="how far from the middle of its kind a head may fall (1: as heads are)")
+    sheet.add_argument("--name", default="sheet", help="the file is out/candidates/NAME.glb")
     args = parser.parse_args(arguments)
 
     try:
@@ -69,7 +74,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             from .spike import run
 
             return run(args.seed)
-    except (FetchError, disk.NoRoom) as error:
+        if args.command == "candidates":
+            from .candidates import run, seeds_of
+
+            return run(seeds_of(args.seeds), args.spread, args.name)
+    except (FetchError, disk.NoRoom, ValueError) as error:
         print(error, file=sys.stderr)
         return EXIT_FAILED
     return EXIT_USAGE
