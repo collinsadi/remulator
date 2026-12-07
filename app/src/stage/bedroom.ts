@@ -1,0 +1,368 @@
+// The bedroom: a bed against a wall, a bedside table with a lamp on it, and a window that lets
+// in whatever is in the sky. Everything in it is built here, by rule, about the bed a sleeper
+// brings: there is no file of it to fetch.
+//
+// Its axes are those a lying sleeper is set down in: the top of the mattress at Y = 0, the head's
+// joint over the origin, the feet toward +Z, the sleeper's left toward +X. The floor is a bed's
+// height below. The window is in the wall at -X, and the lamp stands on that side too, so that
+// both light the sleeper from the far side as the bed is seen from +X.
+//
+// A wall faces into the room and is drawn from inside it alone: seen from behind it is not there,
+// so the camera can stand back further than the room is wide.
+import * as THREE from 'three/webgpu';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { abs, float, floor, fract, hash, mix, mx_noise_float, positionWorld, smoothstep, uniform, vec3 } from 'three/tsl';
+import type { Colour, Daylight } from './daylight';
+
+/** How far below the top of the mattress the floor is, and how high the ceiling is above the floor. Metres. */
+export const BED_HEIGHT = 0.5;
+const CEILING = 2.5;
+/** The walls: at the sleeper's right (with the window), at the left, behind the head, beyond the feet. */
+const WALLS = { right: -1.5, left: 2.9, head: -0.53, foot: 4.3 };
+/** The window: from where to where it reaches along the wall (Z) and up it (Y, from the mattress's top). */
+const WINDOW = { from: 0.55, to: 1.85, sill: 0.35, top: 1.75 };
+/** Where the lamp's bulb is: over the bedside table, beside the pillow. */
+const BULB: [number, number, number] = [-1.02, 0.36, -0.27];
+/** The lamp's light, and how strong its bulb is. */
+const LAMP: Colour = [1, 0.6, 0.3];
+const LAMP_STRENGTH = 2.6;
+/** How long the lens stays open for the lamp. */
+const LAMP_EXPOSURE = 1;
+
+const linear = ([red, green, blue]: Colour): THREE.Color => new THREE.Color().setRGB(red, green, blue, THREE.LinearSRGBColorSpace);
+
+export interface Bedroom {
+  /** What to add to a scene. */
+  readonly group: THREE.Group;
+  /** What is seen where nothing is. */
+  readonly background: THREE.Color;
+  /** How long the lens is to stay open for the light the room is in. */
+  readonly exposure: number;
+  /** Builds the bed's frame about a mattress, as a sleeper's bed has it. */
+  setBed(mattress: THREE.Box3): void;
+  /** Lights the room: as the sky is, and with the bedside lamp so far on, from 0 to 1. */
+  setLight(daylight: Daylight, lamp: number): void;
+  dispose(): void;
+}
+
+/** Wood, by rule: boards of one width running along Z, each of its own shade, with a grain along it. */
+function wood(dark: Colour, light: Colour, board: number, long: number, dull: number): THREE.MeshStandardNodeMaterial {
+  const material = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
+  const across = positionWorld.x.div(board);
+  const which = floor(across);
+  // Each board is in pieces, and no two boards are joined at the same place.
+  const along = positionWorld.z.add(hash(which).mul(long));
+  const piece = which.add(floor(along.div(long)).mul(57.31));
+  const shade = hash(piece);
+  const grain = mx_noise_float(vec3(across.mul(34), along.mul(2.2), shade.mul(9)));
+  const tone = shade.mul(0.55).add(grain.mul(0.25)).add(0.2);
+  // Between two boards, and where two pieces meet, there is a dark line.
+  const beside = abs(fract(across).sub(0.5)).mul(2);
+  const ends = abs(fract(along.div(long)).sub(0.5)).mul(2);
+  const joint = float(1)
+    .sub(smoothstep(0.975, 1, beside).mul(0.75))
+    .mul(float(1).sub(smoothstep(0.9985, 1, ends).mul(0.6)));
+  material.colorNode = mix(vec3(...dark), vec3(...light), tone).mul(joint);
+  material.roughnessNode = float(dull).add(grain.mul(0.12));
+  return material;
+}
+
+const painted = (colour: Colour, dull = 0.9): THREE.MeshStandardNodeMaterial =>
+  new THREE.MeshStandardNodeMaterial({ color: linear(colour), roughness: dull, metalness: 0 });
+
+/** Cloth: no highlight to speak of, and a soft sheen where light grazes it. */
+function cloth(colour: Colour): THREE.MeshPhysicalNodeMaterial {
+  const material = new THREE.MeshPhysicalNodeMaterial({ color: linear(colour), roughness: 0.95, metalness: 0 });
+  material.sheen = 0.4;
+  material.sheenRoughness = 0.7;
+  material.side = THREE.DoubleSide;
+  return material;
+}
+
+export function buildBedroom(): Bedroom {
+  const group = new THREE.Group();
+  group.name = 'bedroom';
+  const floorAt = -BED_HEIGHT;
+  const ceilingAt = floorAt + CEILING;
+  const disposable: { dispose(): void }[] = [];
+  const kept = <T extends { dispose(): void }>(thing: T): T => {
+    disposable.push(thing);
+    return thing;
+  };
+
+  /** A box with edges a little round, its middle at a place: what furniture is made of. */
+  const block = (size: [number, number, number], at: [number, number, number], material: THREE.Material, round = 0.006): THREE.Mesh => {
+    const mesh = new THREE.Mesh(
+      kept(new RoundedBoxGeometry(size[0], size[1], size[2], 3, Math.min(round, Math.min(...size) / 2.01))),
+      material
+    );
+    mesh.position.set(...at);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  };
+  /** A flat piece of wall, floor or ceiling: its middle at a place, facing a way. Light from behind it is stopped. */
+  const flat = (
+    width: number,
+    height: number,
+    at: [number, number, number],
+    facing: [number, number, number],
+    material: THREE.Material
+  ): THREE.Mesh => {
+    const mesh = new THREE.Mesh(kept(new THREE.PlaneGeometry(width, height)), material);
+    mesh.position.set(...at);
+    mesh.lookAt(at[0] + facing[0], at[1] + facing[1], at[2] + facing[2]);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  };
+
+  // The floor: boards, a little worn. The walls and the ceiling: paint.
+  const boards = kept(wood([0.075, 0.045, 0.026], [0.24, 0.155, 0.09], 0.14, 1.6, 0.5));
+  const wall = kept(painted([0.33, 0.325, 0.31]));
+  wall.shadowSide = THREE.DoubleSide;
+  const white = kept(painted([0.62, 0.61, 0.58], 0.6));
+  const wide = WALLS.left - WALLS.right;
+  const long = WALLS.foot - WALLS.head;
+  const midX = (WALLS.left + WALLS.right) / 2;
+  const midZ = (WALLS.foot + WALLS.head) / 2;
+  const midY = (floorAt + ceilingAt) / 2;
+  flat(wide, long, [midX, floorAt, midZ], [0, 1, 0], boards);
+  flat(wide, long, [midX, ceilingAt, midZ], [0, -1, 0], wall);
+  flat(wide, CEILING, [midX, midY, WALLS.head], [0, 0, 1], wall);
+  flat(wide, CEILING, [midX, midY, WALLS.foot], [0, 0, -1], wall);
+  flat(long, CEILING, [WALLS.left, midY, midZ], [-1, 0, 0], wall);
+  // The wall with the window in it, in four pieces about the opening.
+  const x = WALLS.right;
+  flat(long, WINDOW.sill - floorAt, [x, (WINDOW.sill + floorAt) / 2, midZ], [1, 0, 0], wall);
+  flat(long, ceilingAt - WINDOW.top, [x, (WINDOW.top + ceilingAt) / 2, midZ], [1, 0, 0], wall);
+  flat(
+    WINDOW.from - WALLS.head,
+    WINDOW.top - WINDOW.sill,
+    [x, (WINDOW.sill + WINDOW.top) / 2, (WALLS.head + WINDOW.from) / 2],
+    [1, 0, 0],
+    wall
+  );
+  flat(
+    WALLS.foot - WINDOW.to,
+    WINDOW.top - WINDOW.sill,
+    [x, (WINDOW.sill + WINDOW.top) / 2, (WINDOW.to + WALLS.foot) / 2],
+    [1, 0, 0],
+    wall
+  );
+  // A board along the foot of each wall.
+  const skirt = 0.09;
+  block([wide, skirt, 0.014], [midX, floorAt + skirt / 2, WALLS.head + 0.007], white, 0.003);
+  block([wide, skirt, 0.014], [midX, floorAt + skirt / 2, WALLS.foot - 0.007], white, 0.003);
+  block([0.014, skirt, long], [WALLS.right + 0.007, floorAt + skirt / 2, midZ], white, 0.003);
+  block([0.014, skirt, long], [WALLS.left - 0.007, floorAt + skirt / 2, midZ], white, 0.003);
+
+  // The window: a frame in the opening with a bar across it and one down it, a sill, and what is outside.
+  const windowZ = (WINDOW.from + WINDOW.to) / 2;
+  const windowY = (WINDOW.sill + WINDOW.top) / 2;
+  const opening = [WINDOW.to - WINDOW.from, WINDOW.top - WINDOW.sill] as const;
+  const bar = 0.045;
+  for (const z of [WINDOW.from + bar / 2, WINDOW.to - bar / 2]) block([0.07, opening[1], bar], [x - 0.02, windowY, z], white);
+  for (const y of [WINDOW.sill + bar / 2, WINDOW.top - bar / 2]) block([0.07, bar, opening[0]], [x - 0.02, y, windowZ], white);
+  block([0.03, opening[1], 0.03], [x - 0.02, windowY, windowZ], white);
+  block([0.03, 0.03, opening[0]], [x - 0.02, windowY + 0.12, windowZ], white);
+  block([0.16, 0.03, opening[0] + 0.12], [x + 0.05, WINDOW.sill - 0.015, windowZ], white);
+  // Outside there is only sky: a plane as bright as the sky is, which gives no light of its own to the room.
+  const outside = uniform(new THREE.Color(0, 0, 0));
+  const skyMaterial = kept(new THREE.MeshBasicNodeMaterial());
+  skyMaterial.colorNode = outside;
+  const sky = new THREE.Mesh(kept(new THREE.PlaneGeometry(opening[0] + 1.2, opening[1] + 1.2)), skyMaterial);
+  sky.position.set(x - 0.5, windowY, windowZ);
+  sky.lookAt(x + 1, windowY, windowZ);
+  group.add(sky);
+  // A curtain at each side of it, drawn back, hanging in folds from above the window nearly to the floor.
+  const curtain = kept(cloth([0.3, 0.31, 0.33]));
+  for (const [z, away] of [
+    [WINDOW.from - 0.2, -1],
+    [WINDOW.to + 0.2, 1]
+  ] as const) {
+    const hung = kept(new THREE.PlaneGeometry(0.46, WINDOW.top + 0.18 - (floorAt + 0.03), 46, 1));
+    const places = hung.attributes.position!;
+    for (let place = 0; place < places.count; place += 1) {
+      // A fold every seven centimetres, deeper toward the side the curtain is gathered at.
+      const along = places.getX(place);
+      places.setZ(place, 0.022 * Math.sin((along / 0.07) * 2 * Math.PI + away) * (0.6 + 0.4 * Math.cos(along * 5)));
+    }
+    hung.computeVertexNormals();
+    const mesh = new THREE.Mesh(hung, curtain);
+    mesh.position.set(x + 0.075, (WINDOW.top + 0.18 + floorAt + 0.03) / 2, z);
+    mesh.rotation.y = Math.PI / 2;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  block([0.03, 0.03, opening[0] + 1.1], [x + 0.075, WINDOW.top + 0.2, windowZ], white, 0.012);
+
+  // The bedside table, between the bed and the window's wall, by the pillow: a top, a drawer, four legs.
+  const oak = kept(wood([0.2, 0.13, 0.075], [0.42, 0.3, 0.19], 0.09, 0.9, 0.42));
+  const table = { x: BULB[0], z: BULB[2], wide: 0.42, deep: 0.4, top: 0.02 };
+  block([table.wide, 0.024, table.deep], [table.x, table.top - 0.012, table.z], oak, 0.004);
+  block([table.wide - 0.03, 0.15, table.deep - 0.03], [table.x, table.top - 0.1, table.z], oak, 0.004);
+  block([0.012, 0.012, 0.11], [table.x + table.wide / 2 - 0.012, table.top - 0.1, table.z], kept(painted([0.05, 0.05, 0.05], 0.4)), 0.004);
+  for (const dx of [-1, 1])
+    for (const dz of [-1, 1]) {
+      const leg = floorAt - (table.top - 0.175);
+      block(
+        [0.03, -leg, 0.03],
+        [table.x + dx * (table.wide / 2 - 0.03), table.top - 0.175 + leg / 2, table.z + dz * (table.deep / 2 - 0.03)],
+        oak,
+        0.004
+      );
+    }
+  // The lamp: a foot, a stem, and a shade of cloth that the bulb shows through.
+  const brass = kept(new THREE.MeshStandardNodeMaterial({ color: linear([0.32, 0.24, 0.13]), roughness: 0.38, metalness: 0.9 }));
+  const foot = new THREE.Mesh(
+    kept(
+      new THREE.LatheGeometry(
+        [
+          [0, 0.0],
+          [0.07, 0.0],
+          [0.072, 0.008],
+          [0.06, 0.018],
+          [0.016, 0.024],
+          [0.011, 0.04],
+          [0.011, BULB[1] - table.top - 0.06],
+          [0, BULB[1] - table.top - 0.06]
+        ].map(([radius, height]) => new THREE.Vector2(radius, height)),
+        40
+      )
+    ),
+    brass
+  );
+  foot.position.set(table.x, table.top, table.z);
+  foot.castShadow = true;
+  foot.receiveShadow = true;
+  group.add(foot);
+  const lit = uniform(0);
+  const shadeMaterial = kept(
+    new THREE.MeshStandardNodeMaterial({ color: linear([0.62, 0.55, 0.44]), roughness: 0.95, metalness: 0, side: THREE.DoubleSide })
+  );
+  // A lit shade is the one thing in the room that shines of itself: cloth with a bulb behind it.
+  shadeMaterial.emissiveNode = vec3(...LAMP)
+    .mul(lit)
+    .mul(1.6);
+  const shade = new THREE.Mesh(kept(new THREE.CylinderGeometry(0.085, 0.125, 0.17, 48, 1, true)), shadeMaterial);
+  shade.position.set(...BULB);
+  // The shade does not stand in the way of its own bulb.
+  shade.castShadow = false;
+  shade.receiveShadow = true;
+  group.add(shade);
+
+  // The lights. One beam for whichever of the sun and the moon is up, which throws the window's
+  // shape across the room. The sky's own light, from the window inward. The lamp: one light
+  // toward the bed that throws shadows, one that goes everywhere and does not. And what comes
+  // back off the walls.
+  const beam = new THREE.DirectionalLight(0xffffff, 0);
+  beam.castShadow = true;
+  beam.shadow.mapSize.set(2048, 2048);
+  beam.shadow.bias = -0.0006;
+  beam.shadow.normalBias = 0.012;
+  Object.assign(beam.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 0.5, far: 14 });
+  beam.target.position.set(0.2, 0, 1.1);
+  const glow = new THREE.SpotLight(0xffffff, 0, 0, 1.25, 1, 1.4);
+  glow.position.set(x - 0.6, windowY + 0.3, windowZ);
+  glow.target.position.set(0.6, -0.1, 0.5);
+  const toBed = new THREE.SpotLight(linear(LAMP), 0, 0, 1.1, 0.7, 2);
+  toBed.position.set(...BULB);
+  toBed.target.position.set(0.1, 0.05, 0.25);
+  toBed.castShadow = true;
+  toBed.shadow.mapSize.set(1024, 1024);
+  toBed.shadow.bias = -0.0008;
+  toBed.shadow.normalBias = 0.01;
+  toBed.shadow.camera.near = 0.15;
+  toBed.shadow.camera.far = 6;
+  const about = new THREE.PointLight(linear(LAMP), 0, 0, 2);
+  about.position.set(...BULB);
+  // What the walls give back: most of it from the wall that faces the window, which is behind
+  // whoever looks at the bed from the sleeper's left, and the rest from everywhere.
+  const bounce = new THREE.DirectionalLight(0xffffff, 1);
+  bounce.position.set(1.9, 1.8, 1.6);
+  bounce.target.position.set(0, 0.1, 0.5);
+  const back = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
+  group.add(beam, beam.target, glow, glow.target, toBed, toBed.target, about, bounce, bounce.target, back);
+  /**
+   * The light that is given back, as shares of what the sky, the beam and the lamp each send in.
+   * A beam sends in less the more it comes along the window's wall, and none from behind it.
+   */
+  const given = (daylight: Daylight, lamp: number, sky: number, direct: number, warm: number, into: THREE.Color): void => {
+    const [a, b, c] = [sky * daylight.sky.strength, direct * daylight.beam.strength * Math.max(0, -daylight.toward[0]), warm * lamp];
+    into.setRGB(
+      daylight.sky.colour[0] * a + daylight.beam.colour[0] * b + LAMP[0] * c,
+      daylight.sky.colour[1] * a + daylight.beam.colour[1] * b + LAMP[1] * c,
+      daylight.sky.colour[2] * a + daylight.beam.colour[2] * b + LAMP[2] * c,
+      THREE.LinearSRGBColorSpace
+    );
+  };
+
+  const background = new THREE.Color(0x020203);
+  const toward = new THREE.Vector3();
+  let exposure = 1;
+  let frame: THREE.Mesh[] = [];
+
+  return {
+    group,
+    background,
+    get exposure() {
+      return exposure;
+    },
+    setBed(mattress) {
+      for (const piece of frame) piece.removeFromParent();
+      const size = mattress.getSize(new THREE.Vector3());
+      const middle = mattress.getCenter(new THREE.Vector3());
+      const under = mattress.min.y;
+      const felt = kept(cloth([0.17, 0.165, 0.16]));
+      const dark = kept(wood([0.06, 0.04, 0.026], [0.15, 0.1, 0.06], 0.07, 1.2, 0.5));
+      // A base no wider than the mattress, so that the duvet hangs clear of it, on four feet, and a board at the head.
+      const base = 0.15;
+      frame = [
+        block([size.x - 0.03, base, size.z - 0.02], [middle.x, under - base / 2, middle.z], felt, 0.012),
+        block([size.x + 0.1, 0.95, 0.06], [middle.x, floorAt + 0.475, mattress.min.z - 0.045], felt, 0.02)
+      ];
+      for (const dx of [-1, 1])
+        for (const dz of [-1, 1]) {
+          const tall = under - base - floorAt;
+          frame.push(
+            block(
+              [0.06, tall, 0.06],
+              [middle.x + dx * (size.x / 2 - 0.1), floorAt + tall / 2, middle.z + dz * (size.z / 2 - 0.12)],
+              dark,
+              0.008
+            )
+          );
+        }
+    },
+    setLight(daylight, lamp) {
+      // The beam stands off toward the sun or the moon, and looks at the middle of the room.
+      beam.position.copy(beam.target.position).addScaledVector(toward.set(...daylight.toward), 7);
+      beam.color.setRGB(...daylight.beam.colour, THREE.LinearSRGBColorSpace);
+      beam.intensity = daylight.beam.strength;
+      glow.color.setRGB(...daylight.sky.colour, THREE.LinearSRGBColorSpace);
+      glow.intensity = daylight.sky.strength * 4.5;
+      outside.value.setRGB(...daylight.sky.colour, THREE.LinearSRGBColorSpace).multiplyScalar(daylight.sky.strength * 0.9);
+      toBed.intensity = LAMP_STRENGTH * lamp;
+      about.intensity = LAMP_STRENGTH * 0.35 * lamp;
+      lit.value = lamp;
+      // What the walls give back is of the colour of what lights them, and a share of it.
+      given(daylight, lamp, 0.4, 0.22, 0.3, bounce.color);
+      given(daylight, lamp, 0.25, 0.14, 0.12, back.color);
+      back.groundColor.copy(back.color).multiplyScalar(0.45);
+      exposure = daylight.exposure + (LAMP_EXPOSURE - daylight.exposure) * lamp;
+    },
+    dispose() {
+      for (const thing of disposable) thing.dispose();
+      beam.dispose();
+      glow.dispose();
+      toBed.dispose();
+      about.dispose();
+      bounce.dispose();
+      back.dispose();
+    }
+  };
+}
