@@ -148,6 +148,8 @@ def _swings(lab: dict[str, np.ndarray], band: dict[str, np.ndarray], rate: float
 def simulated_night(seed: int, age: int, sex: str) -> dict[str, Any]:
     """One simulated night through the laboratory and the band of the real pairs, summarised as a real pair is."""
     measure = _reference_module("measure_night")
+    # The script tells of its progress as it measures a real night. Here that is noise.
+    measure.log = lambda message: None
     features = measure.ft
     lab, rate, truth = _recorded(seed, age, sex, "psg-m1", LAB)
     band, band_rate, _ = _recorded(seed, age, sex, "paired-band", BAND)
