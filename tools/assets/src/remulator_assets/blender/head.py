@@ -10,6 +10,7 @@ import bpy
 import numpy as np
 
 from .. import gnm
+from .material import pictured
 from .rig import joints_of, tie
 from .scene import to_blender
 
@@ -63,11 +64,6 @@ def _mesh(head: gnm.Head, vertices: np.ndarray, name: str) -> bpy.types.Mesh:
     return mesh
 
 
-# The name by which Blender's glTF exporter knows the node that carries what a material says beyond
-# the shader's own inputs. A node group of this name with an input called Occlusion is what it reads.
-_BEYOND = "glTF Material Output"
-
-
 def dress(body: bpy.types.Object, pictures: Mapping[str, Path]) -> None:
     """Give the skin and the eyes of a head their pictures.
 
@@ -84,30 +80,7 @@ def dress(body: bpy.types.Object, pictures: Mapping[str, Path]) -> None:
     eye.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value = 0.3
     tints = body.data.color_attributes.get("tint")
     tints.data.foreach_set("color", np.ones(len(tints.data) * 4, dtype=np.float32))
-
-    material = body.data.materials[gnm.PARTS.index("skin")]
-    nodes, links = material.node_tree.nodes, material.node_tree.links
-    shader = nodes.get("Principled BSDF")
-
-    colour = nodes.new("ShaderNodeTexImage")
-    colour.image = bpy.data.images.load(str(pictures["colour"]))
-    links.new(colour.outputs["Color"], shader.inputs["Base Color"])
-
-    three = nodes.new("ShaderNodeTexImage")
-    three.image = bpy.data.images.load(str(pictures["orm"]))
-    # Numbers, not a colour: they are not to be read the way a screen shows colour.
-    three.image.colorspace_settings.name = "Non-Color"
-    apart = nodes.new("ShaderNodeSeparateColor")
-    links.new(three.outputs["Color"], apart.inputs["Color"])
-    links.new(apart.outputs["Green"], shader.inputs["Roughness"])
-    links.new(apart.outputs["Blue"], shader.inputs["Metallic"])
-    group = bpy.data.node_groups.get(_BEYOND)
-    if group is None:
-        group = bpy.data.node_groups.new(_BEYOND, "ShaderNodeTree")
-        group.interface.new_socket("Occlusion", socket_type="NodeSocketFloat", in_out="INPUT")
-    beyond = nodes.new("ShaderNodeGroup")
-    beyond.node_tree = group
-    links.new(apart.outputs["Red"], beyond.inputs["Occlusion"])
+    pictured(body.data.materials[gnm.PARTS.index("skin")], pictures["colour"], pictures["orm"])
 
 
 def plain(
