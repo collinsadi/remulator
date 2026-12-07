@@ -19,6 +19,12 @@ import { buildStudio } from './studio';
 /** The poster is this wide for its height. The camera is framed so a still of it fits any window. */
 export const POSTER_ASPECT = 2.4;
 const FIELD_OF_VIEW = 26;
+/**
+ * The most device pixels drawn for one CSS pixel in each room. A whole room fills the window and
+ * every pixel of it is lit by several lights: on a laptop without a fan the bedroom at two device
+ * pixels took 15 ms of the GPU a frame, and at one and a half, 10.
+ */
+const PIXELS = { studio: 2, bedroom: 1.5 } as const;
 /** The ways of lying, in the order a sleeper passes through them turning over and over the same way. */
 const ROUND: readonly BodyPosition[] = ['back', 'left', 'front', 'right'];
 /** How long a sleeper takes to turn from one way of lying to the next, in seconds. */
@@ -181,7 +187,7 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
   function resize() {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio, PIXELS[room]));
     renderer.setSize(width, height, false);
     frameCamera(camera, width / height);
     compose(true);
@@ -265,8 +271,9 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
     scene.background = room === 'bedroom' && bedroom ? bedroom.background : studio.background;
     breath = breathTo;
     sleeper?.setBreath(breath);
+    // The bedroom is drawn with fewer device pixels than the fitting room: see PIXELS.
+    resize();
     light();
-    compose(true);
   }
 
   /** The ways of lying a sleeper passes through from one to another: straight across is by way of the back, or of a side. */
