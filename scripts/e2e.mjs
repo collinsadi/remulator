@@ -50,6 +50,27 @@ const stageInfo = () =>
     return { backend: made.backend, frames: made.framesDrawn, showing: made.showing };
   });
 
+/** Waits until the stage has drawn nothing for a while: whatever was moving has come to rest. */
+async function atRest() {
+  let before = -1;
+  for (let tries = 0; tries < 30; tries += 1) {
+    const now = (await stageInfo()).frames;
+    if (now === before) return;
+    before = now;
+    await page.waitForTimeout(400);
+  }
+  assert.fail('the stage went on drawing');
+}
+
+/** Drags over the scene, from a point where nothing covers it: so many CSS pixels right and down, in a few moves. */
+async function dragScene(right, down, from = [300, 230]) {
+  await page.mouse.move(from[0], from[1]);
+  await page.mouse.down();
+  for (let move = 1; move <= 8; move += 1) await page.mouse.move(from[0] + (right * move) / 8, from[1] + (down * move) / 8);
+  await page.mouse.up();
+}
+const UNTURNED = { round: 0, high: 0, near: 1 };
+
 /** How far apart two pictures of the same size are: the mean difference per channel, and the share of pixels that differ plainly. */
 async function difference(first, second) {
   const blank = await context.newPage();
@@ -132,17 +153,99 @@ try {
     assert.equal((await stageInfo()).frames, frames);
   });
 
-  await step('A first visit reaches a running night in three steps', async () => {
+  await step('A first visit picks a sleeper, who sits in the fitting room', async () => {
     await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
     if (shots) await page.screenshot({ path: `${shots}/first-sleeper.png` });
     await page.locator('button[data-sleeper="sam"]').click();
+    await page.locator('[data-workbench][data-phase="band"]').waitFor();
     if (shots) await page.screenshot({ path: `${shots}/first-band.png` });
+    assert.deepEqual((await stageInfo()).showing, { room: 'studio', pose: 'upright', view: 'seated', turned: UNTURNED });
+  });
+
+  await step('In the fitting room the camera goes to its places, and round the sitter in a hand', async () => {
+    const showing = async () => (await stageInfo()).showing;
+    // The scene is a thing on the page with a name, which the keyboard can reach.
+    const scene = stage();
+    assert.equal(await scene.getAttribute('role'), 'application');
+    assert.equal(await scene.getAttribute('aria-label'), 'The scene');
+    assert.equal(await scene.getAttribute('tabindex'), '0');
+    assert.match(await page.locator(`[id="${await scene.getAttribute('aria-describedby')}"]`).textContent(), /arrow keys/);
+
+    // The button sends the camera from place to place, and says each time where it will go next.
+    const look = page.locator('[data-action="look"]');
+    for (const [says, then] of [
+      ['Look at the eyes', 'eyes'],
+      ['Look at the side of the head', 'side'],
+      ['Look at the head and shoulders', 'seated']
+    ]) {
+      assert.equal(await look.getAttribute('aria-label'), says);
+      await look.click();
+      await page.locator(`[data-action="look"][data-looking="${then}"]`).waitFor({ timeout: 5_000 });
+      assert.equal((await showing()).view, then);
+      if (shots && then !== 'seated') {
+        await atRest();
+        await page.screenshot({ path: `${shots}/fitting-${then}.png` });
+      }
+    }
+
+    // A drag over the scene turns the camera about the sitter. The scene goes with the hand: the camera, the other way.
+    await dragScene(-150, 0);
+    let now = await showing();
+    assert.ok(Math.abs(now.turned.round - 45) < 0.01, `round ${now.turned.round}`);
+    assert.equal(now.turned.high, 0);
+    if (shots) {
+      await atRest();
+      await page.screenshot({ path: `${shots}/fitting-three-quarter.png` });
+    }
+    // The press took the focus from nothing: the keys still do what they did.
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute('data-stage')), false);
+    // It goes all the way round the sitter, and half way round is half way round from either side.
+    await dragScene(-500, 0);
+    now = await showing();
+    assert.ok(Math.abs(now.turned.round - -165) < 0.01, `round ${now.turned.round}`);
+    if (shots) {
+      await atRest();
+      await page.screenshot({ path: `${shots}/fitting-from-behind.png` });
+    }
+    // But not over the top of the sitter, nor under the floor, nor into the head, nor through the wall.
+    await dragScene(0, 600);
+    assert.ok(Math.abs((await showing()).turned.high - 52) < 0.5, `high ${(await showing()).turned.high}`);
+    await dragScene(0, -640, [300, 660]);
+    assert.ok(Math.abs((await showing()).turned.high - -13) < 0.5, `high ${(await showing()).turned.high}`);
+    await page.mouse.move(300, 230);
+    await page.mouse.wheel(0, -4000);
+    assert.ok(Math.abs((await showing()).turned.near - 1.7) < 1e-6, `near ${(await showing()).turned.near}`);
+    await page.mouse.wheel(0, 9000);
+    const far = (await showing()).turned.near;
+    assert.ok(far >= 0.5 && far < 0.75, `near ${far}`);
+    // A double press puts the camera back where its place has it, and so does being sent to a place.
+    await page.mouse.dblclick(300, 230);
+    assert.deepEqual((await showing()).turned, UNTURNED);
+    await dragScene(90, -40);
+    assert.notDeepEqual((await showing()).turned, UNTURNED);
+    await look.click();
+    assert.deepEqual(await showing(), { room: 'studio', pose: 'upright', view: 'eyes', turned: UNTURNED });
+    await look.click();
+    await look.click();
+    assert.equal((await showing()).view, 'seated');
+    // Beside what the workbench shows, the scene is still the scene: a drag there turns it too.
+    await dragScene(-60, 0, [40, 500]);
+    assert.ok(Math.abs((await showing()).turned.round - 18) < 0.01, `round ${(await showing()).turned.round}`);
+    await page.mouse.dblclick(40, 500);
+    // And when the hand is off it, the camera comes to rest and nothing more is drawn.
+    await atRest();
+    const { frames } = await stageInfo();
+    await page.waitForTimeout(1000);
+    assert.equal((await stageInfo()).frames, frames);
+  });
+
+  await step('The band is fitted in a second step, and the sitter does what is asked', async () => {
     await page.getByRole('button', { name: 'Fit the band' }).click();
     await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
 
     // In the fitting room the sleeper sits awake with the band on, and does what is asked.
     assert.equal(await page.locator('[data-workbench]').getAttribute('data-phase'), 'fitting');
-    assert.deepEqual((await stageInfo()).showing, { room: 'studio', pose: 'upright' });
+    assert.deepEqual((await stageInfo()).showing, { room: 'studio', pose: 'upright', view: 'seated', turned: UNTURNED });
     await page.getByRole('button', { name: 'Close your eyes' }).click();
     const said = page.locator('[data-last-asked]');
     await said.waitFor();
@@ -151,7 +254,9 @@ try {
       await page.waitForTimeout(3000);
       await page.screenshot({ path: `${shots}/first-fitting.png` });
     }
+  });
 
+  await step('Good night is the third step, and the night runs by itself', async () => {
     const slide = page.getByRole('slider', { name: 'Slide to say good night' });
     await slide.focus();
     await page.keyboard.press('End');
@@ -255,9 +360,62 @@ try {
     }
     // Then the sleeper has settled, the camera is at rest and the clock is not running.
     const { frames, showing } = await stageInfo();
-    assert.deepEqual(showing, { room: 'bedroom', pose: 'back' });
+    assert.deepEqual(showing, { room: 'bedroom', pose: 'back', view: 'bed', turned: UNTURNED });
     await page.waitForTimeout(1500);
     assert.equal((await stageInfo()).frames, frames);
+  });
+
+  await step('In the bedroom a hand turns the camera so far, and the keys turn it for whoever has them on the scene', async () => {
+    const showing = async () => (await stageInfo()).showing;
+    // Toward the foot of the bed and toward its head: each way it stops, on the side the room is seen from.
+    await dragScene(600, 0);
+    const foot = (await showing()).turned.round;
+    await dragScene(300, 0);
+    assert.equal((await showing()).turned.round, foot);
+    await dragScene(-700, 0, [900, 230]);
+    const head = (await showing()).turned.round;
+    await dragScene(-300, 0, [900, 230]);
+    assert.equal((await showing()).turned.round, head);
+    assert.ok(foot < -25 && foot > -60 && head > 20 && head < 60, `from ${foot} to ${head}`);
+    if (shots) {
+      await atRest();
+      await page.screenshot({ path: `${shots}/bed-turned.png` });
+    }
+    // Never from under the bed, and never from straight above it.
+    await dragScene(0, -300, [300, 330]);
+    const low = (await showing()).turned.high;
+    await dragScene(0, 320, [300, 20]);
+    const high = (await showing()).turned.high;
+    assert.ok(low < 0 && low > -9 && high > 20 && high < 40, `from ${low} to ${high}`);
+    await page.mouse.dblclick(300, 230);
+    assert.deepEqual((await showing()).turned, UNTURNED);
+
+    // With the focus on the scene the arrow keys are the camera's, and the night stays where it is.
+    const place = () => page.locator('[data-transport] [role="slider"]').getAttribute('aria-valuenow');
+    const scale = () => page.locator('[data-scale]').textContent();
+    const [was, gain] = [await place(), await scale()];
+    await stage().focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('+');
+    const keyed = (await showing()).turned;
+    assert.ok(
+      Math.abs(keyed.round - 24) < 1e-6 && Math.abs(keyed.high - 6) < 1e-6 && Math.abs(keyed.near - 1.15) < 1e-6,
+      JSON.stringify(keyed)
+    );
+    assert.equal(await place(), was);
+    assert.equal(await scale(), gain);
+    await page.keyboard.press('Home');
+    assert.deepEqual((await showing()).turned, UNTURNED);
+    // Off the scene, the same keys are the night's again.
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('ArrowRight');
+    assert.notEqual(await place(), was);
+    assert.deepEqual((await showing()).turned, UNTURNED);
+    await page.locator('[data-transport] [role="slider"]').focus();
+    await page.keyboard.press('Home');
+    await atRest();
   });
 
   await step('A visit after the first opens on the workbench', async () => {
