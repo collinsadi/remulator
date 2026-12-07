@@ -62,7 +62,7 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide }: SettingsS
           <button
             type="button"
             onClick={() => location.reload()}
-            className="h-9 shrink-0 rounded-full bg-track px-3.5 font-medium text-fg hover:bg-track-raised"
+            className="h-11 shrink-0 rounded-full bg-track px-4 font-medium text-fg hover:bg-track-raised sm:h-10"
           >
             Load it again
           </button>

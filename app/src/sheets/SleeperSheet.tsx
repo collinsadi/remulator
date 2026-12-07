@@ -98,7 +98,7 @@ export function SleeperSheet({ open, onClose, setup, onChange }: SleeperSheetPro
             <button
               type="button"
               onClick={() => onChange(withSleeper(setup, setup.sleeperId))}
-              className="h-9 shrink-0 rounded-full bg-track px-3.5 font-medium text-fg hover:bg-track-raised"
+              className="h-11 shrink-0 rounded-full bg-track px-4 font-medium text-fg hover:bg-track-raised sm:h-10"
             >
               Put them back
             </button>
