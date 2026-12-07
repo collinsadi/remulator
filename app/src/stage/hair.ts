@@ -276,14 +276,23 @@ export function cropOn(skin: THREE.SkinnedMesh, grows: THREE.Texture, channel: 0
 
 /** How many lashes a lid has. */
 export const LASHES = 64;
+/**
+ * A lower lid's lashes against an upper lid's: so much as wide, so much of the band's length at
+ * the most, and so many of them missing. They are fewer, finer and shorter, and a row of them
+ * drawn as an upper lid's are is a comb under the eye.
+ */
+const LOWER_LASHES = { wide: 0.42, long: 0.7, missing: 0.62 };
+/** How far below the middle of the eye, in metres, a lash has to be rooted to be a lower lid's. */
+const LOWER_FROM = 0.002;
 
 /**
  * The material that draws lashes on the band a head's file has along each lid: fine lines from
  * the lid's edge to the band's far side, each a little different in length and in lean, and
  * tapering to nothing. Across the band its square of texture runs from the nose outward, and
- * along it from a lash's root to its tip.
+ * along it from a lash's root to its tip. `eyeHeight` is how high the middle of the eyes is on the
+ * head at rest, in the band's own measure: what is rooted below it is a lower lid's.
  */
-export function lashesOf(colour: THREE.Color): THREE.MeshLambertNodeMaterial {
+export function lashesOf(colour: THREE.Color, eyeHeight: number | null = null): THREE.MeshLambertNodeMaterial {
   // A lash is a hair: dark, and with no highlight that a band it is drawn on could carry.
   const material = new THREE.MeshLambertNodeMaterial();
   material.name = 'lashes';
@@ -293,14 +302,21 @@ export function lashesOf(colour: THREE.Color): THREE.MeshLambertNodeMaterial {
     const along = uv().y;
     const place = uv().x.mul(LASHES);
     const which = floor(place);
+    const lower = eyeHeight === null ? float(0) : step(positionGeometry.y, eyeHeight - LOWER_FROM);
     // No two lashes are alike: each stands a little to one side of its place, leans its own way as it goes, is
     // of its own thickness and its own length, and one in eight is missing.
     const stands = hash(which.add(0.23)).sub(0.5).mul(0.6);
     const lean = hash(which).sub(0.5).mul(0.9).mul(along);
     const off = abs(fract(place).sub(0.5).sub(stands).sub(lean));
-    const wide = mix(float(0.42), float(0.05), along).mul(hash(which.add(0.61)).mul(0.5).add(0.75));
-    const reaches = float(1).sub(smoothstep(float(0.55), float(1), along.div(hash(which.add(0.5)).mul(0.5).add(0.5))));
-    const there = step(0.125, hash(which.add(0.87)));
+    const wide = mix(float(0.42), float(0.05), along)
+      .mul(hash(which.add(0.61)).mul(0.5).add(0.75))
+      .mul(mix(float(1), float(LOWER_LASHES.wide), lower));
+    const long = hash(which.add(0.5))
+      .mul(0.5)
+      .add(0.5)
+      .mul(mix(float(1), float(LOWER_LASHES.long), lower));
+    const reaches = float(1).sub(smoothstep(float(0.55), float(1), along.div(long)));
+    const there = step(mix(float(0.125), float(LOWER_LASHES.missing), lower), hash(which.add(0.87)));
     return float(1)
       .sub(smoothstep(wide.mul(0.5), wide, off))
       .mul(reaches)

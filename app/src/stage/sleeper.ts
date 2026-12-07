@@ -234,7 +234,11 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
     node.traverse((part) => {
       const mesh = part as THREE.Mesh;
       if (mesh.isMesh && (mesh.material as THREE.Material).name === 'lashes') {
-        mesh.material = lashesOf(colour);
+        // How high the eyes are on the head at rest, where the lashes are measured: a lash rooted below them is a lower lid's.
+        const { skeleton } = mesh as unknown as THREE.SkinnedMesh;
+        const eye = skeleton?.bones.findIndex((bone) => bone === joints.get('left_eye')) ?? -1;
+        const height = eye < 0 ? null : new THREE.Matrix4().copy(skeleton.boneInverses[eye]!).invert().elements[13]!;
+        mesh.material = lashesOf(colour, height);
         mesh.castShadow = false;
       }
     });
