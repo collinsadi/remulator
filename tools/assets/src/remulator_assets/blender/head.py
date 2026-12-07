@@ -28,11 +28,14 @@ def build(
     joints: np.ndarray,
     faces: Mapping[str, np.ndarray],
     name: str,
+    notes: Mapping[str, object] | None = None,
 ) -> tuple[bpy.types.Object, bpy.types.Object]:
     """Build a head and its rig. Returns the mesh and the armature.
 
     `vertices` and `joints` are the head at rest, in the model's axes. `faces` maps the name of each
-    face the head can make to its (V, 3) offsets from rest.
+    face the head can make to its (V, 3) offsets from rest. `notes` is kept on the mesh as it is
+    given, and goes into the file with it: plain numbers, names, and lists and tables of them, in
+    the model's axes.
     """
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(to_blender(vertices).tolist(), [], head.quads.tolist())
@@ -66,6 +69,8 @@ def build(
 
     body = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(body)
+    for key, value in (notes or {}).items():
+        body[key] = value
 
     # The rig. Every bone stands straight up with no roll. Blender measures a bone's turn from
     # that pose, and the exporter measures a joint's from the file's own axes (Y up): standing

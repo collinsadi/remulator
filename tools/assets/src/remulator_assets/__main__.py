@@ -3,7 +3,7 @@
     python -m remulator_assets fetch NAME [NAME ...]    download inputs named in the lock file
     python -m remulator_assets sources                  list what the lock file holds
     python -m remulator_assets doctor                   show that Blender runs here, and how much room is left
-    python -m remulator_assets head-spike               build the model's middle head, write it as glTF, check it
+    python -m remulator_assets head-spike [--seed N]    build the model's middle head, or a sampled one, write it as glTF, check it
 
 A command that needs Blender is run again in an environment of its own, which is made the first
 time one is asked for: Blender is 0.7 GB, and nothing else here should have to carry it.
@@ -38,7 +38,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     fetching.add_argument("names", nargs="+")
     commands.add_parser("sources", help="list what the lock file holds")
     commands.add_parser("doctor", help="show that Blender runs here, and how much room is left")
-    commands.add_parser("head-spike", help="build the model's middle head, write it as glTF, and check what was written")
+    spike = commands.add_parser("head-spike", help="build a head of the model, write it as glTF, and check what was written")
+    spike.add_argument("--seed", type=int, help="a head the sampler draws from this seed, in place of the model's middle head")
     args = parser.parse_args(arguments)
 
     try:
@@ -67,7 +68,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "head-spike":
             from .spike import run
 
-            return run()
+            return run(args.seed)
     except (FetchError, disk.NoRoom) as error:
         print(error, file=sys.stderr)
         return EXIT_FAILED

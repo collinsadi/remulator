@@ -1,13 +1,13 @@
-"""The head spike: the model's middle head, built in Blender with no window, written as glTF, and read back.
+"""The head spike: a head of the model, built in Blender with no window, written as glTF, and read back.
 
 It shows the route from the model's file to a file the web can load: the mesh in its five parts,
-a morph target for each face asked for, one skin of four joints, and nothing turned or moved on
-the way.
+a morph target for each face asked for, one skin of four joints, the head's own frame of electrode
+sites, and nothing turned or moved on the way.
 """
 
 import numpy as np
 
-from . import glb, gnm, inputs
+from . import glb, gnm, inputs, sites
 from .paths import OUT_DIR, TOOL_DIR
 
 # A few of the sampler's named faces, enough to see the eyes and the mouth move.
@@ -16,32 +16,42 @@ FACES = ("wink_left", "wink_right", "surprise", "happy", "squint")
 CLOSE = 2e-6
 
 
-def run() -> int:
-    """Build the head, write it, and check what was written. Returns 0 if every check holds."""
+def run(seed: int | None = None) -> int:
+    """Build the head, write it, and check what was written. Returns 0 if every check holds.
+
+    With no seed it is the model's middle head. With one it is a head the sampler draws from that
+    seed, steered evenly.
+    """
     from .blender import export, scene
     from .blender.head import build
 
     head = inputs.head()
     sampler = inputs.sampler()
-    rest = head.shape()
-    joints = head.joints_of()
+    identity = None if seed is None else sampler.identity(seed, np.full(sampler.traits, 1 / sampler.traits))
+    rest = head.shape(identity)
+    joints = head.joints_of(identity)
     faces = {name: head.expression_offsets(sampler.expression(name)) for name in FACES}
+    frame = sites.measure(head, rest)
 
     scene.empty()
     # The mesh has a name of its own: "head" is one of its joints.
-    body, rig = build(head, rest, joints, faces, "spike")
-    path = export.gltf(OUT_DIR / "spike" / "head.glb", body, rig)
+    body, rig = build(head, rest, joints, faces, "spike", {"frame": frame.notes()})
+    path = export.gltf(OUT_DIR / "spike" / ("head.glb" if seed is None else f"head-{seed}.glb"), body, rig)
     print(f"Wrote {path.relative_to(TOOL_DIR)}, {path.stat().st_size / 1e6:.1f} MB")
+    print(
+        f"The head is {frame.circumference * 100:.1f} cm round, {frame.nasion_to_inion * 100:.1f} cm from nasion to inion"
+        f" and {frame.ear_to_ear * 100:.1f} cm from ear to ear, with {len(frame.sites)} sites."
+    )
 
-    failures = check(path, head, rest, joints, faces)
+    failures = check(path, head, rest, joints, faces, frame)
     for line in failures:
         print(f"FAIL  {line}")
     print("The file holds the head as the model gives it." if not failures else f"{len(failures)} checks failed.")
     return 0 if not failures else 1
 
 
-def check(path, head: gnm.Head, rest: np.ndarray, joints: np.ndarray, faces: dict[str, np.ndarray]) -> list[str]:
-    """Everything about the written file that is not as the model has it."""
+def check(path, head: gnm.Head, rest: np.ndarray, joints: np.ndarray, faces: dict[str, np.ndarray], frame: sites.Frame) -> list[str]:
+    """Everything about the written file that is not as the model has it, or not as the head was measured."""
     document, binary = glb.read(path)
     failures: list[str] = []
     meshes = document.get("meshes", [])
@@ -93,6 +103,22 @@ def check(path, head: gnm.Head, rest: np.ndarray, joints: np.ndarray, faces: dic
             apart = float(np.abs(_world(nodes, index) - place).max())
             if apart > CLOSE:
                 failures.append(f"the joint {name} lies {apart * 1000:.4f} mm from where the model has it")
+
+    noted = [node["extras"]["frame"] for node in document["nodes"] if "frame" in node.get("extras", {})]
+    if len(noted) != 1:
+        failures.append(f"the file holds {len(noted)} frames of sites, not one")
+    else:
+        wanted = frame.notes()
+        written = noted[0].get("sites", {})
+        if set(written) != set(wanted["sites"]):
+            failures.append(f"the file names {len(written)} sites, not the {len(wanted['sites'])} that were measured")
+        else:
+            apart = max(float(np.abs(np.asarray(written[name]) - place).max()) for name, place in frame.sites.items())
+            if apart > CLOSE:
+                failures.append(f"a site is written {apart * 1000:.4f} mm from where it was measured")
+        for length in ("circumference", "nasionToInion", "earToEar"):
+            if abs(noted[0].get(length, 0.0) - wanted[length]) > CLOSE:
+                failures.append(f"the head's {length} is written as {noted[0].get(length)}, not {wanted[length]}")
     return failures
 
 
