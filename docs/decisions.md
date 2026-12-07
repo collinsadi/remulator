@@ -1182,3 +1182,22 @@ own. Lashes are fine and few, and in pure profile still thin. Every head's hairl
 
 **Also considered.** Hair as strands, grown and combed in Blender and exported as curves or cards: right for long hair, and
 far more than a crop needs. A painted cap: flat at the outline of the head, where hair shows most.
+
+## The inside of the mouth is coloured at its vertices, and darker toward the back
+
+7 December 2026
+
+**Decided.** When a sleeper's mouth falls open, the teeth, the gums and the tongue are seen. The head model gives their
+shapes and marks which vertices are gum. Each vertex is given a colour: a tooth's (ivory, not white), a gum's, the
+tongue's, or between two where a tooth meets its gum. Every one of them is then darkened by how far back in the mouth it
+lies, from all of its colour at the front teeth to a tenth of it at the back of the tongue.
+
+**Why.** No picture is needed for three plain colours, and the model's own marking of the gums is as fine as its mesh. The
+darkening stands in for something a browser cannot afford to work out: light does not reach the back of a mouth. Without
+it the tongue and the back teeth are as bright as the lips, and the open mouth reads as a mask's.
+
+**What is not right yet.** The darkening is built for a mouth seen from the front and does not change with the light or with
+how wide the mouth is open. Teeth are all one colour, with no stain and no gaps between them. Nothing is wet.
+
+**Also considered.** Working out in Blender how open each vertex is to the light, as for the skin: the mouth is closed at
+rest, so everything in it would come out black.
