@@ -40,14 +40,17 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   live?: boolean;
 }
 
-/** A single glass button over the scene. It swells under the pointer, as the kit's buttons do. */
+/**
+ * A single glass button over the scene. It swells under the pointer, as the kit's buttons do. One
+ * that stays pressed (`aria-pressed`) shows it in the colour of its symbol.
+ */
 export function SceneGlassButton({ children, tint = GLASS_TINT.symbols, live, className = '', type = 'button', ...rest }: ButtonProps) {
   const moving = useSceneMoving();
   return (
     <button
       type={type}
       data-glass-host=""
-      className={`relative isolate inline-grid size-12 place-items-center rounded-full text-fg ${PLAIN} ${className}`}
+      className={`relative isolate inline-grid size-12 place-items-center rounded-full text-fg aria-pressed:text-accent ${PLAIN} ${className}`}
       {...rest}
     >
       <GlassLayer material="clear" tint={tint} live={live ?? moving} pull={false} />

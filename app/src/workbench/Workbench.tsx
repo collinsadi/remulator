@@ -212,7 +212,6 @@ export default function Workbench() {
             data-action="compare"
             aria-pressed={compare}
             onClick={() => setCompare(!compare)}
-            className={compare ? 'text-accent' : ''}
           >
             <Icon as={Layers2} />
           </SceneGlassButton>
