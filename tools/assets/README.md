@@ -82,7 +82,10 @@ sleeper's left toward +X. It holds:
 - one skin of four joints (neck, head, left eye, right eye), none of which is turned at rest, so
   that a turn given to a joint is a turn in the head's axes;
 - in the `extras` of the mesh's node, a `frame`: `sites`, the place of each of 77 electrode
-  sites by name, and three lengths, `circumference`, `nasionToInion` and `earToEar`.
+  sites by name, and three lengths, `circumference`, `nasionToInion` and `earToEar`;
+- there too, `eyes`: each eye as two balls, the eye about its joint (`radius`) and the cornea
+  that stands out of its front (`corneaAhead`, `corneaRadius`). The closed lids are built with a
+  low swell over the cornea, and the site moves that swell to wherever the eye points.
 
 `sites.py` places the sites by the construction that defines them (the 10-20 system and its
 10-10 extension), measured over that head's own scalp from four landmarks. The names and their

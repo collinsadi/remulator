@@ -918,3 +918,38 @@ drawn, which is to push a lid out of the eye wherever the eye points. The open m
 
 **Also considered.** The model's named faces as they are. Faces sculpted by hand: nothing here is made by hand, and they
 would fit one head. One set of numbers for every head: the figures above.
+
+## The cornea's swell is built into a closed lid, and moved to where the eye points
+
+7 December 2026
+
+**Decided.** An eye is taken as two balls: the eye itself about its joint, and the cornea, a smaller ball that stands out of
+its front. Both are measured on each head and written in its file. A closed lid is built with a low swell where the cornea
+lies when the eye looks straight ahead. Where a head is drawn, a step in the vertex stage moves that swell: every vertex of
+skin within 6 mm of the eye's ball (less and less to 10 mm, and none beyond) goes out from the eye's middle by how far the
+cornea stands out under it now, less how far it stood out under it with the eye straight ahead, and the direction its surface
+faces is turned with it. With the eye straight ahead that is nothing for every vertex, whatever the face, so a head is drawn
+exactly as it was built. The build and the stage share three numbers, and a test holds them equal.
+
+**Why.** Under a closed lid the cornea shows, and it moves when the eye does: in REM it is what can be seen of a dream. A face
+is a straight path for each vertex and cannot know where the eye points.
+
+The first rule tried was to keep the skin out of the eye's two balls. It did nothing, and measuring said why: the skin of the
+model's closed lid lies 3.2 to 5.3 mm outside the eye, so the cornea, which stands 1.6 mm out, never reaches it. With the eye
+turned 25 degrees that rule moved 2 to 9 of a lid's 588 vertices by more than half a millimetre. A lid is a layer with a
+thickness, lying on the eye: where the cornea stands out under it, its outer face stands out by as much. The model's closed
+lid is smooth there, so the swell is added in the build.
+
+**How it is held.** The sums are tested as plain numbers: the middle of the swell is within two degrees of where the eye
+points, at seven gazes up to 30 degrees; it is as high as the cornea stands out and as wide; it dies away with no step;
+nothing moves with the eye straight ahead, and nothing further than 10 mm from the eye. On three heads the built lid stands
+higher over the cornea than beside it by about the cornea's height. Pictures of a closed eye under a lamp that rakes the lid,
+the eye straight, to each side and up, show the swell move, with WebGPU and with WebGL 2.
+
+**What is not settled by it.** The step in the vertex stage is the same sums written a second time, for the graphics card,
+and is judged by eye from those pictures, not by a number. The model's eye is 29 mm across where a real one is about 24, and
+its cornea stands out 1.6 mm where a real one stands out about 2.5: the swell is as the model has it. The lids of an open
+eye that looks up or down are built without a swell of their own.
+
+**Also considered.** A face for each way the eye can point: the eye moves without steps, and each face costs every vertex
+again.
