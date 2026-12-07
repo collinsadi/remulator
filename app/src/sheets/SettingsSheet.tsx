@@ -2,7 +2,8 @@
 import { MODEL_VERSION } from '@remulator/engine';
 import { useEffect, useState } from 'react';
 import { choosePlainControls } from '@/lib/plain-look';
-import { SwitchRow } from '@/ui/controls';
+import { canRemember, forgetEverything } from '@/lib/visited';
+import { Row, SwitchRow } from '@/ui/controls';
 import { Sheet } from '@/ui/Sheet';
 
 interface SettingsSheetProps {
@@ -10,12 +11,18 @@ interface SettingsSheetProps {
   onClose(): void;
   /** Asks the engine for its fingerprint. Left out while the engine is not there to ask. */
   fingerprint?: (() => Promise<string>) | undefined;
+  /** Starts the guide through the night on show. Left out while there is no night to guide through, or one is being guided. */
+  onGuide?: (() => void) | undefined;
 }
 
-export function SettingsSheet({ open, onClose, fingerprint }: SettingsSheetProps) {
+export function SettingsSheet({ open, onClose, fingerprint, onGuide }: SettingsSheetProps) {
   // The look is decided once, as the page loads: the switch shows what it will be next time.
   const [plain, setPlain] = useState(() => document.documentElement.hasAttribute('data-plain'));
   const [changed, setChanged] = useState(false);
+  const [remembers] = useState(canRemember);
+  const [forgotten, setForgotten] = useState(false);
+  // Whether the moving scene could be drawn here: asked of the page each time the sheet is shown.
+  const still = open && document.querySelector('[data-stage]')?.getAttribute('data-stage') === 'still';
   // The engine checks itself when the sheet is first opened: it takes a moment, and is the same ever after.
   const [print, setPrint] = useState<string | null>(null);
   useEffect(() => {
@@ -54,6 +61,51 @@ export function SettingsSheet({ open, onClose, fingerprint }: SettingsSheetProps
             Load it again
           </button>
         </p>
+      )}
+      {remembers ? (
+        <Row
+          label="What this page keeps"
+          does="That a night was started here, that the guide was seen, and the look chosen for the controls. It stays on this computer."
+        >
+          <button
+            type="button"
+            disabled={forgotten}
+            onClick={() => {
+              forgetEverything();
+              setForgotten(true);
+            }}
+            className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised disabled:opacity-50"
+          >
+            {forgotten ? 'Forgotten' : 'Forget it all'}
+          </button>
+        </Row>
+      ) : (
+        <p className="mt-1 rounded-tile bg-tile px-3 py-2 text-small text-fg-2" data-note="storage">
+          This browser does not let the page keep anything. Every visit starts from the first steps, and a choice made here lasts until the
+          page is closed.
+        </p>
+      )}
+      {forgotten && (
+        <p className="mt-1 rounded-tile bg-tile px-3 py-2 text-small text-fg-2" role="status">
+          The next visit starts from the first steps.
+        </p>
+      )}
+      {still && (
+        <p className="mt-1 rounded-tile bg-tile px-3 py-2 text-small text-fg-2" data-note="scene">
+          This browser cannot draw the moving scene, so a still picture stands in for it. The night, the traces and everything else work as
+          they do anywhere.
+        </p>
+      )}
+      {onGuide && (
+        <Row label="The guided night" does="Stops at a few moments of this night and says what each one is.">
+          <button
+            type="button"
+            onClick={onGuide}
+            className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised"
+          >
+            Take the guide
+          </button>
+        </Row>
       )}
       <p className="mt-4 border-t border-line-subtle pt-4 text-label text-fg-2">
         Remulator is a simulator for education and research. Every signal in it is simulated. It is not a diagnostic tool, and nothing in it

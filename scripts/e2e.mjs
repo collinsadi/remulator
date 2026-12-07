@@ -156,10 +156,58 @@ try {
     await page.keyboard.press('End');
     await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 15_000 });
     await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
-    // The night runs by itself.
+    // A first night is guided, and runs by itself from its first moment.
+    await page.locator('[data-guide="lights-out"]').waitFor({ timeout: 15_000 });
     await page.waitForFunction(
-      () => Number(document.querySelector('[data-transport] [role="slider"]')?.getAttribute('aria-valuenow')) > 30
+      () => Number(document.querySelector('[data-transport] [role="slider"]')?.getAttribute('aria-valuenow')) > 21
     );
+  });
+
+  await step('The guide stops at what the night holds, and can be left at any point', async () => {
+    const guide = page.locator('[data-guide]');
+    const at = () => guide.getAttribute('data-guide');
+    const stage = () => page.locator('[data-transport] [role="slider"]').getAttribute('aria-valuetext');
+    assert.match(await guide.textContent(), /1 of [5-8]/);
+    const seen = [await at()];
+    // Each moment is where the engine's own account of the night says it is.
+    for (let i = 0; i < 8 && (await guide.getByRole('button', { name: 'Next' }).count()) > 0; i += 1) {
+      await guide.getByRole('button', { name: 'Next' }).click();
+      const moment = await at();
+      seen.push(moment);
+      await page.locator('[data-trace-deck][data-ready]').waitFor();
+      if (moment === 'spindle' || moment === 'k-complex') {
+        const word = moment === 'spindle' ? 'Spindle' : 'K-complex';
+        await page.locator(`[data-trace-marks] li[title="${word}"]`).first().waitFor({ timeout: 10_000 });
+      }
+      if (moment === 'deep')
+        await page.waitForFunction(() =>
+          /N3$/.test(document.querySelector('[data-transport] [role="slider"]').getAttribute('aria-valuetext'))
+        );
+      if (moment === 'rem') {
+        if (shots) {
+          await page.waitForTimeout(2500);
+          await page.screenshot({ path: `${shots}/guide-rem.png` });
+        }
+        // The caption comes a few seconds before the eyes first dart: the stage is REM by then or about to be.
+        await page.waitForFunction(
+          () => /REM$/.test(document.querySelector('[data-transport] [role="slider"]').getAttribute('aria-valuetext')),
+          null,
+          {
+            timeout: 20_000
+          }
+        );
+        break;
+      }
+    }
+    assert.deepEqual(seen.slice(0, 2), ['lights-out', 'sleep']);
+    for (const moment of ['k-complex', 'spindle', 'deep', 'rem'])
+      assert.ok(seen.includes(moment), `the guide never reached ${moment}: ${seen}`);
+    assert.match(await stage(), /REM$/);
+    // Back is a step back; leaving it ends it for good.
+    await guide.getByRole('button', { name: 'Back' }).click();
+    assert.equal(await at(), seen.at(-2));
+    await guide.getByRole('button', { name: 'Skip the guide' }).click();
+    await guide.waitFor({ state: 'detached' });
     await page.getByRole('button', { name: 'Pause' }).click();
 
     // Back to lights-out at real speed, for the steps that follow.
@@ -187,7 +235,7 @@ try {
     process.stdout.write(`(${(inked * 100).toFixed(1)}% of the plot is trace) `);
     assert.ok(inked > 0.01 && inked < 0.5, `the plot holds traces: ${inked}`);
     const label = await page.locator('[data-trace-deck] canvas').getAttribute('aria-label');
-    assert.match(label, /the 4 channels of the device \(Forehead band, 4 channels\).*Epoch 1, stage wake/);
+    assert.match(label, /the 4 channels of the device \(Forehead band, 4 channels\).*Epoch 1: Wake\./);
   });
 
   await step('Playing moves through the night, and pausing stops it', async () => {
@@ -406,6 +454,75 @@ try {
     await page.waitForFunction(() => /for 30 seconds/.test(document.querySelector('[data-trace-deck] canvas').getAttribute('aria-label')));
   });
 
+  await step('The palette does all that the buttons do, and a key does the common things', async () => {
+    const place = () => page.locator('[data-transport] [role="slider"]').getAttribute('aria-valuenow').then(Number);
+    // What the buttons of the page can do now.
+    const pressed = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-action]:not([disabled])')]
+        .filter((element) => !element.closest('[data-palette]'))
+        .map((element) => element.getAttribute('data-action'))
+    );
+    assert.ok(pressed.includes('band') && pressed.includes('play') && pressed.includes('marks'), `${pressed}`);
+    await page.keyboard.press('ControlOrMeta+k');
+    const palette = page.locator('[data-palette]');
+    await palette.waitFor();
+    const listed = await palette
+      .locator('[role="option"]')
+      .evaluateAll((options) => options.map((option) => option.getAttribute('data-action')));
+    for (const id of new Set(pressed)) assert.ok(listed.includes(id), `the palette does not list ${id}`);
+    for (const id of ['back', 'forward', 'guide']) assert.ok(listed.includes(id), `the palette does not list ${id}`);
+    if (shots) {
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${shots}/palette.png` });
+    }
+
+    // Typing narrows the list, and Enter does the first of what is left.
+    await page.keyboard.type('link');
+    assert.deepEqual(
+      await palette.locator('[role="option"]').evaluateAll((options) => options.map((option) => option.getAttribute('data-action'))),
+      ['link']
+    );
+    await page.keyboard.press('Enter');
+    await palette.waitFor({ state: 'detached' });
+    await page.locator('[data-word]').waitFor();
+    // It opens a sheet as the dock does, and Escape closes the palette with nothing done.
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.type('band');
+    await page.keyboard.press('Enter');
+    await page.getByRole('dialog', { name: 'Band' }).waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    await page.keyboard.press('ControlOrMeta+k');
+    await palette.waitFor();
+    await page.keyboard.press('Escape');
+    await palette.waitFor({ state: 'detached' });
+
+    // From anywhere on the page: M hides the marks and shows them, the arrows turn the page.
+    await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+    const marks = page.locator('button[data-action="marks"]');
+    const before = await marks.getAttribute('aria-pressed');
+    await page.keyboard.press('m');
+    assert.notEqual(await marks.getAttribute('aria-pressed'), before);
+    await page.keyboard.press('m');
+    assert.equal(await marks.getAttribute('aria-pressed'), before);
+    const was = await place();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(
+      (earlier) => Number(document.querySelector('[data-transport] [role="slider"]').getAttribute('aria-valuenow')) > earlier,
+      was
+    );
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction(
+      (earlier) => Number(document.querySelector('[data-transport] [role="slider"]').getAttribute('aria-valuenow')) <= earlier,
+      was
+    );
+    // Space plays and pauses when nothing else has the focus.
+    await page.keyboard.press(' ');
+    await page.getByRole('button', { name: 'Pause' }).waitFor();
+    await page.keyboard.press(' ');
+    await page.getByRole('button', { name: 'Play' }).waitFor();
+  });
+
   await step('The engine in the page makes the same nights as the one here', async () => {
     const { fingerprint } = await import('../packages/engine/src/selfcheck.ts');
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -478,6 +595,78 @@ try {
       const hash = `sha256-${createHash('sha256').update(text, 'utf8').digest('base64')}`;
       assert.ok(allowed.includes(`'${hash}'`), `a style block is not in the policy: ${text.slice(0, 60)}…`);
     }
+  });
+
+  await step('A wait, a failure and a browser that lacks something each have a shape of their own', async () => {
+    const visited = () => localStorage.setItem('remulator:visited', 'yes');
+    const picture = async (target, name) => {
+      if (!shots) return;
+      await target.waitForTimeout(300);
+      await target.screenshot({ path: `${shots}/state-${name}.png` });
+    };
+
+    // The engine's program is slow to arrive: the deck is there in outline while the night is made.
+    const slow = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    await slow.addInitScript(visited);
+    await slow.route(/\/assets\/worker-[^/]*\.js$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await route.continue();
+    });
+    await slow.goto(origin);
+    await slow.locator('[data-skeleton]').waitFor({ timeout: 20_000 });
+    assert.equal(await slow.locator('[data-skeleton] .sr-only').textContent(), 'Making the night.');
+    await picture(slow, 'waiting');
+    await slow.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await slow.context().close();
+
+    // It never arrives: the page says so in plain words, and starting it again works once it can.
+    const stopped = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    await stopped.addInitScript(visited);
+    let blocked = true;
+    await stopped.route(/\/assets\/worker-[^/]*\.js$/, (route) => (blocked ? route.abort() : route.continue()));
+    await stopped.goto(origin);
+    const failure = stopped.locator('[data-error]');
+    await failure.waitFor({ timeout: 20_000 });
+    assert.match(await failure.textContent(), /The night could not be made\..*Nothing is lost/);
+    await picture(stopped, 'engine-stopped');
+    blocked = false;
+    await failure.getByRole('button', { name: 'Start the engine again' }).click();
+    await stopped.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await stopped.context().close();
+
+    // A browser that lets the page keep nothing: every visit is a first one, and Settings says why.
+    const forgetful = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    await forgetful.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('The operation is insecure.', 'SecurityError');
+        }
+      });
+    });
+    await forgetful.goto(origin);
+    await forgetful.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
+    await forgetful.getByRole('button', { name: 'Settings' }).click();
+    await forgetful.locator('[data-note="storage"]').waitFor();
+    await picture(forgetful, 'nothing-kept');
+    await forgetful.context().close();
+
+    // A browser that cannot draw the moving scene: the still stands in, and the night works as anywhere.
+    const flat = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    await flat.addInitScript(() => {
+      localStorage.setItem('remulator:visited', 'yes');
+      Object.defineProperty(navigator, 'gpu', { value: undefined });
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function getContext(kind, ...rest) {
+        return /webgl|webgpu/.test(kind) ? null : original.call(this, kind, ...rest);
+      };
+    });
+    await flat.goto(origin);
+    await flat.locator('[data-stage="still"]').waitFor({ timeout: 30_000 });
+    await flat.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await flat.getByRole('button', { name: 'Settings' }).click();
+    await flat.locator('[data-note="scene"]').waitFor();
+    await picture(flat, 'no-moving-scene');
+    await flat.context().close();
   });
 
   await step('The page holds at three sizes', async () => {

@@ -102,13 +102,14 @@ export function Transport({
       className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-2 rounded-[30px] p-2"
       data-transport=""
     >
-      <button type="button" className={row} aria-label={playing ? 'Pause' : 'Play'} onClick={playing ? onPause : onPlay}>
+      <button type="button" className={row} aria-label={playing ? 'Pause' : 'Play'} data-action="play" onClick={playing ? onPause : onPlay}>
         <Icon as={playing ? Pause : Play} />
       </button>
       <button
         type="button"
         className="h-11 w-[68px] shrink-0 rounded-full bg-track text-center text-small font-medium text-fg tabular-nums hover:bg-track-raised"
         aria-label={`Speed: ${speed} times. Change to ${nextSpeed} times`}
+        data-action="speed"
         onClick={() => onSpeed(nextSpeed)}
       >
         {speed}×
@@ -153,10 +154,17 @@ export function Transport({
         <div className="font-medium text-fg">{clock}</div>
         <div className="text-fg-2">{STAGE_WORDS[stage] ?? stage}</div>
       </div>
-      <button type="button" className={row} aria-label="Make a sound in the room, here" onClick={onSound}>
+      <button type="button" className={row} aria-label="Make a sound in the room, here" data-action="sound" onClick={onSound}>
         <Icon as={Volume2} />
       </button>
-      <button type="button" className={`${row} disabled:opacity-40`} aria-label="Next REM period" disabled={!onNextRem} onClick={onNextRem}>
+      <button
+        type="button"
+        className={`${row} disabled:opacity-40`}
+        aria-label="Next REM period"
+        data-action="next-rem"
+        disabled={!onNextRem}
+        onClick={onNextRem}
+      >
         <Icon as={ChevronsRight} />
       </button>
     </SceneGlass>

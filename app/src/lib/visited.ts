@@ -1,7 +1,9 @@
-// Whether this visitor has started a night here before. A first visit is walked through three
-// steps; after that the workbench opens as it was left.
+// Whether this visitor has started a night here before, and has been guided through one. A first
+// visit is walked through three steps and its first night is guided; after that the workbench
+// opens as it was left.
 
 const STORAGE_KEY = 'remulator:visited';
+const GUIDED_KEY = 'remulator:guided';
 
 export function hasVisited(): boolean {
   try {
@@ -17,5 +19,42 @@ export function markVisited(): void {
     localStorage.setItem(STORAGE_KEY, 'yes');
   } catch {
     // Nothing to remember it in.
+  }
+}
+
+/** True once the guided night has been seen through, or left. */
+export function hasBeenGuided(): boolean {
+  try {
+    return localStorage.getItem(GUIDED_KEY) === 'yes';
+  } catch {
+    return false;
+  }
+}
+
+export function markGuided(): void {
+  try {
+    localStorage.setItem(GUIDED_KEY, 'yes');
+  } catch {
+    // Nothing to remember it in.
+  }
+}
+
+/** True when the browser lets the page keep anything from one visit to the next. */
+export function canRemember(): boolean {
+  try {
+    localStorage.setItem('remulator:probe', '1');
+    localStorage.removeItem('remulator:probe');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Forgets everything the page has kept: that a night was started here, that the guide was seen, the look chosen for the controls. */
+export function forgetEverything(): void {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('remulator:')) localStorage.removeItem(key);
+  } catch {
+    // Nothing was kept.
   }
 }

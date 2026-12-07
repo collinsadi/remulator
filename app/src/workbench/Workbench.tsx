@@ -8,14 +8,19 @@ import {
   type UserEvent,
   type UserEventKind
 } from '@remulator/engine';
-import { Headphones, Layers2, Link2, Minus, Moon, Plus, Settings, Tag, UserRound } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Headphones, Layers2, Link2, Minus, Moon, Plus, Search, Settings, Tag, UserRound } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import type { EngineClient, OpenNight } from '@/engine/client';
 import { SceneGlassButton } from '@/glass/SceneGlass';
-import { hasVisited, markVisited } from '@/lib/visited';
+import { ACTIONS } from '@/actions/actions';
+import { act, useActions } from '@/actions/handlers';
+import { pageSummary } from '@/explain/notes';
+import { guidedMoments } from '@/explain/tour';
+import { hasBeenGuided, hasVisited, markGuided, markVisited } from '@/lib/visited';
 import { createClock } from '@/session/clock';
 import { linkOf, openLink } from '@/session/link';
+import { SPEEDS } from '@/session/clock';
 import { configOf, firstSetup, withEvent, withSleeper, type Setup } from '@/session/setup';
 import { BandSheet } from '@/sheets/BandSheet';
 import { NightSheet } from '@/sheets/NightSheet';
@@ -26,14 +31,16 @@ import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
 import { Dock, type DockItem } from '@/ui/Dock';
+import { Palette } from '@/ui/Palette';
+import { DeckSkeleton, ErrorBox } from '@/ui/States';
 import { CHECKS, Checks, PutOnBand, WhoSleeps } from './FirstNight';
+import { Guide } from './Guide';
 import { useNight } from './useNight';
 
 /** The lengths of a page of traces: thirty seconds to stage by, ten to look closely. */
 const PAGES = [30, 10] as const;
 /** How many times taller than usual the head's channels can be drawn. */
 const GAINS = [0.5, 1, 2, 4] as const;
-const STAGE_WORDS: Readonly<Record<string, string>> = { W: 'wake', N1: 'N1', N2: 'N2', N3: 'N3', R: 'REM' };
 
 type SheetId = 'sleeper' | 'band' | 'night' | 'settings';
 const DOCK: readonly DockItem<SheetId>[] = [
@@ -56,6 +63,10 @@ const DECK = { least: 0.2, most: 0.7, first: 0.44, step: 0.04 } as const;
 type Phase = 'sleeper' | 'band' | 'fitting' | 'night';
 /** How fast a first night starts running, in seconds of the night for each second. */
 const FIRST_SPEED = 30;
+/** Seconds of the night the guide stays at a moment before it moves on by itself. */
+const GUIDE_HOLD_SECONDS = 16;
+/** Milliseconds the playhead takes along the ribbon from one moment of the guide to the next. */
+const CARRY_MS = 1400;
 
 /** The workbench: the night's setup, its ribbon and a page of its traces, over the scene. */
 export default function Workbench() {
@@ -70,7 +81,10 @@ export default function Workbench() {
   // What the awake sleeper has been asked to do in the fitting room, and whether this is the night that followed it.
   const [asked, setAsked] = useState<readonly UserEvent[]>([]);
   const [first, setFirst] = useState(false);
+  // Whether the night on show is being guided: a first night is, once, and any night can be from Settings.
+  const [guided, setGuided] = useState(false);
   const [sheet, setSheet] = useState<SheetId | null>(null);
+  const [palette, setPalette] = useState(false);
   // The moment the night was at when a sheet was opened: the Band sheet tells how the band touched the head then.
   const [sheetAt, setSheetAt] = useState(0);
   const [deck, setDeck] = useState<number>(DECK.first);
@@ -116,6 +130,54 @@ export default function Workbench() {
       () => undefined
     );
   };
+  const openSheet = (id: SheetId): void => {
+    setSheetAt(moment.current);
+    setSheet(id);
+  };
+  const atNight = phase === 'night';
+  const guide =
+    atNight && state.status === 'ready' && !guided
+      ? () => {
+          setSheet(null);
+          setGuided(true);
+        }
+      : undefined;
+  // What can be done here, for the palette and the keyboard as for the buttons.
+  useActions({
+    sleeper: atNight ? () => openSheet('sleeper') : undefined,
+    band: atNight ? () => openSheet('band') : undefined,
+    night: atNight ? () => openSheet('night') : undefined,
+    compare: atNight && comparable ? () => setCompare(!compare) : undefined,
+    link: atNight ? share : undefined,
+    settings: () => openSheet('settings'),
+    guide
+  });
+  // Cmd-K or Ctrl-K opens the palette; a key of its own does an action from anywhere on the page.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      if ((event.metaKey || event.ctrlKey) && key === 'k') {
+        event.preventDefault();
+        setPalette(true);
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target instanceof Element ? event.target : null;
+      // A key typed into a field is text, and a key pressed in a sheet is the sheet's.
+      if (target?.closest('input, textarea, select, [contenteditable], [role="dialog"]')) return;
+      // Space and Enter press whatever has the focus; the arrows move a slider or a choice that has it.
+      if (
+        (key === ' ' || key === 'Enter') &&
+        target?.closest('button, a, [role="slider"], [role="radio"], [role="switch"], [role="separator"]')
+      )
+        return;
+      if (key.startsWith('Arrow') && target?.closest('[role="slider"], [role="radio"], [role="radiogroup"], [role="separator"]')) return;
+      const action = ACTIONS.find((one) => 'key' in one && one.key === (key === '=' ? '+' : key));
+      if (action && act(action.id)) event.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   // Seeds for "another night": counted on from the one in use, so that asking twice gives two nights.
   const freshSeed = (): number => (setup.seed + 1) % 0x100000000;
 
@@ -130,6 +192,7 @@ export default function Workbench() {
         {comparable && phase === 'night' && (
           <SceneGlassButton
             aria-label="Compare with the sleep laboratory"
+            data-action="compare"
             aria-pressed={compare}
             onClick={() => setCompare(!compare)}
             className={compare ? 'text-accent' : ''}
@@ -138,15 +201,19 @@ export default function Workbench() {
           </SceneGlassButton>
         )}
         {phase === 'night' && (
-          <SceneGlassButton aria-label="Copy a link to this night" onClick={share}>
+          <SceneGlassButton aria-label="Copy a link to this night" data-action="link" onClick={share}>
             <Icon as={Link2} />
           </SceneGlassButton>
         )}
+        <SceneGlassButton aria-label="Do something: every action, by typing" data-palette-button="" onClick={() => setPalette(true)}>
+          <Icon as={Search} />
+        </SceneGlassButton>
         <SceneGlassButton
           aria-label="Settings"
+          data-action="settings"
           aria-haspopup="dialog"
           aria-expanded={sheet === 'settings'}
-          onClick={() => setSheet('settings')}
+          onClick={() => openSheet('settings')}
         >
           <Icon as={Settings} />
         </SceneGlassButton>
@@ -185,6 +252,12 @@ export default function Workbench() {
             onResize={setDeck}
             onSound={(at, loudnessDb) => setSetup((now) => withEvent(now, { kind: 'sound', at, loudnessDb }))}
             autoplay={fitting ? 1 : first ? FIRST_SPEED : undefined}
+            // The guide waits for the night it is to go through: until then the fitting room's is still on show.
+            guided={!fitting && guided && state.settled}
+            onGuideEnd={() => {
+              markGuided();
+              setGuided(false);
+            }}
             startAt={fitting ? 0 : startAt}
             onTime={(time) => {
               if (!fitting) moment.current = time;
@@ -198,39 +271,31 @@ export default function Workbench() {
                     onGoodNight: () => {
                       markVisited();
                       setAsked([]);
-                      setFirst(true);
+                      // A first night is guided, once. After that a first night runs by itself, fast.
+                      setGuided(!hasBeenGuided());
+                      setFirst(hasBeenGuided());
                       setPhase('night');
                     }
                   }
                 : null
             }
           />
+        ) : state.status === 'loading' ? (
+          <DeckSkeleton height={`${deck * 100}dvh`} rows={deviceById(deviceId).channels.length > 8 ? 8 : 5} label="Making the night." />
         ) : (
-          <div
-            className="grid place-items-center rounded-[22px] border border-line bg-night px-6 text-center"
-            style={{ height: `${deck * 100}dvh` }}
-            role="status"
+          <ErrorBox
+            title="The night could not be made."
+            // What the engine itself said, where it said more than that it stopped.
+            detail={state.message === 'The engine stopped.' ? undefined : state.message}
+            action={{ label: 'Start the engine again', run: state.restart }}
+            height={`${deck * 100}dvh`}
           >
-            {state.status === 'loading' ? (
-              <p className="text-body text-fg-2">Making the night.</p>
-            ) : (
-              <div>
-                <p className="text-body text-fg">The night could not be made.</p>
-                <p className="mt-1 text-small text-fg-2">{state.message} Reload the page to try again.</p>
-              </div>
-            )}
-          </div>
+            The engine that works out the night stopped. Nothing is lost: the night is made again from its seed.
+          </ErrorBox>
         )}
         {phase === 'night' && (
           <div className="flex justify-center">
-            <Dock<SheetId>
-              items={DOCK}
-              open={sheet === 'settings' ? null : sheet}
-              onOpen={(id) => {
-                setSheetAt(moment.current);
-                setSheet(id);
-              }}
-            />
+            <Dock<SheetId> items={DOCK} open={sheet === 'settings' ? null : sheet} onOpen={openSheet} />
           </div>
         )}
       </section>
@@ -252,7 +317,9 @@ export default function Workbench() {
         open={sheet === 'settings'}
         onClose={() => setSheet(null)}
         fingerprint={state.status === 'ready' ? state.client.fingerprint : undefined}
+        onGuide={guide}
       />
+      <Palette open={palette} onClose={() => setPalette(false)} />
     </>
   );
 }
@@ -284,6 +351,9 @@ interface NightDeckProps {
   /** The moment the deck opens on, and where it is told of every moment it moves to. */
   startAt: number;
   onTime(time: number): void;
+  /** True while the night is guided: the deck stops at a few moments of it, each with a caption. */
+  guided: boolean;
+  onGuideEnd(): void;
   /** In the fitting room: who sits there, what they were last asked, and how to ask and to say good night. */
   fitting: {
     name: string;
@@ -305,6 +375,8 @@ function NightDeck({
   autoplay,
   startAt,
   onTime,
+  guided,
+  onGuideEnd,
   fitting
 }: NightDeckProps) {
   const { view } = night;
@@ -342,6 +414,74 @@ function NightDeck({
     });
     return () => cancelAnimationFrame(frame);
   }, [playing]);
+
+  // The guided night: its moments, the one on show, and the playhead as the ribbon shows it while
+  // the night is carried from one moment to the next.
+  const moments = useMemo(() => (guided ? guidedMoments(view) : []), [guided, view]);
+  const [step, setStep] = useState(0);
+  const [carry, setCarry] = useState<{ from: number; to: number } | null>(null);
+  const [carried, setCarried] = useState<number | null>(null);
+  const goTo = useCallback(
+    (index: number): void => {
+      const target = moments[index];
+      if (!target) return;
+      const from = clock.current.time;
+      clock.current.pause();
+      clock.current.setSpeed(1);
+      clock.current.seek(target.time);
+      setSpeed(1);
+      setPlaying(false);
+      setTime(clock.current.time);
+      setStep(index);
+      setCarry({ from, to: clock.current.time });
+    },
+    [moments]
+  );
+  // A guide begins at its first moment.
+  useEffect(() => {
+    if (moments.length > 0) goTo(0);
+  }, [moments, goTo]);
+  // The playhead sweeps along the ribbon to the moment, and the night plays on from there.
+  useEffect(() => {
+    if (!carry) return;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const began = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const share = still ? 1 : Math.min(1, (now - began) / CARRY_MS);
+      setCarried(carry.from + (carry.to - carry.from) * share * share * (3 - 2 * share));
+      if (share < 1) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      setCarried(null);
+      setCarry(null);
+      clock.current.play();
+      setPlaying(true);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [carry]);
+  /** Stops the playhead's sweep where the night already is: whoever takes the night in hand has it at once. */
+  const settle = (): void => {
+    setCarry(null);
+    setCarried(null);
+  };
+  const leaveGuide = (): void => {
+    settle();
+    onGuideEnd();
+  };
+  /** The guide's own way out: the night plays on from where it stands. */
+  const skipGuide = (): void => {
+    leaveGuide();
+    clock.current.play();
+    setPlaying(true);
+  };
+  // Once a moment has been looked at for a while, the guide moves on by itself.
+  const shown = moments[step];
+  useEffect(() => {
+    if (!shown || carry || time < shown.time + GUIDE_HOLD_SECONDS) return;
+    if (step + 1 < moments.length) goTo(step + 1);
+    else onGuideEnd();
+  }, [shown, carry, time, step, moments, goTo, onGuideEnd]);
 
   const timeline = useMemo(() => view.timeline(), [view]);
   const from = pageStart(Math.min(time, view.duration - 1e-3), pageSeconds);
@@ -382,20 +522,56 @@ function NightDeck({
         .map(({ id, kind, start, duration }) => ({ id, kind: kind as TraceMark['kind'], start, duration })),
     [view, from, pageSeconds]
   );
+  // The page in words, for anyone who cannot see it: its stage, and a count of what happened on it.
+  const told = useMemo(() => pageSummary([stage], view.events({ from, to: from + pageSeconds })), [view, stage, from, pageSeconds]);
   const sounds = useMemo(() => view.events({ from: 0, to: view.duration }, ['cue']), [view]);
   const ticks = useMemo(() => sounds.map(({ start }) => ({ time: start })), [sounds]);
   const lastSound = sounds.at(-1);
 
+  // Taking the night in hand ends the guide: it would only pull the playhead back.
   const seek = (to: number): void => {
+    if (shown) leaveGuide();
     clock.current.seek(to);
     setTime(clock.current.time);
   };
+
+  const play = (): void => {
+    settle();
+    clock.current.play();
+    setTime(clock.current.time);
+    setPlaying(true);
+  };
+  const pause = (): void => {
+    settle();
+    clock.current.pause();
+    setPlaying(false);
+  };
+  const faster = (next: number): void => {
+    if (shown) leaveGuide();
+    clock.current.setSpeed(next);
+    setSpeed(next);
+  };
+  const gainAt = GAINS.indexOf(gain as (typeof GAINS)[number]);
+  // What can be done to the night and to its traces, for the palette and the keyboard as for the buttons.
+  useActions({
+    play: fitting ? undefined : playing ? pause : play,
+    speed: fitting ? undefined : () => faster(SPEEDS[(SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]!),
+    'next-rem': fitting || nextRem === null ? undefined : () => seek(nextRem),
+    sound: fitting ? undefined : () => onSound(time, SOUND_DB),
+    back: fitting ? undefined : () => seek(Math.max(0, from - pageSeconds)),
+    forward: fitting ? undefined : () => seek(Math.min(view.duration - 1, from + pageSeconds)),
+    page: () => setPageSeconds(pageSeconds === 30 ? 10 : 30),
+    larger: gainAt < GAINS.length - 1 ? () => setGain(GAINS[gainAt + 1]!) : undefined,
+    smaller: gainAt > 0 ? () => setGain(GAINS[gainAt - 1]!) : undefined,
+    marks: () => setMarked(!marked)
+  });
 
   // The edge between the scene and the traces can be dragged, or moved with the arrow keys.
   const resizeTo = (share: number): void => onResize(Math.min(DECK.most, Math.max(DECK.least, share)));
 
   return (
     <>
+      {shown && <Guide moments={moments} index={step} onGo={goTo} onEnd={skipGuide} />}
       {/* What the page is, in words, and the page itself: both on the deck's own opaque ground. */}
       <div
         className={`flex flex-col overflow-hidden rounded-[22px] border border-line bg-night transition-opacity duration-200 ${settled ? '' : 'opacity-60'}`}
@@ -444,7 +620,7 @@ function NightDeck({
             )}
           </p>
           <div className="flex items-center gap-1.5 text-label" data-deck-tools="">
-            <div role="radiogroup" aria-label="Length of a page" className="flex rounded-full bg-track p-0.5">
+            <div role="radiogroup" aria-label="Length of a page" data-action="page" className="flex rounded-full bg-track p-0.5">
               {PAGES.map((seconds) => (
                 <button
                   key={seconds}
@@ -462,8 +638,9 @@ function NightDeck({
               <button
                 type="button"
                 aria-label="Draw the traces smaller"
-                disabled={gain <= GAINS[0]}
-                onClick={() => setGain(GAINS[Math.max(0, GAINS.indexOf(gain as (typeof GAINS)[number]) - 1)]!)}
+                data-action="smaller"
+                disabled={gainAt <= 0}
+                onClick={() => setGain(GAINS[Math.max(0, gainAt - 1)]!)}
                 className="grid size-9 place-items-center rounded-full text-fg hover:bg-track-raised disabled:opacity-40"
               >
                 <Icon as={Minus} size={16} />
@@ -474,8 +651,9 @@ function NightDeck({
               <button
                 type="button"
                 aria-label="Draw the traces larger"
-                disabled={gain >= GAINS[GAINS.length - 1]!}
-                onClick={() => setGain(GAINS[Math.min(GAINS.length - 1, GAINS.indexOf(gain as (typeof GAINS)[number]) + 1)]!)}
+                data-action="larger"
+                disabled={gainAt >= GAINS.length - 1}
+                onClick={() => setGain(GAINS[Math.min(GAINS.length - 1, gainAt + 1)]!)}
                 className="grid size-9 place-items-center rounded-full text-fg hover:bg-track-raised disabled:opacity-40"
               >
                 <Icon as={Plus} size={16} />
@@ -484,6 +662,7 @@ function NightDeck({
             <button
               type="button"
               aria-pressed={marked}
+              data-action="marks"
               aria-label="Mark what happened: spindles, K-complexes, arousals, sounds"
               onClick={() => setMarked(!marked)}
               className={`grid size-10 place-items-center rounded-full ${marked ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
@@ -505,7 +684,7 @@ function NightDeck({
             marks={marked ? marks : []}
             live={fitting !== null}
             gain={gain}
-            summary={`Traces of the ${channels.length} channels of the device (${device.name})${beside ? `, with ${beside.channels.length} channels of a sleep laboratory under them for comparison` : ''}, from ${clockText(bedtime, from)} for ${pageSeconds} seconds. Epoch ${epoch + 1}, stage ${STAGE_WORDS[stage] ?? stage}.`}
+            summary={`Traces of the ${channels.length} channels of the device (${device.name})${beside ? `, with ${beside.channels.length} channels of a sleep laboratory under them for comparison` : ''}, from ${clockText(bedtime, from)} for ${pageSeconds} seconds. Epoch ${epoch + 1}: ${told}`}
           />
         </div>
       </div>
@@ -516,24 +695,14 @@ function NightDeck({
           stages={timeline.stages}
           ticks={ticks}
           duration={view.duration}
-          time={time}
+          time={carried ?? time}
           playing={playing}
           speed={speed}
-          clock={clockText(bedtime, time)}
+          clock={clockText(bedtime, carried ?? time)}
           stage={stage}
-          onPlay={() => {
-            clock.current.play();
-            setTime(clock.current.time);
-            setPlaying(true);
-          }}
-          onPause={() => {
-            clock.current.pause();
-            setPlaying(false);
-          }}
-          onSpeed={(next) => {
-            clock.current.setSpeed(next);
-            setSpeed(next);
-          }}
+          onPlay={play}
+          onPause={pause}
+          onSpeed={faster}
           onSeek={seek}
           onNextRem={nextRem === null ? undefined : () => seek(nextRem)}
           onSound={() => onSound(time, SOUND_DB)}

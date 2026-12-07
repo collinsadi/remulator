@@ -33,6 +33,7 @@ export function Dock<Id extends string>({ items, open, onOpen }: DockProps<Id>) 
           type="button"
           aria-haspopup="dialog"
           aria-expanded={open === item.id}
+          data-action={item.id}
           onClick={() => onOpen(item.id)}
           className="flex h-12 items-center gap-2 rounded-full px-4 text-small font-medium text-fg hover:bg-track aria-expanded:bg-track-raised"
         >
