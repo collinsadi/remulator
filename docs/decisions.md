@@ -1092,11 +1092,20 @@ follows a body of any build. Its file also lists the vertices of the body that i
 is left only the hands and the feet are the body's to show: the head and neck are the head model's. The cloth is one plain
 colour for each piece. MakeHuman's pictures for the garment (a printed shirt, denim with pockets) are not used.
 
+MakeHuman's cloth is coarse: a collar is a ring of two dozen straight pieces. Each quad of it is divided in four and the
+mesh smoothed, once, with what ties it to the joints, and where the cloth ends (a collar, a cuff, a hem) it is given a rim
+three millimetres wide, so that it has an edge. Smoothing draws cloth in a little, so it is moved clear of the skin again.
+
+The hands and the feet are painted by the rule that paints the head, in the same tone: see the entry on the head's skin.
+The palm and the sole lose a little over half of the skin's own pigment and show more blood, so they differ most on the
+darkest skin, as they do. A nail loses most of its pigment and shines. MakeHuman lays the whole body out on one square of
+texture, where the hands and feet are a corner: they are laid out again to fill a square of their own.
+
 **Why.** A sleeper under a duvet shows a head, a neck, sometimes an arm and a hand. A top hides the join between two models
 and trousers hide the rest, and not drawing what cloth covers means skin can never show through it.
 
-**What is not right yet.** The cloth is coarse: its edges are a line of straight pieces, it has no thickness, and it does
-not crease. All six sleepers wear the same clothes.
+**What is not right yet.** The cloth does not crease and does not fall: it is carried by the joints. It is one flat colour,
+with no weave. All six sleepers wear the same clothes. The hands have no lines in the palm and no creases at the knuckles.
 
 **Also considered.** Cloth made by rule from the body's own surface: a collar, cuffs and seams would all have to be invented.
 
