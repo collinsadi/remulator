@@ -123,7 +123,7 @@ not a ball.
 
 ```sh
 npm run assets -- fetch mpfb makehuman-system-assets   # MakeHuman's figure and its clothes
-npm run assets -- sleeper sam                          # out/sleepers/sam/sleeper.gltf
+npm run assets -- sleeper sam                          # out/sleepers/sam/sleeper.gltf, with its poses and its bed
 ```
 
 A sleeper is its head, as above, on a body. The body is MakeHuman's figure, read by `makehuman.py`
@@ -155,6 +155,28 @@ added to where the first joint stands to set the sleeper down: lying, on the lev
 the head's joint over the origin; sitting, with the feet on that level, the first joint over the
 origin and `seat` the height of the seat. `poses.py` holds the poses and says how they are
 written. `npm run assets -- poses sam` works them out again without building anything else.
+
+### A bed
+
+Beside the file goes `bed.gltf` too, in the axes a lying pose sets the sleeper down in: the top
+of the mattress at Y = 0, the head's joint over the origin, the feet toward +Z. It holds three
+meshes, each with its own plain material:
+
+- `mattress`: a block with rounded edges, 1.4 m by 2.3 m;
+- `pillow`: its top as a grid of points a centimetre apart, pressed in where the head lies, and a
+  side down to the mattress;
+- `duvet`: a cloth 2.2 m by 1.6 m as a grid of points two centimetres apart, laid over the
+  sleeper from the shoulders down, hanging down both sides of the mattress, stitched in squares
+  and with its edge rolled under.
+
+The pillow and the duvet are built for lying on the back and have a morph target for each other
+way of lying (`left`, `right`, `front`), with the same points in the same order, so that a turn
+from one way to another can be eased. Their texture coordinates are places on the cloth itself,
+in metres.
+
+`bedding.py` makes them by rule, with no cloth simulated: it says how at its top. The build
+reads the file back and checks every point of every shape against what was worked out.
+`npm run assets -- bed sam` builds the bed again without building anything else.
 
 ## Licences
 
