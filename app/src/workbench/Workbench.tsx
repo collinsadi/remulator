@@ -627,6 +627,14 @@ function NightDeck({
         >
           <span className="h-1 w-10 rounded-full bg-track group-hover:bg-line-strong" />
         </div>
+        {/* What the last request or the last sound did, for a reader that does not see it land beside the rule. */}
+        <p className="sr-only" role="status" data-answer="">
+          {fitting?.last
+            ? `${fitting.name} ${CHECKS.find((check) => check.kind === fitting.last!.kind)?.done}.`
+            : lastSound
+              ? `A sound of ${Math.round(lastSound.values.loudness!)} dB: ${HEARD_WORDS[lastSound.values.outcome!]}.`
+              : ''}
+        </p>
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-subtle px-3 pb-1.5">
           <p className="min-w-[240px] flex-1 text-label text-fg-2" data-epoch-rule="">
             <span className="font-medium text-fg tabular-nums">Epoch {epoch + 1}</span> · {timeline.rules[epoch]}

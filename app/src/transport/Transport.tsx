@@ -122,7 +122,10 @@ export function Transport({
         aria-valuemin={0}
         aria-valuemax={Math.round(duration)}
         aria-valuenow={Math.round(time)}
-        aria-valuetext={`${clock}, ${STAGE_WORDS[stage] ?? stage}`}
+        // While the night plays the words give the speed and the stage, and change only when the
+        // stage does: a reader that follows this control would otherwise be told a new time
+        // every second. At rest they give the time on the clock.
+        aria-valuetext={`${playing ? `Playing at ${speed} times` : clock}, ${STAGE_WORDS[stage] ?? stage}`}
         // On a narrow screen the ribbon takes a row of its own, under the controls.
         className="relative order-last h-11 min-w-0 basis-full cursor-pointer overflow-hidden rounded-[14px] sm:order-none sm:flex-1 sm:basis-0"
         onPointerDown={(event) => {
