@@ -19,7 +19,7 @@
     "format": "node scripts/format.mjs",
     "format:check": "node scripts/format.mjs --check",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run test:validate",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run test:validate && npm run test:assets",
     "night": "node packages/engine/src/cli/night.ts",
     "cohort": "node packages/engine/src/cli/cohort.ts",
     "parameters": "node packages/engine/src/cli/parameters.ts > docs/science/parameters.md && prettier --write docs/science/parameters.md",
@@ -31,6 +31,8 @@
     "policy": "npm run build:bench --workspace @remulator/app && node scripts/policy.mjs && npm run build",
     "validate": "uv run --project tools/validate python -m remulator_validate",
     "test:validate": "uv run --project tools/validate pytest -q tools/validate",
+    "assets": "uv run --project tools/assets python -m remulator_assets",
+    "test:assets": "uv run --project tools/assets pytest -q tools/assets/tests",
     "engines": "node scripts/engines.mjs"
   },
   "engines": {

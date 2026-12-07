@@ -1,0 +1,29 @@
+[project]
+name = "remulator-assets"
+version = "0.1.0"
+description = "Builds the 3D assets of Remulator, a sleep-EEG simulator, from recipes"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = ["numpy==2.5.5"]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+# Blender as a Python module: the tool that builds, bakes and exports every model. It is about
+# 0.7 GB unpacked and is installed only when a command that needs it is first run, into an
+# environment of its own beside this one.
+blender = ["bpy==5.2.5"]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+# What a plain `uv sync` installs besides the package. Other groups are opt-in.
+default-groups = ["dev"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# What is downloaded brings tests of its own. They are not this tool's.
+norecursedirs = ["cache", "work", "out", ".venv*"]
+# No cache folder: the tests are quick, and nothing is left behind in the tree.
+addopts = ["-p", "no:cacheprovider"]

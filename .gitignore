@@ -12,6 +12,7 @@ coverage
 
 # Python tools
 .venv
+.venv-blender
 __pycache__
 *.pyc
 .pytest_cache
@@ -20,6 +21,12 @@ __pycache__
 # Generated recordings: write them anywhere, they are rebuilt from a seed
 *.edf
 *.bdf
+
+# The asset build: downloads, working files such as .blend files and bakes, and what is built
+tools/assets/cache/
+tools/assets/work/
+tools/assets/out/
+tools/assets/.bin/
 
 # Working files of the reference measurements: downloads and per-night outputs
 tools/validate/reference/out/

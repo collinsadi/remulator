@@ -63,6 +63,12 @@ export default tseslint.config(
       '**/dist',
       '**/node_modules',
       '**/.venv',
+      // The asset build's own environment, downloads, working files and output: none of it is this project's code.
+      '**/.venv-blender',
+      'tools/assets/cache',
+      'tools/assets/work',
+      'tools/assets/out',
+      'tools/assets/.bin',
       'coverage',
       // Copied verbatim from its source. Never linted or changed here.
       'app/src/components/liquid-glass',

@@ -1,0 +1,79 @@
+"""Fetch an outside input into the cache: only what the lock file names, and only if its bytes match."""
+
+import hashlib
+import urllib.request
+from collections.abc import Callable, Iterable, Mapping
+from pathlib import Path
+from typing import BinaryIO
+
+from . import disk
+from .lock import Source
+from .paths import CACHE_DIR
+
+CHUNK = 1 << 20
+
+
+class FetchError(RuntimeError):
+    """A download was refused, or what arrived is not what the lock file names."""
+
+
+def sha256_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as file:
+        while chunk := file.read(CHUNK):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _open(url: str) -> BinaryIO:
+    # A plain client name: nothing about this machine or its user goes out with the request.
+    request = urllib.request.Request(url, headers={"User-Agent": "remulator-assets"})
+    return urllib.request.urlopen(request, timeout=60)  # noqa: S310 (the lock file allows https only)
+
+
+def fetch(
+    name: str,
+    sources: Mapping[str, Source],
+    cache: Path = CACHE_DIR,
+    open_url: Callable[[str], BinaryIO] = _open,
+    free: Callable[[], int] = disk.free_bytes,
+) -> Path:
+    """Return the cached file of a source, downloading it first if it is not there or not whole.
+
+    A name the lock file does not hold is refused, and so is one that another tool installs. What
+    arrives is checked against the size and the hash in the lock file before it takes its place.
+    """
+    source = sources.get(name)
+    if source is None:
+        known = ", ".join(sorted(one.name for one in sources.values() if one.via == "fetch")) or "none"
+        raise FetchError(f"'{name}' is not in the lock file, so it is not fetched. Known: {known}.")
+    if source.via != "fetch":
+        raise FetchError(f"'{name}' is installed by {source.via}, not fetched.")
+    target = cache / source.file
+    if target.exists() and target.stat().st_size == source.bytes and sha256_of(target) == source.sha256:
+        return target
+    disk.require_room(source.bytes, f"Fetching {name}", free)
+    cache.mkdir(parents=True, exist_ok=True)
+    part = target.with_name(target.name + ".part")
+    digest = hashlib.sha256()
+    size = 0
+    try:
+        with open_url(source.url) as response, part.open("wb") as out:
+            while chunk := response.read(CHUNK):
+                size += len(chunk)
+                if size > source.bytes:
+                    raise FetchError(f"'{name}' is larger than the {source.bytes} bytes the lock file names. Nothing was kept.")
+                digest.update(chunk)
+                out.write(chunk)
+        if size != source.bytes:
+            raise FetchError(f"'{name}' came as {size} bytes, not the {source.bytes} the lock file names. Nothing was kept.")
+        if digest.hexdigest() != source.sha256:
+            raise FetchError(f"'{name}' does not have the hash the lock file names. Nothing was kept.")
+        part.replace(target)
+    finally:
+        part.unlink(missing_ok=True)
+    return target
+
+
+def fetch_all(names: Iterable[str], sources: Mapping[str, Source]) -> list[Path]:
+    return [fetch(name, sources) for name in names]

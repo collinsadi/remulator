@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "name": "bpy",
+      "what": "Blender as a Python module: the tool that builds, bakes and exports every model",
+      "version": "5.2.5",
+      "url": "https://files.pythonhosted.org/packages/3b/e6/d8ff65d7c6daa32ea7c452bc61a6aa37a44dfb835cac4b5540e127ff716f/bpy-5.2.5-cp313-cp313-macosx_11_0_arm64.whl",
+      "file": "bpy-5.2.5-cp313-cp313-macosx_11_0_arm64.whl",
+      "bytes": 245209962,
+      "sha256": "c75ee3dd1f451c4807aea75bba387437ade772cf1c34843c9a70aa7f9d3dacce",
+      "licence": "GPL-3.0-or-later",
+      "role": "tool",
+      "via": "uv"
+    }
+  ]
+}
