@@ -9,7 +9,7 @@
 // Nothing here decides what is shown. It is told, and draws that.
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { texture, uniform, uv } from 'three/tsl';
+import { float, materialClearcoat, materialRoughness, mix, texture, uniform, uv } from 'three/tsl';
 import { loadBed } from './bedding';
 import type { Bed, Piece } from './bedding';
 import type { EyeShape } from './cornea';
@@ -158,7 +158,7 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
   // Which way the top of the head is, and the balls of the eyes, which are shaded by the lids over them.
   const crown = new THREE.Vector3(0, 1, 0);
   const shaded: EyeShade[] = [];
-  const heads: { node: THREE.Object3D; skin: THREE.SkinnedMesh; material: THREE.MeshStandardNodeMaterial }[] = [];
+  const heads: { node: THREE.Object3D; skin: THREE.SkinnedMesh; material: THREE.MeshSSSNodeMaterial }[] = [];
   const pending: Promise<void>[] = [];
   scene.traverse((node) => {
     const shapes = (node.userData as { eyes?: Record<string, EyeShape> }).eyes;
@@ -218,7 +218,12 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
     grows.flipY = false;
     const colour = new THREE.Color().setRGB(...grown.colour, THREE.LinearSRGBColorSpace);
     const where = texture(grows, uv());
-    if (material.map) material.colorNode = texture(material.map, uv()).mul(where.r.mul(shade.sub(1)).add(1).mul(where.g.mul(-0.6).add(1)));
+    const bare = (material.colorNode as THREE.Node<'vec4'> | null) ?? (material.map ? texture(material.map, uv()) : null);
+    if (bare) material.colorNode = bare.mul(where.r.mul(shade.sub(1)).add(1).mul(where.g.mul(-0.6).add(1)));
+    // Skin under hair does not shine: what would show between the hairs is a scalp, dull and in shade.
+    const covered = where.r.mul(shade.oneMinus());
+    material.roughnessNode = mix(materialRoughness, float(0.95), covered);
+    material.clearcoatNode = materialClearcoat.mul(covered.oneMinus());
     skin.parent?.add(cropOn(skin, grows, 1, colour, BROWS));
     // The lashes are of the hair's colour, and are there whatever the hair on the head is.
     node.traverse((part) => {
