@@ -6,7 +6,7 @@ import './look.css';
 import { texture, uv } from 'three/tsl';
 import { CAST } from '@remulator/engine';
 import type { EyeShape } from '../stage/cornea';
-import { BROWS, cropOf, cropOn, shadeUnder } from '../stage/hair';
+import { BROWS, cropOf, cropOn, lashesOf, shadeUnder } from '../stage/hair';
 import { lidsOverCorneas } from '../stage/lids';
 import type { LidEye } from '../stage/lids';
 import { frameOf, label, marksOf } from './marks';
@@ -174,6 +174,14 @@ for (const node of [...headNodes]) {
   );
   if (crop) skin.parent?.add(cropOn(skin, grows, 0, colour, crop));
   skin.parent?.add(cropOn(skin, grows, 1, colour, BROWS));
+  // The lashes are of the hair's colour, and are there whatever the hair on the head is.
+  node.traverse((part) => {
+    const mesh = part as THREE.Mesh;
+    if (mesh.isMesh && (mesh.material as THREE.Material).name === 'lashes') {
+      mesh.material = lashesOf(colour);
+      mesh.castShadow = false;
+    }
+  });
 }
 const tellOfTheEyes = (): void => {
   for (const [joint, eye] of lidEyes) {
