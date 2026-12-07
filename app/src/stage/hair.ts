@@ -148,11 +148,10 @@ export function cropOn(skin: THREE.SkinnedMesh, grows: THREE.Texture, channel: 0
   // How far up the hair this layer is: 0 at the root, 1 at the tip. Each layer is told its own.
   const up = userData('up', 'float') as unknown as THREE.Node<'float'>;
   const grown = (channel === 0 ? texture(grows, uv()).r : texture(grows, uv()).g) as THREE.Node<'float'>;
-  const material = new THREE.MeshStandardNodeMaterial();
+  // Hair drawn in layers has no highlight of its own: a layer is not a hair's surface, and a
+  // highlight worked out on it glitters where no hair would. It takes light as a dull thing does.
+  const material = new THREE.MeshLambertNodeMaterial();
   material.name = channel === 0 ? 'hair' : 'brows';
-  // Hair of this kind does not shine: light is lost among it.
-  material.roughness = 0.96;
-  material.metalness = 0;
   material.side = THREE.FrontSide;
   // Hair is shorter where it is only coming in, at its line.
   material.positionNode = positionLocal.add(normalLocal.mul(up.mul(crop.length).mul(grown.mul(0.6).add(0.4))));
