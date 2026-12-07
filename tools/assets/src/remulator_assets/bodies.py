@@ -178,6 +178,20 @@ def held_together(quads: np.ndarray) -> np.ndarray:
             return label[quads[:, 0]]
 
 
+def _upper(figure: Figure, shape: np.ndarray) -> np.ndarray:
+    """Which quads of the figure's body are of its head, its neck and its shoulders: what is matched against the head model. (F,)."""
+    return figure.quads_of("body") & (shape[figure.quads][:, :, 1].min(axis=1) > figure.joints_of(shape)["neck"][1] - BELOW)
+
+
+def laid(head: gnm.Head, rest: np.ndarray, head_joints: np.ndarray, figure: Figure, shape: np.ndarray) -> tuple[float, np.ndarray]:
+    """The scale and the move that lay a figure, as MakeHuman has it, under a sleeper's head."""
+    theirs = figure.joints_of(shape)
+    points = np.asarray(rest, dtype=np.float64)[head.within("skin_exterior", "-ears")]
+    points = points[:: max(1, len(points) // POINTS)]
+    eyes = (head_joints[head.joint_names.index("left_eye")] + head_joints[head.joint_names.index("right_eye")]) / 2
+    return lay_under(points, surface(figure, shape, _upper(figure, shape)), eyes - (theirs["l-eye"] + theirs["r-eye"]) / 2)
+
+
 def under(head: gnm.Head, rest: np.ndarray, head_joints: np.ndarray, figure: Figure, shape: np.ndarray, whole: Rig, suit: Garment) -> Body:
     """The body of a sleeper, under its head.
 
@@ -191,12 +205,8 @@ def under(head: gnm.Head, rest: np.ndarray, head_joints: np.ndarray, figure: Fig
     of_body = figure.quads_of("body")
 
     # Laid under the head. The figure's own head, neck and shoulders are what is matched.
-    theirs = figure.joints_of(shape)
-    upper = of_body & (shape[figure.quads][:, :, 1].min(axis=1) > theirs["neck"][1] - BELOW)
-    points = rest[head.within("skin_exterior", "-ears")]
-    points = points[:: max(1, len(points) // POINTS)]
-    eyes = (head_joints[head.joint_names.index("left_eye")] + head_joints[head.joint_names.index("right_eye")]) / 2
-    scale, move = lay_under(points, surface(figure, shape, upper), eyes - (theirs["l-eye"] + theirs["r-eye"]) / 2)
+    upper = _upper(figure, shape)
+    scale, move = laid(head, rest, head_joints, figure, shape)
     vertices = shape * scale + move
 
     # Brought to meet the bib: the part of the head model that goes more with its first joint than with the head.

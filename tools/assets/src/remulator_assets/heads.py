@@ -197,13 +197,21 @@ def check(
     faces: dict[str, np.ndarray],
     frame: sites.Frame,
     eyes: dict[str, dict[str, float]],
+    among: str | None = None,
+    joint_names: tuple[str, ...] | None = None,
 ) -> list[str]:
-    """Everything about the written file that is not as the model has it, or not as the head was measured."""
+    """Everything about the written file that is not as the model has it, or not as the head was measured.
+
+    A file holds a head alone, on the head model's own joints. Or, with `among`, it holds a
+    whole sleeper: the head is then the mesh of that name among others, and `joints` and
+    `joint_names` are the sleeper's.
+    """
     document, binary = glb.read(path)
     failures: list[str] = []
-    meshes = document.get("meshes", [])
+    meshes = [mesh for mesh in document.get("meshes", []) if among is None or mesh.get("name") == among]
     if len(meshes) != 1:
-        return [f"the file holds {len(meshes)} meshes, not one"]
+        return [f"the file holds {len(meshes)} meshes of a head, not one"]
+    joint_names = joint_names or head.joint_names
     primitives = meshes[0]["primitives"]
     materials = [document["materials"][one["material"]]["name"] for one in primitives]
     if sorted(materials) != sorted(gnm.PARTS):
@@ -219,7 +227,7 @@ def check(
         wanted = np.unique(head.quads[parts == gnm.PARTS.index(material)])
         positions = glb.accessor(document, binary, primitive["attributes"]["POSITION"])
         # Each written vertex is one of the model's, though a seam in the texture may write one twice.
-        source = _nearest(positions, rest[wanted])
+        source = nearest(positions, rest[wanted])
         apart = float(np.abs(positions - rest[wanted][source]).max())
         if apart > CLOSE:
             failures.append(f"{material}: a vertex lies {apart * 1000:.4f} mm from where the model has it")
@@ -241,9 +249,9 @@ def check(
     else:
         nodes = document["nodes"]
         found = [nodes[index]["name"] for index in skins[0]["joints"]]
-        if found != list(head.joint_names):
-            failures.append(f"the joints are {found}, not {list(head.joint_names)}")
-        for index, name, place in zip(skins[0]["joints"], head.joint_names, joints, strict=False):
+        if found != list(joint_names):
+            failures.append(f"the joints are {found}, not {list(joint_names)}")
+        for index, name, place in zip(skins[0]["joints"], joint_names, joints, strict=False):
             turn = nodes[index].get("rotation", [0, 0, 0, 1])
             if max(abs(turn[0]), abs(turn[1]), abs(turn[2])) > 1e-6:
                 failures.append(f"the joint {name} is turned at rest: {turn}")
@@ -286,7 +294,7 @@ def check(
     return failures
 
 
-def _nearest(points: np.ndarray, among: np.ndarray) -> np.ndarray:
+def nearest(points: np.ndarray, among: np.ndarray) -> np.ndarray:
     """For each point, the place in `among` of the one nearest to it."""
     out = np.empty(len(points), dtype=np.int64)
     for start in range(0, len(points), 2048):

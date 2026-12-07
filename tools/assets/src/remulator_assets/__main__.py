@@ -7,6 +7,7 @@
     python -m remulator_assets head                     build the model's middle head, write it as glTF, check it
     python -m remulator_assets head --seed N            the same for the head a seed gives
     python -m remulator_assets head NAME                the same for a sleeper's head, from its recipe
+    python -m remulator_assets sleeper NAME             build a whole sleeper: that head on a body of the sleeper's build, dressed
     python -m remulator_assets candidates 1-18          the heads of a run of seeds, side by side in one file, to choose from
     python -m remulator_assets keep NAME --seed N --circumference 0.58 --skin 0.13,0.05,0.025
                                                         write a sleeper's recipe: the numbers a seed gives, the head's size,
@@ -27,6 +28,8 @@ from collections.abc import Sequence
 from . import disk
 from .fetch import FetchError, fetch, pin
 from .lock import LockError, load_lock
+from .cast import NotInTheCast
+from .makehuman import NotAFigure
 from .recipes import BadRecipe
 from .paths import BLENDER_ENV, CACHE_DIR, TOOL_DIR
 
@@ -35,7 +38,7 @@ EXIT_FAILED = 1
 EXIT_USAGE = 2
 
 # Commands that import Blender.
-NEEDS_BLENDER = frozenset({"doctor", "head", "candidates"})
+NEEDS_BLENDER = frozenset({"doctor", "head", "sleeper", "candidates"})
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -53,6 +56,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     one = commands.add_parser("head", help="build a head, write it as glTF, and check what was written")
     one.add_argument("name", nargs="?", help="a sleeper, by the name of its recipe. With no name and no seed: the model's middle head")
     one.add_argument("--seed", type=int, help="the head this seed gives")
+    whole = commands.add_parser("sleeper", help="build a whole sleeper of the cast: its head on a body of its build, dressed")
+    whole.add_argument("name", help="a sleeper, by the name of its recipe")
     kept = commands.add_parser("keep", help="write a sleeper's recipe: the numbers a seed gives, and the size the head is to be")
     kept.add_argument("name")
     kept.add_argument("--seed", type=int, required=True)
@@ -100,6 +105,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print("A head is a sleeper's or a seed's, not both.", file=sys.stderr)
                 return EXIT_USAGE
             return heads.of_sleeper(args.name) if args.name else heads.middle() if args.seed is None else heads.of_seed(args.seed)
+        if args.command == "sleeper":
+            from . import sleepers
+
+            return sleepers.of(args.name)
         if args.command == "keep":
             from . import heads
 
@@ -108,7 +117,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             from .candidates import run, seeds_of
 
             return run(seeds_of(args.seeds), args.spread, args.name)
-    except (FetchError, disk.NoRoom, BadRecipe, ValueError) as error:
+    except (FetchError, disk.NoRoom, BadRecipe, NotInTheCast, NotAFigure, FileNotFoundError, ValueError) as error:
         print(error, file=sys.stderr)
         return EXIT_FAILED
     return EXIT_USAGE
