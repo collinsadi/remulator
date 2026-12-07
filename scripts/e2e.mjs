@@ -792,7 +792,10 @@ try {
     await plain.keyboard.press('ArrowRight');
     await plain.waitForFunction((was) => document.querySelector('input.plain-range')?.getAttribute('aria-valuetext') !== was, before);
     await plain.keyboard.press('ArrowLeft');
-    if (shots) await plain.screenshot({ path: `${shots}/plain-sleeper.png` });
+    if (shots) {
+      await plain.waitForTimeout(500);
+      await plain.screenshot({ path: `${shots}/plain-sleeper.png` });
+    }
     await plain.keyboard.press('Escape');
     // The sheet has gone before the next one is asked for: a press that lands on its way out opens nothing.
     await plain.getByRole('dialog').waitFor({ state: 'detached' });
@@ -804,7 +807,11 @@ try {
     const size = await look.boundingBox();
     assert.ok(size.width >= 44 && size.height >= 28, `the switch is ${size.width} by ${size.height}`);
     assert.equal(await plain.getByText('Notifications').count(), 0);
-    if (shots) await plain.screenshot({ path: `${shots}/plain-settings.png` });
+    if (shots) {
+      // Once the sheet has come all the way in.
+      await plain.waitForTimeout(500);
+      await plain.screenshot({ path: `${shots}/plain-settings.png` });
+    }
     assert.deepEqual(said, []);
     await plain.context().close();
   });
