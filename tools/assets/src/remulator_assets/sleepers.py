@@ -124,6 +124,8 @@ def poses_of(one: heads.Made, body: bodies.Body) -> dict[str, dict[str, object]]
 
 # The ways a sleeper lies, in the order a bed's sheets are built in: the first is how they are made, the rest are shapes they can take.
 LYING = ("back", "left", "right", "front")
+# The name of the picture, beside a bed's file, of how open one of its things is to the light from all round.
+SHADE = "{}-shade.png"
 
 
 def bed_of(seed: int, one: heads.Made, body: bodies.Body, told: dict[str, dict[str, object]]) -> dict[str, dict[str, bedding.Sheet]]:
@@ -141,9 +143,14 @@ def write_bed(name: str, seed: int, one: heads.Made, body: bodies.Body, told: di
     from .blender import export, scene
 
     sheets = bed_of(seed, one, body, told)
+    # How open each point of the bed is to the light from all round, as a picture beside the file for each of its three things.
+    pictures = bedding.shades({pose: all_over(body, lying(one, body, told, pose)) for pose in LYING}, sheets)
+    folder = OUT_DIR / "sleepers" / name
+    for thing, picture in pictures.items():
+        png.write(folder / SHADE.format(thing), picture)
     scene.empty()
-    made = [in_blender.mattress(), *(in_blender.laid(thing, by_pose) for thing, by_pose in sheets.items())]
-    path = export.gltf(OUT_DIR / "sleepers" / name / "bed.gltf", *made)
+    made = [in_blender.mattress(SHADE.format("mattress")), *(in_blender.laid(thing, by_pose, SHADE.format(thing)) for thing, by_pose in sheets.items())]
+    path = export.gltf(folder / "bed.gltf", *made)
     failures = check_bed(path, sheets)
     for line in failures:
         print(f"FAIL  {line}")
@@ -159,6 +166,14 @@ def check_bed(path: Path, sheets: dict[str, dict[str, bedding.Sheet]]) -> list[s
     meshes = {mesh["name"]: mesh for mesh in document.get("meshes", [])}
     if set(meshes) != {"mattress", *sheets}:
         return [f"the bed's file holds {sorted(meshes)}, not a mattress and {sorted(sheets)}"]
+    # Each thing names its picture, and the picture is there, with a tile for each way of lying.
+    noted = {node["name"]: node.get("extras", {}) for node in document.get("nodes", [])}
+    tall = {"mattress": len(bedding._grid(bedding.MATTRESS[2], bedding.MATTRESS[3], bedding.SEEN_CELL))}
+    tall |= {thing: next(iter(by_pose.values())).points.shape[0] for thing, by_pose in sheets.items()}
+    for thing, rows in tall.items():
+        picture = path.parent / str(noted.get(thing, {}).get("shade", ""))
+        if not picture.is_file() or png.read(picture).shape[0] != rows * len(LYING):
+            failures.append(f"the {thing} has no picture of how open it is to the light, or not one with a tile for each of {LYING}")
     left, right, head, foot = bedding.MATTRESS
     block = glb.accessor(document, binary, meshes["mattress"]["primitives"][0]["attributes"]["POSITION"])
     reach = np.array([[left, -bedding.DEEP, head], [right, 0.0, foot]])

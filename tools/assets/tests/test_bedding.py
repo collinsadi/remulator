@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from remulator_assets import bedding
-from remulator_assets.bedding import CELL, EDGE, FLAT, FULL, LIP, LONG, MATTRESS, PLUMP, SEAM, SQUARE, THIN, TUCK, UNDER, WIDE, Field
+from remulator_assets.bedding import CELL, EDGE, FLAT, FLOOR, FULL, LIP, LONG, MATTRESS, PLUMP, SEAM, SEEN_CELL, SQUARE, THIN, TUCK, UNDER, WIDE, Field
 
 LEFT, RIGHT, HEAD, FOOT = MATTRESS
 # A cloth's points across the bed and along it, and how many of them make one stitched square.
@@ -256,3 +256,99 @@ def test_a_bed_has_a_pillow_and_a_duvet_for_each_way_of_lying(sam):
         assert np.abs(by_pose["left"].points - by_pose["back"].points).max() > 0.02
     # The mattress is long enough for the sleeper and wide enough for either side.
     assert HEAD < -0.37 and FOOT > EDGE + LONG and LEFT < -0.6 and RIGHT > 0.6
+
+
+UP = np.array([0.0, 1.0, 0.0])
+
+
+def test_the_bed_is_seen_from_above_as_the_top_of_everything_on_it():
+    bare = bedding.seen_from_above()
+    assert bare.at(np.array([[0.0, 9.0, 1.0]]))[0] == 0.0
+    # Beside the mattress there is the floor, half a metre down.
+    assert bare.at(np.array([[RIGHT + 0.1, 9.0, 1.0], [0.0, 9.0, HEAD - 0.1]])).tolist() == [-FLOOR, -FLOOR]
+    # A sleeper is as high as their highest point, there and a cell round about, and nowhere else.
+    box = np.array([[0.2, 0.3, 0.5], [0.2, 0.1, 0.5], [0.23, 0.25, 0.5]])
+    top = bedding.seen_from_above(box)
+    assert np.isclose(top.at(np.array([[0.2, 0.0, 0.5]]))[0], 0.3)
+    assert np.isclose(top.at(np.array([[0.2 + SEEN_CELL, 0.0, 0.5 - SEEN_CELL]]))[0], 0.3)
+    assert top.at(np.array([[0.2, 0.0, 0.6]]))[0] == 0.0
+    assert top.heights.shape == bare.heights.shape
+    # A sheet is as high as its points, and only where they are.
+    sheet = bedding.seen_from_above(None, box)
+    assert np.isclose(sheet.at(np.array([[0.2, 0.0, 0.5]]))[0], 0.3)
+    assert sheet.at(np.array([[0.2 + SEEN_CELL, 0.0, 0.5 - SEEN_CELL]]))[0] == 0.0
+
+
+def test_a_point_with_nothing_round_it_is_open_and_one_under_something_is_not():
+    bare = bedding.seen_from_above()
+    middle = np.array([[0.0, 0.0, 0.7]])
+    assert np.isclose(bedding.open_to(bare, middle, UP[None])[0], 1.0)
+    # A wall 30 cm high, 3 cm away along one side: about half the sky is gone, and more the nearer the wall.
+    wall = np.stack(np.meshgrid(np.array([0.03]), np.linspace(0.0, 0.3, 31), np.linspace(-0.3, 1.7, 201)), axis=-1).reshape(-1, 3)
+    top = bedding.seen_from_above(wall)
+    near, further, far = bedding.open_to(top, np.array([[0.0, 0.0, 0.7], [-0.1, 0.0, 0.7], [-0.6, 0.0, 0.7]]), np.tile(UP, (3, 1)))
+    assert 0.45 < near < 0.6 and near < further < far and np.isclose(far, 1.0)
+    # Under the wall itself, nothing.
+    assert bedding.open_to(top, np.array([[0.03, 0.0, 0.7]]), UP[None])[0] == 0.0
+    # On top of it, everything.
+    assert np.isclose(bedding.open_to(top, np.array([[0.03, 0.3, 0.7]]), UP[None])[0], 1.0)
+
+
+def test_a_slope_is_not_in_its_own_way():
+    # A ramp that rises 1 in 2 toward +X, and a point half-way up it: seen from above the ramp is higher on one side.
+    x, z = np.meshgrid(np.linspace(-0.6, 0.6, 121), np.linspace(0.2, 1.4, 121))
+    ramp = np.stack([x, 0.3 + 0.5 * x, z], axis=-1).reshape(-1, 3)
+    top = bedding.seen_from_above(ramp)
+    point = np.array([[0.0, 0.3 + SEEN_CELL * 0.5, 0.8]])
+    leaning = np.array([[-0.5, 1.0, 0.0]]) / np.hypot(0.5, 1.0)
+    assert bedding.open_to(top, point, leaning)[0] > 0.97
+    # Taken for level, the same point would lose the sky on its uphill side.
+    assert bedding.open_to(top, point, UP[None])[0] < 0.95
+
+
+def test_the_bed_s_pictures_show_the_dark_where_things_meet(lain, sam):
+    from remulator_assets import sleepers
+
+    recipe, one, body = sam
+    sheets = sleepers.bed_of(recipe.seed, one, body, sleepers.poses_of(one, body))
+    pictures = bedding.shades({pose: parts["all"] for pose, parts in lain.items()}, sheets)
+    assert list(pictures) == ["mattress", "pillow", "duvet"]
+    poses = list(lain)
+    for name, picture in pictures.items():
+        assert picture.dtype == np.uint8 and picture.ndim == 2 and picture.shape[0] % len(poses) == 0
+    # One tile for each way of lying, one under another, a pixel to each point of a sheet.
+    pillow = pictures["pillow"].reshape(len(poses), *sheets["pillow"]["back"].points.shape[:2]) / 255
+    duvet = pictures["duvet"].reshape(len(poses), *sheets["duvet"]["back"].points.shape[:2]) / 255
+    mattress = pictures["mattress"].reshape(len(poses), -1, pictures["mattress"].shape[1]) / 255
+    assert mattress.shape[1:] == (len(bedding._grid(HEAD, FOOT, SEEN_CELL)), len(bedding._grid(LEFT, RIGHT, SEEN_CELL)))
+    for tile, pose in enumerate(poses):
+        # Under the head the pillow is covered. Out at a far corner it is open, and between it is neither.
+        top = sheets["pillow"][pose].points[1:-1, 1:-1]
+        skull = lain[pose]["head"][lain[pose]["head"][:, 2] < -0.02]
+        lowest = skull[skull[:, 1].argmin()]
+        under = np.unravel_index(np.argmin(np.abs(top[:, :, 0] - lowest[0]) + np.abs(top[:, :, 2] - lowest[2])), top.shape[:2])
+        inner = pillow[tile, 1:-1, 1:-1]
+        assert inner[under] < 0.05, pose
+        assert inner[4:9, 4:9].mean() > 0.75, pose
+        assert 0.15 < np.quantile(inner, 0.5) < 0.95, pose
+        # Under the pillow and under the duvet the mattress is covered; where it shows by the pillow's side, it is partly open.
+        rows, columns = mattress.shape[1:]
+        assert mattress[tile, rows // 2, columns // 2] == 0.0, pose
+        assert mattress[tile, 12, columns // 2] == 0.0, pose
+        beside_pillow = mattress[tile, 20, 4:9]
+        assert 0.2 < beside_pillow.mean() < 1.0, pose
+        # The duvet is darker along its stitching than in the middle of its squares.
+        cloth = duvet[tile, LIP:-LIP, LIP:-LIP]
+        stitched = np.zeros(cloth.shape, dtype=bool)
+        stitched[::TO_A_SQUARE, :] = True
+        stitched[:, ::TO_A_SQUARE] = True
+        middles = cloth[TO_A_SQUARE // 2 :: TO_A_SQUARE, TO_A_SQUARE // 2 :: TO_A_SQUARE]
+        assert cloth[stitched].mean() < middles.mean() - 0.03, pose
+        assert middles.mean() > 0.8, pose
+    # Lying another way moves the shade.
+    assert np.abs(pillow[0] - pillow[1]).max() > 0.5 and np.abs(duvet[0] - duvet[1]).max() > 0.3
+    # A sheet's points are told where they are on such a picture: at the middle of their own pixel.
+    places = sheets["duvet"]["back"].places().reshape(*sheets["duvet"]["back"].points.shape[:2], 2)
+    rows, columns = places.shape[:2]
+    assert np.allclose(places[0, 0], [0.5 / columns, 0.5 / rows]) and np.allclose(places[-1, -1], [1 - 0.5 / columns, 1 - 0.5 / rows])
+

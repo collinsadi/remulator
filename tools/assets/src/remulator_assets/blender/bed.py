@@ -16,25 +16,32 @@ ROUND = 0.035
 LINEN = {"mattress": (0.58, 0.57, 0.55), "pillow": (0.68, 0.67, 0.64), "duvet": (0.46, 0.41, 0.35)}
 
 
-def _object(name: str, vertices: np.ndarray, quads: np.ndarray, uvs: np.ndarray) -> bpy.types.Object:
-    """A smooth mesh of one material. `uvs` is where each vertex is on its cloth, in metres: a metre of cloth is one unit of texture."""
+def _object(name: str, vertices: np.ndarray, quads: np.ndarray, places: np.ndarray, shade: str) -> bpy.types.Object:
+    """A smooth mesh of one material.
+
+    `places` is where each vertex is on its picture, across and down from 0 to 1, and `shade`
+    the name of that picture, beside the file: how open each point is to the light from all
+    round. The name is kept on the object as a note.
+    """
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(to_blender(vertices).tolist(), [], quads.tolist())
     mesh.polygons.foreach_set("use_smooth", np.ones(len(quads), dtype=bool))
     layer = mesh.uv_layers.new(name="UVMap")
-    layer.data.foreach_set("uv", uvs[quads].reshape(-1))
+    # Blender counts up a picture from its foot. The file that is written counts down from its head.
+    layer.data.foreach_set("uv", (places * [1.0, -1.0] + [0.0, 1.0])[quads].reshape(-1))
     mesh.materials.append(plain(name, LINEN[name], 0.92))
     mesh.update()
     made = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(made)
+    made["shade"] = shade
     return made
 
 
-def laid(name: str, sheets: Mapping[str, Sheet]) -> bpy.types.Object:
+def laid(name: str, sheets: Mapping[str, Sheet], shade: str) -> bpy.types.Object:
     """A sheet of the bed that has a shape for each way of lying: the first is how it is built, the rest are shapes it can take."""
     names = list(sheets)
     first = sheets[names[0]]
-    made = _object(name, first.vertices(), first.quads(), first.uvs.reshape(-1, 2))
+    made = _object(name, first.vertices(), first.quads(), first.places(), shade)
     made.shape_key_add(name="Basis", from_mix=False)
     for other in names[1:]:
         key = made.shape_key_add(name=other, from_mix=False)
@@ -44,12 +51,17 @@ def laid(name: str, sheets: Mapping[str, Sheet]) -> bpy.types.Object:
     return made
 
 
-def mattress() -> bpy.types.Object:
-    """The mattress: a block with rounded edges, whose top is the level a lying sleeper is set down on."""
+def mattress(shade: str) -> bpy.types.Object:
+    """The mattress: a block with rounded edges, whose top is the level a lying sleeper is set down on.
+
+    Its picture is of its top, and is read by where a point is on the mattress: its own corners
+    are given the corners of the picture.
+    """
     left, right, head, foot = MATTRESS
     corners = np.array([[x, y, z] for y in (0.0, -DEEP) for x, z in ((left, head), (right, head), (right, foot), (left, foot))])
     quads = np.array([[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]])
-    made = _object("mattress", corners, quads, corners[:, [0, 2]])
+    places = (corners[:, [0, 2]] - [left, head]) / [right - left, foot - head]
+    made = _object("mattress", corners, quads, places, shade)
     rounded = made.modifiers.new("rounded", "BEVEL")
     rounded.width = ROUND
     rounded.segments = 5

@@ -24,6 +24,13 @@ serves for one.
 
 A sheet has the same rows and columns of points for every way of lying, so that one way can be
 eased into another.
+
+The soft dark where things meet is worked out here too, once, and not where the bed is drawn: how
+open each point of the mattress, the pillow and the duvet is to the light that comes from all
+round, with the sleeper lying on them. The bed is seen from above as one surface, the top of
+everything, and from each point it is asked, in sixteen ways round, how steeply that surface
+rises within a third of a metre. A point with a head beside it gets less of the sky, and a point
+with something lying on it gets none.
 """
 
 from dataclasses import dataclass
@@ -72,6 +79,21 @@ FLAT = 0.003
 TUCK = 0.008
 # How much a point of the pillow rises each time, where nothing presses on it.
 SPRING = 0.0005
+# How far round a point is looked for what stands between it and the light from all round, as
+# steps of the grid the bed is seen from above on, and in how many ways out of the point. The
+# nearest steps are left out: that close, the grid is too coarse to tell a slope from a wall.
+LOOKS = (3, 4, 6, 8, 11, 14, 18, 23, 29, 36)
+WAYS = 16
+# That grid: how far apart its points are, and how far beside the mattress it reaches. Metres.
+SEEN_CELL = 0.01
+BESIDE = 0.3
+# How far below the top of the mattress the floor is.
+FLOOR = 0.5
+# How far over a point something has to lie before the point begins to be covered by it, and how much further before it is covered altogether.
+CLEAR = 0.012
+COVERS = 0.03
+# How far up a surface has to face (the upward part of its unit normal) before what is over it begins to cover it, and before it covers it in full.
+FACES_UP = (0.2, 0.5)
 
 
 @dataclass(frozen=True)
@@ -111,6 +133,12 @@ class Sheet:
         rows, columns = self.points.shape[:2]
         first = (np.arange(rows - 1)[:, None] * columns + np.arange(columns - 1)[None, :]).reshape(-1)
         return np.stack([first, first + columns, first + columns + 1, first + 1], axis=1)
+
+    def places(self) -> np.ndarray:
+        """Where each point is on a picture that has one pixel for each of the sheet's points: across and down, from 0 to 1, at the middle of its pixel. (R * C, 2)."""
+        rows, columns = self.points.shape[:2]
+        across, down = np.meshgrid((np.arange(columns) + 0.5) / columns, (np.arange(rows) + 0.5) / rows)
+        return np.stack([across, down], axis=-1).reshape(-1, 2)
 
 
 def _grid(start: float, end: float, cell: float) -> np.ndarray:
@@ -343,3 +371,82 @@ def pillow(points: np.ndarray) -> Sheet:
     # On the cloth the side goes on outward from the seam, as long as it is.
     on[ring] = middle + (on[ring] - middle) * (1 + 2 * np.hypot(SEAM, TUCK) / size)
     return Sheet(sheet, on)
+
+
+
+def seen_from_above(sleeper: np.ndarray | None = None, *sheets: np.ndarray) -> Field:
+    """The top of everything on the bed, seen from above: the mattress, a sleeper, and sheets, each as (N, 3) points. Beside the mattress it is the floor.
+
+    A sleeper's points are sparser than the grid in places, and each also stands for the cells
+    about it. A sheet's points are to be as close together as the grid is: see `spread`.
+    """
+    left, right, head, foot = MATTRESS
+    across = _grid(left - BESIDE, right + BESIDE, SEEN_CELL)
+    along = _grid(head - BESIDE, foot + BESIDE, SEEN_CELL)
+    x, z = np.meshgrid(across, along)
+    top = np.where((x >= left - 1e-9) & (x <= right + 1e-9) & (z >= head - 1e-9) & (z <= foot + 1e-9), 0.0, -FLOOR)
+    if sleeper is not None and len(sleeper):
+        over = _reaches(sleeper, across, along, highest=True)
+        top = np.maximum(top, _about(np.where(np.isnan(over), -np.inf, over), np.max))
+    for points in sheets:
+        over = _reaches(points, across, along, highest=True)
+        top = np.maximum(top, np.where(np.isnan(over), -np.inf, over))
+    return Field(across, along, top)
+
+
+def open_to(top: Field, points: np.ndarray, normals: np.ndarray) -> np.ndarray:
+    """How open each of some points of the bed is to the light that comes from all round, from 0 to 1. (N,).
+
+    `top` is the bed seen from above, `points` are (N, 3) and `normals` the way out of the surface
+    at each. In each of sixteen ways round a point the surface that is seen from above rises
+    more or less steeply: the steepest rise within reach is where the sky begins that way. How
+    the point's own surface slopes is left out of it, since a slope is not in its own way. And a
+    point with something lying right over it is covered.
+    """
+    cell = float(top.across[1] - top.across[0])
+
+    def high(x: np.ndarray, z: np.ndarray) -> np.ndarray:
+        return np.nan_to_num(top.at(np.stack([x, np.zeros_like(x), z], axis=1)), nan=-FLOOR)
+
+    # A surface that faces sideways or down is taken as one that leans very steeply.
+    up = np.maximum(normals[:, 1], 0.05)
+    total = np.zeros(len(points))
+    for angle in 2 * np.pi * (np.arange(WAYS) + 0.5) / WAYS:
+        way = np.array([np.cos(angle), np.sin(angle)])
+        # The angle the surface itself rises at, that way, and the angle to the highest thing seen that way.
+        own = np.arctan(-(normals[:, 0] * way[0] + normals[:, 2] * way[1]) / up)
+        rise = np.full(len(points), -np.inf)
+        for steps in LOOKS:
+            far = steps * cell
+            rise = np.maximum(rise, (high(points[:, 0] + far * way[0], points[:, 2] + far * way[1]) - points[:, 1]) / far)
+        total += np.cos(np.maximum(np.arctan(rise) - own, 0.0)) ** 2
+    # What is seen from above at a point of a steep surface may be the surface itself a little way up, which does not cover it.
+    # And a surface that faces sideways, as a cloth does where it hangs, is beside what is over it and not under it.
+    steep = np.sqrt(np.maximum(1 - up**2, 0.0)) / up
+    over = high(points[:, 0], points[:, 2]) - points[:, 1] - cell * steep
+    under = np.clip((over - CLEAR) / COVERS, 0.0, 1.0) * np.clip((normals[:, 1] - FACES_UP[0]) / (FACES_UP[1] - FACES_UP[0]), 0.0, 1.0)
+    return total / WAYS * (1 - under)
+
+
+def shades(sleeper: dict[str, np.ndarray], sheets: dict[str, dict[str, Sheet]]) -> dict[str, np.ndarray]:
+    """For the mattress and for each sheet of a bed, a grey picture of how open its points are to the light from all round.
+
+    `sleeper` is, for each way of lying, every point of the sleeper as posed and set down, and
+    `sheets` is, for each sheet by name, the sheet for each way of lying. A picture has one tile
+    for each way of lying, one under another in the order given, and in a tile one pixel for
+    each point of the sheet: white where a point is open, black where it is covered. The
+    mattress's tile has a pixel for each centimetre of its top.
+    """
+    left, right, head, foot = MATTRESS
+    x, z = np.meshgrid(_grid(left, right, SEEN_CELL), _grid(head, foot, SEEN_CELL))
+    top_of_mattress = np.stack([x, np.zeros_like(x), z], axis=-1)
+    tiles: dict[str, list[np.ndarray]] = {"mattress": [], **{name: [] for name in sheets}}
+    for pose, points in sleeper.items():
+        lying = {name: by_pose[pose] for name, by_pose in sheets.items()}
+        top = seen_from_above(points, *(spread(sheet.vertices(), sheet.quads(), 3) for sheet in lying.values()))
+        flat = top_of_mattress.reshape(-1, 3)
+        tiles["mattress"].append(open_to(top, flat, np.tile([0.0, 1.0, 0.0], (len(flat), 1))).reshape(x.shape))
+        for name, sheet in lying.items():
+            tiles[name].append(open_to(top, sheet.vertices(), _normals(sheet.points).reshape(-1, 3)).reshape(sheet.points.shape[:2]))
+    return {name: np.round(255 * np.concatenate(of, axis=0)).astype(np.uint8) for name, of in tiles.items()}
+
