@@ -51,7 +51,7 @@ export const CAST: readonly CastMember[] = [
   {
     id: 'noa',
     name: 'Noa',
-    about: 'Shows almost no alpha rhythm, as about one sleeper in ten: her wake is read from her eyes.',
+    about: 'Like about one sleeper in ten, shows almost no alpha rhythm: wake is read from the eyes.',
     profile: {
       age: 38,
       sex: 'female',
@@ -69,7 +69,7 @@ export const CAST: readonly CastMember[] = [
   {
     id: 'leo',
     name: 'Leo',
-    about: 'Fifty-two and heavier: less deep sleep, and more awakenings.',
+    about: 'A heavier build: less deep sleep, and more awakenings.',
     profile: {
       age: 52,
       sex: 'male',
@@ -87,7 +87,7 @@ export const CAST: readonly CastMember[] = [
   {
     id: 'ada',
     name: 'Ada',
-    about: 'Sixty-three: lighter sleep, smaller slow waves, fewer spindles.',
+    about: 'Lighter sleep, smaller slow waves, fewer spindles.',
     profile: {
       age: 63,
       sex: 'female',
@@ -105,7 +105,7 @@ export const CAST: readonly CastMember[] = [
   {
     id: 'kai',
     name: 'Kai',
-    about: 'Seventy-four, a morning type: light, broken sleep that ends early.',
+    about: 'A morning type: light, broken sleep that ends early.',
     profile: {
       age: 74,
       sex: 'male',
