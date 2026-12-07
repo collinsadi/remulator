@@ -900,6 +900,21 @@ def measure_band(band_edf_path, data_uv: dict, sfreq: float, table: pd.DataFrame
             f"[band]   {label}: header unit {by_label[label]['dimension']!r}, x{factor:g} to microvolts; "
             f"median {centre:.1f}, robust SD {1.4826 * float(np.median(np.abs(band[label] - centre))):.1f} uV"
         )
+    stated = None
+    if band_json_path:
+        with open(band_json_path, encoding="utf-8") as handle:
+            stated = json.load(handle).get("EEGReference")
+    described = {label: {k: by_label[label][k] for k in ("dimension", "physical_min", "physical_max", "prefilter", "sfreq")} for label in BAND_LABELS}
+    return measure_band_signals(band, data_uv, sfreq, table, stated=stated, header=described)
+
+
+def measure_band_signals(band: dict, data_uv: dict, sfreq: float, table: pd.DataFrame, *, stated=None, header=None) -> tuple[pd.DataFrame, dict]:
+    """Measure a band whose two channels are already in microvolts, under the names HB_1 and HB_2.
+
+    This is the whole of the measurement: `measure_band` only reads a file for it. A band that
+    comes from anywhere else (a simulated night, say) is measured by the same lines.
+    """
+    band = dict(band)
     per_epoch = int(round(ft.EPOCH_S * sfreq))
     n_epochs = len(table)
     lab_samples = min(len(v) for v in data_uv.values())
@@ -929,11 +944,6 @@ def measure_band(band_edf_path, data_uv: dict, sfreq: float, table: pd.DataFrame
     feature_names = [c for c in extra.columns if not c.startswith("HB_flag") and c != "HB_artifact" and not c.endswith(_NOT_FEATURE_ENDINGS)]
     merged = pd.concat([table[["stage_label"]], extra], axis=1)
     spectra, _ = spectra_by_stage(band, sfreq, table, band_clean, eeg_like=tuple(band))
-
-    stated = None
-    if band_json_path:
-        with open(band_json_path, encoding="utf-8") as handle:
-            stated = json.load(handle).get("EEGReference")
 
     labels = table["stage_label"].to_numpy()
     lab_names = [n for n in ("F3", "F4", "C3", "C4", "O1", "O2") if n in data_uv]
@@ -1029,7 +1039,7 @@ def measure_band(band_edf_path, data_uv: dict, sfreq: float, table: pd.DataFrame
 
     block = {
         "stated_reference": stated,
-        "header": {label: {k: by_label[label][k] for k in ("dimension", "physical_min", "physical_max", "prefilter", "sfreq")} for label in BAND_LABELS},
+        "header": header,
         "n_clean": int(band_clean.sum()),
         "n_flag_amplitude": int(over.sum()),
         "n_flag_flat": int(flat.sum()),

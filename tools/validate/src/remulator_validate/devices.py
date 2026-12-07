@@ -157,14 +157,12 @@ def bad_reference() -> float:
 
 # A channel of each device, to measure its hardware on.
 CHANNEL = {"psg": "F4-M1", "forehead-4": "AF7", "frontal-2": "F7-Fpz", "dry-headband": "F7-F8", "saline-14": "F3"}
-DEVICE_FILES = engine.REPOSITORY / "packages" / "engine" / "src" / "devices"
-
 
 def described(device: str) -> dict[str, Any]:
     """A device's own file, with the settings of the channel it is measured on."""
     import json
 
-    file = json.loads((DEVICE_FILES / f"{device}.json").read_text(encoding="utf-8"))
+    file = json.loads((engine.REPOSITORY / "packages" / "engine" / "src" / "devices" / f"{device}.json").read_text(encoding="utf-8"))
     channel = next(one for one in file["channels"] if one["label"] == CHANNEL[device])
     settings = {**file.get("defaults", {}), **file.get("groups", {}).get(channel.get("group", ""), {}), **channel}
     return {"file": file, "channel": channel, "settings": settings}

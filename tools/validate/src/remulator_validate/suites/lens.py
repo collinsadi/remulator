@@ -8,7 +8,7 @@ devices are measured from recordings the night command writes: see `devices.py`.
 import functools
 import re
 
-from .. import checks, devices
+from .. import checks, devices, paired
 from .registry import REGISTRY, RunContext
 
 suite = REGISTRY.suite("lens")
@@ -127,3 +127,36 @@ def _same_again(context: RunContext) -> float:
 @suite.row("lens.devices.seconds", "Time to record one night through the five devices")
 def _seconds(context: RunContext) -> float:
     return float(devices.every_device()["seconds"])
+
+
+# ---------------------------------------------------------------- a band beside a laboratory, as on real nights
+
+
+@suite.row("lens.paired.slow_wave_size", "Slow waves through a band on the forehead over their size at the frontal channels of a laboratory, in N3")
+def _paired_slow_wave_size(context: RunContext) -> float:
+    return paired.figure("delta_size_n3", context.quick)
+
+
+@suite.row("lens.paired.slow_waves_across", "Slow waves from one side of the forehead to the other over their size at one side, in N3")
+def _paired_slow_waves_across(context: RunContext) -> float:
+    return paired.figure("delta_across_n3", context.quick)
+
+
+@suite.row("lens.paired.spindle_band", "Spindle-band power through the band over that at the centre of the head, in N2")
+def _paired_spindle_band(context: RunContext) -> float:
+    return paired.figure("sigma_n2", context.quick)
+
+
+@suite.row("lens.paired.fast_activity", "Power from 30 to 45 Hz through the band over that at the frontal channels of a laboratory, in N3")
+def _paired_fast_activity(context: RunContext) -> float:
+    return paired.figure("gamma_n3", context.quick)
+
+
+@suite.row("lens.paired.alpha_awake", "The alpha rhythm through the band over that at the back of the head, in wake")
+def _paired_alpha_awake(context: RunContext) -> float:
+    return paired.figure("alpha_wake", context.quick)
+
+
+@suite.row("lens.paired.movement_swing", "How far a channel of the band is thrown when the sleeper moves, median")
+def _paired_movement_swing(context: RunContext) -> float:
+    return paired.movement_swing(context.quick)
