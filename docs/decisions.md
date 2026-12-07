@@ -1099,3 +1099,34 @@ and trousers hide the rest, and not drawing what cloth covers means skin can nev
 not crease. All six sleepers wear the same clothes.
 
 **Also considered.** Cloth made by rule from the body's own surface: a collar, cuffs and seams would all have to be invented.
+
+## A pose is written in the body's own axes, and a hand is laid on what is under it
+
+7 December 2026
+
+**Decided.** A sleeper is seen in five poses, named as the engine names how a sleeper lies: on the back, on the left side, on
+the right, on the front, and sitting upright. A pose is a turn for some of the joints. It is written joint by joint, in the
+body's own axes as it stands at rest, mostly as the way a limb is to point: the joint takes the shortest turn that gets it
+there, whatever the joints above it have done. A forearm may be told which way its palm is to face, a finger how far to
+bend, and any joint a turn in degrees. The turn of the first joint lays the whole sleeper down. The pose on the right side
+is the pose on the left, mirrored.
+
+Aiming brings a hand only near. Each pose says what each hand rests on (the bed, the top, the trousers), and when the pose is
+worked out for a sleeper the hand is laid level and the forearm lowered a degree at a time while the hand stays clear, or
+raised until it is, so that it ends four millimetres above what is under it.
+
+With each pose goes the move that sets the sleeper down: the underside of the trunk and legs on the level of the bed, with
+the head over the middle; or, sitting, the feet on the floor with the hips over the middle, and how high the seat is. The
+poses of a sleeper are written beside its file as turns and moves.
+
+**Why.** Joints here have no turn at rest, so a pose is small and plain: a list of joints and what each is turned by. Writing
+a pose as directions for limbs, and not as angles, means it can be read ("the thigh points forward, the shin down") and
+that it does not depend on how MakeHuman's figure happens to stand at rest. And bodies differ: a hand aimed by numbers
+alone hangs over a thin sleeper's belly and sinks into a stout one's.
+
+**What is not right yet.** The poses are stiff: nobody lies this straight. Cloth is carried by the joints and does not fall
+or fold, so it passes through itself behind a shoulder that has come forward, and a top's hem hangs between the thighs of
+one who sits. The head rests on nothing until there is a pillow.
+
+**Also considered.** MakeHuman's own poses: they are standing poses for other rigs. Poses made by hand in Blender and kept
+as a file: nothing here is kept that a script cannot make again.
