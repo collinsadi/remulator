@@ -2,7 +2,7 @@
 import { MODEL_VERSION } from '@remulator/engine';
 import { useEffect, useState } from 'react';
 import { choosePlainControls, glassCannotBeDrawn } from '@/lib/plain-look';
-import { canRemember, forgetEverything } from '@/lib/visited';
+import { canRemember, forgetEverything, setSingleKeys, singleKeysOn } from '@/lib/visited';
 import { Row, SwitchRow } from '@/ui/controls';
 import { Sheet } from '@/ui/Sheet';
 
@@ -20,6 +20,7 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide }: SettingsS
   const [plain, setPlain] = useState(() => document.documentElement.hasAttribute('data-plain'));
   const [changed, setChanged] = useState(false);
   const [remembers] = useState(canRemember);
+  const [keys, setKeys] = useState(singleKeysOn);
   const [forgotten, setForgotten] = useState(false);
   // Whether the moving scene could be drawn here: asked of the page each time the sheet is shown.
   const still = open && document.querySelector('[data-stage]')?.getAttribute('data-stage') === 'still';
@@ -68,10 +69,19 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide }: SettingsS
           </button>
         </p>
       )}
+      <SwitchRow
+        label="Single keys"
+        does="A letter or a sign pressed anywhere on the page does something: S, R, N, P, M, U, C, + and −. Space, the arrows and Cmd-K work either way."
+        checked={keys}
+        onChange={(next) => {
+          setKeys(next);
+          setSingleKeys(next);
+        }}
+      />
       {remembers ? (
         <Row
           label="What this page keeps"
-          does="That a night was started here, the night as it was left, that the guide was seen, and the look chosen for the controls. It stays on this computer."
+          does="That a night was started here, the night as it was left, that the guide was seen, and what is chosen on this sheet. It stays on this computer."
         >
           <button
             type="button"

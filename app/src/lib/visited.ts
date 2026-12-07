@@ -5,6 +5,7 @@
 const STORAGE_KEY = 'remulator:visited';
 const GUIDED_KEY = 'remulator:guided';
 const NIGHT_KEY = 'remulator:night';
+const KEYS_KEY = 'remulator:single-keys';
 
 export function hasVisited(): boolean {
   try {
@@ -55,6 +56,28 @@ export function keepNight(link: string): void {
     localStorage.setItem(NIGHT_KEY, link);
   } catch {
     // Nothing to keep it in.
+  }
+}
+
+/**
+ * Whether a single letter or sign pressed anywhere on the page does something (S for the speed, R
+ * for the next REM period and the rest). They do unless the visitor has turned them off: a key
+ * pressed by mistake, or said to a speech tool, should not change the night.
+ */
+export function singleKeysOn(): boolean {
+  try {
+    return localStorage.getItem(KEYS_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function setSingleKeys(on: boolean): void {
+  try {
+    if (on) localStorage.removeItem(KEYS_KEY);
+    else localStorage.setItem(KEYS_KEY, 'off');
+  } catch {
+    // Nothing to keep it in: it holds for this visit, where the switch that set it is.
   }
 }
 

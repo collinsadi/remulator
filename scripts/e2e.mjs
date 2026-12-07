@@ -546,6 +546,28 @@ try {
     await page.getByRole('button', { name: 'Pause' }).waitFor();
     await page.keyboard.press(' ');
     await page.getByRole('button', { name: 'Play' }).waitFor();
+
+    // The single keys can be turned off: a letter then does nothing, and Space and the arrows still work.
+    const single = async (on) => {
+      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      const keys = page.getByRole('dialog', { name: 'Settings' }).getByRole('switch', { name: 'Single keys' });
+      if ((await keys.getAttribute('aria-checked')) !== String(on)) await keys.click();
+      assert.equal(await keys.getAttribute('aria-checked'), String(on));
+      await page.keyboard.press('Escape');
+      await page.getByRole('dialog').waitFor({ state: 'detached' });
+      await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+    };
+    await single(false);
+    await page.keyboard.press('m');
+    assert.equal(await marks.getAttribute('aria-pressed'), before);
+    await page.keyboard.press(' ');
+    await page.getByRole('button', { name: 'Pause' }).waitFor();
+    await page.keyboard.press(' ');
+    await page.getByRole('button', { name: 'Play' }).waitFor();
+    await single(true);
+    await page.keyboard.press('m');
+    assert.notEqual(await marks.getAttribute('aria-pressed'), before);
+    await page.keyboard.press('m');
   });
 
   await step('The engine in the page makes the same nights as the one here', async () => {
@@ -740,7 +762,7 @@ try {
     await flat.locator('[data-note="scene"]').waitFor();
     // Nor can it draw the glass: the controls are plain ones, and Settings says so where the choice would be.
     await flat.locator('[data-note="glass"]').waitFor();
-    assert.equal(await flat.getByRole('switch').count(), 0);
+    assert.equal(await flat.getByRole('switch', { name: 'Plain controls' }).count(), 0);
     await picture(flat, 'no-moving-scene');
     await flat.context().close();
   });
@@ -794,7 +816,8 @@ try {
       await page.waitForTimeout(300);
       const view = await sheet.evaluate((element) => {
         const body = [...element.querySelectorAll('div')].find((div) => getComputedStyle(div).overflowY === 'auto');
-        const shown = (node) => node.offsetParent !== null && !node.closest('[hidden]');
+        // The glass kit keeps a checkbox a pixel wide inside its switch, for a form to read: that is not a second thing to set.
+        const shown = (node) => node.offsetParent !== null && !node.closest('[hidden]') && node.offsetWidth > 2;
         // A group of choices is one thing to set; so is each slider, switch, field and button of its own.
         const groups = [...body.querySelectorAll('[role="radiogroup"]')].filter(shown);
         const alone = [...body.querySelectorAll('button, [role="slider"], [role="switch"], input, select')].filter(

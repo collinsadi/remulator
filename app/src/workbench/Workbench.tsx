@@ -17,7 +17,7 @@ import { ACTIONS } from '@/actions/actions';
 import { act, useActions } from '@/actions/handlers';
 import { pageSummary } from '@/explain/notes';
 import { guidedMoments } from '@/explain/tour';
-import { hasBeenGuided, hasVisited, keepNight, lastNight, markGuided, markVisited } from '@/lib/visited';
+import { hasBeenGuided, hasVisited, keepNight, lastNight, markGuided, markVisited, singleKeysOn } from '@/lib/visited';
 import { createClock } from '@/session/clock';
 import { linkOf, openLink } from '@/session/link';
 import { SPEEDS } from '@/session/clock';
@@ -193,6 +193,8 @@ export default function Workbench() {
       )
         return;
       if (key.startsWith('Arrow') && target?.closest('[role="slider"], [role="radio"], [role="radiogroup"], [role="separator"]')) return;
+      // A letter or a sign does something only while the visitor lets single keys do things.
+      if (key.length === 1 && key !== ' ' && !singleKeysOn()) return;
       const action = ACTIONS.find((one) => 'key' in one && one.key === (key === '=' ? '+' : key));
       if (action && act(action.id)) event.preventDefault();
     };
