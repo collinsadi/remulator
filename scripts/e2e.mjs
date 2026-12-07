@@ -47,7 +47,7 @@ const stage = (target = page) => target.locator('[data-stage]');
 const stageInfo = () =>
   page.evaluate(() => {
     const made = document.querySelector('[data-stage] canvas[data-own-context]').stage;
-    return { backend: made.backend, frames: made.framesDrawn };
+    return { backend: made.backend, frames: made.framesDrawn, showing: made.showing };
   });
 
 /** How far apart two pictures of the same size are: the mean difference per channel, and the share of pixels that differ plainly. */
@@ -142,6 +142,7 @@ try {
 
     // In the fitting room the sleeper sits awake with the band on, and does what is asked.
     assert.equal(await page.locator('[data-workbench]').getAttribute('data-phase'), 'fitting');
+    assert.deepEqual((await stageInfo()).showing, { room: 'studio', pose: 'upright' });
     await page.getByRole('button', { name: 'Close your eyes' }).click();
     const said = page.locator('[data-last-asked]');
     await said.waitFor();
@@ -156,6 +157,17 @@ try {
     await page.keyboard.press('End');
     await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 15_000 });
     await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    // The sleeper has lain down: the fitting room has given way to the bedroom, and the night begins as it was set to.
+    await page.waitForFunction(
+      () => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.room === 'bedroom',
+      null,
+      { timeout: 15_000 }
+    );
+    assert.equal((await stageInfo()).showing.pose, 'back');
+    if (shots) {
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${shots}/first-night.png` });
+    }
     // A first night is guided, and runs by itself from its first moment.
     await page.locator('[data-guide="lights-out"]').waitFor({ timeout: 15_000 });
     await page.waitForFunction(
