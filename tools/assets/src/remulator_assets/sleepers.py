@@ -24,7 +24,7 @@ def worked_out(name: str) -> tuple[recipes.Recipe, heads.Made, bodies.Body]:
     """A sleeper of the cast as arrays: its recipe, its head, and the body under it."""
     recipe, who = recipes.load(name), cast.who(name)
     head, figure = inputs.head(), inputs.figure()
-    one = heads.made(recipe.identity, recipe.circumference, skinned=True)
+    one = heads.made(recipe.identity, recipe.circumference, True, recipe.hair, recipe.seed)
     sex = bodies.SEXES[who.sex]
     # A body made larger to suit its head weighs more for its height: the build is found for the body as it will stand.
     larger, _ = bodies.laid(head, one.rest, one.joints, figure, figure.shape(figure.build_for(sex, who.age, who.bmi)))
@@ -140,6 +140,7 @@ def of(name: str) -> int:
     under = (np.asarray(one.rest, dtype=np.float64)[bib], normals(head, one.rest)[bib])
     rest += [in_blender.cloth(piece, joints, body.joint_names, CLOTH[piece.name], under) for piece in body.clothes]
     export.gltf(path, top, *rest, joints)
+    heads.tidy(path.parent)
     write_poses(recipe.name, one, body)
 
     beside = sorted(one for one in path.parent.iterdir() if one != path and (one.stem == path.stem or one.suffix == ".png"))
