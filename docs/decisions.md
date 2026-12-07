@@ -881,3 +881,40 @@ from holds a word that sorts people into groups by descent. A built head's file 
 - Leaving the head as it came and making it larger or smaller when it is drawn. The sites behind the ears keep an
   electrode's width from the ear, which does not grow with the head, so the sites are measured on the head at its final
   size.
+
+## A sleeper's faces are worked out on each head from the model's own directions
+
+7 December 2026
+
+**Decided.** A head is built with seven faces, each an offset for every vertex, to be added at any strength and together:
+`eyes_closed`, `lids_up` and `lids_down` (the lids as the eye looks 30 degrees up or down), `mouth_open` (a jaw fallen open by
+12 degrees), `brow_tension`, `jaw_clench` and `twitch`. They are what the engine's record of the body asks a face to do.
+
+Each is found on the head it is for. A face is asked for by what must move and what must stay: the edges of the lids are to
+meet a fifth of the way up from the lower lid, on the surface of the eye, while the corners of the eye, the brow and the cheek
+stay; the lower teeth, the chin and the tongue are to turn with the jaw while the upper lip and the nose stay. The numbers
+for one block of the model's 383 directions (an eye's region, or the lower face) that come nearest are found by least squares.
+Where the directions fall short, the rest is put on the vertices themselves: the upper lid's edge is carried the last of the
+way onto the lower, with the lid near it following; teeth and tongue go exactly where the jaw takes them. Clenched teeth are
+made on the surface, a swelling of 1.6 mm over the angle of the jaw, since the model has no such face.
+
+**Why.** The model names twenty faces and none is the face of someone asleep. Its wink leaves the lids 2.4 mm apart and moves
+the brow and the cheek 5 mm; its tightest face leaves them 1.8 mm apart. Asked as above, its directions bring the lids within
+0.8 mm of meeting and move the brow under 2 mm, which is a closed eye and not a squeezed one, and the last of the gap is
+closed on the vertices. The faces are found on each head because lids differ: the closed eyes of the model's middle head, put
+on 24 other heads, left the lids 0.2 to 2.0 mm apart, more than 0.3 mm on 43 of 48 eyes.
+
+The jaw's axis is read from the model: in its own open-mouthed faces the lower teeth turn, to within a millimetre, about a
+level axis that crosses the middle of the head below and in front of the joint, as a jaw does when it opens.
+
+**How it is held.** On three heads: closed lids meet within 0.3 mm from either edge (0.16 at worst on thirty), also under a
+tense brow; no lid lies more than 0.4 mm further into the eye than at rest; a face of the eyes moves nothing of the mouth and
+a face of the mouth nothing of the brow, the upper teeth or the eyes, and none moves the back of the head; teeth and tongue
+keep their shape as the jaw opens.
+
+**What is not right yet.** A face is a straight path for each vertex. Half-way to closed, the edge of a lid cuts up to
+0.8 mm into the swell of the cornea, and under closed lids the cornea moves as the eye does. Both are for where the head is
+drawn, which is to push a lid out of the eye wherever the eye points. The open mouth is unlit inside.
+
+**Also considered.** The model's named faces as they are. Faces sculpted by hand: nothing here is made by hand, and they
+would fit one head. One set of numbers for every head: the figures above.

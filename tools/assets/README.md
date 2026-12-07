@@ -75,7 +75,10 @@ A head's file is one binary glTF, in the model's own axes: metres, +Y up, the fa
 sleeper's left toward +X. It holds:
 
 - the mesh in five parts, each with its own material: skin, eye, cornea, teeth, tongue;
-- a morph target for each face the head can make;
+- a morph target for each face a sleeper makes: `eyes_closed`, `lids_up`, `lids_down`, `mouth_open`,
+  `brow_tension`, `jaw_clench`, `twitch`. `expressions.py` works them out on each head from the
+  model's own directions for the face, so that on that head the lids meet and the teeth go with
+  the jaw;
 - one skin of four joints (neck, head, left eye, right eye), none of which is turned at rest, so
   that a turn given to a joint is a turn in the head's axes;
 - in the `extras` of the mesh's node, a `frame`: `sites`, the place of each of 77 electrode
