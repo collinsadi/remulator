@@ -28,6 +28,7 @@ import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
 import { clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
 import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
+import { askFor } from '@/stage/asked';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
 import { Dock, type DockItem } from '@/ui/Dock';
@@ -76,6 +77,11 @@ export default function Workbench() {
   // visitor who has been here before finds the night as they left it.
   const [opened] = useState(() => openLink(location.hash) ?? (hasVisited() ? openLink(lastNight() ?? '') : null));
   const [setup, setSetup] = useState<Setup>(() => opened?.setup ?? firstSetup());
+  // The stage is asked for whoever sleeps tonight, with their hair as it now is.
+  const { type: hairType, style: hairStyle, density: hairDensity, lengthCm: hairLength } = setup.profile.hair;
+  useEffect(() => {
+    askFor({ id: setup.sleeperId, hair: { type: hairType, style: hairStyle, density: hairDensity, lengthCm: hairLength } });
+  }, [setup.sleeperId, hairType, hairStyle, hairDensity, hairLength]);
   const [phase, setPhase] = useState<Phase>(() => (opened || hasVisited() ? 'night' : 'sleeper'));
   // What the top of the page has to say: that a link was copied, or that the one opened may not give the night it was made from.
   const [word, setWord] = useState<string | null>(() =>
