@@ -88,17 +88,19 @@ def pin(
     open_url: Callable[[str], BinaryIO] = _open,
     free: Callable[[], int] = disk.free_bytes,
     most: int = FIRST_READ,
+    name: str | None = None,
 ) -> tuple[Path, int, str]:
     """Bring a file that the lock file does not name yet into the cache, and say its size and its hash.
 
     It is how an entry of the lock file is first written: the file is read once, measured, and
     left in the cache under its own name. Nothing of it is unpacked or used. The fetch step takes
     it up only once the lock file names it with that size and that hash, and then without asking
-    the network again.
+    the network again. The file is kept under the last part of its address, or under `name`
+    where that says too little: an archive of a repository at one commit is named by the commit.
     """
     if not url.startswith("https://"):
         raise FetchError("Only an https address is read.")
-    name = url.rsplit("/", 1)[-1]
+    name = name or url.rsplit("/", 1)[-1]
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name):
         raise FetchError(f"'{name}' is not a plain file name.")
     disk.require_room(most, f"Reading {name}", free)

@@ -47,6 +47,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands.add_parser("sources", help="list what the lock file holds")
     pinning = commands.add_parser("pin", help="read a file the lock file does not name yet into the cache, and say its size and hash")
     pinning.add_argument("url")
+    pinning.add_argument("--as", dest="name", help="the name to keep the file under, where the address ends in too little of one")
+    pinning.add_argument("--most-mb", type=int, default=1024, help="stop, and keep nothing, if the file is larger than this")
     commands.add_parser("doctor", help="show that Blender runs here, and how much room is left")
     one = commands.add_parser("head", help="build a head, write it as glTF, and check what was written")
     one.add_argument("name", nargs="?", help="a sleeper, by the name of its recipe. With no name and no seed: the model's middle head")
@@ -78,7 +80,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"{name}: {path.relative_to(TOOL_DIR)} ({path.stat().st_size} bytes, hash as locked)")
             return EXIT_OK
         if args.command == "pin":
-            path, size, digest = pin(args.url)
+            path, size, digest = pin(args.url, most=args.most_mb << 20, name=args.name)
             print(f"{path.relative_to(TOOL_DIR)}: {size} bytes")
             print(f"sha256 {digest}")
             print("It is used once the lock file names it with this size and this hash.")

@@ -124,6 +124,15 @@ def test_a_first_read_takes_only_a_plain_file_from_an_https_address(tmp_path, ur
     assert asked == [] and list(tmp_path.iterdir()) == []
 
 
+def test_a_first_read_may_be_kept_under_a_name_of_its_own(tmp_path):
+    asked: list[str] = []
+    path, size, _ = pin("https://example.org/archive/0123abcd.tar.gz", tmp_path, serving(BODY, asked), ROOMY, name="tool-0123abc.tar.gz")
+    assert path == tmp_path / "tool-0123abc.tar.gz" and size == len(BODY)
+    with pytest.raises(FetchError, match="plain file name"):
+        pin("https://example.org/archive/0123abcd.tar.gz", tmp_path, serving(BODY, asked), ROOMY, name="../out.tar.gz")
+    assert [one.name for one in tmp_path.iterdir()] == ["tool-0123abc.tar.gz"]
+
+
 def test_a_first_read_stops_at_its_limit_and_keeps_nothing(tmp_path):
     with pytest.raises(FetchError, match="larger than"):
         pin("https://example.org/head.npz", tmp_path, serving(BODY, []), ROOMY, most=100)
