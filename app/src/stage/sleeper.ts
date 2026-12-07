@@ -13,6 +13,8 @@ import { texture, uniform, uv } from 'three/tsl';
 import { loadBed } from './bedding';
 import type { Bed, Piece } from './bedding';
 import type { EyeShape } from './cornea';
+import { eyesOf, lidEdges } from './eyes';
+import type { EyeShade } from './eyes';
 import { BROWS, cropOf, cropOn, lashesOf, shadeUnder } from './hair';
 import type { Hair } from './hair';
 import { lidsOverCorneas } from './lids';
@@ -126,7 +128,8 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
     if (front?.name === 'cornea') {
       front.color.set(0x000000);
       front.opacity = 1;
-      front.roughness = 0.04;
+      // Wet, and not a mirror: a lamp shows in it as a soft point of light, large enough to be seen.
+      front.roughness = 0.14;
       front.transparent = true;
       front.depthWrite = false;
       front.blending = THREE.AdditiveBlending;
@@ -152,6 +155,9 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
   // The head is the node that says how its eyes are shaped. Its skin is drawn by a material that
   // can be given steps of its own: the one the file gives it, as a node material.
   const lidEyes: [THREE.Object3D, LidEye][] = [];
+  // Which way the top of the head is, and the balls of the eyes, which are shaded by the lids over them.
+  const crown = new THREE.Vector3(0, 1, 0);
+  const shaded: EyeShade[] = [];
   const heads: { node: THREE.Object3D; skin: THREE.SkinnedMesh; material: THREE.MeshStandardNodeMaterial }[] = [];
   const pending: Promise<void>[] = [];
   scene.traverse((node) => {
@@ -165,6 +171,13 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
       told.push(eye);
       lidEyes.push([joint, eye]);
     }
+    node.traverse((part) => {
+      const mesh = part as THREE.Mesh;
+      if (!mesh.isMesh || (mesh.material as THREE.Material | undefined)?.name !== 'eye' || !told.length) return;
+      const eyes = eyesOf(mesh.material as THREE.Material, told, crown);
+      mesh.material = eyes.material;
+      shaded.push(eyes);
+    });
     // The head says which picture beside it tells how much flesh is behind its skin.
     const thickness = (node.userData as { skin?: { thickness?: string } }).skin?.thickness;
     node.traverse((part) => {
@@ -316,6 +329,9 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
     setFaces(weights) {
       for (const mesh of morphed)
         for (const [name, place] of Object.entries(mesh.morphTargetDictionary!)) mesh.morphTargetInfluences![place] = weights[name] ?? 0;
+      // The lids' shade on the eyes goes where the lids go.
+      const edges = lidEdges(weights.eyes_closed ?? 0, weights.lids_up ?? 0, weights.lids_down ?? 0);
+      for (const eyes of shaded) eyes.setLids(edges);
     },
     setPose(name, toward, by = 0) {
       pose = name ? (poses[name] ?? null) : null;
@@ -356,6 +372,7 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
         eye.ahead.set(0, 0, 1).transformDirection(joint.matrixWorld);
         // Straight ahead is the way the joint above the eye faces: the head's.
         eye.straight.set(0, 0, 1).transformDirection((joint.parent ?? joint).matrixWorld);
+        crown.set(0, 1, 0).transformDirection((joint.parent ?? joint).matrixWorld);
       }
     },
     reach() {
