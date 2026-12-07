@@ -74,9 +74,9 @@ def build(name: str, identity: np.ndarray | None, path: Path, circumference: flo
     return 0 if not failures else 1
 
 
-def keep(name: str, seed: int, circumference: float) -> int:
-    """Write a sleeper's recipe: the numbers the seed gives, the seed, and the size the head is to be."""
-    recipe = recipes.Recipe(name, seed, circumference, inputs.sampler().identity(seed))
+def keep(name: str, seed: int, circumference: float, tone: tuple[float, float, float]) -> int:
+    """Write a sleeper's recipe: the numbers the seed gives, the seed, the size the head is to be and the tone of its skin."""
+    recipe = recipes.Recipe(name, seed, circumference, tone, inputs.sampler().identity(seed))
     path = recipes.write(recipe)
     print(f"Wrote {path.relative_to(TOOL_DIR)}: the head of seed {seed}, to be {circumference * 100:.1f} cm round")
     return 0

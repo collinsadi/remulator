@@ -8,8 +8,9 @@
     python -m remulator_assets head --seed N            the same for the head a seed gives
     python -m remulator_assets head NAME                the same for a sleeper's head, from its recipe
     python -m remulator_assets candidates 1-18          the heads of a run of seeds, side by side in one file, to choose from
-    python -m remulator_assets keep NAME --seed N --circumference 0.58
-                                                        write a sleeper's recipe: the numbers a seed gives, and the head's size
+    python -m remulator_assets keep NAME --seed N --circumference 0.58 --skin 0.13,0.05,0.025
+                                                        write a sleeper's recipe: the numbers a seed gives, the head's size,
+                                                        and what its skin reflects of red, green and blue
 
 A command that needs Blender is run again in an environment of its own, which is made the first
 time one is asked for: Blender is 0.7 GB, and nothing else here should have to carry it.
@@ -54,6 +55,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     kept.add_argument("name")
     kept.add_argument("--seed", type=int, required=True)
     kept.add_argument("--circumference", type=float, required=True, help="round the finished head, in metres")
+    kept.add_argument("--skin", required=True, help="what the skin reflects of red, green and blue, in linear light: three numbers from 0 to 1")
     sheet = commands.add_parser("candidates", help="the heads of a run of seeds, side by side in one file, to choose from by eye")
     sheet.add_argument("seeds", help="the seeds: 7, 1-18 or 3,9,40-42")
     sheet.add_argument("--spread", type=float, default=1.0, help="how far from the middle of its kind a head may fall (1: as heads are)")
@@ -99,7 +101,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "keep":
             from . import heads
 
-            return heads.keep(args.name, args.seed, args.circumference)
+            return heads.keep(args.name, args.seed, args.circumference, tuple(float(one) for one in args.skin.split(",")))
         if args.command == "candidates":
             from .candidates import run, seeds_of
 

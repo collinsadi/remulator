@@ -1,8 +1,9 @@
 """A sleeper's recipe: the numbers of a head and the seed they were drawn from.
 
-A recipe is all that is kept of a sleeper's head: a name, the seed, the 253 numbers the seed gave,
-and how far round the finished head is to be. It holds no word about the sleeper. Who a sleeper is
-(an age, a sex, a way of sleeping) is the engine's to say, in its cast, and nothing here adds to it.
+A recipe is all that is kept of a sleeper's head: a name, the seed, how far round the finished
+head is to be, the tone of its skin as three numbers, and the 253 numbers the seed gave. It holds
+no word about the sleeper. Who a sleeper is (an age, a sex, a way of sleeping) is the engine's to
+say, in its cast, and nothing here adds to it.
 """
 
 import json
@@ -17,7 +18,7 @@ from .paths import TOOL_DIR
 
 RECIPES_DIR = TOOL_DIR / "recipes" / "sleepers"
 # What a recipe holds, and nothing else.
-KEYS = ("name", "seed", "circumference", "identity")
+KEYS = ("name", "seed", "circumference", "skin", "identity")
 IDENTITY_NUMBERS = 253
 # How far round a grown head may be, in metres.
 SMALLEST, LARGEST = 0.50, 0.65
@@ -32,6 +33,7 @@ class Recipe:
     name: str
     seed: int
     circumference: float  # round the finished head through Fpz, T7, Oz and T8, in metres
+    skin: tuple[float, float, float]  # what the skin itself reflects of red, green and blue, in linear light: each from 0 to 1
     identity: np.ndarray  # (253,) the numbers the seed gave
 
     def __post_init__(self) -> None:
@@ -43,12 +45,17 @@ class Recipe:
             raise BadRecipe(f"{self.name}: how far round the head is must be a number, not {self.circumference!r}")
         if not SMALLEST <= self.circumference <= LARGEST:
             raise BadRecipe(f"{self.name}: a head is {SMALLEST} to {LARGEST} m round, not {self.circumference}")
+        tone = self.skin
+        if not isinstance(tone, tuple) or len(tone) != 3 or any(isinstance(one, bool) or not isinstance(one, int | float) for one in tone):
+            raise BadRecipe(f"{self.name}: a skin's tone is three numbers")
+        if not all(0.0 < one < 1.0 for one in tone):
+            raise BadRecipe(f"{self.name}: each number of a skin's tone lies between 0 and 1, not {tone}")
         if self.identity.shape != (IDENTITY_NUMBERS,) or not np.isfinite(self.identity).all():
             raise BadRecipe(f"{self.name}: a head is {IDENTITY_NUMBERS} numbers")
 
 
 def read(path: Path) -> Recipe:
-    """Read a recipe, and refuse one that holds anything but its four things."""
+    """Read a recipe, and refuse one that holds anything but its five things."""
     try:
         held = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
@@ -60,7 +67,10 @@ def read(path: Path) -> Recipe:
     numbers = held["identity"]
     if not isinstance(numbers, list) or any(isinstance(one, bool) or not isinstance(one, int | float) for one in numbers):
         raise BadRecipe(f"{path.name}: a head is {IDENTITY_NUMBERS} numbers")
-    return Recipe(held["name"], held["seed"], held["circumference"], np.asarray(numbers, dtype=np.float32))
+    tone = held["skin"]
+    if not isinstance(tone, list):
+        raise BadRecipe(f"{path.name}: a skin's tone is three numbers")
+    return Recipe(held["name"], held["seed"], held["circumference"], tuple(tone), np.asarray(numbers, dtype=np.float32))
 
 
 def load(name: str, folder: Path = RECIPES_DIR) -> Recipe:
@@ -84,7 +94,8 @@ def write(recipe: Recipe, folder: Path = RECIPES_DIR) -> Path:
         raise BadRecipe(f"{recipe.name}: a recipe holds numbers")
     path = folder / f"{recipe.name}.json"
     path.write_text(
-        f'{{\n  "name": {json.dumps(recipe.name)},\n  "seed": {recipe.seed},\n  "circumference": {recipe.circumference!r},\n  "identity": [{numbers}]\n}}\n',
+        f'{{\n  "name": {json.dumps(recipe.name)},\n  "seed": {recipe.seed},\n  "circumference": {recipe.circumference!r},\n'
+        f'  "skin": [{", ".join(repr(float(one)) for one in recipe.skin)}],\n  "identity": [{numbers}]\n}}\n',
         encoding="utf-8",
     )
     return path
