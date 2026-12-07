@@ -1288,6 +1288,278 @@
       "status": "cited"
     },
     {
+      "id": "lens.contact.noise_follows_impedance",
+      "suite": "lens",
+      "metric": "Noise from 95 to 120 Hz of a loose band over that of one worn as designed, against what the impedance of its electrodes gives",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.8, 1.25],
+      "population": {
+        "seed": 7,
+        "sleeper": "maya",
+        "device": "forehead-4",
+        "hours": 8
+      },
+      "source": {
+        "citation": "This project's own rule for what a contact does to a channel (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "In N3 and REM, where the muscles of the head are stillest. The rule: an electrode's noise grows as 1 plus its impedance over 300 kilohms. The muscles add to both recordings alike, which holds the figure a little under 1."
+    },
+    {
+      "id": "lens.contact.hum_follows_imbalance",
+      "suite": "lens",
+      "metric": "Mains hum a channel gains for each kilohm its two contacts differ by, over what the rule gives",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.85, 1.15],
+      "population": {
+        "seed": 7,
+        "sleeper": "maya",
+        "device": "forehead-4",
+        "hours": 8
+      },
+      "source": {
+        "citation": "This project's own rule for what a contact does to a channel (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The rule: the 30 millivolts the body carries, times the difference of the two impedances, over the input impedance. Fitted minute by minute through a night with the band worn loose."
+    },
+    {
+      "id": "lens.contact.bad_reference",
+      "suite": "lens",
+      "metric": "Channels of a band that grow noisier when only the electrode they are measured against touches worse",
+      "unit": "share",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "seed": 7,
+        "sleeper": "maya",
+        "device": "forehead-4",
+        "hours": 8
+      },
+      "source": {
+        "citation": "This project's own rule for what a contact does to a channel (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The band is tilted back: its reference rides into the hair while the electrodes behind the ears stay on bare skin. All four channels must be noisier by a twentieth or more."
+    },
+    {
+      "id": "lens.hardware.step",
+      "suite": "lens",
+      "metric": "Largest difference between the step of a converter in a recording and in the device's description",
+      "unit": "share",
+      "comparison": "<=",
+      "value": 0.02,
+      "population": {
+        "seed": 7,
+        "age": 25,
+        "hours": 8,
+        "devices": ["psg", "forehead-4", "frontal-2", "dry-headband", "saline-14"]
+      },
+      "source": {
+        "citation": "The devices' own descriptions (packages/engine/src/devices/, and docs/science/devices.md)",
+        "where": "Each figure with its source, or named a stand-in",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Read from the 24-bit form of the recording, whose own steps are far finer."
+    },
+    {
+      "id": "lens.hardware.band",
+      "suite": "lens",
+      "metric": "Largest difference between an edge of the band in a recording and in the device's description",
+      "unit": "share",
+      "comparison": "<=",
+      "value": 0.05,
+      "population": {
+        "seed": 7,
+        "age": 25,
+        "hours": 8,
+        "devices": ["psg", "forehead-4", "frontal-2", "dry-headband", "saline-14"]
+      },
+      "source": {
+        "citation": "The devices' own descriptions (packages/engine/src/devices/, and docs/science/devices.md)",
+        "where": "Each figure with its source, or named a stand-in",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The power of a recording over that of the same night recorded with the filters taken out of the device's file: an edge is where that passes one half."
+    },
+    {
+      "id": "lens.hardware.clock",
+      "suite": "lens",
+      "metric": "A band's clock as the mains hum in its recording gives it, over what its report says",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.97, 1.03],
+      "population": {
+        "seed": 7,
+        "device": "frontal-2",
+        "hours": 8
+      },
+      "source": {
+        "citation": "This project's own rule for what a contact does to a channel (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The mains keeps the time of the night. Counted by a clock that runs fast, its hum turns a little slow."
+    },
+    {
+      "id": "lens.hardware.battery",
+      "suite": "lens",
+      "metric": "Hours recorded on a night longer than the battery lasts, over the hours of the battery",
+      "unit": "ratio",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "seed": 7,
+        "device": "saline-14",
+        "hours_in_bed": 9.5
+      },
+      "source": {
+        "citation": "The devices' own descriptions (packages/engine/src/devices/, and docs/science/devices.md)",
+        "where": "Each figure with its source, or named a stand-in",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited"
+    },
+    {
+      "id": "lens.catalogue.spindles_forehead",
+      "suite": "lens",
+      "metric": "Spindles a detector finds through the forehead band, at its best channel, over those it finds at C4-M1",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.5,
+      "population": {
+        "seed": 7,
+        "age": 25,
+        "hours": 8,
+        "devices": ["psg", "forehead-4", "frontal-2", "dry-headband", "saline-14"]
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "A first figure to work from: the band is said to find clearly fewer. It is replaced by the comparison with real nights recorded with a band and a laboratory at once."
+    },
+    {
+      "id": "lens.catalogue.saline_minutes",
+      "suite": "lens",
+      "metric": "Minutes until half the felts of a saline headset no longer touch well",
+      "unit": "min",
+      "comparison": "between",
+      "range": [20, 90],
+      "population": {
+        "seed": 7,
+        "age": 25,
+        "hours": 8,
+        "devices": ["psg", "forehead-4", "frontal-2", "dry-headband", "saline-14"]
+      },
+      "source": {
+        "citation": "The maker of the saline headset, in its knowledge base on wetting the felts",
+        "where": "Felts lose their moisture after about an hour, one to two for its other saline headset. Known from search results: the page itself was not opened",
+        "url": "https://www.emotiv.com/",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Within about an hour."
+    },
+    {
+      "id": "lens.devices.stages_wrong",
+      "suite": "lens",
+      "metric": "Devices whose recording of a night gives another stage for an epoch than the truth",
+      "unit": "",
+      "comparison": "==",
+      "value": 0,
+      "population": {
+        "seed": 7,
+        "age": 25,
+        "hours": 8,
+        "devices": ["psg", "forehead-4", "frontal-2", "dry-headband", "saline-14"]
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited"
+    },
+    {
+      "id": "lens.devices.same_again",
+      "suite": "lens",
+      "metric": "The same night recorded twice through every device gives the same files",
+      "unit": "",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "seed": 7,
+        "age": 25,
+        "hours": 8,
+        "devices": ["psg", "forehead-4", "frontal-2", "dry-headband", "saline-14"]
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Compared by the SHA-256 of each file."
+    },
+    {
+      "id": "lens.devices.seconds",
+      "suite": "lens",
+      "metric": "Time to record one night through the five devices",
+      "unit": "s",
+      "comparison": "<=",
+      "value": 60,
+      "population": {
+        "seed": 7,
+        "age": 25,
+        "hours": 8,
+        "devices": ["psg", "forehead-4", "frontal-2", "dry-headband", "saline-14"]
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "Measured on the machine that runs the suite, so it says more on a quiet one."
+    },
+    {
       "id": "exports.edf.sample_failed",
       "suite": "exports",
       "metric": "Checks of a sample EDF+ file that fail",

@@ -68,6 +68,56 @@ def recorded_night(
         yield path, truth
 
 
+@contextlib.contextmanager
+def recorded_device(
+    seed: int,
+    device: str,
+    *,
+    sleeper: str = "",
+    fit: str = "",
+    channels: Sequence[str] = (),
+    bedtime: str = "",
+    alarm: str = "",
+    bdf: bool = False,
+    device_file: str = "",
+) -> Iterator[tuple[Path, dict[str, Any], dict[str, Any]]]:
+    """Write one night through one device and yield the file, the night's truth and the device's report.
+
+    `sleeper` names one of the six sleepers; left out, the average sleeper of 25 sleeps. `fit` says how
+    the device is worn, as the night command takes it: "tension=0.1,height=12". `device_file` is a
+    file that describes a device of the caller's own, in place of `device`. The recording lives only
+    as long as the `with` block.
+    """
+    with tempfile.TemporaryDirectory(prefix="remulator-device-") as folder:
+        path = Path(folder) / f"{device or 'device'}.{'bdf' if bdf else 'edf'}"
+        arguments = ["--seed", str(seed), "--out", str(path)]
+        arguments += ["--device-file", device_file] if device_file else ["--device", device]
+        for name, value in (("sleeper", sleeper), ("fit", fit), ("bedtime", bedtime), ("alarm", alarm)):
+            if value:
+                arguments += [f"--{name}", value]
+        if channels:
+            arguments += ["--channels", ",".join(channels)]
+        _node("night.ts", *arguments)
+        truth = json.loads(path.with_suffix(".truth.json").read_text(encoding="utf-8"))
+        report = json.loads(path.with_suffix(".device.json").read_text(encoding="utf-8"))
+        yield path, truth, report
+
+
+@contextlib.contextmanager
+def recorded_devices(seed: int, sleeper: str = "", fit: str = "") -> Iterator[tuple[Path, dict[str, Any]]]:
+    """Write one night through every device of the catalogue and yield the folder and the night's truth.
+
+    The folder holds `<device>.edf` and `<device>.device.json` for each device.
+    """
+    with tempfile.TemporaryDirectory(prefix="remulator-devices-") as folder:
+        arguments = ["--seed", str(seed), "--device", "all", "--out", folder]
+        for name, value in (("sleeper", sleeper), ("fit", fit)):
+            if value:
+                arguments += [f"--{name}", value]
+        _node("night.ts", *arguments)
+        yield Path(folder), json.loads((Path(folder) / "night.truth.json").read_text(encoding="utf-8"))
+
+
 def evidence_of(seed: int, age: int, sex: str, sounds: Sequence[tuple[float, float]] = ()) -> dict[str, Any]:
     """What the scoring rules read of one night, with the engine's own stages and rules, without its signals.
 
