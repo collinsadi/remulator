@@ -159,7 +159,7 @@ if (shot.clock !== null && sleeper.inBed && sleeper.mattress) {
   scene.add(room.group);
   scene.background = room.background;
   // From the face's own place the lens opens further by night, as the site's does.
-  renderer.toneMappingExposure = room.exposure * (place === 'face' ? openedFor(room.exposure) : 1);
+  renderer.toneMappingExposure = room.exposure * (place === 'face' ? openedFor(room.exposure, sleeper.skin) : 1);
 } else if (posed?.seat && shot.light === 'room') {
   // One who sits, in the fitting room as the site has it: its lamps go round with the camera.
   const room = buildStudio();

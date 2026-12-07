@@ -114,12 +114,26 @@ describe('the bedside lamp', () => {
 describe('the lens, for a face looked at from close', () => {
   it('opens further the darker the room is, and no further by day', () => {
     const [night, dawn, day] = [daylightAt(1), daylightAt(6.2), daylightAt(12.5)].map((light) => openedFor(light.exposure));
-    expect(night).toBeCloseTo(1.7);
+    expect(night).toBeCloseTo(1.45);
     expect(day).toBe(1);
     expect(dawn).toBeGreaterThan(day);
     expect(dawn).toBeLessThan(night);
     // Whatever a room is given, the lens is never closed for a face, and never opened beyond that.
-    expect([openedFor(0.2), openedFor(9)]).toEqual([1, 1.7]);
+    expect([openedFor(0.2), openedFor(9)]).toEqual([1, 1.45]);
+  });
+
+  it('opens further for a dark face than for a pale one, at any hour', () => {
+    const day = daylightAt(12.5).exposure;
+    const night = daylightAt(1).exposure;
+    // A face of which nothing is known is taken for a pale one.
+    expect(openedFor(day, 0.4)).toBe(openedFor(day));
+    expect(openedFor(day, 0.06)).toBeCloseTo(1.55);
+    expect(openedFor(night, 0.06)).toBeCloseTo(2);
+    // Between the palest and the darkest it goes by degrees, and no further than either.
+    expect(openedFor(day, 0.2)).toBeGreaterThan(openedFor(day, 0.3));
+    expect(openedFor(day, 0.2)).toBeLessThan(openedFor(day, 0.1));
+    expect(openedFor(day, 0.01)).toBe(openedFor(day, 0.06));
+    expect(openedFor(day, 0.9)).toBe(1);
   });
 
   it('opens by degrees through a night, as the room does', () => {

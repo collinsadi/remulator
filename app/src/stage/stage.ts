@@ -325,7 +325,7 @@ export async function createStage({
   }
   /** How much further the lens is to be open than the room alone asks for: for the face, by as much as the room is dark. */
   const opening = (): number => {
-    return views.bedroom === 'face' && bedroom ? openedFor(bedroom.exposure) : 1;
+    return views.bedroom === 'face' && bedroom ? openedFor(bedroom.exposure, sleeper?.skin ?? null) : 1;
   };
   // (Going round the day leaves a hair's breadth of rounding: nothing that small is light still to come.)
   const lighting = (): boolean =>

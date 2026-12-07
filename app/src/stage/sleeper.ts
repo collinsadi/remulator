@@ -97,6 +97,8 @@ export interface Sleeper {
   readonly inBed: boolean;
   /** The room the mattress of the sleeper's bed takes up, in the axes a lying sleeper is set down in. Nothing for a sleeper with no bed. */
   readonly mattress: THREE.Box3 | null;
+  /** How light the skin of the head is: the share of the light it gives back, over the whole of its picture. Nothing for a head with no picture of its skin. */
+  readonly skin: number | null;
   /** Turns the head on top of the pose, in degrees: to the sleeper's left, and up. */
   setTurn(left: number, up: number): void;
   /** Turns both eyes, in degrees: to the sleeper's left, and up. */
@@ -107,6 +109,23 @@ export interface Sleeper {
   beforeFrame(): void;
   /** The room the sleeper takes up as it is posed. */
   reach(): THREE.Box3;
+}
+
+/** How light a picture is: the mean of what it gives back of the light, as a share, counted over a small copy of it. Nothing where there is none. */
+function lightness(image: CanvasImageSource | undefined): number | null {
+  if (!image) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 32;
+  canvas.height = 32;
+  const pen = canvas.getContext('2d', { willReadFrequently: true });
+  if (!pen) return null;
+  pen.drawImage(image, 0, 0, 32, 32);
+  const { data } = pen.getImageData(0, 0, 32, 32);
+  // The picture is kept as the eye sees it: what a surface gives back is the square of that, or nearly.
+  const lit = (value: number): number => (value <= 10.31 ? value / 3294.6 : ((value / 255 + 0.055) / 1.055) ** 2.4);
+  let sum = 0;
+  for (let at = 0; at < data.length; at += 4) sum += 0.2126 * lit(data[at]!) + 0.7152 * lit(data[at + 1]!) + 0.0722 * lit(data[at + 2]!);
+  return sum / (data.length / 4);
 }
 
 /**
@@ -158,6 +177,8 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
   // The head is the node that says how its eyes are shaped. Its skin is drawn by a material that
   // can be given steps of its own: the one the file gives it, as a node material.
   const lidEyes: [THREE.Object3D, LidEye][] = [];
+  // How light the head's skin is, once its picture has been looked at.
+  let light: number | null = null;
   // Which way the top of the head is, and the balls of the eyes, which are shaded by the lids over them.
   const crown = new THREE.Vector3(0, 1, 0);
   const shaded: EyeShade[] = [];
@@ -197,6 +218,7 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
           if (lids && told.length) material.positionNode = lidsOverCorneas(told);
           mesh.material = material;
           if (mesh.isSkinnedMesh) heads.push({ node, skin: mesh, material });
+          light ??= lightness((plain as THREE.MeshStandardMaterial).map?.image as CanvasImageSource | undefined);
         })
       );
     });
@@ -363,6 +385,7 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
       return bed?.scene.visible ?? false;
     },
     mattress: bed?.mattress ?? null,
+    skin: light,
     setTurn(left, up) {
       turn = [left, up];
       stand();

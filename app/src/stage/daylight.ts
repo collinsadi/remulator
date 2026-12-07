@@ -93,17 +93,27 @@ export function daylightAt(hour: number): Daylight {
 }
 
 /**
- * A dark face in a dark room is all but lost at the opening that suits the room. For a face
- * looked at from close the lens opens up to this much further: in full where the room's own
- * opening is at its widest, by night, and not at all by day.
+ * A face looked at from close is what the lens is set for. In a dark room a face is all but lost
+ * at the opening that suits the room: the lens opens up to so much further, in full where the
+ * room's own opening is at its widest, by night, and not at all by day. And a dark face on a
+ * white pillow is lost at the opening that suits the pillow, at any hour: the lens opens up to
+ * so much further again for the darkest skin, and not at all for the palest.
  */
-const FACE_OPENS = 0.7;
+const FACE_OPENS = { night: 0.45, dark: 0.55 };
 const NIGHT_LENS = 1.7;
 const DAY_LENS = 1;
+/** What the palest skin and the darkest give back of the light that falls on them, as a share: between these a face is so dark. */
+const SKIN = { pale: 0.35, dark: 0.06 };
 
-/** How many times longer the lens stays open for a face looked at from close, in a room that is itself given `exposure`. */
-export function openedFor(exposure: number): number {
-  return 1 + FACE_OPENS * within((exposure - DAY_LENS) / (NIGHT_LENS - DAY_LENS));
+/**
+ * How many times longer the lens stays open for a face looked at from close, in a room that is
+ * itself given `exposure`. `skin` is how light the face is: the share of the light it gives back.
+ * A face of which that is not known is taken for a pale one.
+ */
+export function openedFor(exposure: number, skin: number | null = null): number {
+  const night = within((exposure - DAY_LENS) / (NIGHT_LENS - DAY_LENS));
+  const dark = skin === null ? 0 : within((SKIN.pale - skin) / (SKIN.pale - SKIN.dark));
+  return 1 + FACE_OPENS.night * night + FACE_OPENS.dark * dark;
 }
 
 /** For how many seconds after lights-out the bedside lamp is still fully on, and how many more it takes to go out. */
