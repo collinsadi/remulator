@@ -27,8 +27,8 @@ export interface EngineNight extends Night {
   branch(event: UserEvent): EngineNight;
 }
 
-// The kinds of event, in the order their ids are numbered.
-const KINDS: readonly EventKind[] = [
+/** The kinds of event a night holds, in the order their ids are numbered. */
+export const EVENT_KINDS: readonly EventKind[] = [
   'slow-oscillation',
   'k-complex',
   'spindle',
@@ -141,7 +141,7 @@ function viewOf(score: Score, weights: () => EventWeights): NightView {
       }
     }
     // By time; two that start together keep the order of their kinds, so the order is always the same.
-    return found.sort((a, b) => a.start - b.start || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.id - b.id);
+    return found.sort((a, b) => a.start - b.start || EVENT_KINDS.indexOf(a.kind) - EVENT_KINDS.indexOf(b.kind) || a.id - b.id);
   }
 
   return {
