@@ -732,8 +732,51 @@ try {
     await flat.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
     await flat.getByRole('button', { name: 'Settings' }).click();
     await flat.locator('[data-note="scene"]').waitFor();
+    // Nor can it draw the glass: the controls are plain ones, and Settings says so where the choice would be.
+    await flat.locator('[data-note="glass"]').waitFor();
+    assert.equal(await flat.getByRole('switch').count(), 0);
     await picture(flat, 'no-moving-scene');
     await flat.context().close();
+  });
+
+  await step('The plain look draws every control, with no glass and nothing missing', async () => {
+    const plain = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })).newPage();
+    const said = [];
+    plain.on('console', (message) => {
+      if (message.type() === 'error' || message.type() === 'warning') said.push(message.text());
+    });
+    await plain.addInitScript(() => {
+      localStorage.setItem('remulator:visited', 'yes');
+      localStorage.setItem('remulator:guided', 'yes');
+      localStorage.setItem('remulator:plain-controls', 'on');
+    });
+    await plain.goto(origin);
+    await plain.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    assert.equal(await plain.evaluate(() => document.documentElement.hasAttribute('data-plain')), true);
+
+    // A slider is there to see and to hold, and the keys move it.
+    await plain.getByRole('button', { name: 'Sleeper', exact: true }).click();
+    const age = plain.getByRole('dialog', { name: 'Sleeper' }).getByRole('slider', { name: 'Age' });
+    const held = await age.boundingBox();
+    assert.ok(held.height >= 40 && held.width > 300, `the slider is ${held.width} by ${held.height}`);
+    const before = await age.getAttribute('aria-valuetext');
+    await age.focus();
+    await plain.keyboard.press('ArrowRight');
+    await plain.waitForFunction((was) => document.querySelector('input.plain-range')?.getAttribute('aria-valuetext') !== was, before);
+    await plain.keyboard.press('ArrowLeft');
+    if (shots) await plain.screenshot({ path: `${shots}/plain-sleeper.png` });
+    await plain.keyboard.press('Escape');
+
+    // The switch that chose the look is there too, and on, with no word beside it that is not the app's.
+    await plain.getByRole('button', { name: 'Settings', exact: true }).click();
+    const look = plain.getByRole('switch', { name: 'Plain controls' });
+    assert.equal(await look.isChecked(), true);
+    const size = await look.boundingBox();
+    assert.ok(size.width >= 44 && size.height >= 28, `the switch is ${size.width} by ${size.height}`);
+    assert.equal(await plain.getByText('Notifications').count(), 0);
+    if (shots) await plain.screenshot({ path: `${shots}/plain-settings.png` });
+    assert.deepEqual(said, []);
+    await plain.context().close();
   });
 
   await step('The first view of every sheet fits a small window, with five things to set or fewer', async () => {
@@ -755,6 +798,8 @@ try {
       });
       assert.ok(view.spills <= 0, `${name} scrolls by ${view.spills} px at 1280 × 720`);
       assert.ok(view.things <= 5, `${name} opens on ${view.things} things to set`);
+      // The glass kit writes a label of its own beside a switch that is given none.
+      assert.equal(await sheet.getByText('Notifications').count(), 0);
       await page.keyboard.press('Escape');
       await sheet.waitFor({ state: 'detached' });
     }

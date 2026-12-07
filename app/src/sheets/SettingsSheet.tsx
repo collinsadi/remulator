@@ -1,7 +1,7 @@
 // The Settings sheet: how the app itself looks and behaves, apart from any one night.
 import { MODEL_VERSION } from '@remulator/engine';
 import { useEffect, useState } from 'react';
-import { choosePlainControls } from '@/lib/plain-look';
+import { choosePlainControls, glassCannotBeDrawn } from '@/lib/plain-look';
 import { canRemember, forgetEverything } from '@/lib/visited';
 import { Row, SwitchRow } from '@/ui/controls';
 import { Sheet } from '@/ui/Sheet';
@@ -40,16 +40,22 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide }: SettingsS
   }, [open, print, fingerprint]);
   return (
     <Sheet open={open} onClose={onClose} title="Settings" about="How the app looks and behaves, whatever the night.">
-      <SwitchRow
-        label="Plain controls"
-        does="Draws the controls as plain shapes, with no glass. Easier on the eyes and on older computers."
-        checked={plain}
-        onChange={(next) => {
-          setPlain(next);
-          setChanged(true);
-          choosePlainControls(next ? 'on' : 'off');
-        }}
-      />
+      {glassCannotBeDrawn() ? (
+        <p data-note="glass" className="rounded-tile bg-tile px-3 py-2.5 text-small text-fg-2">
+          This browser cannot draw the glass, so the controls are plain ones. Everything works as it does anywhere.
+        </p>
+      ) : (
+        <SwitchRow
+          label="Plain controls"
+          does="Draws the controls as plain shapes, with no glass. Easier on the eyes and on older computers."
+          checked={plain}
+          onChange={(next) => {
+            setPlain(next);
+            setChanged(true);
+            choosePlainControls(next ? 'on' : 'off');
+          }}
+        />
+      )}
       {changed && (
         <p className="mt-1 flex items-center justify-between gap-3 rounded-tile bg-tile px-3 py-2 text-small text-fg-2" role="status">
           <span>The look changes when the page is loaded again.</span>

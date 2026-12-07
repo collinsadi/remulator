@@ -1,10 +1,13 @@
-// The controls of a sheet. They are the glass kit's, given the app's accent and its dark theme,
-// and laid out one way: a name, what the setting stands at, the control, and one line that says
-// what it does to the night.
-import type { ReactNode } from 'react';
+// The controls of a sheet, laid out one way: a name, what the setting stands at, the control, and
+// one line that says what it does to the night. In the glass look the slider and the switch are
+// the kit's, given the app's accent and its dark theme. The kit can only draw those two in
+// WebGL, so in the plain look they are plain ones of the app's own, with the same names, values
+// and keys.
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { GlassTabs, type GlassTabOption } from '@/components/liquid-glass';
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
+import { isPlainLook } from '@/lib/plain-look';
 import { ACCENT } from '@/lib/surfaces';
 
 const ROW = 'border-t border-line-subtle py-3.5 first:border-t-0';
@@ -23,30 +26,75 @@ interface SliderRowProps {
 
 /** A setting that slides between two ends. */
 export function SliderRow({ label, does, value, shown, min, max, step = 1, onChange }: SliderRowProps) {
+  const id = useId();
+  const host = useRef<HTMLDivElement>(null);
+  const plain = isPlainLook();
+  // The kit's slider reads its value out as a bare number. The row says it in words, so the
+  // kit's input is told them.
+  useEffect(() => {
+    if (!plain) host.current?.querySelector('input[type="range"]')?.setAttribute('aria-valuetext', shown);
+  });
+  const name = 'text-body font-medium text-fg';
   return (
     <div className={ROW}>
-      {/* The kit's slider is as wide as it lets itself be: its value sits at the end of that width. */}
-      <div className="relative max-w-md">
-        <span className="absolute top-0 right-1 text-small text-fg-soft tabular-nums" aria-hidden>
+      <div className="flex items-baseline justify-between gap-4">
+        {plain ? (
+          <label htmlFor={id} className={name}>
+            {label}
+          </label>
+        ) : (
+          // The kit's slider carries a label of its own, which is what names it. That one is kept
+          // out of sight, and this one, set as every other row's is, out of hearing.
+          <span className={name} aria-hidden>
+            {label}
+          </span>
+        )}
+        <span className="text-small text-fg-soft tabular-nums" aria-hidden>
           {shown}
         </span>
-        <RangeSlider
-          label={label}
-          value={value}
-          onChange={onChange}
+      </div>
+      {plain ? (
+        <input
+          id={id}
+          type="range"
+          className="plain-range"
           min={min}
           max={max}
           step={step}
-          showValue={false}
-          startIcon="none"
-          endIcon="none"
-          theme="dark"
-          color={ACCENT}
+          value={value}
+          aria-valuetext={shown}
+          onChange={(event) => onChange(Number(event.target.value))}
+          style={{ '--filled': `${max > min ? ((value - min) / (max - min)) * 100 : 0}%` } as CSSProperties}
         />
-      </div>
-      <p className="mt-2 text-label text-fg-2">{does}</p>
+      ) : (
+        // The kit's slider stops at a width of its own. Here it runs the width of the row. Its
+        // glass is drawn on a canvas wider than its track, which is cut off at the sheet's own
+        // edge so that the sheet does not scroll sideways.
+        <div ref={host} className="-mx-5 overflow-x-clip px-5 [&_label]:sr-only [&>div]:max-w-none">
+          <RangeSlider
+            label={label}
+            value={value}
+            onChange={onChange}
+            min={min}
+            max={max}
+            step={step}
+            showValue={false}
+            startIcon="none"
+            endIcon="none"
+            theme="dark"
+            color={ACCENT}
+            size={coarsePointer() ? 'lg' : 'md'}
+          />
+        </div>
+      )}
+      <p className="mt-1.5 text-label text-fg-2">{does}</p>
     </div>
   );
+}
+
+/** A finger needs more to hold than a pointer does: the kit's slider is 46 px high at its large size and 34 at its middle one. */
+function coarsePointer(): boolean {
+  return matchMedia('(pointer: coarse)').matches;
 }
 
 interface ChoiceRowProps<T extends string> {
@@ -82,13 +130,30 @@ interface SwitchRowProps {
  * turns the switch: the kit's own is 36 px high at its largest.
  */
 export function SwitchRow({ label, does, checked, onChange }: SwitchRowProps) {
+  const id = useId();
   return (
     <label className={`flex min-h-12 cursor-pointer items-center justify-between gap-4 ${ROW}`}>
       <span className="min-w-0">
         <span className="block text-body font-medium text-fg">{label}</span>
-        <span className="block text-label text-fg-2">{does}</span>
+        <span id={`${id}-does`} className="block text-label text-fg-2">
+          {does}
+        </span>
       </span>
-      <Switch checked={checked} onChange={onChange} theme="dark" color={ACCENT} size="lg" />
+      {isPlainLook() ? (
+        <span className="plain-switch">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={checked}
+            aria-describedby={`${id}-does`}
+            onChange={(event) => onChange(event.target.checked)}
+          />
+          <span aria-hidden />
+        </span>
+      ) : (
+        // The kit writes a label of its own beside its switch unless it is given none.
+        <Switch label="" checked={checked} onChange={onChange} theme="dark" color={ACCENT} size="lg" />
+      )}
     </label>
   );
 }
