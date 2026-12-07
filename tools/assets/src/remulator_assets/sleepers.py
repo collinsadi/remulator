@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import bodies, cast, glb, heads, inputs, limbs, png, poses, recipes, rig
+from . import bedding, bodies, cast, glb, heads, inputs, limbs, png, poses, recipes, rig
 from .expressions import normals
 from .paths import OUT_DIR, TOOL_DIR, WORK_DIR
 
@@ -44,6 +44,23 @@ def posed(one: heads.Made, body: bodies.Body, turns: np.ndarray) -> dict[str, np
 # The joints a trunk goes with, and those a hand goes with.
 _TRUNK = ("root", "spine", "neck", "clavicle", "shoulder", "pelvis")
 _HAND = ("wrist", "metacarpal", "finger")
+
+
+def lying(one: heads.Made, body: bodies.Body, told: dict[str, dict[str, object]], name: str) -> dict[str, np.ndarray]:
+    """Every vertex that is drawn of a sleeper, in one of its poses and set down as the pose says: by part."""
+    turns = np.zeros((len(body.joint_names), 3))
+    for joint, turn in told[name]["turns"].items():
+        turns[body.joint_names.index(joint)] = turn
+    return {part: points + np.asarray(told[name]["move"]) for part, points in posed(one, body, turns).items()}
+
+
+def all_over(body: bodies.Body, parts: dict[str, np.ndarray]) -> np.ndarray:
+    """Points all over a posed sleeper's surface, close enough together to lay bedding on. (N, 3)."""
+    figure = inputs.figure()
+    drawn, compact = np.unique(figure.quads[body.drawn], return_inverse=True)
+    points = [parts["head"], bedding.spread(parts["body"], compact.reshape(-1, 4), 3)]
+    points += [bedding.spread(parts[piece.name], piece.quads, 6) for piece in body.clothes]
+    return np.concatenate(points)
 
 
 def poses_of(one: heads.Made, body: bodies.Body) -> dict[str, dict[str, object]]:
@@ -95,6 +112,19 @@ def poses_of(one: heads.Made, body: bodies.Body) -> dict[str, dict[str, object]]
             seated = parts["trousers"] + down
             told[name]["seat"] = round(float(seated[np.abs(seated[:, 2]) < 0.12][:, 1].min()), 4)
     return told
+
+
+# The ways a sleeper lies, in the order a bed's sheets are built in: the first is how they are made, the rest are shapes they can take.
+LYING = ("back", "left", "right", "front")
+
+
+def bed_of(seed: int, one: heads.Made, body: bodies.Body, told: dict[str, dict[str, object]]) -> dict[str, dict[str, bedding.Sheet]]:
+    """A sleeper's pillow and duvet for each way of lying: by the name of the thing, then by the pose."""
+    over = {name: all_over(body, lying(one, body, told, name)) for name in LYING}
+    return {
+        "pillow": {name: bedding.pillow(points) for name, points in over.items()},
+        "duvet": {name: bedding.duvet(points, seed) for name, points in over.items()},
+    }
 
 
 def write_poses(name: str, one: heads.Made, body: bodies.Body) -> Path:
