@@ -105,6 +105,12 @@ rule), and in its `extras` the two that glTF has no place for, `flush.png` and `
   that stands out of its front (`corneaAhead`, `corneaRadius`). The closed lids are built with a
   low swell over the cornea, and the site moves that swell to wherever the eye points.
 
+- and `hair`: `grows`, the name of a picture beside the file (`hair.png`: on the skin's square,
+  red where the scalp's hair grows and green where the brows do), `colour`, what a hair reflects
+  of red, green and blue, and `at`, how much of a full head of hair grows at each site, from 0
+  to 1. `hair.py` draws the hairline through the head's own sites, so that the sites the engine
+  holds to be bare are bare. How long the hair is and of what kind is the sleeper's, not the head's.
+
 `sites.py` places the sites by the construction that defines them (the 10-20 system and its
 10-10 extension), measured over that head's own scalp from four landmarks. The names and their
 order are the engine's. `docs/decisions.md` says how the construction was settled where a head is
