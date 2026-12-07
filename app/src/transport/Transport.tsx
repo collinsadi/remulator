@@ -1,4 +1,4 @@
-import { ChevronsRight, Pause, Play, Volume2 } from 'lucide-react';
+import { BellRing, ChevronsRight, Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { SceneGlass } from '@/glass/SceneGlass';
@@ -109,6 +109,7 @@ export function Transport({
         type="button"
         className="h-11 w-[68px] shrink-0 rounded-full bg-track text-center text-small font-medium text-fg tabular-nums hover:bg-track-raised"
         aria-label={`Speed: ${speed} times. Change to ${nextSpeed} times`}
+        title="How fast the night plays"
         data-action="speed"
         onClick={() => onSpeed(nextSpeed)}
       >
@@ -157,13 +158,22 @@ export function Transport({
         <div className="font-medium text-fg">{clock}</div>
         <div className="text-fg-2">{STAGE_WORDS[stage] ?? stage}</div>
       </div>
-      <button type="button" className={row} aria-label="Make a sound in the room, here" data-action="sound" onClick={onSound}>
-        <Icon as={Volume2} />
+      {/* A bell, not a loudspeaker: this makes a sound in the sleeper's room, and has nothing to do with the page's own volume. */}
+      <button
+        type="button"
+        className={row}
+        aria-label="Make a sound in the room, here"
+        title="Make a sound in the sleeper's room, at this moment of the night"
+        data-action="sound"
+        onClick={onSound}
+      >
+        <Icon as={BellRing} />
       </button>
       <button
         type="button"
         className={`${row} disabled:opacity-40`}
         aria-label="Next REM period"
+        title="Go to the next REM period"
         data-action="next-rem"
         disabled={!onNextRem}
         onClick={onNextRem}

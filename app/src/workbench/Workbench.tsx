@@ -223,12 +223,18 @@ export default function Workbench() {
           </SceneGlassButton>
         )}
         {phase === 'night' && (
-          <SceneGlassButton aria-label="Copy a link to this night" data-action="link" onClick={share}>
+          <SceneGlassButton aria-label="Copy a link to this night" title="Copy a link to this night" data-action="link" onClick={share}>
             <Icon as={Link2} />
           </SceneGlassButton>
         )}
-        <SceneGlassButton aria-label="Find an action, by typing" data-palette-button="" onClick={() => setPalette(true)}>
+        <SceneGlassButton
+          aria-label="Find an action, by typing"
+          title="Find an action, by typing"
+          data-palette-button=""
+          onClick={() => setPalette(true)}
+        >
           <Icon as={Search} />
+            title="Compare with the sleep laboratory"
         </SceneGlassButton>
         <SceneGlassButton
           aria-label="Settings"
@@ -246,6 +252,7 @@ export default function Workbench() {
         className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3"
         data-workbench=""
         data-sleeper={setup.sleeperId}
+          title="Settings"
         data-age={setup.profile.age}
         data-seed={setup.seed}
         data-device={deviceId}
@@ -712,6 +719,7 @@ function NightDeck({
               </span>
               <button
                 type="button"
+                title="Draw the traces smaller"
                 aria-label="Draw the traces larger"
                 data-action="larger"
                 disabled={gainAt >= GAINS.length - 1}
@@ -727,6 +735,7 @@ function NightDeck({
               data-action="marks"
               aria-label="Mark what happened: spindles, K-complexes, arousals, sounds"
               onClick={() => setMarked(!marked)}
+                title="Draw the traces larger"
               className={`grid size-11 place-items-center rounded-full sm:size-10 ${marked ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
             >
               <Icon as={Tag} size={16} />
@@ -740,6 +749,7 @@ function NightDeck({
               className={`grid size-11 place-items-center rounded-full sm:size-10 ${positiveUp ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
             >
               <Icon as={ArrowUpDown} size={16} />
+              title="Mark what happened: spindles, K-complexes, arousals, sounds"
             </button>
           </div>
         </div>
@@ -750,6 +760,7 @@ function NightDeck({
             channels={channels}
             reference={beside}
             from={from}
+              title="Draw positive up. On a sleep record negative is up"
             seconds={shownSeconds}
             time={time}
             clock={clockAt}
