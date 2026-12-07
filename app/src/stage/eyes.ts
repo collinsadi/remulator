@@ -26,6 +26,8 @@ const UPPER = { reach: 0.34, keeps: 0.8 };
 const LOWER = { reach: 0.12, keeps: 0.3 };
 /** How far to either side of straight ahead the corners begin to be deep, and how much of the light they keep off. */
 const CORNERS = { from: 0.5, to: 0.9, keeps: 0.45 };
+/** What the socket as a whole keeps off the eye, wherever on it: an eye lies back from the face. */
+const SOCKET = 0.16;
 
 /** Where the lids' edges are on an eye, for how far it is closed and how far its lids have gone up or down with it: each from 0 to 1. */
 export function lidEdges(closed: number, up: number, down: number): { upper: number; lower: number } {
@@ -38,7 +40,7 @@ export function lidEdges(closed: number, up: number, down: number): { upper: num
 
 export interface EyeShade {
   /** The material that draws the balls of the eyes. */
-  readonly material: THREE.MeshStandardNodeMaterial;
+  readonly material: THREE.MeshPhysicalNodeMaterial;
   /** Tells it where the lids' edges now are: see `lidEdges`. */
   setLids(edges: { upper: number; lower: number }): void;
 }
@@ -50,7 +52,7 @@ export interface EyeShade {
  */
 export function eyesOf(plain: THREE.Material, eyes: readonly LidEye[], up: THREE.Vector3): EyeShade {
   const from = plain as THREE.MeshStandardMaterial;
-  const material = new THREE.MeshStandardNodeMaterial({ roughness: from.roughness, metalness: 0 });
+  const material = new THREE.MeshPhysicalNodeMaterial({ roughness: from.roughness, metalness: 0 });
   material.name = from.name;
   material.map = from.map;
   const upper = uniform(OPEN.upper);
@@ -71,12 +73,15 @@ export function eyesOf(plain: THREE.Material, eyes: readonly LidEye[], up: THREE
       .mul(UPPER.keeps)
       .add(smoothstep(lower.add(LOWER.reach), lower, high).mul(LOWER.keeps))
       .add(smoothstep(CORNERS.from, CORNERS.to, aside).mul(CORNERS.keeps))
+      .add(SOCKET)
       .clamp(0, 0.9);
     const mine = step(far, nearest);
     shade = shade.mul(float(1).sub(mine)).add(float(1).sub(kept).mul(mine));
     nearest = nearest.min(far);
   }
   if (from.map) material.colorNode = texture(from.map, uv()).mul(shade);
+  // What is kept off the eye is kept off its shine too: no lamp glints from under a lid.
+  material.specularIntensityNode = shade;
   return {
     material,
     setLids(edges) {
