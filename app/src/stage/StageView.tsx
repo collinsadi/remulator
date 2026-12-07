@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { sceneDrew } from './activity';
 import { fileOf, onAsked, onBody, onClock, onFree, onView } from './asked';
+import { handOn } from './hand';
 import type { Stage, StageOptions } from './stage';
 
 /** What the page shows behind everything: a still at once, then the live scene over it. */
@@ -26,8 +27,10 @@ interface StageViewProps {
 }
 
 export function StageView({ motion = false, populate, seated = false }: StageViewProps) {
+  const scene = useRef<HTMLDivElement>(null);
   const canvas = useRef<StageCanvas>(null);
   const copy = useRef<HTMLCanvasElement>(null);
+  const about = useId();
   const [showing, setShowing] = useState<Showing>('poster');
   // Once the live scene has fully come in, the still beneath it is no longer needed.
   const [settled, setSettled] = useState(false);
@@ -41,6 +44,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     let stopClock: (() => void) | undefined;
     let stopView: (() => void) | undefined;
     let stopFree: (() => void) | undefined;
+    let stopHand: (() => void) | undefined;
     let settle: ReturnType<typeof setTimeout> | undefined;
     let left = false;
 
@@ -74,6 +78,8 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         const stop = made.onFrame(() => {
           stop();
           setShowing('live');
+          // From the first frame that is seen, the camera can be turned by hand.
+          if (scene.current) stopHand = handOn(scene.current, (by) => made.turn(by));
           settle = setTimeout(
             () => {
               setSettled(true);
@@ -98,6 +104,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       stopClock?.();
       stopView?.();
       stopFree?.();
+      stopHand?.();
       stopCopy?.();
       element.stage = undefined;
       stage?.dispose();
@@ -105,7 +112,17 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
   }, [motion, populate, seated]);
 
   return (
-    <div className="absolute inset-0" data-stage={showing}>
+    <div
+      ref={scene}
+      // The live scene can be turned by hand: it takes the focus for the keys that do the same, and no finger on it moves the page.
+      className="absolute inset-0 touch-none focus-visible:-outline-offset-2 data-[stage=live]:cursor-grab data-[stage=live]:data-[turning]:cursor-grabbing"
+      data-stage={showing}
+      {...(showing === 'live' ? { tabIndex: 0, role: 'application', 'aria-label': 'The scene', 'aria-describedby': about } : {})}
+    >
+      <p id={about} className="sr-only">
+        Drag to turn the camera about the sleeper, and scroll to bring it nearer. With the keyboard: the arrow keys, plus and minus, and
+        Home to put it back.
+      </p>
       <img src="./poster.webp" alt="" className={`absolute inset-0 size-full object-cover ${settled ? 'invisible' : ''}`} />
       {/* What the glass reads: a copy of each finished frame. It lies under the scene, never seen. */}
       <canvas ref={copy} aria-hidden className={`absolute inset-0 size-full ${settled ? '' : 'opacity-0'}`} />

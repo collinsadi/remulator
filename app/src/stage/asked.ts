@@ -1,7 +1,8 @@
 // What the stage is asked to show. The workbench says it, and the stage hears it when it is
 // there: the two load apart from the page and from each other, so neither can hand it to the other.
 import type { BodyState } from '@remulator/engine';
-import type { Free, View } from './framing';
+import { VIEWS, roomOf } from './framing';
+import type { Free, Room, View } from './framing';
 import type { Hair } from './hair';
 import type { StageClock } from './stage';
 
@@ -86,18 +87,19 @@ export function onClock(timer: (clock: StageClock | null) => void): () => void {
   return () => timers.delete(timer);
 }
 
-let view: View = 'bed';
+const views: Record<Room, View> = { studio: VIEWS.studio[0], bedroom: VIEWS.bedroom[0] };
 const lookers = new Set<(view: View) => void>();
 
-/** Asks the stage to look at the bed from one of the camera's places in the bedroom. */
+/** Asks the stage to look from one of the camera's places: in the fitting room or in the bedroom, whichever the place is in. */
 export function lookFrom(next: View): void {
-  view = next;
+  views[roomOf(next)] = next;
   for (const looker of lookers) looker(next);
 }
 
-/** Hears where the camera is to stand, beginning with what was asked last. Gives back how to stop hearing. */
+/** Hears where the camera is to stand in each room, beginning with what was asked last for each. Gives back how to stop hearing. */
 export function onView(looker: (view: View) => void): () => void {
   lookers.add(looker);
-  looker(view);
+  looker(views.studio);
+  looker(views.bedroom);
   return () => lookers.delete(looker);
 }

@@ -8,9 +8,26 @@ import { buildBedroom } from './bedroom';
 import type { Bedroom } from './bedroom';
 import { sameShown, shownFor } from './binding';
 import type { Shown } from './binding';
-import { daylightAt, lampAt } from './daylight';
-import { ROOM, STILL, TURNED, apart, bedside, between, faceOn, overShoulder, portrait } from './framing';
-import type { Framing, Free, View } from './framing';
+import { daylightAt, lampAt, openedFor } from './daylight';
+import {
+  LIMITS,
+  ROOM,
+  STILL,
+  TURNED,
+  UNTURNED,
+  apart,
+  bedside,
+  between,
+  eyesOn,
+  faceOn,
+  held,
+  overShoulder,
+  portrait,
+  roomOf,
+  sideOn,
+  turned
+} from './framing';
+import type { Framing, Free, Limits, Orbit, Room, View } from './framing';
 import type { Hair } from './hair';
 import { loadSleeper } from './sleeper';
 import type { Sleeper } from './sleeper';
@@ -39,15 +56,6 @@ const BREATHES_IN = 0.12;
  * made in three times this: no brightness on the page changes faster than over a second and a half.
  */
 const LIGHTS_IN = 0.6;
-/**
- * A dark face in a dark room is all but lost at the opening that suits the room. From the face's
- * own place the lens opens up to this much further, in full where the room is at its darkest and
- * not at all by day: the two openings between which that is judged are the room's own, by night
- * and by day.
- */
-const FACE_OPENS = 0.7;
-const NIGHT_LENS = 1.7;
-const DAY_LENS = 1;
 /** A bedroom that has not been told the time is as a night begins: late, with the lamp on. */
 const EVENING: StageClock = { hour: 23, since: 0 };
 
@@ -93,10 +101,21 @@ export interface Stage {
   setBody(body: BodyState | null): void;
   /** Tells the bedroom what time it is: it is lit as the sky is at that hour, and by its lamp at the start of a night. */
   setClock(clock: StageClock | null): void;
-  /** Where the camera stands in the bedroom: for the whole bed, for the face, or over the sleeper's shoulder. It goes there by an eased move. */
+  /**
+   * Where the camera stands in the room the place is in: in the fitting room for the sitter's head
+   * and shoulders, for the eyes or for the side of the head; in the bedroom for the whole bed, for
+   * the face or over the sleeper's shoulder. It goes there by an eased move, and from there as it
+   * was put: whatever turn a hand had given it is undone.
+   */
   setView(view: View): void;
-  /** The room that is shown, and the pose the sleeper is in or is on the way to. */
-  readonly showing: { room: 'studio' | 'bedroom'; pose: BodyPosition };
+  /**
+   * Turns the camera by hand about what it looks at: so many degrees round it and up over it, and
+   * so many times nearer, on top of what it has been turned already. It stops at the limits of
+   * the place it stands in. With nothing, the camera goes back to where the place puts it.
+   */
+  turn(by: Partial<Orbit> | null): void;
+  /** The room that is shown, the pose the sleeper is in or is on the way to, the camera's place in that room, and how far a hand has turned it from there. */
+  readonly showing: { room: Room; pose: BodyPosition; view: View; turned: Orbit };
   /**
    * Tells the stage which part of the window nothing covers: the sleeper is put in that part.
    * With nothing, it is the part the still is framed for. The camera goes there by an eased
@@ -150,7 +169,14 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
   let framed: Framing = ROOM;
   let framing: Framing = ROOM;
   let free: Free = STILL;
+  // Where its place puts it, how far it may be turned from there (not at all, with nobody to turn about), and how far a hand has turned it.
+  let composed: Framing = ROOM;
+  let limits: Limits | null = null;
+  let orbit: Orbit = UNTURNED;
+  // How far round the sitter the fitting room's lamps have been carried with the camera, in degrees: they go where a hand takes it.
+  let carried = 0;
   const head = new THREE.Vector3();
+  const eye = new THREE.Vector3();
 
   const listeners = new Set<() => void>();
   let frames = 0;
@@ -180,20 +206,36 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       joint.getWorldPosition(head);
       const at = [head.x, head.y, head.z] as const;
       const mattress = sleeper.mattress;
+      const view = views[room];
       if (room === 'bedroom' && mattress) {
-        framing =
+        composed =
           view === 'face'
             ? faceOn(at, TURNED[lies] ?? 0, free, camera.fov)
             : view === 'shoulder'
               ? overShoulder(at, free)
               : bedside({ min: mattress.min.toArray(), max: mattress.max.toArray() }, free, camera.fov, camera.aspect);
+      } else if (view === 'eyes') {
+        // Midway between the two eyes, wherever the head has them just now.
+        const [left, right] = [sleeper.joints.get('left_eye'), sleeper.joints.get('right_eye')];
+        if (left && right) head.copy(left.getWorldPosition(head)).add(right.getWorldPosition(eye)).multiplyScalar(0.5);
+        composed = eyesOn([head.x, head.y, head.z], free, camera.fov);
       } else {
-        framing = portrait(at, free, camera.fov);
+        composed = view === 'side' ? sideOn(at, free, camera.fov) : portrait(at, free, camera.fov);
       }
+      limits = LIMITS[view];
+      orbit = held(orbit, composed, limits);
+      framing = turned(composed, orbit, limits);
     } else {
+      composed = ROOM;
+      limits = null;
+      orbit = UNTURNED;
       framing = ROOM;
     }
-    if (cut || still()) framed = framing;
+    if (cut || still()) {
+      framed = framing;
+      carried = orbit.round;
+      studio.setRound(carried);
+    }
     place();
   }
 
@@ -217,10 +259,10 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
     to.setTurn(...(shown?.turn ?? [0, 0]));
   };
 
-  // The room that is shown, the pose the sleeper is in or on the way to, and where the camera stands in the bedroom.
-  let room: 'studio' | 'bedroom' = 'studio';
+  // The room that is shown, the pose the sleeper is in or on the way to, and where the camera stands in each room.
+  let room: Room = 'studio';
   let lies: BodyPosition = 'upright';
-  let view: View = 'bed';
+  const views: Record<Room, View> = { studio: 'seated', bedroom: 'bed' };
   // Whose bed the bedroom's frame was last built about, and what time the bedroom was last told.
   let bedOf: Sleeper | null = null;
   let time: StageClock | null = null;
@@ -260,7 +302,7 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       hour = Math.abs(hours) * (1 - by) < 0.004 ? at.hour : hour + hours * by;
       lamp = Math.abs(level) * (1 - by) < 0.01 ? lampAt(at.since) : lamp + level * by;
       bedroom.setLight(daylightAt(((hour % 24) + 24) % 24), lamp);
-      // For the face the lens opens further, the darker the room is: see FACE_OPENS.
+      // For the face the lens opens further, the darker the room is.
       const wide = opening();
       opened = Math.abs(wide - opened) * (1 - by) < 0.004 ? wide : opened + (wide - opened) * by;
     }
@@ -268,8 +310,7 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
   }
   /** How much further the lens is to be open than the room alone asks for: for the face, by as much as the room is dark. */
   const opening = (): number => {
-    if (view !== 'face' || !bedroom) return 1;
-    return 1 + FACE_OPENS * Math.min(1, Math.max(0, (bedroom.exposure - DAY_LENS) / (NIGHT_LENS - DAY_LENS)));
+    return views.bedroom === 'face' && bedroom ? openedFor(bedroom.exposure) : 1;
   };
   // (Going round the day leaves a hair's breadth of rounding: nothing that small is light still to come.)
   const lighting = (): boolean =>
@@ -280,6 +321,8 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
     lies = pose;
     roll = null;
     room = pose === 'upright' ? 'studio' : 'bedroom';
+    // The camera is in its place as the place puts it.
+    orbit = UNTURNED;
     const told = sleeper?.setPose(pose) ?? null;
     if (room === 'bedroom') {
       bedroom ??= buildBedroom();
@@ -338,9 +381,12 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
     for (const listener of listeners) listener();
   }
 
-  // When the camera last moved toward where it is going, and how fast it closes on it.
+  // When the camera last moved toward where it is going, and how fast it closes on it: a camera
+  // sent to a place takes a moment over it, and one in a visitor's hand stays close to the hand.
   let moved = 0;
   const CLOSES_IN = 0.16;
+  const FOLLOWS_IN = 0.06;
+  let closes = CLOSES_IN;
   const smooth = (share: number): number => {
     const by = Math.min(1, Math.max(0, share));
     return by * by * (3 - 2 * by);
@@ -388,8 +434,12 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
         const next = roll.then.shift();
         roll = next ? { from: lies, to: next, then: roll.then, began: now } : null;
         sleeper.setPose(lies);
-        // The face may now be turned the other way: the camera goes round to it.
-        if (!roll) compose(false);
+        // The face may now be turned the other way: the camera goes round to it, as its place puts it.
+        if (!roll) {
+          if (views.bedroom === 'face') orbit = UNTURNED;
+          closes = CLOSES_IN;
+          compose(false);
+        }
       }
     }
     // The chest follows the breath it is told, closely.
@@ -401,16 +451,21 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       sleeper?.setBreath(breath);
     }
     // The camera on its way: it closes most of what is left of the distance in each fraction of a second, and so comes to rest.
-    const travelling = framed !== framing;
+    const travelling = framed !== framing || carried !== orbit.round;
     if (travelling) {
       const passed = moved ? Math.min(0.1, (now - moved) / 1000) : 1 / 60;
-      framed = between(framed, framing, 1 - Math.exp(-passed / CLOSES_IN));
+      const by = 1 - Math.exp(-passed / closes);
+      framed = between(framed, framing, by);
       if (apart(framed, framing) < 0.0005) framed = framing;
-      moved = framed === framing ? 0 : now;
+      // The fitting room's lamps go round with it, the short way, and arrive when it does.
+      const left = ((((orbit.round - carried) % 360) + 540) % 360) - 180;
+      carried = framed === framing || Math.abs(left) < 0.02 ? orbit.round : carried + left * by;
+      studio.setRound(carried);
+      moved = framed === framing && carried === orbit.round ? 0 : now;
       place();
     }
     draw();
-    if (moving || framed !== framing || dip || roll || breath !== breathTo || lighting()) schedule();
+    if (moving || framed !== framing || carried !== orbit.round || dip || roll || breath !== breathTo || lighting()) schedule();
   }
 
   function schedule() {
@@ -440,8 +495,9 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       if (sleeper) {
         scene.remove(sleeper.scene);
         sleeper = null;
-        // Nobody is left to turn over.
+        // Nobody is left to turn over, or to turn the camera about.
         roll = null;
+        orbit = UNTURNED;
         studio.setSeat(null);
         compose(true);
         schedule();
@@ -483,19 +539,36 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       if (room === 'bedroom') schedule();
     },
     setView(next) {
-      if (next === view) return;
-      view = next;
+      const of = roomOf(next);
+      if (next === views[of]) return;
+      views[of] = next;
+      // A place in the room that is not on show is where the camera will stand when it is.
+      if (of !== room) return;
+      orbit = UNTURNED;
+      closes = CLOSES_IN;
       compose(false);
       // The lens opens or closes for the new place over the moments that follow.
       schedule();
     },
+    turn(by) {
+      if (!limits) return;
+      const was = orbit;
+      orbit = by
+        ? { round: orbit.round + (by.round ?? 0), high: orbit.high + (by.high ?? 0), near: orbit.near * (by.near ?? 1) }
+        : UNTURNED;
+      closes = by ? FOLLOWS_IN : CLOSES_IN;
+      compose(false);
+      // At a limit nothing has moved, and nothing is drawn.
+      if (orbit.round !== was.round || orbit.high !== was.high || orbit.near !== was.near) schedule();
+    },
     get showing() {
-      return { room, pose: dip?.to ?? (roll ? (roll.then[roll.then.length - 1] ?? roll.to) : lies) };
+      return { room, pose: dip?.to ?? (roll ? (roll.then[roll.then.length - 1] ?? roll.to) : lies), view: views[room], turned: orbit };
     },
     setFree(next) {
       const now = next ?? STILL;
       if (now.top === free.top && now.bottom === free.bottom) return;
       free = now;
+      closes = CLOSES_IN;
       compose(false);
       schedule();
     },
@@ -509,12 +582,14 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       return () => listeners.delete(listener);
     },
     capture(type = 'image/png', quality) {
-      // Framed as the still is, drawn, and then put back as it was: on its way or at rest.
-      const [was, going, left] = [framed, framing, free];
+      // Framed as the still is, with the camera where its place puts it, drawn, and then put back as it was: on its way or at rest.
+      const [was, going, left, put, may, hand, lamps] = [framed, framing, free, composed, limits, orbit, carried];
       free = STILL;
+      orbit = UNTURNED;
       compose(true);
       draw();
-      [framed, framing, free] = [was, going, left];
+      [framed, framing, free, composed, limits, orbit, carried] = [was, going, left, put, may, hand, lamps];
+      studio.setRound(carried);
       place();
       return new Promise((resolve, reject) => {
         canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The canvas gave no image.'))), type, quality);
