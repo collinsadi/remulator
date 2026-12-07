@@ -10,11 +10,14 @@ from pathlib import Path
 
 import numpy as np
 
-from . import expressions, glb, gnm, inputs, recipes, sites
-from .paths import OUT_DIR, TOOL_DIR
+from . import expressions, glb, gnm, inputs, png, recipes, sites, uvspace
+from . import skin as skins
+from .paths import OUT_DIR, TOOL_DIR, WORK_DIR
 
 # A written number may differ from the model's by this much: positions are kept as 32-bit numbers.
 CLOSE = 2e-6
+# How many texels a side the pictures of a skin are.
+SKIN_SIZE = 2048
 
 
 def middle() -> int:
@@ -31,14 +34,22 @@ def of_sleeper(name: str) -> int:
     """A sleeper's head, from its recipe, at the size the recipe names."""
     recipe = recipes.load(name)
     path = OUT_DIR / "sleepers" / recipe.name / "head.gltf"
-    return build(recipe.name, recipe.identity, path, recipe.circumference)
+    return build(recipe.name, recipe.identity, path, recipe.circumference, recipe.skin, recipe.seed)
 
 
-def build(name: str, identity: np.ndarray | None, path: Path, circumference: float | None = None) -> int:
+def build(
+    name: str,
+    identity: np.ndarray | None,
+    path: Path,
+    circumference: float | None = None,
+    tone: tuple[float, float, float] | None = None,
+    seed: int = 0,
+) -> int:
     """Build a head, write it, and check what was written. Returns 0 if every check holds.
 
     `name` is the mesh's, and must not be the name of a joint. With a `circumference` the head
-    is made larger or smaller, evenly, until it is that far round.
+    is made larger or smaller, evenly, until it is that far round. With a `tone` the head is
+    given a skin of that tone, mottled as `seed` decides. Without one it is left plain.
     """
     from .blender import export, scene
     from .blender.head import build as in_blender
@@ -58,9 +69,14 @@ def build(name: str, identity: np.ndarray | None, path: Path, circumference: flo
         frame = sites.measure(head, rest)
 
     eyes = {eye.side: expressions.eye_shape(rest, joints, eye) for eye in expressions.eyes(head)}
+    pictures: dict[str, Path] = {}
+    if tone is not None:
+        made = skins.skin_of(head, rest, uvspace.skin_layout(head, SKIN_SIZE), tone, seed)
+        for kind in ("colour", "roughness", "flush", "thickness"):
+            pictures[kind] = png.write(WORK_DIR / name / "skin" / f"{kind}.png", getattr(made, kind))
 
     scene.empty()
-    body, rig = in_blender(head, rest, joints, faces, name, {"frame": frame.notes(), "eyes": eyes})
+    body, rig = in_blender(head, rest, joints, faces, name, {"frame": frame.notes(), "eyes": eyes}, pictures)
     export.gltf(path, body, rig)
     beside = sorted(one for one in path.parent.iterdir() if one != path and (one.stem == path.stem or one.suffix == ".png"))
     size = sum(one.stat().st_size for one in (path, *beside))
@@ -71,6 +87,9 @@ def build(name: str, identity: np.ndarray | None, path: Path, circumference: flo
     )
 
     failures = check(path, head, rest, joints, faces, frame, eyes)
+    skin_material = next(one for one in glb.read(path)[0]["materials"] if one["name"] == "skin")
+    if (tone is not None) != ("baseColorTexture" in skin_material.get("pbrMetallicRoughness", {})):
+        failures.append("the skin has pictures where it should have none, or none where it should have them")
     for line in failures:
         print(f"FAIL  {line}")
     print("The file holds the head as the model gives it." if not failures else f"{len(failures)} checks failed.")

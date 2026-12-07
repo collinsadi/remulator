@@ -4,6 +4,7 @@ Or the mesh alone, set down at a place, for looking at many heads side by side.
 """
 
 from collections.abc import Mapping
+from pathlib import Path
 
 import bpy
 import numpy as np
@@ -62,6 +63,20 @@ def _mesh(head: gnm.Head, vertices: np.ndarray, name: str) -> bpy.types.Mesh:
     return mesh
 
 
+def _dress(material: bpy.types.Material, pictures: Mapping[str, Path]) -> None:
+    """Give a material its pictures: what it reflects, and how dull it is."""
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    shader = nodes.get("Principled BSDF")
+    for kind, socket, is_colour in (("colour", "Base Color", True), ("roughness", "Roughness", False)):
+        if kind not in pictures:
+            continue
+        picture = nodes.new("ShaderNodeTexImage")
+        picture.image = bpy.data.images.load(str(pictures[kind]))
+        # Only what is seen as a colour is stored the way a screen shows colour.
+        picture.image.colorspace_settings.name = "sRGB" if is_colour else "Non-Color"
+        links.new(picture.outputs["Color"], shader.inputs[socket])
+
+
 def plain(
     head: gnm.Head,
     vertices: np.ndarray,
@@ -85,15 +100,19 @@ def build(
     faces: Mapping[str, np.ndarray],
     name: str,
     notes: Mapping[str, object] | None = None,
+    skin: Mapping[str, Path] | None = None,
 ) -> tuple[bpy.types.Object, bpy.types.Object]:
     """Build a head and its rig. Returns the mesh and the armature.
 
     `vertices` and `joints` are the head at rest, in the model's axes. `faces` maps the name of each
     face the head can make to its (V, 3) offsets from rest. `notes` is kept on the mesh as it is
     given, and goes into the file with it: plain numbers, names, and lists and tables of them, in
-    the model's axes.
+    the model's axes. `skin` names the pictures of the skin, if it has any: its `colour` and its
+    `roughness`.
     """
     mesh = _mesh(head, vertices, name)
+    if skin:
+        _dress(mesh.materials[gnm.PARTS.index("skin")], skin)
 
     body = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(body)
