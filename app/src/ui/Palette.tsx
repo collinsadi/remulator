@@ -45,7 +45,7 @@ export function Palette({ open, onClose }: PaletteProps) {
         data-palette=""
         className="fixed inset-x-0 top-[12dvh] z-50 mx-auto flex max-h-[min(520px,76dvh)] w-[min(560px,calc(100vw-24px))] flex-col overflow-hidden rounded-sheet border border-line bg-frost text-fg shadow-[0_24px_60px_rgb(0_0_0/0.5)] backdrop-blur-frost"
       >
-        <DialogTitle className="sr-only">Do something</DialogTitle>
+        <DialogTitle className="sr-only">Find an action</DialogTitle>
         <input
           type="text"
           role="combobox"
@@ -90,7 +90,7 @@ export function Palette({ open, onClose }: PaletteProps) {
           ))}
           {found.length === 0 && (
             <li role="presentation" className="px-3 py-3 text-small text-fg-2">
-              Nothing here does that.
+              No action matches.
             </li>
           )}
         </ul>

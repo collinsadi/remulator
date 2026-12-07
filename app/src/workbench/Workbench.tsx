@@ -221,7 +221,7 @@ export default function Workbench() {
             <Icon as={Link2} />
           </SceneGlassButton>
         )}
-        <SceneGlassButton aria-label="Do something: every action, by typing" data-palette-button="" onClick={() => setPalette(true)}>
+        <SceneGlassButton aria-label="Find an action, by typing" data-palette-button="" onClick={() => setPalette(true)}>
           <Icon as={Search} />
         </SceneGlassButton>
         <SceneGlassButton
@@ -306,7 +306,7 @@ export default function Workbench() {
             action={{ label: 'Start the engine again', run: state.restart }}
             height={`${deck * 100}dvh`}
           >
-            The engine that works out the night stopped. Nothing is lost: the night is made again from its seed.
+            The engine that works out the night stopped. Nothing is lost: the night is made again from its number.
           </ErrorBox>
         )}
         {phase === 'night' && (
@@ -344,10 +344,10 @@ export default function Workbench() {
 const SOUND_DB = 65;
 const HEARD_WORDS: Readonly<Record<number, string>> = {
   [HEARD.nothing]: 'the sleeper did not stir',
-  [HEARD.kComplex]: 'it called up a K-complex',
-  [HEARD.arousal]: 'it brought an arousal',
+  [HEARD.kComplex]: 'the sleeper answered with a K-complex and slept on',
+  [HEARD.arousal]: 'it caused an arousal',
   [HEARD.awakening]: 'it woke the sleeper',
-  [HEARD.awake]: 'the sleeper was awake'
+  [HEARD.awake]: 'the sleeper was already awake'
 };
 
 interface NightDeckProps {

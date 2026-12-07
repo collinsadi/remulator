@@ -283,7 +283,7 @@ try {
     const text = await said.textContent();
     assert.match(
       text,
-      /A sound of 65 dB at 00:00:00: (the sleeper did not stir|it called up a K-complex|it brought an arousal|it woke the sleeper)\./
+      /A sound of 65 dB at 00:00:00: (the sleeper did not stir|the sleeper answered with a K-complex and slept on|it caused an arousal|it woke the sleeper)\./
     );
     process.stdout.write(`(${text.trim().replace(/^· /, '')}) `);
     await page.locator('[data-trace-marks] li[title="Sound"]').waitFor({ timeout: 15_000 });

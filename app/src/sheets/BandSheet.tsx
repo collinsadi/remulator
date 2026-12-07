@@ -33,7 +33,7 @@ const ELECTRODES: Readonly<Record<Device['electrode'], string>> = {
   'dry-fabric':
     'Dry fabric, with no gel. It needs some minutes for the skin to warm under it, settles again each time the sleeper turns over, and touches poorly through hair.',
   'dry-pins':
-    'Dry, soft pins that reach between the hairs. They need some minutes to settle, and again each time the sleeper turns over; hair troubles them less than it does fabric.'
+    'Dry, soft pins that reach between the hairs. They need some minutes to settle, and again each time the sleeper turns over; hair gets in their way less than it does with fabric.'
 };
 
 const STATE_WORDS: Readonly<Record<ElectrodeContact['state'], string>> = { good: 'Good', fair: 'Fair', poor: 'Poor', off: 'Off' };
@@ -57,7 +57,7 @@ export function BandSheet({ open, onClose, setup, onChange, contact }: BandSheet
       open={open}
       onClose={onClose}
       title="Band"
-      about="What the night is recorded with. The night stays the same; only what is heard of it changes."
+      about="What the night is recorded with. The night stays the same; only what the band picks up of it changes."
     >
       <div className="mb-3 flex">
         <GlassTabs aria-label="What the sheet shows" options={PARTS} value={part} onValueChange={setPart} size="lg" />
@@ -98,7 +98,7 @@ export function BandSheet({ open, onClose, setup, onChange, contact }: BandSheet
           {contact && (
             <div className="mt-3 mb-1 rounded-tile border border-line bg-tile p-3">
               <h3 className="text-body font-medium text-fg">
-                How it touches the head at <span className="tabular-nums">{contact.at}</span>
+                Electrode contact at <span className="tabular-nums">{contact.at}</span>
               </h3>
               <ul className="mt-2 grid grid-cols-2 gap-x-5 gap-y-1 text-small sm:grid-cols-3" data-contacts="">
                 {contact.electrodes.map((one) => (
