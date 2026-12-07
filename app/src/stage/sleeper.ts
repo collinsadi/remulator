@@ -10,6 +10,8 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { texture, uniform, uv } from 'three/tsl';
+import { loadBed } from './bedding';
+import type { Bed } from './bedding';
 import type { EyeShape } from './cornea';
 import { BROWS, cropOf, cropOn, lashesOf, shadeUnder } from './hair';
 import type { Hair } from './hair';
@@ -51,8 +53,19 @@ export interface Sleeper {
   readonly faces: readonly string[];
   /** How far each face is turned up, from 0 to 1. A face not named is not made. */
   setFaces(weights: Readonly<Record<string, number>>): void;
-  /** Puts the sleeper in a pose, or at rest with nothing. Gives back the pose, or nothing if there is none of that name. */
-  setPose(name: string | null): Pose | null;
+  /**
+   * Puts the sleeper in a pose, or at rest with nothing. Gives back the pose, or nothing if there
+   * is none of that name. A sleeper who lies, lies in bed: the bed is shown for a pose it has a
+   * shape for, and for no other. With a second pose the sleeper is put somewhere on the way from
+   * the first to it: `by` is how far, from 0 to 1.
+   */
+  setPose(name: string | null, toward?: string, by?: number): Pose | null;
+  /** How full the chest is, from 0 to 1: it lifts the duvet over one who lies under it. */
+  setBreath(full: number): void;
+  /** True while the sleeper is in a pose the bed is shown for. */
+  readonly inBed: boolean;
+  /** The room the mattress of the sleeper's bed takes up, in the axes a lying sleeper is set down in. Nothing for a sleeper with no bed. */
+  readonly mattress: THREE.Box3 | null;
   /** Turns the head on top of the pose, in degrees: to the sleeper's left, and up. */
   setTurn(left: number, up: number): void;
   /** Turns both eyes, in degrees: to the sleeper's left, and up. */
@@ -77,6 +90,10 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
   scene.traverse((node) => {
     node.castShadow = true;
     node.receiveShadow = true;
+    // Whether a mesh on joints is in view is worked out once, for the pose it is first drawn in:
+    // a sleeper who then lies down would be left out where they sat. A sleeper is what is looked
+    // at, and is always drawn.
+    if ((node as THREE.SkinnedMesh).isSkinnedMesh) node.frustumCulled = false;
     // The clear front of an eye adds the light it throws back to what lies behind it, and nothing else:
     // it has no colour of its own to lay over the iris, and it throws no shadow.
     const front = (node as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
@@ -186,11 +203,34 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
     }
   }
 
+  // And with its bed, in the axes a lying pose sets the sleeper down in.
+  let bed: Bed | null = null;
+  if (joints.has('root')) {
+    bed = await loadBed(beside('bed.gltf')).catch(() => null);
+    if (bed) {
+      bed.scene.visible = false;
+      scene.add(bed.scene);
+    }
+  }
+
   let pose: Pose | null = null;
+  // A second pose, and how far the sleeper is on the way to it.
+  let other: Pose | null = null;
+  let share = 0;
+  let breath = 0;
   let turn: readonly [number, number] = [0, 0];
   let gaze: readonly [number, number] = [0, 0];
   const axis = new THREE.Vector3();
   const further = new THREE.Quaternion();
+  const place = new THREE.Vector3();
+  /** The turn a pose gives a joint: none, for a joint it does not name. */
+  const turnOf = (of: Pose, name: string, into: THREE.Quaternion): THREE.Quaternion => {
+    const by = of.turns[name];
+    const angle = by ? axis.set(...by).length() : 0;
+    return angle > 0 ? into.setFromAxisAngle(axis.divideScalar(angle), angle) : into.identity();
+  };
+  const names = new Map<THREE.Object3D, string>();
+  for (const [name, joint] of joints) names.set(joint, name);
   // A turn asked of the head or of an eye: about Y to the sleeper's left, about X downward, in the axes the joint is left in.
   const onTop = (name: string, [left, up]: readonly [number, number]): void => {
     joints.get(name)?.quaternion.multiply(further.setFromEuler(new THREE.Euler(-up * RADIANS, left * RADIANS, 0, 'YXZ')));
@@ -202,15 +242,28 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
       joint.position.copy(place);
     }
     if (pose) {
-      for (const [name, by] of Object.entries(pose.turns)) {
-        const angle = axis.set(...by).length();
-        if (angle > 0) joints.get(name)?.quaternion.setFromAxisAngle(axis.divideScalar(angle), angle);
+      for (const [joint, name] of names) {
+        turnOf(pose, name, joint.quaternion);
+        // On the way to a second pose each joint is turned part of the way, by the shortest turn.
+        if (other && share > 0) joint.quaternion.slerp(turnOf(other, name, further), share);
       }
-      joints.get('root')?.position.add(axis.set(...pose.move));
+      place.set(...pose.move);
+      if (other && share > 0) place.lerp(axis.set(...other.move), share);
+      joints.get('root')?.position.add(place);
     }
     onTop('head', turn);
     onTop('left_eye', gaze);
     onTop('right_eye', gaze);
+    lift();
+  };
+  /** The duvet is lifted over the chest, wherever the pose has put it. */
+  const lift = (): void => {
+    const chest = joints.get('spine02');
+    if (!bed?.scene.visible || !chest) return;
+    scene.updateMatrixWorld(true);
+    chest.getWorldPosition(place);
+    bed.scene.worldToLocal(place);
+    bed.setBreath(breath, [place.x, place.z]);
   };
 
   return {
@@ -222,11 +275,22 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
       for (const mesh of morphed)
         for (const [name, place] of Object.entries(mesh.morphTargetDictionary!)) mesh.morphTargetInfluences![place] = weights[name] ?? 0;
     },
-    setPose(name) {
+    setPose(name, toward, by = 0) {
       pose = name ? (poses[name] ?? null) : null;
+      other = pose && toward ? (poses[toward] ?? null) : null;
+      share = other ? Math.min(1, Math.max(0, by)) : 0;
+      if (bed) bed.scene.visible = pose !== null && name !== null && bed.setPose(name, other ? toward : name, share);
       stand();
       return pose;
     },
+    setBreath(full) {
+      breath = Math.min(1, Math.max(0, full));
+      lift();
+    },
+    get inBed() {
+      return bed?.scene.visible ?? false;
+    },
+    mattress: bed?.mattress ?? null,
     setTurn(left, up) {
       turn = [left, up];
       stand();
@@ -260,6 +324,7 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
         const mesh = node as THREE.SkinnedMesh;
         // The hair's layers lie where the skin lies: they add nothing to the room it takes up.
         if (!mesh.isSkinnedMesh || mesh.userData.up !== undefined) return;
+        if (!mesh.visible) return;
         mesh.skeleton.update();
         mesh.computeBoundingBox();
         if (mesh.boundingBox) box.union(mesh.boundingBox.clone().applyMatrix4(mesh.matrixWorld));
