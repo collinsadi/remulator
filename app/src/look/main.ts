@@ -3,7 +3,10 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './look.css';
+import { texture, uv } from 'three/tsl';
+import { CAST } from '@remulator/engine';
 import type { EyeShape } from '../stage/cornea';
+import { BROWS, cropOf, cropOn, shadeUnder } from '../stage/hair';
 import { lidsOverCorneas } from '../stage/lids';
 import type { LidEye } from '../stage/lids';
 import { frameOf, label, marksOf } from './marks';
@@ -103,6 +106,24 @@ if (frame) {
   joints.get('head')?.attach(marks);
 }
 
+// The skin of each head is drawn by a material that can be given steps of its own: the same
+// material the file gives it, as a node material. A head is a node that says how its eyes are shaped.
+const headNodes: THREE.Object3D[] = [];
+const skins = new Map<THREE.Object3D, THREE.SkinnedMesh>();
+file.scene.traverse((node) => {
+  if (!(node.userData as { eyes?: unknown }).eyes) return;
+  headNodes.push(node);
+  node.traverse((part) => {
+    const mesh = part as THREE.SkinnedMesh;
+    const plain = mesh.material as THREE.Material | undefined;
+    if (!mesh.isMesh || plain?.name !== 'skin') return;
+    const skin = new THREE.MeshStandardNodeMaterial();
+    for (const key in plain) (skin as unknown as Record<string, unknown>)[key] = (plain as unknown as Record<string, unknown>)[key];
+    mesh.material = skin;
+    if (mesh.isSkinnedMesh) skins.set(node, mesh);
+  });
+});
+
 // A head's file says how its eyes are shaped. With that, the skin moves the swell of each cornea,
 // under the lids, to where its eye points: each eye is told of as its joint stands, before every frame.
 const lidEyes: [THREE.Object3D, LidEye][] = [];
@@ -119,15 +140,41 @@ file.scene.traverse((node) => {
   }
   node.traverse((part) => {
     const mesh = part as THREE.Mesh;
-    const plain = mesh.material as THREE.Material | undefined;
-    if (!mesh.isMesh || plain?.name !== 'skin') return;
-    // The same material as a node material, which can be given a step of its own for positions.
-    const skin = new THREE.MeshStandardNodeMaterial();
-    for (const key in plain) (skin as unknown as Record<string, unknown>)[key] = (plain as unknown as Record<string, unknown>)[key];
-    skin.positionNode = lidsOverCorneas(lidEyes.map(([, eye]) => eye));
-    mesh.material = skin;
+    if (mesh.isMesh && (mesh.material as THREE.Material).name === 'skin')
+      (mesh.material as THREE.MeshStandardNodeMaterial).positionNode = lidsOverCorneas(lidEyes.map(([, eye]) => eye));
   });
 });
+
+// A head's file says where hair grows on it, as a picture beside it, and what colour a hair is.
+// The hair itself is the sleeper's: the cast's for the sleeper the file is of, or what the shot asks for.
+interface Grown {
+  grows: string;
+  colour: [number, number, number];
+}
+for (const node of [...headNodes]) {
+  const grown = (node.userData as { hair?: Grown }).hair;
+  const skin = skins.get(node);
+  if (!grown || !skin || shot.hair === 'none') continue;
+  const sleeper = CAST.find((one) => shot.asset.includes(`/${one.id}/`));
+  const hair = shot.hair === 'cast' ? sleeper?.profile.hair : shot.hair;
+  const grows = await new THREE.TextureLoader().loadAsync(`/pack/${shot.asset.replace(/[^/]+$/, grown.grows)}`);
+  // Numbers and not colours, laid out as the file's own pictures are.
+  grows.colorSpace = THREE.NoColorSpace;
+  grows.flipY = false;
+  const colour = new THREE.Color().setRGB(...grown.colour, THREE.LinearSRGBColorSpace);
+  const crop = hair ? cropOf(hair) : null;
+  // Under hair the skin is in the hair's shade, and under a brow a little.
+  const material = skin.material as THREE.MeshStandardNodeMaterial;
+  const where = texture(grows, uv());
+  material.colorNode = texture(material.map!, uv()).mul(
+    where.r
+      .mul(shadeUnder(crop) - 1)
+      .add(1)
+      .mul(where.g.mul(-0.6).add(1))
+  );
+  if (crop) skin.parent?.add(cropOn(skin, grows, 0, colour, crop));
+  skin.parent?.add(cropOn(skin, grows, 1, colour, BROWS));
+}
 const tellOfTheEyes = (): void => {
   for (const [joint, eye] of lidEyes) {
     joint.getWorldPosition(eye.centre);

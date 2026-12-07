@@ -1,8 +1,12 @@
 // A shot: everything that decides one picture of a built asset, read from the page's address. The
 // same address always gives the same frame, so a picture can be taken again and compared.
 
+import type { Hair } from '../stage/hair';
+
 export const LIGHTS = ['studio', 'raking', 'lamp', 'moon', 'dawn'] as const;
 export type Light = (typeof LIGHTS)[number];
+const TYPES = ['straight', 'wavy', 'curly', 'coily'] as const;
+const STYLES = ['shaved', 'short-crop', 'loose', 'braids', 'cornrows', 'locs'] as const;
 
 export interface Shot {
   /** The file to show, under the folder the asset build writes to. */
@@ -15,6 +19,11 @@ export interface Shot {
   turn: readonly [left: number, up: number];
   /** The pose a whole sleeper is shown in, by its name in the file of poses beside the sleeper's own. At rest, if nothing is said. */
   pose: string | null;
+  /**
+   * The hair the head is shown with: `cast` for the hair the engine's cast gives the sleeper the
+   * file is of, `none` for a bare head, or a kind, a style, how full it is and its length in centimetres.
+   */
+  hair: 'cast' | 'none' | Hair;
   /** Where the camera stands: degrees round to the sleeper's left, degrees above, and metres away. */
   view: readonly [round: number, above: number, away: number];
   /** What the camera looks at, in the asset's own axes in metres. The middle of what is shown, if nothing is said. */
@@ -41,6 +50,7 @@ export const FIRST_SHOT: Shot = {
   gaze: [0, 0],
   turn: [0, 0],
   pose: null,
+  hair: 'cast',
   view: [28, 6, 0.62],
   aim: null,
   sites: false,
@@ -54,6 +64,19 @@ const numbers = (text: string | null, count: number): number[] | null => {
   if (text === null) return null;
   const values = text.split(',').map(Number);
   return values.length === count && values.every(Number.isFinite) ? values : null;
+};
+
+/** Hair as an address writes it: `coily,short-crop,0.8,2`. */
+const hairOf = (text: string | null): Shot['hair'] => {
+  if (text === 'none') return 'none';
+  const [type, style, density, lengthCm] = (text ?? '').split(',');
+  const kind = TYPES.find((one) => one === type);
+  const worn = STYLES.find((one) => one === style);
+  const full = Number(density);
+  const long = Number(lengthCm);
+  if (!kind || !worn || density === undefined || lengthCm === undefined || !(full >= 0 && full <= 1) || !(long >= 0 && long <= 100))
+    return 'cast';
+  return { type: kind, style: worn, density: full, lengthCm: long };
 };
 
 /** The shot an address asks for. What it leaves out, or gets wrong, is as in the first shot. */
@@ -73,6 +96,7 @@ export function shotOf(search: string): Shot {
     gaze: (numbers(asked.get('gaze'), 2) as [number, number] | null) ?? FIRST_SHOT.gaze,
     turn: (numbers(asked.get('turn'), 2) as [number, number] | null) ?? FIRST_SHOT.turn,
     pose: /^[a-z]+$/.test(asked.get('pose') ?? '') ? asked.get('pose') : null,
+    hair: hairOf(asked.get('hair')),
     view: (numbers(asked.get('view'), 3) as [number, number, number] | null) ?? FIRST_SHOT.view,
     aim: numbers(asked.get('aim'), 3) as [number, number, number] | null,
     sites: asked.get('sites') === '1',

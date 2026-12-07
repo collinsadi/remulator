@@ -8,7 +8,7 @@ describe('a shot, read from an address', () => {
 
   it('takes the asset, the faces, the gaze, the turn of the head and the place of the camera', () => {
     const shot = shotOf(
-      '?asset=sam/head.gltf&face=wink_left:0.5,happy&gaze=25,-10&turn=-30,5&pose=left&view=40,10,0.8&aim=0.07,0.27,0.02&sites=1&flat=1.3&light=raking&lids=0&webgl=1'
+      '?asset=sam/head.gltf&face=wink_left:0.5,happy&gaze=25,-10&turn=-30,5&pose=left&hair=coily,short-crop,0.8,2&view=40,10,0.8&aim=0.07,0.27,0.02&sites=1&flat=1.3&light=raking&lids=0&webgl=1'
     );
     expect(shot).toEqual({
       asset: 'sam/head.gltf',
@@ -16,6 +16,7 @@ describe('a shot, read from an address', () => {
       gaze: [25, -10],
       turn: [-30, 5],
       pose: 'left',
+      hair: { type: 'coily', style: 'short-crop', density: 0.8, lengthCm: 2 },
       view: [40, 10, 0.8],
       aim: [0.07, 0.27, 0.02],
       sites: true,
@@ -52,5 +53,11 @@ describe('a shot, read from an address', () => {
     expect(shot.pose).toBeNull();
     expect(shotOf('?pose=../back').pose).toBeNull();
     expect(shotOf('?pose=upright').pose).toBe('upright');
+    // Hair is the cast's unless the address says none, or says all four things of it.
+    expect(shot.hair).toBe('cast');
+    expect(shotOf('?hair=none').hair).toBe('none');
+    expect(shotOf('?hair=coily,short-crop').hair).toBe('cast');
+    expect(shotOf('?hair=frizzy,short-crop,0.5,2').hair).toBe('cast');
+    expect(shotOf('?hair=straight,loose,2,40').hair).toBe('cast');
   });
 });
