@@ -136,13 +136,14 @@ def bad_reference() -> float:
     """The share of a band's channels that grow noisier when only the electrode they are all measured against is worse.
 
     Tilted back, the band's reference on the forehead rides into the hair while the electrodes
-    behind the ears stay on bare skin. The channels from behind the ears are then noisier, though
-    their own electrodes touch as well as before.
+    behind the ears stay on bare skin, or come a little lower on it. The channels from behind the
+    ears are then noisier, though their own electrodes touch as well as before, or better.
     """
     designed, tilted = loose_band()["designed"], tilted_band()
     for place in ("TP9", "TP10"):
-        if not np.allclose(impedance(tilted["report"], place), impedance(designed["report"], place), rtol=0.1):
-            raise ValueError(f"the electrode at {place} did not stay as it was")
+        # At no minute of the night more than a tenth worse than as designed.
+        if np.any(impedance(tilted["report"], place) > 1.1 * impedance(designed["report"], place)):
+            raise ValueError(f"the electrode at {place} touches worse than it did")
     if np.median(impedance(tilted["report"], "Fpz") / impedance(designed["report"], "Fpz")) < 1.5:
         raise ValueError("the reference did not get worse")
     noisier = 0
