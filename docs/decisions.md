@@ -1140,3 +1140,39 @@ one who sits. The head rests on nothing until there is a pillow.
 
 **Also considered.** MakeHuman's own poses: they are standing poses for other rigs. Poses made by hand in Blender and kept
 as a file: nothing here is kept that a script cannot make again.
+
+## Hair grows inside a line drawn through the head's own sites, and short hair is drawn in layers
+
+7 December 2026
+
+**Decided.** Where hair can grow is the head's, and is worked out once for each head: a picture on the skin's square of
+texture, red for the scalp and green for the brows. How long the hair is, how thick and of what kind is the sleeper's, as
+the engine has it, and whoever is looking can change it: so none of that is in the head's file. The file names the
+picture, gives the colour of a hair (it is kept in the sleeper's recipe, as three numbers, beside the skin's tone), and
+says for each electrode site how much of a full head of hair grows there.
+
+The hairline is drawn through the head's own electrode sites, as seen from the middle of the head: so many degrees round
+from the front, so many above the ring of sites. It runs just under AFz and AF3, well above AF7 over the temple, down
+through F7 to the foot of a sideburn above FT9, up in front of the ear and over it, down behind it above TP9, and round
+the nape well under Iz. The engine holds some sites to be on bare skin in everyone, some to be at the hairline, and the
+rest to be under hair, and reckons an electrode's contact from that. A test reads those lists from the engine and holds
+every head to them: a bare site has no hair, a site under hair has all of it, and a site at the hairline has the line
+within three centimetres. The line wanders by a degree or two, as a seed decides, and hair comes in over a few
+millimetres. A brow is an arch over each eye, placed from the eye's own joint.
+
+Short hair is drawn as layers: the scalp drawn again and again, each time a little further out, and each time only where a
+hair passes through that height. A hair is a small disc in each layer, and from one layer to the next it moves round a
+small circle: far and often for coily hair, which grows in wound locks, hardly at all for straight. The layers go where the
+skin goes, joints and faces alike, so a brow rises with the forehead. Under hair the skin is drawn darker, in its shade.
+
+**Why.** The band a visitor fits sits at the hairline, and what the engine says of an electrode there depends on whether
+hair is under it. If the hairline drawn were not the hairline simulated, the picture would contradict the trace. Drawing
+it through the sites makes the two one thing, on any head. A crop two centimetres long is some hundred thousand hairs: too
+many to draw one by one in a browser, and in layers they cost a few thousand triangles a layer.
+
+**What is not right yet.** Only a short crop and stubble are drawn: hair worn long, braids and locs are other kinds of
+thing, to come. Close up a lock is a blot and not a coil. Hair takes light as the skin under it would, with no sheen of its
+own. There are no lashes. Every head's hairline has the same shape: none recedes.
+
+**Also considered.** Hair as strands, grown and combed in Blender and exported as curves or cards: right for long hair, and
+far more than a crop needs. A painted cap: flat at the outline of the head, where hair shows most.
