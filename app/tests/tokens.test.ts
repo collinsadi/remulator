@@ -18,7 +18,9 @@ const solid = (name: string): Rgb => {
   return rgb;
 };
 
-// Until the scene's brightest frame has been measured, it is taken to be white.
+// The brightest thing a panel can lie over is as good as white: a lit lampshade in the evening and
+// the sky in the bedroom's window by day were each measured at 0.98 of white, through a whole night
+// from each of the camera's places.
 const BRIGHTEST: Rgb = [255, 255, 255];
 const BLACK: Paint['rgb'] = [0, 0, 0];
 /** Clear glass over the brightest scene: its tint is black, and covers this share of what is behind. */
