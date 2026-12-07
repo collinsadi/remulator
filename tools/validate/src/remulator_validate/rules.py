@@ -37,8 +37,7 @@ SLOW_WAVE_MICROVOLTS = 75.0  # as the wave reads on the trace
 SLOW_WAVE_READS_LARGER = 30.0  # what the trace adds to the size a wave was drawn with
 SLOW_WAVE_SHARE = 0.2
 QUICK_DEGREES = 3.0
-LOW_TONE_TIMES = 1.8
-LOW_TONE_RANK = 0.05  # the fifth percentile: the value this share of the way through the sorted seconds
+LOW_TONE_TIMES = 1.7  # chin tone is low up to this many times the level it falls to when slack
 AROUSAL_SECONDS = 3.0
 SLEEP_BEFORE_AROUSAL = 10  # seconds with no sign of wake and no other arousal
 TIED_SECONDS = 1.0
@@ -99,9 +98,10 @@ def _look(evidence: dict[str, Any]) -> _Seen:
     seconds = len(tone)
     epochs = seconds // EPOCH_SECONDS
 
-    # Chin tone is low up to a little above the fifth percentile of the night's seconds.
-    lowest = np.sort(tone)[math.floor(seconds * LOW_TONE_RANK)] if seconds else 0.0
-    low_tone = tone <= lowest * LOW_TONE_TIMES
+    # Chin tone is low up to a little above the level this chin falls to when it is slack. That
+    # level comes with the evidence, and is not measured over the night: what a night holds later
+    # must not change what is scored before it.
+    low_tone = tone <= float(evidence["slackTone"]) * LOW_TONE_TIMES
 
     # The eyes. A slow eye movement counts from its start to its end. A quick one, a glance or a
     # rapid eye movement, shows from 3 degrees; it speaks for R where chin tone is low in the second

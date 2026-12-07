@@ -8,7 +8,7 @@
 // where it is applied. docs/science/scoring-rules.md lists them with where each was read.
 
 import type { SleeperModel } from '../model/sleeper.ts';
-import { slowWave as sw } from '../params/events.ts';
+import { muscle, slowWave as sw } from '../params/events.ts';
 import type { DriverRun } from './drivers.ts';
 import { EYE, type EyeMovements } from './eyes.ts';
 import type { Tracks } from './tracks.ts';
@@ -64,7 +64,7 @@ const K_COMPLEX_MICROVOLTS = 60; // a slow wave this large stands out from the b
 const SPINDLE_SECONDS = 0.5; // the scoring rule's shortest spindle
 const SPINDLE_MICROVOLTS = 6; // a spindle this high stands clear of the background
 const QUICK_DEGREES = 3; // a quick eye movement this large shows in the eye channels
-const LOW_TONE_TIMES = 1.8; // chin tone within this many times the night's lowest counts as low
+const LOW_TONE_TIMES = 1.7; // chin tone within this many times its level in REM counts as low
 const AROUSAL_SECONDS = 3; // the scoring rule's shortest arousal
 const SLEEP_BEFORE_AROUSAL = 10; // seconds of sleep the rule asks for before one
 const ROLLS_AFTER_AROUSAL = 20; // seconds after an arousal within which rolling eyes belong to it
@@ -78,11 +78,13 @@ export function buildLabels({ run, tracks, sleeper, slowWaves, spindles, vertexW
 
   // ---------------------------------------------------------------- what a scorer sees, second by second
 
-  // Low chin tone: no higher than a little above the lowest of the night.
-  const sortedTone = Float32Array.from(tracks.tone).sort();
-  const lowest = sortedTone[Math.floor(seconds * 0.05)] ?? 0;
+  // Low chin tone: no higher than a little above the level this chin falls to when it is slack.
+  // A scorer reads that level off the whole recording. Here it is taken as known from the start,
+  // and never measured over the night: what a night holds later must not change what is scored
+  // before it.
+  const slack = muscle.rem * LOW_TONE_TIMES;
   const lowTone = new Uint8Array(seconds);
-  for (let t = 0; t < seconds; t += 1) lowTone[t] = tracks.tone[t]! <= lowest * LOW_TONE_TIMES ? 1 : 0;
+  for (let t = 0; t < seconds; t += 1) lowTone[t] = tracks.tone[t]! <= slack ? 1 : 0;
 
   // The eyes. Slow rolling movements, each from its start to its end; and quick ones large enough
   // to see. A scorer cannot tell a waking glance from a rapid eye movement of REM by its shape:

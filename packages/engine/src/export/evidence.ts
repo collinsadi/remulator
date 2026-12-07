@@ -4,7 +4,7 @@
 // night again and compare, and nothing a scorer could not see in a recording.
 
 import type { EngineNight } from '../night.ts';
-import { slowWave as sw } from '../params/events.ts';
+import { muscle, slowWave as sw } from '../params/events.ts';
 import { STAGE_NAMES } from '../score/labels.ts';
 import type { EventTable } from '../score/table.ts';
 import { MODEL_VERSION } from '../version.ts';
@@ -29,6 +29,8 @@ export interface Evidence {
   alphaStrength: number;
   /** How much larger a slow wave reads on the trace than the size it is listed with, in microvolts. */
   slowWaveReadsLarger: number;
+  /** The level the chin falls to when it is slack, in microvolts: what low chin tone is counted from. */
+  slackTone: number;
   /** One value for each second: the strength of the alpha rhythm, whether the eyes are open, the tone of the chin. */
   alpha: number[];
   eyesOpen: number[];
@@ -58,6 +60,7 @@ export function evidenceOf(night: EngineNight): Evidence {
     arousalScored: Array.from(score.labels.arousalScored.subarray(0, run.arousals.count)),
     alphaStrength: score.sleeper.alphaStrength,
     slowWaveReadsLarger: sw.readsLarger,
+    slackTone: muscle.rem,
     alpha: Array.from(score.tracks.alpha),
     eyesOpen: Array.from(score.tracks.eyesOpen),
     tone: Array.from(score.tracks.tone),

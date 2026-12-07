@@ -44,20 +44,20 @@ def night(
 ):
     """The evidence of a night of `epochs` epochs, followed by one more with low chin tone in which nothing happens.
 
-    That last epoch settles what low tone is: it makes the fifth percentile of the night the low
-    level. `alpha`, `eyes_open` and `low_tone` are spans of whole seconds; the times of events are
+    Low tone is the level the chin falls to when it is slack, which the evidence gives. `alpha`,
+    `eyes_open` and `low_tone` are spans of whole seconds; the times of events are
     in seconds from the start of the night. `waves` are (start, duration, microvolts). `spindles`
     and `vertex_waves` are starts; a spindle is a second long and 20 microvolts high. `rapid` and
     `glances` are starts of eye movements of 10 degrees, or (start, dx, dy). `rolls` are (start,
     duration). `arousals` are starts of arousals of 5 seconds, or (start, duration).
     """
-    assert epochs <= 18, "the last epoch must hold the fifth percentile of the night's tone"
     seconds = (epochs + 1) * EPOCH
     movements = [(start, duration, rules.ROLL, 8.0, 0.0) for start, duration in rolls]
     for kind, items in ((rules.RAPID, rapid), (rules.GLANCE, glances)):
         movements += [(item, 0.05, kind, 10.0, 0.0) if isinstance(item, float) else (item[0], 0.05, kind, item[1], item[2]) for item in items]
     return {
         "alphaStrength": strength,
+        "slackTone": LOW,
         "alpha": track(seconds, alpha, on=alpha_level),
         "eyesOpen": track(seconds, eyes_open),
         "tone": track(seconds, [*low_tone, (epochs * EPOCH, seconds)], on=LOW, off=HIGH),
@@ -461,13 +461,22 @@ def test_a_k_complex_is_a_slow_wave_of_60_microvolts_and_a_spindle_needs_half_a_
     assert staged(enough, 1) == [("N2", 3)]
 
 
-def test_low_tone_is_measured_from_the_value_a_twentieth_of_the_way_through_the_sorted_seconds():
-    # 60 seconds, so the value at place 3 of the sorted tone, counting from 0. The eye movement is in a second of 2.0.
+def test_low_tone_is_counted_from_the_level_the_chin_falls_to_when_slack():
+    # The slack level is 1.0, so low is up to 1.7. The eye movement is in a second of 1.7, then in one of 1.8.
     evidence = night(1, rapid=[10.0])
-    evidence["tone"] = [1.0] * 3 + [2.0] * 27 + [3.7] * 30  # the place holds 2.0: low is up to 3.6
+    evidence["tone"] = [1.7] * 30 + [10.0] * 30
     assert staged(evidence, 1) == [("R", 7)]
-    evidence["tone"] = [1.0] * 4 + [2.0] * 26 + [3.7] * 30  # the place holds 1.0: low is up to 1.8
+    evidence["tone"] = [1.8] * 30 + [10.0] * 30
     assert staged(evidence, 1) == [("N1", 1)]
+
+
+def test_what_the_night_holds_later_does_not_move_what_low_tone_is():
+    # Two minutes of far lower tone at the end: the first epoch is scored as it was without them.
+    evidence = night(5, rapid=[10.0])
+    evidence["tone"] = [1.8] * 30 + [10.0] * 30 + [0.2] * 120
+    assert staged(evidence, 1) == [("N1", 1)]
+    evidence["tone"] = [1.7] * 30 + [10.0] * 30 + [0.2] * 120
+    assert staged(evidence, 1) == [("R", 7)]
 
 
 def test_an_arousal_is_scored_if_it_lasts_3_seconds_and_no_wake_shows_in_the_10_seconds_before_it():

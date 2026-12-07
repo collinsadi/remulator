@@ -226,6 +226,37 @@ describe('a branch of a night', () => {
     expect(branch.score.drivers.hidden[cut + 3]).toBe(WAKE);
   });
 
+  it('changes no stage before its own epoch, but for REM that no eye movement had yet confirmed', () => {
+    // The rule for the start of REM reaches back from the first epoch with a rapid eye movement
+    // over the quiet epochs just before it. A sleeper woken before that movement comes was never
+    // seen in REM, so a scorer does not call those epochs REM. That is all of the past a sound
+    // may change, however late in the night it is made.
+    const R = 4;
+    const REACHED_BACK = 9;
+    let [branches, undone] = [0, 0];
+    const sounds = (whole: EngineNight, from: number, to: number, every: number): void => {
+      const { stages, reasons } = whole.score.labels;
+      for (let at = from; at < to; at += every) {
+        const other = whole.branch({ kind: 'sound', at, loudnessDb: 100 }).score.labels;
+        const epoch = Math.floor(at / 30);
+        branches += 1;
+        for (let e = 0; e < epoch; e += 1) {
+          if (other.stages[e] === stages[e]) continue;
+          // It was REM by the reach back, in a run of REM that lasts up to the sound.
+          expect([at, e, reasons[e]]).toEqual([at, e, REACHED_BACK]);
+          for (let later = e; later < epoch; later += 1) expect([at, later, stages[later]]).toEqual([at, later, R]);
+          undone += 1;
+        }
+      }
+    };
+    sounds(night, 1500.4, night.score.drivers.seconds - 300, 865);
+    sounds(night, 24163.4, 25400, 173);
+    sounds(createNight(ordinaryNight(58, 44, 'male')), 1500.4, 27000, 865);
+    expect(branches).toBeGreaterThan(60);
+    // The case does turn up among these.
+    expect(undone).toBeGreaterThan(1);
+  });
+
   it('comes out the same whichever order its events were added in, or all at once', () => {
     const first: UserEvent = { kind: 'sound', at: moments[0]![1], loudnessDb: 100 };
     const second: UserEvent = { kind: 'awakening', at: moments[2]![1] + 900 };
