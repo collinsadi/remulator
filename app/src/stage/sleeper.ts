@@ -15,6 +15,7 @@ import { BROWS, cropOf, cropOn, lashesOf, shadeUnder } from './hair';
 import type { Hair } from './hair';
 import { lidsOverCorneas } from './lids';
 import type { LidEye } from './lids';
+import { skinOf } from './skin';
 
 const RADIANS = Math.PI / 180;
 
@@ -109,6 +110,7 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
   // can be given steps of its own: the one the file gives it, as a node material.
   const lidEyes: [THREE.Object3D, LidEye][] = [];
   const heads: { node: THREE.Object3D; skin: THREE.SkinnedMesh; material: THREE.MeshStandardNodeMaterial }[] = [];
+  const pending: Promise<void>[] = [];
   scene.traverse((node) => {
     const shapes = (node.userData as { eyes?: Record<string, EyeShape> }).eyes;
     if (!shapes) return;
@@ -120,16 +122,31 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
       told.push(eye);
       lidEyes.push([joint, eye]);
     }
+    // The head says which picture beside it tells how much flesh is behind its skin.
+    const thickness = (node.userData as { skin?: { thickness?: string } }).skin?.thickness;
     node.traverse((part) => {
       const mesh = part as THREE.SkinnedMesh;
       const plain = mesh.material as THREE.Material | undefined;
       if (!mesh.isMesh || plain?.name !== 'skin') return;
-      const material = new THREE.MeshStandardNodeMaterial();
-      for (const key in plain) (material as unknown as Record<string, unknown>)[key] = (plain as unknown as Record<string, unknown>)[key];
-      if (lids && told.length) material.positionNode = lidsOverCorneas(told);
-      mesh.material = material;
-      if (mesh.isSkinnedMesh) heads.push({ node, skin: mesh, material });
+      pending.push(
+        (thickness ? new THREE.TextureLoader().loadAsync(beside(thickness)).catch(() => null) : Promise.resolve(null)).then((thin) => {
+          if (thin) {
+            thin.colorSpace = THREE.NoColorSpace;
+            thin.flipY = false;
+          }
+          const material = skinOf(plain, thin);
+          if (lids && told.length) material.positionNode = lidsOverCorneas(told);
+          mesh.material = material;
+          if (mesh.isSkinnedMesh) heads.push({ node, skin: mesh, material });
+        })
+      );
     });
+  });
+  await Promise.all(pending);
+  // The hands and the feet are skin too, of the thickness of a hand.
+  scene.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (mesh.isMesh && (mesh.material as THREE.Material).name === 'body') mesh.material = skinOf(mesh.material as THREE.Material, null);
   });
 
   // Where hair grows is a picture beside the file. Under hair the skin is in the hair's shade,

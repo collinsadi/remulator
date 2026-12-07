@@ -1,0 +1,101 @@
+// Skin, as a browser can afford it.
+//
+// The pictures a sleeper's file brings say what the skin reflects, how dull it is and how open
+// to the light. Three things are added here that no picture of that size can hold:
+//
+//   its relief     pores a quarter of a millimetre across and the fine hills between them, as a
+//                  bump worked out where it is drawn, and faded out before it is too fine to draw
+//   two highlights the broad one of the skin itself, and over it the tighter one of the oil on it
+//   light through  where flesh is thin (an ear, the wing of a nostril) a lamp behind it shows red
+import * as THREE from 'three/webgpu';
+import {
+  Fn,
+  abs,
+  cross,
+  dFdx,
+  dFdy,
+  dot,
+  float,
+  fwidth,
+  mx_noise_float,
+  mx_worley_noise_float,
+  normalView,
+  normalize,
+  positionView,
+  sign,
+  smoothstep,
+  texture,
+  uv,
+  vec3
+} from 'three/tsl';
+
+/** How many pores lie side by side across the skin's square of texture, and how many of the fine hills between them. */
+export const PORES = 1900;
+export const HILLS = 260;
+/** How deep a pore is and how high a hill stands, in metres. */
+const PORE = 0.000022;
+const HILL = 0.00003;
+/** The oil on the skin: how much of a second highlight it gives, and how tight that is. */
+const OIL = 0.16;
+const OIL_DULL = 0.34;
+/** How thin flesh has to be, from 0 (thick) to 1 (none), before a lamp behind it begins to show, and where it shows in full. */
+const THIN_FROM = 0.72;
+const THIN_TO = 0.92;
+/** What comes through thin flesh from a lamp behind it, in red, green and blue. */
+const THROUGH = [0.85, 0.2, 0.1] as const;
+
+/**
+ * The way a surface faces once a relief is laid on it: `height` is how far the relief stands
+ * off the surface at each point, in metres. It is worked out from how the height changes from
+ * one drawn point to the next, so the relief can be made by rule and needs no picture.
+ */
+export const relieved = (height: THREE.Node<'float'>): THREE.Node<'vec3'> =>
+  Fn(() => {
+    const across = dFdx(positionView);
+    const down = dFdy(positionView);
+    const first = cross(down, normalView);
+    const second = cross(normalView, across);
+    const area = dot(across, first);
+    const slope = first
+      .mul(dFdx(height))
+      .add(second.mul(dFdy(height)))
+      .mul(sign(area));
+    return normalize(normalView.mul(abs(area)).sub(slope));
+  })();
+
+/**
+ * The material that draws skin, from the plain one a file gives it. `thin` is the picture of how
+ * much flesh lies behind the skin, where the file has one: white for thick, black for thin.
+ */
+export function skinOf(plain: THREE.Material, thin: THREE.Texture | null): THREE.MeshSSSNodeMaterial {
+  const material = new THREE.MeshSSSNodeMaterial();
+  for (const key in plain) {
+    if (key !== 'type' && key !== 'uuid' && key !== 'id')
+      (material as unknown as Record<string, unknown>)[key] = (plain as unknown as Record<string, unknown>)[key];
+  }
+  material.clearcoat = OIL;
+  material.clearcoatRoughness = OIL_DULL;
+
+  // The relief: pits where the pores are, on low hills. Each is left out once it is finer than the picture can show.
+  const pores = uv().mul(PORES);
+  const hills = uv().mul(HILLS);
+  const shown = (place: THREE.Node<'vec2'>): THREE.Node<'float'> => float(1).sub(fwidth(place).length().mul(0.9)).clamp(0, 1);
+  const height = mx_worley_noise_float(pores)
+    .mul(PORE)
+    .mul(shown(pores))
+    .add(mx_noise_float(hills).mul(HILL).mul(shown(hills)));
+  material.normalNode = relieved(height);
+  // The oil lies on the same relief as the skin under it.
+  material.clearcoatNormalNode = material.normalNode;
+
+  // Only flesh as thin as an ear lets a lamp behind it through. The rule that draws it does not
+  // know what else stands between the lamp and the skin, so thicker flesh is given none of it.
+  const thinness = thin ? smoothstep(THIN_FROM, THIN_TO, float(1).sub(texture(thin, uv()).r)) : float(0);
+  material.thicknessColorNode = vec3(...THROUGH).mul(thinness);
+  material.thicknessDistortionNode = float(0.25);
+  material.thicknessAmbientNode = float(0.0);
+  material.thicknessAttenuationNode = float(0.6);
+  material.thicknessPowerNode = float(4.0);
+  material.thicknessScaleNode = float(1.4);
+  return material;
+}
