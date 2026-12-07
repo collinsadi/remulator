@@ -8,6 +8,7 @@
     python -m remulator_assets head --seed N            the same for the head a seed gives
     python -m remulator_assets head NAME                the same for a sleeper's head, from its recipe
     python -m remulator_assets sleeper NAME             build a whole sleeper: that head on a body of the sleeper's build, dressed
+    python -m remulator_assets poses NAME               work the sleeper's poses out again, and write them beside its file
     python -m remulator_assets candidates 1-18          the heads of a run of seeds, side by side in one file, to choose from
     python -m remulator_assets keep NAME --seed N --circumference 0.58 --skin 0.13,0.05,0.025
                                                         write a sleeper's recipe: the numbers a seed gives, the head's size,
@@ -58,6 +59,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     one.add_argument("--seed", type=int, help="the head this seed gives")
     whole = commands.add_parser("sleeper", help="build a whole sleeper of the cast: its head on a body of its build, dressed")
     whole.add_argument("name", help="a sleeper, by the name of its recipe")
+    posing = commands.add_parser("poses", help="work a sleeper's poses out again and write them beside its file")
+    posing.add_argument("name", help="a sleeper, by the name of its recipe")
     kept = commands.add_parser("keep", help="write a sleeper's recipe: the numbers a seed gives, and the size the head is to be")
     kept.add_argument("name")
     kept.add_argument("--seed", type=int, required=True)
@@ -109,6 +112,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             from . import sleepers
 
             return sleepers.of(args.name)
+        if args.command == "poses":
+            from . import sleepers
+
+            return sleepers.only_poses(args.name)
         if args.command == "keep":
             from . import heads
 

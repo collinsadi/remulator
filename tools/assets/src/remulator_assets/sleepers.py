@@ -5,11 +5,12 @@ it lies a body of the sleeper's sex, age and weight, as the engine's cast has th
 trousers. Head, hands, feet and cloth hang on one set of joints, and no joint is turned at rest.
 """
 
+import json
 from pathlib import Path
 
 import numpy as np
 
-from . import bodies, cast, glb, heads, inputs, recipes, rig
+from . import bodies, cast, glb, heads, inputs, poses, recipes, rig
 from .paths import OUT_DIR, TOOL_DIR
 from .skin import DULL
 
@@ -19,13 +20,8 @@ CLOTH = {"top": (0.30, 0.36, 0.46), "trousers": (0.09, 0.11, 0.16)}
 CLOSE = 4e-6
 
 
-def of(name: str) -> int:
-    """Build a sleeper of the cast from its recipe, write it, and check what was written. Returns 0 if every check holds."""
-    from .blender import body as in_blender
-    from .blender import export, scene
-    from .blender.head import on_joints
-    from .blender.rig import joints_of
-
+def worked_out(name: str) -> tuple[recipes.Recipe, heads.Made, bodies.Body]:
+    """A sleeper of the cast as arrays: its recipe, its head, and the body under it."""
     recipe, who = recipes.load(name), cast.who(name)
     head, figure = inputs.head(), inputs.figure()
     one = heads.made(recipe.identity, recipe.circumference, skinned=True)
@@ -33,7 +29,97 @@ def of(name: str) -> int:
     # A body made larger to suit its head weighs more for its height: the build is found for the body as it will stand.
     larger, _ = bodies.laid(head, one.rest, one.joints, figure, figure.shape(figure.build_for(sex, who.age, who.bmi)))
     build = figure.build_for(sex, who.age, who.bmi / larger)
-    body = bodies.under(head, one.rest, one.joints, figure, figure.shape(build), rig.load(figure), inputs.garment(bodies.SUIT))
+    return recipe, one, bodies.under(head, one.rest, one.joints, figure, figure.shape(build), rig.load(figure), inputs.garment(bodies.SUIT))
+
+
+def posed(one: heads.Made, body: bodies.Body, turns: np.ndarray) -> dict[str, np.ndarray]:
+    """Every vertex that is drawn of a sleeper, as a pose leaves it: the head's, the body's, and each piece of cloth's."""
+    drawn = np.unique(inputs.figure().quads[body.drawn])
+    parts = {"head": (one.rest, body.head_ties), "body": (body.vertices[drawn], body.ties[drawn])}
+    parts |= {piece.name: (piece.vertices, piece.ties) for piece in body.clothes}
+    return {part: rig.posed(np.asarray(vertices, dtype=np.float64), ties, body.joints, body.joint_parents, turns) for part, (vertices, ties) in parts.items()}
+
+
+# The joints a trunk goes with, and those a hand goes with.
+_TRUNK = ("root", "spine", "neck", "clavicle", "shoulder", "pelvis")
+_HAND = ("wrist", "metacarpal", "finger")
+
+
+def poses_of(one: heads.Made, body: bodies.Body) -> dict[str, dict[str, object]]:
+    """The poses a sleeper is seen in, for this sleeper: what each joint is turned by, and the move that sets the sleeper down."""
+    names = body.joint_names
+    drawn = np.unique(inputs.figure().quads[body.drawn])
+    cloth = {piece.name: piece for piece in body.clothes}
+    # The top without its sleeves: what a hand laid on the belly lies on, and with the trousers what a lying sleeper lies on.
+    trunk = cloth["top"].ties[:, [place for place, name in enumerate(names) if name.startswith(_TRUNK)]].sum(axis=1) > 0.6
+
+    def hand(side: str) -> tuple[np.ndarray, np.ndarray]:
+        of_hand = [place for place, name in enumerate(names) if name.startswith(_HAND) and name.endswith(f"_{side}")]
+        held = body.ties[drawn][:, of_hand].sum(axis=1) > 0.5
+        return body.vertices[drawn][held], body.ties[drawn][held]
+
+    told: dict[str, dict[str, object]] = {}
+    for name, pose in poses.POSES.items():
+        turns = poses.turns_of(pose, names, body.joint_parents, body.joints)
+        parts = posed(one, body, turns)
+        lying = pose.rests_by != "root"
+        level = min(parts["top"][trunk][:, 1].min(), parts["trousers"][:, 1].min())
+        under = {"top": parts["top"][trunk], "trousers": parts["trousers"]}
+        for side, onto in pose.hands.items():
+            rest, ties = hand(side)
+
+            def above(tried: np.ndarray, rest: np.ndarray = rest, ties: np.ndarray = ties, onto: str = onto) -> float:
+                """How far the lowest point of the hand is above what it rests on."""
+                points = rig.posed(rest, ties, body.joints, body.joint_parents, tried)
+                if onto == "bed":
+                    return float(points[:, 1].min() - level)
+                cloth_under = under[onto]
+                near = ((points[:, None, [0, 2]] - cloth_under[None, :, [0, 2]]) ** 2).sum(axis=2) < poses.UNDER**2
+                tops = np.where(near, cloth_under[None, :, 1], -np.inf).max(axis=1)
+                return float((points[:, 1] - tops).min())
+
+            turns = poses.settled(turns, names, body.joint_parents, body.joints, side, above)
+        parts = posed(one, body, turns)
+        turn, move = rig.turned(body.joints, body.joint_parents, turns)
+        by = names.index(pose.rests_by)
+        # One who lies, lies on the trunk and the legs. One who sits has the feet on the floor.
+        down = poses.set_down(level if lying else min(part[:, 1].min() for part in parts.values()), turn[by] @ body.joints[by] + move[by])
+        told[name] = {
+            "about": pose.about,
+            "turns": {joint: [round(float(one), 6) for one in turns[place]] for place, joint in enumerate(names) if np.any(turns[place])},
+            "move": [round(float(one), 6) for one in down],
+        }
+        if not lying:
+            # One who sits, sits on something: how high its top is above the floor, from the underside of the thighs.
+            seated = parts["trousers"] + down
+            told[name]["seat"] = round(float(seated[np.abs(seated[:, 2]) < 0.12][:, 1].min()), 4)
+    return told
+
+
+def write_poses(name: str, one: heads.Made, body: bodies.Body) -> Path:
+    path = OUT_DIR / "sleepers" / name / "poses.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(poses_of(one, body), indent=1) + "\n", encoding="utf-8")
+    return path
+
+
+def only_poses(name: str) -> int:
+    """Work a sleeper's poses out again and write them beside the sleeper's file, without building anything else."""
+    recipe, one, body = worked_out(name)
+    path = write_poses(recipe.name, one, body)
+    print(f"Wrote {path.relative_to(TOOL_DIR)}: {', '.join(poses.POSES)}")
+    return 0
+
+
+def of(name: str) -> int:
+    """Build a sleeper of the cast from its recipe, write it, and check what was written. Returns 0 if every check holds."""
+    from .blender import body as in_blender
+    from .blender import export, scene
+    from .blender.head import on_joints
+    from .blender.rig import joints_of
+
+    recipe, one, body = worked_out(name)
+    head, figure = inputs.head(), inputs.figure()
     path = OUT_DIR / "sleepers" / recipe.name / "sleeper.gltf"
 
     scene.empty()
@@ -44,6 +130,7 @@ def of(name: str) -> int:
     rest = [in_blender.skin(figure, body, f"{name}-body", joints, recipe.skin, DULL)]
     rest += [in_blender.cloth(piece, joints, body.joint_names, CLOTH[piece.name]) for piece in body.clothes]
     export.gltf(path, top, *rest, joints)
+    write_poses(recipe.name, one, body)
 
     beside = sorted(one for one in path.parent.iterdir() if one != path and (one.stem == path.stem or one.suffix == ".png"))
     size = sum(one.stat().st_size for one in (path, *beside))
