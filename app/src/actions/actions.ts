@@ -31,7 +31,13 @@ export const ACTIONS = [
   { id: 'marks', title: 'Mark what happened, or hide the marks', words: 'events spindles annotations', key: 'm', where: 'deck' },
   { id: 'polarity', title: 'Draw negative up, or positive up', words: 'invert flip upside direction', key: 'u', where: 'deck' },
   { id: 'compare', title: 'Compare with the sleep laboratory', words: 'psg reference beside', key: 'c', where: 'top' },
-  { id: 'look', title: 'Look at the bed, the face, or over the shoulder', words: 'camera view angle place eyes', key: 'v', where: 'top' },
+  {
+    id: 'look',
+    title: 'Move the camera to its next place',
+    words: 'look view angle eyes face bed shoulder side ear head',
+    key: 'v',
+    where: 'top'
+  },
   { id: 'link', title: 'Copy a link to this night', words: 'share address', where: 'top' },
   { id: 'settings', title: 'Open Settings', words: 'preferences plain look', where: 'top' },
   { id: 'guide', title: 'Take the guided night', words: 'tour explain help show me', where: 'settings' }

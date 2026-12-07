@@ -13,7 +13,7 @@ describe('the actions of the page', () => {
     // So is moving the camera, which has a key of its own.
     expect(ACTIONS.find((action) => action.id === 'look')).toMatchObject({ key: 'v', where: 'top' });
     expect(matching('camera', ACTIONS).map((action) => action.id)).toEqual(['look']);
-    expect(matching('face', ACTIONS)[0]!.id).toBe('look');
+    for (const word of ['face', 'eyes', 'shoulder']) expect(matching(word, ACTIONS)[0]!.id).toBe('look');
     expect([keyName(' '), keyName('ArrowLeft'), keyName('r')]).toEqual(['Space', '←', 'R']);
   });
 

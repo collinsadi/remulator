@@ -30,7 +30,7 @@ import { SleeperSheet } from '@/sheets/SleeperSheet';
 import { clockSeconds, clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
 import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
 import { askFor, lookFrom, showBody, showClock } from '@/stage/asked';
-import { VIEWS, type View } from '@/stage/framing';
+import { VIEWS, roomOf, type Room, type View } from '@/stage/framing';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
 import { Dock, type DockItem } from '@/ui/Dock';
@@ -49,7 +49,14 @@ const GAINS = [0.5, 1, 2, 4] as const;
 
 type SheetId = 'sleeper' | 'band' | 'night' | 'settings';
 /** What the button that moves the camera says it will do, by where the camera will then stand. */
-const LOOKS: Record<View, string> = { bed: 'Look at the whole bed', face: 'Look at the face', shoulder: 'Look over the shoulder' };
+const LOOKS: Record<View, string> = {
+  seated: 'Look at the head and shoulders',
+  eyes: 'Look at the eyes',
+  side: 'Look at the side of the head',
+  bed: 'Look at the whole bed',
+  face: 'Look at the face',
+  shoulder: 'Look over the shoulder'
+};
 const DOCK: readonly DockItem<SheetId>[] = [
   { id: 'sleeper', label: 'Sleeper', icon: UserRound },
   { id: 'band', label: 'Band', icon: Headphones },
@@ -174,17 +181,23 @@ export default function Workbench() {
           setGuided(true);
         }
       : undefined;
-  // Where the camera stands in the bedroom, and where it goes next when it is asked to move.
-  const [place, setPlace] = useState<View>('bed');
-  useEffect(() => lookFrom(place), [place]);
-  const nextPlace = VIEWS[(VIEWS.indexOf(place) + 1) % VIEWS.length]!;
+  // Where the camera stands in each room, and where it goes next in the room on show when it is asked to move.
+  const [places, setPlaces] = useState<Record<Room, View>>({ studio: VIEWS.studio[0], bedroom: VIEWS.bedroom[0] });
+  const setPlace = useCallback((view: View): void => setPlaces((now) => ({ ...now, [roomOf(view)]: view })), []);
+  useEffect(() => lookFrom(places.studio), [places.studio]);
+  useEffect(() => lookFrom(places.bedroom), [places.bedroom]);
+  // One who sits is in the fitting room: the sleeper of a night lies in the bedroom.
+  const room: Room = phase === 'night' ? 'bedroom' : 'studio';
+  const place = places[room];
+  const around: readonly View[] = VIEWS[room];
+  const nextPlace = around[(around.indexOf(place) + 1) % around.length]!;
   // What can be done here, for the palette and the keyboard as for the buttons.
   useActions({
     sleeper: atNight ? () => openSheet('sleeper') : undefined,
     band: atNight ? () => openSheet('band') : undefined,
     night: atNight ? () => openSheet('night') : undefined,
     compare: atNight && comparable ? () => setCompare(!compare) : undefined,
-    look: atNight ? () => setPlace(nextPlace) : undefined,
+    look: phase !== 'sleeper' ? () => setPlace(nextPlace) : undefined,
     link: atNight ? share : undefined,
     settings: () => openSheet('settings'),
     guide
@@ -253,7 +266,7 @@ export default function Workbench() {
             <Icon as={Layers2} />
           </SceneGlassButton>
         )}
-        {phase === 'night' && (
+        {phase !== 'sleeper' && (
           <SceneGlassButton
             aria-label={LOOKS[nextPlace]}
             title={LOOKS[nextPlace]}
@@ -292,7 +305,8 @@ export default function Workbench() {
       <section
         aria-label="The night"
         // On a phone held upright the bottom of the screen belongs to the system: the dock stays clear of it.
-        className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"
+        // What it holds takes a press; the room it leaves about them is the scene's, which a hand can turn.
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] *:pointer-events-auto"
         data-workbench=""
         data-sleeper={setup.sleeperId}
         data-age={setup.profile.age}
