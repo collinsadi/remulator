@@ -26,7 +26,8 @@ type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 /**
  * Draws the ribbon. The context is taken to be scaled so that one unit is one CSS pixel. Each tick
  * is a line down the whole ribbon with a notch at its top: a shape no stage has, so it is not told
- * from the stages by its colour alone.
+ * from the stages by its colour alone. `hours` are the seconds of the night at which a clock hour
+ * falls.
  */
 export function drawRibbon(
   ctx: Context,
@@ -35,13 +36,16 @@ export function drawRibbon(
   height: number,
   colours: RibbonColours,
   ticks: readonly RibbonTick[] = [],
-  duration = stages.length * 30
+  duration = stages.length * 30,
+  hours: readonly number[] = []
 ): void {
   ctx.fillStyle = colours.ground;
   ctx.fillRect(0, 0, width, height);
   const rowHeight = height / RIBBON_ROWS.length;
   ctx.fillStyle = colours.rule;
   for (let row = 1; row < RIBBON_ROWS.length; row += 1) ctx.fillRect(0, Math.round(row * rowHeight), width, 1);
+  // A faint line at each hour of the clock, under the stages, to tell how far into the night a place is.
+  if (duration > 0) for (const hour of hours) ctx.fillRect(Math.round((hour / duration) * width), 0, 1, height);
   if (stages.length === 0) return;
   drawStages(ctx, stages, width, rowHeight, colours);
   if (duration <= 0) return;

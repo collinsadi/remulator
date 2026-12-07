@@ -120,7 +120,7 @@ describe('the ribbon of the night', () => {
     };
     const colours = { ground: 'ground', rule: 'rule', cue: 'cue', stage: { W: 'w', N1: 'n1', N2: 'n2', N3: 'n3', R: 'r' } };
     const stages = ['W', 'W', 'N2', 'N2', 'N2', 'R', 'N3', 'N3'];
-    drawRibbon(context as unknown as CanvasRenderingContext2D, stages, 400, 50, colours, [{ time: 60 }], 240);
+    drawRibbon(context as unknown as CanvasRenderingContext2D, stages, 400, 50, colours, [{ time: 60 }], 240, [180]);
 
     // Wake is the top row and deep sleep the bottom one; a run of one stage is one mark.
     const marks = filled.filter((mark) => ['w', 'n2', 'r', 'n3'].includes(mark.colour));
@@ -131,5 +131,7 @@ describe('the ribbon of the night', () => {
     const tick = filled.find((mark) => mark.colour === 'cue')!;
     expect(tick).toMatchObject({ x: 99, y: 0, width: 2, height: 50 });
     expect(notches).toEqual([100]);
+    // An hour of the clock is a faint line down the whole ribbon, three quarters of the way along here.
+    expect(filled).toContainEqual({ colour: 'rule', x: 300, y: 0, width: 1, height: 50 });
   });
 });

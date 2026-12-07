@@ -555,6 +555,13 @@ function NightDeck({
   const drawn = channels.map((channel) => (channel.contact ? `${channel.label} (contact ${channel.contact})` : channel.label)).join(', ');
   const bedtime = view.config.night.bedtime;
   // The time of day at a second of the night, for the ruler under the traces.
+  // The seconds of the night at which a clock hour falls, for the ribbon.
+  const hours = useMemo(() => {
+    const past = Number(bedtime.split(':')[1] ?? 0);
+    const marks: number[] = [];
+    for (let second = ((60 - past) % 60) * 60; second < view.duration; second += 3600) if (second > 0) marks.push(second);
+    return marks;
+  }, [bedtime, view.duration]);
   const clockAt = useCallback((second: number): string => clockText(bedtime, second), [bedtime]);
   const epoch = Math.min(timeline.stages.length - 1, Math.floor(time / 30));
   const stage = timeline.stages[epoch] ?? 'W';
@@ -794,6 +801,7 @@ function NightDeck({
           stages={timeline.stages}
           ticks={ticks}
           duration={view.duration}
+          hours={hours}
           time={carried ?? time}
           playing={playing}
           speed={speed}

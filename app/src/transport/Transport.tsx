@@ -11,6 +11,8 @@ interface TransportProps {
   stages: readonly string[];
   /** What the visitor did to the night, to mark on the ribbon. */
   ticks: readonly RibbonTick[];
+  /** The seconds of the night at which a clock hour falls: each gets a faint line on the ribbon. */
+  hours?: readonly number[];
   duration: number;
   time: number;
   playing: boolean;
@@ -51,6 +53,7 @@ const STAGE_WORDS: Readonly<Record<string, string>> = { W: 'Wake', N1: 'N1', N2:
 export function Transport({
   stages,
   ticks,
+  hours,
   duration,
   time,
   playing,
@@ -85,8 +88,8 @@ export function Transport({
     element.height = Math.round(height * ratio);
     const context = element.getContext('2d', { alpha: false })!;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    drawRibbon(context, stages, width, height, coloursOf(element), ticks, duration);
-  }, [stages, ticks, duration, width]);
+    drawRibbon(context, stages, width, height, coloursOf(element), ticks, duration, hours);
+  }, [stages, ticks, duration, width, hours]);
 
   const seekFrom = (clientX: number): void => {
     const box = frame.current!.getBoundingClientRect();
