@@ -1170,9 +1170,15 @@ hair is under it. If the hairline drawn were not the hairline simulated, the pic
 it through the sites makes the two one thing, on any head. A crop two centimetres long is some hundred thousand hairs: too
 many to draw one by one in a browser, and in layers they cost a few thousand triangles a layer.
 
+Lashes are a narrow band of quads along the edge of each lid, on which fine lines are drawn from the lid outward. A lash
+heads out from the eye, as seen from the eye's own middle, and forward, and curls away from the other lid. The way out
+from the eye is taken at the lid's edge wherever a face has put that edge, so the lashes of a closing lid come down with it
+and end pointing a little down, clear of the lid below. Each lid has two bands that part toward their tips: one band, seen
+from the side along the lid, would be seen edge on and not at all.
+
 **What is not right yet.** Only a short crop and stubble are drawn: hair worn long, braids and locs are other kinds of
 thing, to come. Close up a lock is a blot and not a coil. Hair takes light as the skin under it would, with no sheen of its
-own. There are no lashes. Every head's hairline has the same shape: none recedes.
+own. Lashes are fine and few, and in pure profile still thin. Every head's hairline has the same shape: none recedes.
 
 **Also considered.** Hair as strands, grown and combed in Blender and exported as curves or cards: right for long hair, and
 far more than a crop needs. A painted cap: flat at the outline of the head, where hair shows most.
