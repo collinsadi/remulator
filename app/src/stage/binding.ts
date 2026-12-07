@@ -6,6 +6,13 @@ import type { BodyPosition, BodyState } from '@remulator/engine';
 /** How far up or down the eyes look when a lid follows them all the way, in degrees: the look the lids' faces were built for. */
 export const LOOK = 30;
 
+/**
+ * How far the lids' look-up face is made by an eye that is open and looks straight ahead. A
+ * head's lids at rest lie low, half over the iris, as a drowsy face's do. An eye that is open has
+ * its upper lid just over the top of the iris: this much of that face puts it there.
+ */
+export const OPEN_LIDS = 0.4;
+
 /** The share of a breath that is spent drawing it in. The rest lets it out. */
 export const DRAWN_IN = 0.4;
 
@@ -24,6 +31,9 @@ export interface Shown {
 }
 
 const within = (value: number): number => Math.min(1, Math.max(0, value));
+
+/** What a sleeper is told when the engine has nothing to say: one who sits awake and still, and looks straight ahead. */
+export const AWAKE: Shown = { pose: 'upright', breath: 0, faces: { lids_up: OPEN_LIDS }, gaze: [0, 0], turn: [0, 0] };
 
 /** How full the chest is at a point of a breath, from 0 to 1 and back: drawn in quickly, let out slowly. */
 export function swell(phase: number): number {
@@ -45,8 +55,8 @@ export function shownFor(body: BodyState): Shown {
     breath: body.position === 'upright' ? 0 : within(body.chest.depth) * swell(body.chest.phase),
     faces: {
       eyes_closed: 1 - open,
-      // An open lid follows the eye up and down. A closed one has nothing to follow.
-      lids_up: within(up / LOOK) * open,
+      // An open lid is lifted clear of the iris, and follows the eye up and down from there. A closed one has nothing to follow.
+      lids_up: (up >= 0 ? OPEN_LIDS + (1 - OPEN_LIDS) * within(up / LOOK) : OPEN_LIDS * (1 - within(-up / LOOK))) * open,
       lids_down: within(-up / LOOK) * open,
       mouth_open: within(body.mouthOpen),
       brow_tension: within(body.browTension),

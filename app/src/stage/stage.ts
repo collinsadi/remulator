@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import type { BodyPosition, BodyState } from '@remulator/engine';
 import { buildBedroom } from './bedroom';
 import type { Bedroom } from './bedroom';
-import { sameShown, shownFor } from './binding';
+import { AWAKE, sameShown, shownFor } from './binding';
 import type { Shown } from './binding';
 import { daylightAt, lampAt, openedFor } from './daylight';
 import {
@@ -254,7 +254,8 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
   // What the sleeper was last told, to tell it again to one who is seated later.
   let shown: Shown | null = null;
   const tell = (to: Sleeper): void => {
-    to.setFaces(shown?.faces ?? {});
+    // With nothing said of the body, the sleeper is awake and still: the eyes are open.
+    to.setFaces(shown?.faces ?? AWAKE.faces);
     to.setGaze(...(shown?.gaze ?? [0, 0]));
     to.setTurn(...(shown?.turn ?? [0, 0]));
   };

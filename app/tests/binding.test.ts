@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { BodyState } from '@remulator/engine';
-import { DRAWN_IN, LOOK, sameShown, shownFor, swell } from '../src/stage/binding.ts';
+import { AWAKE, DRAWN_IN, LOOK, OPEN_LIDS, sameShown, shownFor, swell } from '../src/stage/binding.ts';
 
 const awake: BodyState = {
   stage: 'W',
@@ -25,7 +25,7 @@ describe('what a sleeper is told for what the body is doing', () => {
   it('closes the eyes as far as the engine has them closed, and makes each face the engine names', () => {
     expect(shownFor(awake).faces).toEqual({
       eyes_closed: 0,
-      lids_up: 0,
+      lids_up: OPEN_LIDS,
       lids_down: 0,
       mouth_open: 0,
       brow_tension: 0.15,
@@ -49,12 +49,24 @@ describe('what a sleeper is told for what the body is doing', () => {
   });
 
   it('lets an open lid follow the eye up and down, and a closed one stay where it is', () => {
+    // An eye that looks straight ahead has its lid lifted clear of the iris: from there the lid goes up with the eye, all the way.
     const up = shownFor({ ...awake, gaze: { left: [0, 15], right: [0, 15] } }).faces;
-    expect([up.lids_up, up.lids_down]).toEqual([0.5, 0]);
+    expect(up.lids_up).toBeCloseTo(OPEN_LIDS + (1 - OPEN_LIDS) / 2);
+    expect(up.lids_down).toBe(0);
+    expect(shownFor({ ...awake, gaze: { left: [0, 60], right: [0, 60] } }).faces.lids_up).toBe(1);
+    // And down with it: half way down the lift is half undone, and all the way down it is the look-down face alone.
+    const lower = shownFor({ ...awake, gaze: { left: [0, -15], right: [0, -15] } }).faces;
+    expect(lower.lids_up).toBeCloseTo(OPEN_LIDS / 2);
+    expect(lower.lids_down).toBe(0.5);
     const down = shownFor({ ...awake, gaze: { left: [0, -45], right: [0, -45] } }).faces;
     expect([down.lids_up, down.lids_down]).toEqual([0, 1]);
     const closed = shownFor({ ...awake, eyesOpen: 0, gaze: { left: [0, 30], right: [0, 30] } }).faces;
     expect([closed.lids_up, closed.lids_down, closed.eyes_closed]).toEqual([0, 0, 1]);
+    // Half way through a blink the lift is half undone as well: the lid comes down from where it was.
+    expect(shownFor({ ...awake, eyesOpen: 0.5 }).faces.lids_up).toBeCloseTo(OPEN_LIDS / 2);
+    // With nothing said of the body the sleeper sits awake, with the eyes as open as the engine's own awake sitter has them.
+    expect(AWAKE.faces).toEqual({ lids_up: shownFor(awake).faces.lids_up });
+    expect([AWAKE.pose, AWAKE.breath, AWAKE.gaze, AWAKE.turn]).toEqual(['upright', 0, [0, 0], [0, 0]]);
     // The look a lid follows all the way is the one its faces were built for.
     const build = readFileSync(join(import.meta.dirname, '../../tools/assets/src/remulator_assets/expressions.py'), 'utf8');
     expect(Number(/^LOOK = ([\d.]+)$/m.exec(build)?.[1])).toBe(LOOK);
