@@ -36,6 +36,30 @@
       "licence": "Apache-2.0",
       "role": "input",
       "via": "fetch"
+    },
+    {
+      "name": "makehuman-skins02",
+      "what": "MakeHuman's second pack of skins: textures of skin, drawn for its base mesh by members of its community",
+      "version": "2024-04-14",
+      "url": "https://files.makehumancommunity.org/asset_packs/skins02/skins02_cc0.zip",
+      "file": "skins02_cc0.zip",
+      "bytes": 76112708,
+      "sha256": "1613f1ef3afca53094511d26620ed7cf1d2dedc29ed3d384d60bdebe250698ae",
+      "licence": "CC0-1.0",
+      "role": "input",
+      "via": "fetch"
+    },
+    {
+      "name": "makehuman-system-assets",
+      "what": "MakeHuman's system assets: its own skins, eyes, teeth, brows, lashes, hair and the stand-in meshes that carry their layout",
+      "version": "2024-04-14",
+      "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+      "file": "makehuman_system_assets_cc0.zip",
+      "bytes": 280737770,
+      "sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+      "licence": "CC0-1.0",
+      "role": "input",
+      "via": "fetch"
     }
   ]
 }
