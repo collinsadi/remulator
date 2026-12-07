@@ -63,6 +63,18 @@ scene.add(file.scene);
 file.scene.traverse((node) => {
   node.castShadow = true;
   node.receiveShadow = true;
+  // The clear front of an eye adds the light it throws back to what lies behind it, and nothing else:
+  // it has no colour of its own to lay over the iris, and it throws no shadow.
+  const front = (node as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+  if (front?.name === 'cornea') {
+    front.color.set(0x000000);
+    front.opacity = 1;
+    front.roughness = 0.04;
+    front.transparent = true;
+    front.depthWrite = false;
+    front.blending = THREE.AdditiveBlending;
+    node.castShadow = false;
+  }
 });
 
 // The faces the head can make, by name, on every part of it.
