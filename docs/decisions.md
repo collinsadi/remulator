@@ -971,7 +971,7 @@ the mesh, and be swapped for smaller ones on a slower machine.
 **Also considered.** Letting the policy allow those made-up addresses. It is a small widening and may yet be needed, for the
 worker that unpacks compressed textures. It was not worth making for what plain files do without it.
 
-## The head's skin is made by rule, and a painted skin is kept for the body
+## A sleeper's skin is made by rule, and no painted skin is used
 
 7 December 2026
 
@@ -988,8 +988,10 @@ with the roughness, in the channels glTF gives them.
 **Why.** The other source that could be had was the skins of the MakeHuman project, which are free of any condition. Each is
 one picture of 2048 texels of a whole body. The face in it is about two texels to a millimetre, where the head's own square
 holds four to five; short hair is painted onto the scalp and brows over the eyes, and a sleeper here wears hair of their own;
-and the skins come in a handful of kinds, named for groups of people, where a tone as three numbers can be any tone. For a
-body under a duvet, with its own layout, they will serve.
+and the skins come in a handful of kinds, named for groups of people, where a tone as three numbers can be any tone. They
+were kept back at first for the body. But all that shows of a body is its hands and its feet, and those are painted by this
+same rule in the head's own tone (see the entry on what a sleeper wears), so no painted skin is used anywhere and the pack
+of skins is not among the build's inputs.
 
 **What is not right yet.** There are no pores and no creases: skin this smooth reads as plastic. Light does not pass into
 the skin. Every number in the rule was set by eye against lit pictures of one head, and none is a measurement.
