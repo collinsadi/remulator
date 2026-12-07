@@ -21,6 +21,14 @@ const MOLLE = unread(
   'Where in the slow oscillation fast and slow spindles fall',
   'https://doi.org/10.5665/SLEEP.1290'
 );
+// The paper says which way: fast spindles on the rise to the up state, slow ones at the front and
+// later. It gives none of the sizes below, which are set on the rows named.
+const ON_THE_RISE = tuned(
+  'where in a slow wave the spindle band is fullest, and how closely it keeps to it (rows night.coupling.*). The direction is from Mölle et al. 2011, Sleep 34(10):1411, which was not read'
+);
+const TWO_KINDS = tuned(
+  'the share of fast spindles, which no source read here gives: set so that the spindles a detector finds have the frequency real nights show (row night.events.spindle_frequency)'
+);
 const MASSIMINI = unread(
   'Massimini et al. 2004, The sleep slow oscillation as a traveling wave, J Neurosci 24(31):6862–6870',
   'Where slow oscillations start and how fast they travel',
@@ -214,9 +222,9 @@ export const spindle = {
     0.72,
     'share',
     'Share of spindles in N2 that are fast ones, largest over the centre and back of the head.',
-    MOLLE
+    TWO_KINDS
   ),
-  fastShareDeep: p('spindle.fast_share_deep', 0.5, 'share', 'Share of spindles in deep sleep that are fast ones.', MOLLE),
+  fastShareDeep: p('spindle.fast_share_deep', 0.5, 'share', 'Share of spindles in deep sleep that are fast ones.', TWO_KINDS),
   fastHz: p('spindle.fast_hz', 13.6, 'Hz', 'Frequency of fast spindles in a 25-year-old.', PURCELL),
   slowHz: p('spindle.slow_hz', 11.6, 'Hz', 'Frequency of slow spindles, largest at the front of the head.', MOLLE),
   hzBetweenPeople: p('spindle.hz_between_people', 0.4, 'Hz', 'Spread of spindle frequency from one person to the next.', PURCELL),
@@ -250,7 +258,7 @@ export const spindle = {
     18,
     'times',
     'How much likelier a fast spindle is to begin at the trough of a slow wave than elsewhere.',
-    MOLLE
+    ON_THE_RISE
   ),
   upStateWindow: range(
     'spindle.up_state_window',
@@ -258,9 +266,9 @@ export const spindle = {
     0.2,
     's from the trough',
     "The stretch round a slow wave's trough in which fast spindles begin. One that begins there is at its fullest on the rise to the up state, a little before its peak, where real ones are.",
-    MOLLE
+    ON_THE_RISE
   ),
-  offStateFactor: p('spindle.off_state_factor', 0.25, 'times', 'How much rarer a spindle is in the rest of a slow wave.', MOLLE)
+  offStateFactor: p('spindle.off_state_factor', 0.25, 'times', 'How much rarer a spindle is in the rest of a slow wave.', ON_THE_RISE)
 };
 
 /** Vertex sharp waves, in the lightest sleep. */

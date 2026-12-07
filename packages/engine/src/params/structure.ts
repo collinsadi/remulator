@@ -23,6 +23,11 @@ const SKARPSNO = read(
   'Ages 20–34: 47.7% of time in bed on a side, 41.2% on the back, 9.5% on the front; 1.8 (0.7) position shifts an hour',
   'https://doi.org/10.2147/NSS.S145777'
 );
+// The paper gives how often a sleeper turns and which way they lie. When a turn comes (with an
+// arousal, with an awakening) is this project's own, set to give about that many turns.
+const TURNS = tuned(
+  'about 1.8 changes of position an hour, as Skarpsno et al. 2017 report for adults of 20 to 34. No row holds it: a test of the engine does, at that age'
+);
 const STRUCTURE = tuned('night structure in healthy adults by age (rows night.structure.*)');
 const ONSET = tuned('time to fall asleep and its spread (row night.structure.sleep_onset_latency)');
 const WAKE = tuned(
@@ -303,7 +308,7 @@ export const arousal = {
     AROUSALS
   ),
   knock: range('arousal.knock', 0.1, 0.45, 'share of depth', 'How much of the depth of NREM sleep an arousal takes away.', DEEP),
-  moves: p('arousal.moves', 0.05, 'chance', 'Chance that a brief arousal comes with a change of body position.', SKARPSNO)
+  moves: p('arousal.moves', 0.05, 'chance', 'Chance that a brief arousal comes with a change of body position.', TURNS)
 };
 
 /** Awakenings: an arousal that turns into a stretch of wake. */
@@ -351,14 +356,14 @@ export const awakening = {
     0.75,
     'chance',
     'Chance that an awakening of more than a minute and a half comes with a change of body position.',
-    SKARPSNO
+    TURNS
   ),
   movesWhenBrief: p(
     'awakening.moves_when_brief',
     0.4,
     'chance',
     'Chance that a briefer awakening comes with a change of body position.',
-    SKARPSNO
+    TURNS
   )
 };
 

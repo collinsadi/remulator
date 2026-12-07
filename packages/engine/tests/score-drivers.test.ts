@@ -95,6 +95,23 @@ describe('the slow drivers', () => {
   });
 });
 
+describe('how often a sleeper turns over', () => {
+  it('is about what free-living sleepers of that age show: near two times an hour', () => {
+    // Skarpsno et al. 2017 report 1.8 changes of position an hour, give or take 0.7 from one
+    // person to the next, at 20 to 34. The chances of a turn at an arousal and at an awakening
+    // are set to give it.
+    let [turns, hours] = [0, 0];
+    for (let seed = 1; seed <= 16; seed += 1) {
+      const config = ordinaryNight(seed, 27, seed % 2 ? 'female' : 'male');
+      const run = runDrivers(config, sleeperModel(config.sleeper));
+      turns += run.moves.count;
+      hours += run.seconds / 3600;
+    }
+    expect(turns / hours).toBeGreaterThan(1.3);
+    expect(turns / hours).toBeLessThan(2.5);
+  });
+});
+
 describe("the body clock's push toward wake", () => {
   it('peaks in the evening and is lowest in the small hours', () => {
     let peak = 0;
