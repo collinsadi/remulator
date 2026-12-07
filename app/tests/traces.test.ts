@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { envelope } from '../src/traces/envelope.ts';
-import { clockText, LABEL_WIDTH, layoutTraces, pageStart, roundSize } from '../src/traces/layout.ts';
+import { clockText, LABEL_WIDTH, layoutTraces, pageStart, roundSize, RULER_HEIGHT } from '../src/traces/layout.ts';
 
 describe('a trace reduced to what the screen can show', () => {
   it('keeps the lowest and the highest sample of every column', () => {
@@ -48,9 +48,11 @@ describe('a page of traces', () => {
   ];
 
   it('gives every channel a row, in order, and 30 seconds the width of the plot', () => {
-    const layout = layoutTraces(channels, 1000 + LABEL_WIDTH, 300, 30);
+    // The rows share the height that the ruler along the bottom leaves them.
+    const layout = layoutTraces(channels, 1000 + LABEL_WIDTH, 300 + RULER_HEIGHT, 30);
     expect(layout.rows.map((row) => row.channel.label)).toEqual(['F4-M1', 'Chin', 'SpO2']);
     expect(layout.rows.map((row) => row.centre)).toEqual([50, 150, 250]);
+    expect(layout.ruler).toBe(RULER_HEIGHT);
     expect(layout.left).toBe(LABEL_WIDTH);
     expect(layout.perSecond).toBeCloseTo(1000 / 30, 9);
   });

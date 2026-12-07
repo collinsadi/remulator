@@ -1,5 +1,6 @@
 // Draws a page of traces on a canvas, the way a sleep laboratory's screen shows it: an opaque
-// ground, a line each second, one row a channel with its label, and a scale bar.
+// ground, a line each second, one row a channel with its label, a scale bar, and the time of the
+// night along the bottom.
 
 import { envelope, type Envelope } from './envelope.ts';
 import { roundSize, type TraceLayout } from './layout.ts';
@@ -22,6 +23,9 @@ export interface TracePage {
   seconds: number;
   /** The samples of each row's channel over the page, or null while they are on their way. */
   data: readonly (Float32Array | null)[];
+  /** The second of the night at the left edge of the page, and how a second is written as a time of day. With both, the time runs along the bottom. */
+  from?: number;
+  clock?: (second: number) => string;
 }
 
 type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -40,19 +44,39 @@ export function drawTraces(ctx: Context, layout: TraceLayout, page: TracePage, c
   // of thirty seconds instead, and one that holds many minutes a line every five.
   const [every, strong] = page.seconds <= 30 ? [1, 5] : page.seconds <= 120 ? [10, 30] : page.seconds <= 600 ? [30, 300] : [300, 1800];
   ctx.lineWidth = 1;
+  const rowsEnd = layout.height - layout.ruler;
   for (let second = 0; second <= page.seconds; second += every) {
     const x = Math.round(layout.left + second * layout.perSecond) + 0.5;
     ctx.strokeStyle = second % strong === 0 ? colours.gridStrong : colours.grid;
     ctx.beginPath();
     ctx.moveTo(x, 0);
-    ctx.lineTo(x, layout.height);
+    // A stronger line runs on into the ruler, where its time is written.
+    ctx.lineTo(x, second % strong === 0 ? layout.height : rowsEnd);
     ctx.stroke();
+  }
+
+  // The time of the night at each stronger line, as a laboratory's screen gives it along the
+  // bottom: to the second on a page of seconds, to the minute on a page of minutes. Where the
+  // lines stand too close for that, at every second or third of them.
+  if (page.clock && page.from !== undefined && layout.ruler > 0) {
+    ctx.font = SMALL_FONT;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = colours.label;
+    const text = (second: number): string => (page.seconds <= 120 ? page.clock!(second) : page.clock!(second).slice(0, 5));
+    const wide = ctx.measureText(text(page.from)).width + 14;
+    const skip = Math.max(1, Math.ceil(wide / (strong * layout.perSecond)));
+    for (let second = 0, n = 0; second < page.seconds; second += strong, n += 1) {
+      const x = layout.left + second * layout.perSecond;
+      if (n % skip !== 0 || x + wide > layout.left + layout.width) continue;
+      ctx.fillText(text(page.from + second), x + 5, rowsEnd + layout.ruler / 2 + 0.5);
+    }
   }
 
   // The traces, kept inside the plot. A large wave may reach into the rows beside its own.
   ctx.save();
   ctx.beginPath();
-  ctx.rect(layout.left, 0, layout.width, layout.height);
+  ctx.rect(layout.left, 0, layout.width, rowsEnd);
   ctx.clip();
   ctx.strokeStyle = colours.trace;
   ctx.lineWidth = 1;

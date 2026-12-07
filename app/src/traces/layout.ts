@@ -35,6 +35,8 @@ export interface TraceLayout {
   left: number;
   width: number;
   height: number;
+  /** The height of the strip along the bottom that carries the time, in pixels. */
+  ruler: number;
   /** Pixels for each second. */
   perSecond: number;
 }
@@ -58,6 +60,9 @@ const MIDDLE: Readonly<Record<string, number>> = { oximetry: 94, position: 2, ef
 /** The width kept for channel labels, in pixels. */
 export const LABEL_WIDTH = 108;
 
+/** The height kept under the rows for the time of the night, in pixels. */
+export const RULER_HEIGHT = 18;
+
 export function layoutTraces(
   channels: readonly TraceChannel[],
   width: number,
@@ -67,7 +72,8 @@ export function layoutTraces(
   positiveUp = false
 ): TraceLayout {
   const plotWidth = Math.max(1, width - LABEL_WIDTH);
-  const rowHeight = channels.length ? height / channels.length : height;
+  const rowsHeight = Math.max(1, height - RULER_HEIGHT);
+  const rowHeight = channels.length ? rowsHeight / channels.length : rowsHeight;
   const rows = channels.map((channel, index) => {
     const halfRange = (HALF_RANGE[channel.kind] ?? 1) / (gains[channel.label] ?? 1);
     // Rows may overlap by half: large waves reach into their neighbours, as on a paper record.
@@ -83,7 +89,7 @@ export function layoutTraces(
       middle: MIDDLE[channel.kind] ?? 0
     };
   });
-  return { rows, left: LABEL_WIDTH, width: plotWidth, height, perSecond: plotWidth / pageSeconds };
+  return { rows, left: LABEL_WIDTH, width: plotWidth, height, ruler: RULER_HEIGHT, perSecond: plotWidth / pageSeconds };
 }
 
 /** A round size for the scale bar: the largest of 1, 2 or 5 times a power of ten that is no more than `most`. */

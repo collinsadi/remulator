@@ -526,6 +526,8 @@ function NightDeck({
     [reference]
   );
   const bedtime = view.config.night.bedtime;
+  // The time of day at a second of the night, for the ruler under the traces.
+  const clockAt = useCallback((second: number): string => clockText(bedtime, second), [bedtime]);
   const epoch = Math.min(timeline.stages.length - 1, Math.floor(time / 30));
   const stage = timeline.stages[epoch] ?? 'W';
   const nextRem = nextStart(timeline.stages, 'R', time);
@@ -741,6 +743,7 @@ function NightDeck({
             from={from}
             seconds={shownSeconds}
             time={time}
+            clock={clockAt}
             positiveUp={positiveUp}
             night={night}
             marks={marked ? marks : []}

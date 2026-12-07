@@ -28,6 +28,8 @@ interface TraceDeckProps {
   gain?: number;
   /** True to draw the head's channels with positive up. On a sleep record negative is up. */
   positiveUp?: boolean;
+  /** How a second of the night is written as a time of day. With it, the time runs along the bottom of the page. */
+  clock?: (second: number) => string;
 }
 
 /** Something that happened, by the engine's own account. */
@@ -62,7 +64,7 @@ function coloursOf(element: Element): TraceColours {
     reference: token('--color-trace-ref'),
     warn: token('--color-amber'),
     grid: token('--color-grid'),
-    gridStrong: token('--color-line'),
+    gridStrong: token('--color-grid-strong'),
     label: token('--color-fg-2')
   };
 }
@@ -88,7 +90,8 @@ export function TraceDeck({
   marks,
   live = false,
   gain = 1,
-  positiveUp = false
+  positiveUp = false,
+  clock
 }: TraceDeckProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -142,8 +145,8 @@ export function TraceDeck({
     // While the next page is on its way the last one stays, so the view never blinks.
     // A page still on its way has another number of rows when the channels have just changed.
     const data = page && page.data.length === rows.length ? page.data : rows.map(() => null);
-    drawTraces(context, layout, { seconds, data }, coloursOf(element), ratio);
-  }, [layout, page, size, seconds, rows]);
+    drawTraces(context, layout, { seconds, data, from, ...(clock ? { clock } : {}) }, coloursOf(element), ratio);
+  }, [layout, page, size, seconds, rows, from, clock]);
 
   const playhead = time >= from && time <= from + seconds ? layout.left + (time - from) * layout.perSecond : null;
 

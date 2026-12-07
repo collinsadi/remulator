@@ -59,7 +59,10 @@
   /* Traces. */
   --color-trace: rgb(255 255 255 / 0.92);
   --color-trace-ref: rgb(255 255 255 / 0.45);
-  --color-grid: rgb(255 255 255 / 0.06);
+  /* The line at each second of a page of traces, and the stronger one every five: quiet, and
+     still there to count by. */
+  --color-grid: rgb(255 255 255 / 0.1);
+  --color-grid-strong: rgb(255 255 255 / 0.22);
 
   --font-sans: 'Inter Tight Variable', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
 
