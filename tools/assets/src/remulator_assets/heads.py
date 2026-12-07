@@ -14,6 +14,7 @@ import numpy as np
 
 from . import expressions, eyeball, glb, gnm, inputs, png, recipes, sites, uvspace
 from . import hair as hairs
+from . import lashes as lash
 from . import skin as skins
 from .paths import OUT_DIR, TOOL_DIR, WORK_DIR
 
@@ -53,6 +54,7 @@ class Made:
     frame: sites.Frame
     eyes: dict[str, dict[str, float]]
     notes: dict[str, object]  # what the file says of the head beyond its mesh
+    lashes: lash.Fringe
 
 
 def made(
@@ -88,7 +90,7 @@ def made(
     if hair is not None:
         # Where hair grows is a picture beside the head. What colour it is, and how much of a full head of it grows at each site, are said here.
         notes["hair"] = {"grows": "hair.png", "colour": [float(one) for one in hair], "at": hairs.at_sites(frame, seed)}
-    return Made(rest, joints, faces, frame, eyes, notes)
+    return Made(rest, joints, faces, frame, eyes, notes, lash.of(head, rest, joints, faces))
 
 
 def painted(name: str, one: Made, body: object, tone: tuple[float, float, float], seed: int, folder: Path) -> list[str]:
@@ -163,7 +165,7 @@ def build(
     rest, joints, faces, frame, eyes = one.rest, one.joints, one.faces, one.frame, one.eyes
 
     scene.empty()
-    body, rig = in_blender(head, rest, joints, faces, name, one.notes)
+    body, rig = in_blender(head, rest, joints, faces, name, one.notes, one.lashes)
     failures: list[str] = []
     if tone is not None:
         failures += painted(name, one, body, tone, seed, path.parent)
@@ -177,7 +179,7 @@ def build(
         f" and {frame.ear_to_ear * 100:.1f} cm from ear to ear, with {len(frame.sites)} sites."
     )
 
-    failures += check(path, head, rest, joints, faces, frame, eyes)
+    failures += check(path, head, rest, joints, faces, frame, eyes, lashes=one.lashes)
     document = glb.read(path)[0]
     skin_material = next(one for one in document["materials"] if one["name"] == "skin")
     held = skin_material.get("pbrMetallicRoughness", {})
@@ -233,6 +235,7 @@ def check(
     eyes: dict[str, dict[str, float]],
     among: str | None = None,
     joint_names: tuple[str, ...] | None = None,
+    lashes: lash.Fringe | None = None,
 ) -> list[str]:
     """Everything about the written file that is not as the model has it, or not as the head was measured.
 
@@ -248,17 +251,25 @@ def check(
     joint_names = joint_names or head.joint_names
     primitives = meshes[0]["primitives"]
     materials = [document["materials"][one["material"]]["name"] for one in primitives]
-    if sorted(materials) != sorted(gnm.PARTS):
-        failures.append(f"the mesh is drawn in {materials}, not once in each of {gnm.PARTS}")
+    parts = (*gnm.PARTS, "lashes") if lashes is not None else gnm.PARTS
+    if sorted(materials) != sorted(parts):
+        failures.append(f"the mesh is drawn in {materials}, not once in each of {parts}")
     names = meshes[0].get("extras", {}).get("targetNames", [])
     if list(names) != list(faces):
         failures.append(f"the morph targets are {names}, not {list(faces)}")
 
     parts = head.quad_parts()
+    # The lashes are checked as the model's own parts are: as vertices at rest, and what each face does to them.
+    if lashes is not None:
+        rest = np.concatenate([rest, lashes.vertices])
+        faces = {name: np.concatenate([offsets, lashes.faces[name]]) for name, offsets in faces.items()}
     for primitive, material in zip(primitives, materials, strict=True):
-        if material not in gnm.PARTS:
+        if material == "lashes" and lashes is not None:
+            wanted = np.arange(len(rest) - len(lashes.vertices), len(rest))
+        elif material in gnm.PARTS:
+            wanted = np.unique(head.quads[parts == gnm.PARTS.index(material)])
+        else:
             continue
-        wanted = np.unique(head.quads[parts == gnm.PARTS.index(material)])
         positions = glb.accessor(document, binary, primitive["attributes"]["POSITION"])
         # Each written vertex is one of the model's, though a seam in the texture may write one twice.
         source = nearest(positions, rest[wanted])

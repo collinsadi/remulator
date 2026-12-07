@@ -124,7 +124,7 @@ def of(name: str) -> int:
 
     scene.empty()
     joints = joints_of(f"{name}-rig", body.joint_names, body.joint_parents, body.joints)
-    top = on_joints(head, one.rest, one.faces, name, joints, body.joint_names, body.head_ties, one.notes)
+    top = on_joints(head, one.rest, one.faces, name, joints, body.joint_names, body.head_ties, one.notes, one.lashes)
     # The skin is painted while the head stands alone: cloth near it would count as shade.
     failures = heads.painted(name, one, top, recipe.skin, recipe.seed, path.parent)
     # The hands and the feet are painted by the head's rule, in its tone.
@@ -151,7 +151,7 @@ def of(name: str) -> int:
         f"{name.capitalize()} stands {tall:.2f} m and weighs about {figure.volume(body.vertices) * 1000:.0f} kg"
         f" (a body mass index of {figure.bmi(body.vertices):.1f}), on {len(body.joint_names)} joints."
     )
-    failures += heads.check(path, head, one.rest, body.joints, one.faces, one.frame, one.eyes, name, body.joint_names)
+    failures += heads.check(path, head, one.rest, body.joints, one.faces, one.frame, one.eyes, name, body.joint_names, one.lashes)
     failures += check(path, figure, body, name, one.rest)
     for line in failures:
         print(f"FAIL  {line}")
