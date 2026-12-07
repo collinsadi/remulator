@@ -36,11 +36,13 @@ export function drawTraces(ctx: Context, layout: TraceLayout, page: TracePage, c
   ctx.fillStyle = colours.ground;
   ctx.fillRect(0, 0, fullWidth, layout.height);
 
-  // A line each second, stronger every five.
+  // A line each second, stronger every five. A page that holds minutes has a line for each epoch
+  // of thirty seconds instead, and one that holds many minutes a line every five.
+  const [every, strong] = page.seconds <= 30 ? [1, 5] : page.seconds <= 120 ? [10, 30] : page.seconds <= 600 ? [30, 300] : [300, 1800];
   ctx.lineWidth = 1;
-  for (let second = 0; second <= page.seconds; second += 1) {
+  for (let second = 0; second <= page.seconds; second += every) {
     const x = Math.round(layout.left + second * layout.perSecond) + 0.5;
-    ctx.strokeStyle = second % 5 === 0 ? colours.gridStrong : colours.grid;
+    ctx.strokeStyle = second % strong === 0 ? colours.gridStrong : colours.grid;
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, layout.height);

@@ -8,7 +8,7 @@ import {
   type UserEvent,
   type UserEventKind
 } from '@remulator/engine';
-import { Headphones, Layers2, Link2, Minus, Moon, Plus, Search, Settings, Tag, UserRound } from 'lucide-react';
+import { ArrowUpDown, Headphones, Layers2, Link2, Minus, Moon, Plus, Search, Settings, Tag, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import type { EngineClient, OpenNight } from '@/engine/client';
@@ -389,6 +389,7 @@ function NightDeck({
   const [pageSeconds, setPageSeconds] = useState<(typeof PAGES)[number]>(30);
   const [gain, setGain] = useState<number>(1);
   const [marked, setMarked] = useState(true);
+  const [positiveUp, setPositiveUp] = useState(false);
 
   // In the fitting room time runs as it does on the wall, from the moment the band is on; and a
   // first night starts running by itself.
@@ -484,7 +485,10 @@ function NightDeck({
   }, [shown, carry, time, step, moments, goTo, onGuideEnd]);
 
   const timeline = useMemo(() => view.timeline(), [view]);
-  const from = pageStart(Math.min(time, view.duration - 1e-3), pageSeconds);
+  // Played fast, a page of thirty seconds would flick past: the page then holds minutes, drawn
+  // close, and goes back to its own length as soon as the night is paused.
+  const shownSeconds = !playing || speed < 30 ? pageSeconds : speed < 120 ? 120 : speed < 600 ? 600 : 1800;
+  const from = pageStart(Math.min(time, view.duration - 1e-3), shownSeconds);
   const device = deviceById(lens.device);
   // Each channel with the contact of the worse of its two electrodes, as the page begins.
   const channels = useMemo<TraceChannel[]>(() => {
@@ -518,12 +522,19 @@ function NightDeck({
   const marks = useMemo<TraceMark[]>(
     () =>
       view
-        .events({ from, to: from + pageSeconds }, ['spindle', 'k-complex', 'arousal', 'cue'])
+        .events({ from, to: from + shownSeconds }, ['spindle', 'k-complex', 'arousal', 'cue'])
         .map(({ id, kind, start, duration }) => ({ id, kind: kind as TraceMark['kind'], start, duration })),
-    [view, from, pageSeconds]
+    [view, from, shownSeconds]
   );
   // The page in words, for anyone who cannot see it: its stage, and a count of what happened on it.
-  const told = useMemo(() => pageSummary([stage], view.events({ from, to: from + pageSeconds })), [view, stage, from, pageSeconds]);
+  const told = useMemo(
+    () =>
+      pageSummary(
+        timeline.stages.slice(Math.floor(from / 30), Math.ceil((from + shownSeconds) / 30)),
+        view.events({ from, to: from + shownSeconds })
+      ),
+    [view, timeline, from, shownSeconds]
+  );
   const sounds = useMemo(() => view.events({ from: 0, to: view.duration }, ['cue']), [view]);
   const ticks = useMemo(() => sounds.map(({ start }) => ({ time: start })), [sounds]);
   const lastSound = sounds.at(-1);
@@ -563,8 +574,11 @@ function NightDeck({
     page: () => setPageSeconds(pageSeconds === 30 ? 10 : 30),
     larger: gainAt < GAINS.length - 1 ? () => setGain(GAINS[gainAt + 1]!) : undefined,
     smaller: gainAt > 0 ? () => setGain(GAINS[gainAt - 1]!) : undefined,
-    marks: () => setMarked(!marked)
+    marks: () => setMarked(!marked),
+    polarity: () => setPositiveUp(!positiveUp)
   });
+  // A recording ends when the device's battery does.
+  const batteryEnds = device.batteryHours === undefined ? Infinity : device.batteryHours * 3600;
 
   // The edge between the scene and the traces can be dragged, or moved with the arrow keys.
   const resizeTo = (share: number): void => onResize(Math.min(DECK.most, Math.max(DECK.least, share)));
@@ -609,6 +623,15 @@ function NightDeck({
                 {' '}
                 · Asked at {clockText(bedtime, fitting.last.at)}: {fitting.name}{' '}
                 {CHECKS.find((check) => check.kind === fitting.last!.kind)?.done}.
+              </span>
+            )}
+            {shownSeconds !== pageSeconds && (
+              <span data-page-note=""> · {shownSeconds / 60} minutes to a page while the night plays this fast.</span>
+            )}
+            {time >= batteryEnds && (
+              <span data-battery-note="">
+                {' '}
+                · The battery ran out at {clockText(bedtime, batteryEnds)}. Nothing was recorded after that.
               </span>
             )}
             {lastSound && (
@@ -669,6 +692,16 @@ function NightDeck({
             >
               <Icon as={Tag} size={16} />
             </button>
+            <button
+              type="button"
+              aria-pressed={positiveUp}
+              data-action="polarity"
+              aria-label="Draw positive up. On a sleep record negative is up"
+              onClick={() => setPositiveUp(!positiveUp)}
+              className={`grid size-10 place-items-center rounded-full ${positiveUp ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
+            >
+              <Icon as={ArrowUpDown} size={16} />
+            </button>
           </div>
         </div>
         <div className="min-h-0 flex-1">
@@ -678,13 +711,14 @@ function NightDeck({
             channels={channels}
             reference={beside}
             from={from}
-            seconds={pageSeconds}
+            seconds={shownSeconds}
             time={time}
+            positiveUp={positiveUp}
             night={night}
             marks={marked ? marks : []}
             live={fitting !== null}
             gain={gain}
-            summary={`Traces of the ${channels.length} channels of the device (${device.name})${beside ? `, with ${beside.channels.length} channels of a sleep laboratory under them for comparison` : ''}, from ${clockText(bedtime, from)} for ${pageSeconds} seconds. Epoch ${epoch + 1}: ${told}`}
+            summary={`Traces of the ${channels.length} channels of the device (${device.name})${beside ? `, with ${beside.channels.length} channels of a sleep laboratory under them for comparison` : ''}, from ${clockText(bedtime, from)} for ${shownSeconds} seconds. Epoch ${epoch + 1}: ${told}`}
           />
         </div>
       </div>

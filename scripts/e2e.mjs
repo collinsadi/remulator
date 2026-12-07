@@ -244,8 +244,13 @@ try {
     await page.getByRole('button', { name: /^Speed/ }).click();
     await page.getByRole('button', { name: /^Speed/ }).click();
     await page.getByRole('button', { name: 'Play' }).click();
+    // Played this fast, the page holds two minutes, drawn close.
+    await page.locator('[data-page-note]').waitFor();
+    assert.match(await page.locator('[data-page-note]').textContent(), /2 minutes to a page/);
     await page.waitForTimeout(1200);
     await page.getByRole('button', { name: 'Pause' }).click();
+    // Paused, it is a page of thirty seconds again.
+    await page.locator('[data-page-note]').waitFor({ state: 'detached' });
     const reached = await clock();
     assert.ok(reached >= 15 && reached <= 60, `about a second at thirty times real speed: ${reached} s`);
     await page.waitForTimeout(400);
@@ -442,6 +447,20 @@ try {
     assert.notEqual(await plot.evaluate((canvas) => canvas.toDataURL()), ten, 'and taller when asked');
     if (shots) await page.screenshot({ path: `${shots}/ten-seconds.png` });
 
+    // Positive up turns the head's channels over, and back.
+    let taller = await plot.evaluate((canvas) => canvas.toDataURL());
+    for (let still = 0; still < 2;) {
+      await page.waitForTimeout(250);
+      const now = await plot.evaluate((canvas) => canvas.toDataURL());
+      still = now === taller ? still + 1 : 0;
+      taller = now;
+    }
+    const turn = tools.getByRole('button', { name: /^Draw positive up/ });
+    await turn.click();
+    await page.waitForFunction((was) => document.querySelector('[data-trace-deck] canvas').toDataURL() !== was, taller);
+    await turn.click();
+    await page.waitForFunction((was) => document.querySelector('[data-trace-deck] canvas').toDataURL() === was, taller);
+
     const marks = tools.getByRole('button', { name: /^Mark what happened/ });
     assert.equal(await marks.getAttribute('aria-pressed'), 'true');
     await marks.click();
@@ -586,6 +605,23 @@ try {
     assert.ok(theirRibbon === ribbon, 'the ribbon is the same');
     assert.ok(theirTraces === traces, 'the page of traces is the same');
     await other.context().close();
+  });
+
+  await step('A recording ends when the battery does, and the page says so', async () => {
+    // Ten and a half hours in bed, in a headset whose battery lasts nine.
+    const packed = { m: 0, s: 'sam', k: 7, d: 'saline-14', n: { bedtime: '21:00', alarm: '07:30' }, t: 9 * 3600 + 120 };
+    const long = await context.newPage();
+    await long.goto(`${origin}/#night=1.${Buffer.from(JSON.stringify(packed)).toString('base64url')}`);
+    await long.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    const note = long.locator('[data-battery-note]');
+    await note.waitFor();
+    assert.match(await note.textContent(), /The battery ran out at 06:00:00\. Nothing was recorded after that\./);
+    if (shots) await long.screenshot({ path: `${shots}/battery-ended.png` });
+    // Before it ran out there is no such note.
+    await long.locator('[data-transport] [role="slider"]').focus();
+    await long.keyboard.press('Home');
+    await note.waitFor({ state: 'detached' });
+    await long.close();
   });
 
   await step('Every style block in the page is one the policy allows by its hash', async () => {

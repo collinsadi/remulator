@@ -63,7 +63,8 @@ export function layoutTraces(
   width: number,
   height: number,
   pageSeconds: number,
-  gains: Readonly<Record<string, number>> = {}
+  gains: Readonly<Record<string, number>> = {},
+  positiveUp = false
 ): TraceLayout {
   const plotWidth = Math.max(1, width - LABEL_WIDTH);
   const rowHeight = channels.length ? height / channels.length : height;
@@ -75,8 +76,9 @@ export function layoutTraces(
       channel,
       centre: (index + 0.5) * rowHeight,
       height: rowHeight,
-      // On a sleep record negative is up for the head's channels; for the rest, up is more.
-      scale: channel.kind === 'head' ? pixels : -pixels,
+      // On a sleep record negative is up for the head's channels, unless the viewer asks for the
+      // other way; for the rest, up is more.
+      scale: channel.kind === 'head' && !positiveUp ? pixels : -pixels,
       halfRange,
       middle: MIDDLE[channel.kind] ?? 0
     };

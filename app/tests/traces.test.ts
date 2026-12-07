@@ -65,6 +65,10 @@ describe('a page of traces', () => {
     expect(louder.rows[1]!.scale).toBe(layout.rows[1]!.scale);
     // A voltage swings about zero; oxygen is read against its usual level.
     expect(layout.rows.map((row) => row.middle)).toEqual([0, 0, 94]);
+    // Asked for positive up, the head's channels turn over and the rest stay.
+    const turned = layoutTraces(channels, 1000, 300, 30, {}, true);
+    expect(turned.rows[0]!.scale).toBe(-layout.rows[0]!.scale);
+    expect(turned.rows[1]!.scale).toBe(layout.rows[1]!.scale);
   });
 
   it('picks round sizes for a scale bar', () => {

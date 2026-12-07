@@ -26,6 +26,8 @@ interface TraceDeckProps {
   live?: boolean;
   /** How many times taller than usual the channels on the head are drawn. */
   gain?: number;
+  /** True to draw the head's channels with positive up. On a sleep record negative is up. */
+  positiveUp?: boolean;
 }
 
 /** Something that happened, by the engine's own account. */
@@ -85,7 +87,8 @@ export function TraceDeck({
   night,
   marks,
   live = false,
-  gain = 1
+  gain = 1,
+  positiveUp = false
 }: TraceDeckProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -125,8 +128,8 @@ export function TraceDeck({
 
   const layout = useMemo(() => {
     const gains = Object.fromEntries(rows.filter((row) => row.kind === 'head').map((row) => [row.label, gain]));
-    return layoutTraces(rows, size.width, size.height, seconds, gains);
-  }, [rows, size, seconds, gain]);
+    return layoutTraces(rows, size.width, size.height, seconds, gains, positiveUp);
+  }, [rows, size, seconds, gain, positiveUp]);
 
   useEffect(() => {
     const element = canvas.current!;

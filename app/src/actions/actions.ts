@@ -29,6 +29,7 @@ export const ACTIONS = [
   { id: 'larger', title: 'Draw the traces larger', words: 'gain zoom amplitude taller', key: '+', where: 'deck' },
   { id: 'smaller', title: 'Draw the traces smaller', words: 'gain zoom amplitude', key: '-', where: 'deck' },
   { id: 'marks', title: 'Mark what happened, or hide the marks', words: 'events spindles annotations', key: 'm', where: 'deck' },
+  { id: 'polarity', title: 'Draw negative up, or positive up', words: 'invert flip upside direction', key: 'u', where: 'deck' },
   { id: 'compare', title: 'Compare with the sleep laboratory', words: 'psg reference beside', key: 'c', where: 'top' },
   { id: 'link', title: 'Copy a link to this night', words: 'share address', where: 'top' },
   { id: 'settings', title: 'Open Settings', words: 'preferences plain look', where: 'top' },
