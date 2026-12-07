@@ -28,12 +28,14 @@ export function buildStudio(scene: THREE.Scene): Studio {
   key.position.set(-2.4, 3.6, 2.8);
   key.target.position.set(0.1, 0.3, -1.1);
 
-  // A wide, weak wash on the wall, so the room has a far side.
-  const wash = new THREE.SpotLight(0xe6ebff, 150, 0, 0.95, 1, 2);
+  // A wide, weak wash on the wall, so the room has a far side. It is as warm as the lamp, and
+  // the fill below a little warm too: the room's greys lean cool, and under a cool light the
+  // glass over them brightens to violet when it is pressed.
+  const wash = new THREE.SpotLight(0xfff3e8, 150, 0, 0.95, 1, 2);
   wash.position.set(1.5, 6.5, 0.5);
   wash.target.position.set(0, 1.6, -5.8);
 
-  const fill = new THREE.HemisphereLight(0x2c2e36, 0x0b0b0c, 0.7);
+  const fill = new THREE.HemisphereLight(0x34322f, 0x0b0b0c, 0.7);
 
   scene.add(floor, wall, key, key.target, wash, wash.target, fill);
 
