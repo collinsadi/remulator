@@ -34,8 +34,10 @@ import { createClockedResampler, createResampler, type ClockedResampler, type Re
 const SPAN = BLOCK / FS;
 /** Samples between two readings of an electrode's drift: an eighth of a second. */
 const DRIFT_STEP = 32;
-/** Seconds a knock to an electrode takes to settle back. */
-const POP_SECONDS = 6;
+/** Seconds between two knocks to an electrode while the body moves. */
+const KNOCK_EVERY = 0.7;
+/** Seconds a knock is followed for: by then all but a fiftieth of it has settled. */
+const KNOCK_SECONDS = 24;
 /** Blocks of lead-in before a block is filtered. */
 const LEAD = 2;
 const RADIANS = TAU / 360;
@@ -227,7 +229,9 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
   const electrodeDrift = places.map(() => new Float32Array(BLOCK));
   let electrodesAt = -1;
 
-  // What a body movement does to an electrode: its potential steps, and settles back.
+  // What a body movement does to an electrode: it is knocked again and again while the body
+  // moves, each knock a step in its potential, and it settles back once the body is still: most
+  // of the way in a second or two, the rest over several.
   const knocks = stream(seed, STREAM.contact, 1);
   const popSize = electrodeKinds[device.electrode].popMicrovolts;
   const moves = score.drivers.moves;
@@ -237,7 +241,7 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
     if (index === electrodesAt) return;
     electrodesAt = index;
     const from = index * SPAN;
-    const [firstMove, endMove] = overlapping(moves, from - POP_SECONDS, from + SPAN);
+    const [firstMove, endMove] = overlapping(moves, from - KNOCK_SECONDS, from + SPAN);
     places.forEach((_, e) => {
       const kohm = contact.kohm(e, from);
       // A poorer contact is a noisier one, and wanders more. The device's own figures are for
@@ -256,22 +260,31 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
         for (let n = 0; n < DRIFT_STEP; n += 1) drift[k * DRIFT_STEP + n] = last + ((next - last) * n) / DRIFT_STEP;
         last = next;
       }
-      // Each movement of the body knocks the electrode: a step that settles back over a second or two.
+      // Each movement of the body knocks the electrode, from its start to its end.
       for (let m = firstMove; m < endMove; m += 1) {
         // Drawn by the second the movement begins in: a place in the night, whatever came before.
         const second = Math.floor(moves.columns.start[m]!);
-        const size = popSize * exp(0.6 * normal(knocks, second, 3 * e)) * (normal(knocks, second, 3 * e + 1) < 0 ? -1 : 1);
-        const begins = moves.columns.start[m]! + 0.3 * uniform(knocks, second, 3 * e + 2);
-        for (let n = Math.max(0, Math.ceil((begins - from) * FS)); n < BLOCK; n += 1) {
-          const since = from + n / FS - begins;
-          if (since >= POP_SECONDS) break;
-          drift[n] = drift[n]! + size * (1 - exp(-since / 0.04)) * exp(-since / 1.2);
+        const count = 1 + Math.floor(moves.columns.duration[m]! / KNOCK_EVERY);
+        for (let k = 0; k < count; k += 1) {
+          const sub = 64 * e + 3 * k;
+          const size = popSize * exp(cp.popSpread * normal(knocks, second, sub)) * (normal(knocks, second, sub + 1) < 0 ? -1 : 1);
+          const begins = moves.columns.start[m]! + KNOCK_EVERY * (k + uniform(knocks, second, sub + 2));
+          if (begins >= from + SPAN || begins + KNOCK_SECONDS <= from) continue;
+          for (let n = Math.max(0, Math.ceil((begins - from) * FS)); n < BLOCK; n += 1) {
+            const since = from + n / FS - begins;
+            if (since >= KNOCK_SECONDS) break;
+            drift[n] = drift[n]! + size * (1 - exp(-since / 0.04)) * (0.6 * exp(-since / 1.2) + 0.4 * exp(-since / 6));
+          }
         }
       }
     });
   }
+  // An electrode's potential wanders over seconds, and one that touches less surely than a cup of
+  // gel also from one second to the next.
+  const quick = electrodeKinds[device.electrode].quickMicrovolts;
   const driftAt = (e: number, time: number): number =>
-    device.driftMicrovolts * (0.8 * wander(electrodes[e]!, time, 2.5, 1) + 0.6 * wander(electrodes[e]!, time, 8, 2));
+    device.driftMicrovolts * (0.8 * wander(electrodes[e]!, time, 2.5, 1) + 0.6 * wander(electrodes[e]!, time, 8, 2)) +
+    (quick > 0 ? quick * wander(electrodes[e]!, time, 1, 3) : 0);
 
   function unfiltered(index: number): Float32Array[] {
     const source: SourceBlock = sources.block(index);

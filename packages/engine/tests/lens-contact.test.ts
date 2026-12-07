@@ -142,6 +142,36 @@ describe('what a poor contact does to a channel', () => {
     expect(createLens(sources, dried, room).block(Math.floor((7.5 * HOUR) / 4))[0]![10]).toBeCloseTo(4200, 0);
   });
 
+  it('throws the channels of a laboratory about too, for as long as the sleeper moves', () => {
+    const moves = score.drivers.moves;
+    const lab = createLens(sources, LAB, room);
+    const spread = (from: number, to: number): number => {
+      const [first, last] = [Math.floor(from / 4), Math.floor(to / 4)];
+      const all: number[] = [];
+      for (let index = first; index <= last; index += 1) {
+        const block = lab.block(index)[0]!;
+        for (let n = 0; n < block.length; n += 1) {
+          const at = index * 4 + n / 256;
+          if (at >= from && at < to) all.push(block[n]!);
+        }
+      }
+      return Math.max(...all) - Math.min(...all);
+    };
+    let [during, before] = [0, 0];
+    let counted = 0;
+    for (let m = 0; m < moves.count; m += 1) {
+      const [start, length] = [moves.columns.start[m]!, moves.columns.duration[m]!];
+      if (start < 120 || start > score.seconds - 120) continue;
+      during += spread(start, start + length + 2);
+      before += spread(start - 60, start - 60 + length + 2);
+      counted += 1;
+    }
+    expect(counted).toBeGreaterThan(5);
+    // The leads are pulled and the electrodes shifted: the trace swings far wider than a minute before.
+    expect(during / counted).toBeGreaterThan(1.6 * (before / counted));
+    expect(during / counted).toBeGreaterThan(80);
+  });
+
   it('knocks every electrode of a worn device when the sleeper moves', () => {
     const moves = score.drivers.moves;
     expect(moves.count).toBeGreaterThan(0);

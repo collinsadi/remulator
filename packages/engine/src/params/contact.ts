@@ -30,6 +30,9 @@ const RIJN = unread(
   'Mains interference from unequal electrode impedances: the common-mode voltage times the imbalance over the input impedance'
 );
 const OWN = tuned('how each kind of electrode behaves over a night, inside the ranges published for it (rows lens.contact.*)');
+const PAIRED = tuned(
+  'what a band shows beside a laboratory on real nights recorded with both: its slowest activity, and how far each is thrown when the sleeper moves (rows lens.paired.*, and tools/validate/reference/band_artifacts.json)'
+);
 
 /** One kind of electrode. */
 export interface ElectrodeKind {
@@ -43,8 +46,10 @@ export interface ElectrodeKind {
   hairTimes: number;
   /** Minutes over which it dries out, each multiplying the impedance by e. Infinity for a kind that does not dry. */
   dryMinutes: number;
-  /** The size of the step in an electrode's potential when the sleeper moves, in microvolts. */
+  /** The size of each step in an electrode's potential while the sleeper moves, in microvolts. */
   popMicrovolts: number;
+  /** How much its potential wanders from one second to the next, beside its slower wander, in microvolts. */
+  quickMicrovolts: number;
 }
 
 export const electrodes: Readonly<Record<'gel-cup' | 'hydrogel' | 'saline-felt' | 'dry-fabric' | 'dry-pins', ElectrodeKind>> = {
@@ -61,7 +66,14 @@ export const electrodes: Readonly<Record<'gel-cup' | 'hydrogel' | 'saline-felt' 
       OWN
     ),
     dryMinutes: Infinity,
-    popMicrovolts: p('contact.gel_cup.pop', 4, 'µV', 'Step in the potential of a gel cup when the sleeper moves.', OWN)
+    popMicrovolts: p(
+      'contact.gel_cup.pop',
+      45,
+      'µV',
+      'Each step in the potential of a gel cup while the sleeper moves: the leads are pulled as the body turns.',
+      PAIRED
+    ),
+    quickMicrovolts: 0
   },
   // A sticky patch of solid gel on bare skin: nearly as good as a cup, and steady.
   hydrogel: {
@@ -76,7 +88,14 @@ export const electrodes: Readonly<Record<'gel-cup' | 'hydrogel' | 'saline-felt' 
     settleMinutes: p('contact.hydrogel.settle_minutes', 5, 'min', 'Time a hydrogel electrode takes to settle.', OWN),
     hairTimes: p('contact.hydrogel.hair_times', 8, 'times', 'What a full head of hair does to a patch that needs bare skin.', OWN),
     dryMinutes: Infinity,
-    popMicrovolts: p('contact.hydrogel.pop', 12, 'µV', 'Step in the potential of a hydrogel electrode when the sleeper moves.', OWN)
+    popMicrovolts: p(
+      'contact.hydrogel.pop',
+      35,
+      'µV',
+      'Each step in the potential of a hydrogel electrode while the sleeper moves.',
+      PAIRED
+    ),
+    quickMicrovolts: p('contact.hydrogel.quick', 1, 'µV', 'How much its potential wanders from one second to the next.', PAIRED)
   },
   // A felt soaked in salt water: good while wet, and it dries.
   'saline-felt': {
@@ -97,7 +116,8 @@ export const electrodes: Readonly<Record<'gel-cup' | 'hydrogel' | 'saline-felt' 
       'Time in which the impedance of a drying felt grows by e (2.7 times): contact is no longer good within the hour, and gone before morning.',
       FELTS
     ),
-    popMicrovolts: p('contact.saline_felt.pop', 25, 'µV', 'Step in the potential of a saline felt when the sleeper moves.', OWN)
+    popMicrovolts: p('contact.saline_felt.pop', 50, 'µV', 'Each step in the potential of a saline felt while the sleeper moves.', PAIRED),
+    quickMicrovolts: p('contact.saline_felt.quick', 1.5, 'µV', 'How much its potential wanders from one second to the next.', PAIRED)
   },
   // Conductive fabric on bare skin: high, better as the skin warms, and poor over hair.
   'dry-fabric': {
@@ -118,7 +138,14 @@ export const electrodes: Readonly<Record<'gel-cup' | 'hydrogel' | 'saline-felt' 
       ETIENNE
     ),
     dryMinutes: Infinity,
-    popMicrovolts: p('contact.dry_fabric.pop', 60, 'µV', 'Step in the potential of a dry fabric electrode when the sleeper moves.', OWN)
+    popMicrovolts: p(
+      'contact.dry_fabric.pop',
+      50,
+      'µV',
+      'Each step in the potential of a dry fabric electrode while the sleeper moves.',
+      PAIRED
+    ),
+    quickMicrovolts: p('contact.dry_fabric.quick', 5, 'µV', 'How much its potential wanders from one second to the next.', PAIRED)
   },
   // Soft pins that reach between the hairs: high, but far less troubled by hair.
   'dry-pins': {
@@ -127,11 +154,25 @@ export const electrodes: Readonly<Record<'gel-cup' | 'hydrogel' | 'saline-felt' 
     settleMinutes: p('contact.dry_pins.settle_minutes', 15, 'min', 'Time a dry pin electrode takes to settle.', OWN),
     hairTimes: p('contact.dry_pins.hair_times', 2, 'times', 'What a full head of hair does to pins made to reach through it.', OWN),
     dryMinutes: Infinity,
-    popMicrovolts: p('contact.dry_pins.pop', 45, 'µV', 'Step in the potential of a dry pin electrode when the sleeper moves.', OWN)
+    popMicrovolts: p(
+      'contact.dry_pins.pop',
+      50,
+      'µV',
+      'Each step in the potential of a dry pin electrode while the sleeper moves.',
+      PAIRED
+    ),
+    quickMicrovolts: p('contact.dry_pins.quick', 5, 'µV', 'How much its potential wanders from one second to the next.', PAIRED)
   }
 };
 
 export const contact = {
+  popSpread: p(
+    'contact.pop_spread',
+    0.8,
+    'log units',
+    "How much one step in an electrode's potential differs in size from the next: most are small, and a few are several times the usual.",
+    PAIRED
+  ),
   spread: p('contact.spread', 0.25, 'log units', 'How much the impedance differs from one electrode to the next of the same kind.', OWN),
   pressLoose: p('contact.press_loose', 3, 'times', 'How many times higher the impedance of a band worn as loose as it goes.', OWN),
   pressTight: p('contact.press_tight', 0.8, 'times', 'The same for a band worn as tight as it goes.', OWN),
