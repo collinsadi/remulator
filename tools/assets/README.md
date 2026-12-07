@@ -171,10 +171,18 @@ meshes, each with its own plain material:
 
 The pillow and the duvet are built for lying on the back and have a morph target for each other
 way of lying (`left`, `right`, `front`), with the same points in the same order, so that a turn
-from one way to another can be eased. Their texture coordinates are places on the cloth itself,
-in metres.
+from one way to another can be eased.
 
-`bedding.py` makes them by rule, with no cloth simulated: it says how at its top. The build
+Beside the file go three grey pictures, each named in the `extras` of its mesh's node as
+`shade`: `mattress-shade.png`, `pillow-shade.png` and `duvet-shade.png`. A picture says how open
+each point is to the light that comes from all round, with the sleeper lying there: white where
+nothing stands near, darker in a crease and round a head, black under whatever lies on it. It has
+four tiles, one under another, for lying on the back, the left, the right and the front. In a
+tile of the pillow's or the duvet's there is one pixel for each point of the sheet, and the
+sheet's texture coordinates are the middles of those pixels. The mattress's tile has a pixel for
+each centimetre of its top, and its corners have the corners of the tile.
+
+`bedding.py` makes all of it by rule, with no cloth simulated: it says how at its top. The build
 reads the file back and checks every point of every shape against what was worked out.
 `npm run assets -- bed sam` builds the bed again without building anything else.
 
