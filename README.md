@@ -39,8 +39,9 @@ empty, lit studio.
   touches less well, without the night being made again.
 - **The faults of real hardware.** A converter that reads its channels in turn, packets lost in the air, a clock a few parts in a
   million off, a battery that runs out before morning.
-- **What if.** A sound can be dropped on the night: by its loudness and the depth of sleep it does nothing, calls up a K-complex,
-  arouses or wakes the sleeper. Nothing before it changes.
+- **What if.** A sound can be dropped on the night: by its loudness and the depth of sleep it does nothing, calls up a K-complex
+  (its trough half a second after the sound), arouses or wakes the sleeper. No signal before it changes. Of the stages before it,
+  only REM that no eye movement had yet confirmed can, as when a scorer reads the night again.
 - **Awake, on request.** For fitting a band: a sleeper who sits awake and opens or closes the eyes, looks left and right, blinks and
   clenches the jaw when asked.
 - **Files.** A night is written as EDF+ or BDF+ with its hypnogram, and beside it the truth: every stage with the rule that decided
@@ -48,32 +49,41 @@ empty, lit studio.
 - **The site.** A first visit takes three steps: one of six sleepers, a band on their head (with a fitting room, where they do what
   is asked and the traces answer), and good night. The first night is guided: it stops at a few moments found in that night (sleep
   beginning, a K-complex, a spindle, deep sleep, REM) and says what each is, in the night's own numbers. Then the night is the
-  visitor's: its hypnogram as a ribbon, a page of traces of thirty or ten seconds (minutes when it plays fast), the laboratory's
-  channels beside the band's on request, marks for what happened, the contact of every electrode, and sheets for the sleeper, the
-  band, how it is worn, and the night. Every action is also reached by typing (Cmd-K) and the common ones by a key. A link carries a
-  night to someone else, who sees the same one. The controls are glass over the scene, with a plain look for anyone who asks their
-  system for less transparency or more contrast.
+  visitor's: its hypnogram as a ribbon, a page of traces of thirty or ten seconds (minutes when it plays fast) with the time of
+  night along it, the laboratory's channels beside the band's on request (the front, the centre and the back of the head, the eyes
+  and the chin), marks for what happened, the contact of every electrode, and sheets for the sleeper, the band, how it is worn, and
+  the night. Every action is also reached by typing (Cmd-K) and the common ones by a key, which can be turned off. A link carries
+  a night to someone else, who sees the same one. The controls are glass over the scene. Anyone who asks their system for less
+  transparency or more contrast, and any browser that cannot draw the glass, gets a plain look with controls of its own.
 
 ### Is it sleep?
 
 `docs/validation/` holds the reports. In short:
 
 - The structure of 200 nights at each of three ages is compared with published figures for healthy sleepers: total sleep, efficiency,
-  stage shares, REM latency, arousals, and how each changes with age.
+  stage shares, REM latency, arousals, and how each changes with age. Several of those figures were taken from abstracts, and are
+  marked so.
 - An automatic stager trained on real nights (YASA) stages the simulated recordings and agrees with the engine's stages about as well
-  as it agrees with human scorers on real nights. Its detectors find spindles, slow waves and eye movements at the rates they find them
-  in real nights.
+  as it agrees with human scorers on real nights. Its detectors find spindles, slow waves and eye movements at rates inside the
+  spread of real nights, which is wide.
 - The spectrum of each stage is compared with eight real nights from an open dataset, measured the same way.
-- Pairs of channels are as alike as they are in the real nights, near and far, across the head and along it.
+- One row compares how alike pairs of channels are with the real nights, over theta and alpha in N2, and passes. That is not the
+  whole of it: see the classifier below.
 - The scoring rules are applied a second time, by code written from the page that states them, to 200 nights. Every epoch gets the
-  same stage and the same rule both ways.
+  same stage and the same rule both ways. This shows that the rules are coded as they are written. It does not show that the night
+  is sleep.
 - A classifier is trained to tell simulated epochs from real ones and reports what it leans on (`docs/validation/compass/`). It can
-  still tell. That page is the list of what to fix next.
+  still tell, nearly every time, and mostly by how alike channels are. That page is the list of what to fix next.
 - The devices are measured from the files they write: the noise of a loose band against its impedance, mains hum against the
   imbalance of two contacts, the edges of each amplifier's band, the converter's step, the clock, the battery.
-- A simulated band is set beside a simulated laboratory and asked for what eight real nights recorded with both show: the size of
-  slow waves at the forehead, the spindle band, the fast activity, the alpha rhythm, and how far a movement throws the trace.
-  `docs/decisions.md` says what that changed in the engine, and what the real pairs still show that it does not make.
+- A simulated band is set beside a simulated laboratory and asked for what eight real nights recorded with both show, in nine rows.
+  Seven pass: the size of slow waves at the forehead and across it, the spindle band, the fast activity, the alpha rhythm, the band's own slow
+  activity in wake, and how far a movement throws the trace. Two fail and are kept in the table: in N2 the band holds too little
+  beside a laboratory that holds too much, and in N3 the two are more alike than real ones are.
+
+A pass does not mean the same in every row. Some hold the engine to real nights or to a published figure. Some hold it to itself: that a
+recording follows the rule the lens was given, that the rules are applied the same way twice. `docs/decisions.md` says which, and
+ends with what is known to be wrong in the model and has not been changed.
 
 What every number in the engine is, and where it came from, is in `docs/science/parameters.md`. The scoring rules as applied, and
 where each was read, are in `docs/science/scoring-rules.md`. The head model is in `docs/science/head-model.md`.
