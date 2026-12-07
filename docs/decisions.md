@@ -1402,3 +1402,65 @@ thing is a column down to the bed, so the shade under an arm held off the pillow
 to pay for it: the saving was about a millisecond, within what the readings wander by, and each time a light comes or goes
 every material is made again, with nothing drawn for 50 to 170 ms, however often it has happened before. Shade painted at
 the vertices of each sheet: a sheet has four shapes and a file's vertices one colour.
+
+## Four things a face needs that its pictures cannot carry
+
+7 December 2026
+
+**Decided.** Four things are added where a sleeper is drawn, each by rule.
+
+_The eyes are shaded by their lids._ The ball of an eye is painted as it is, and drawn darker by where a point of it lies,
+seen from the eye's own middle: most just under the upper lid, a little above the lower, in the corners, and somewhat
+everywhere, since an eye lies back in its socket. Where the lids' edges are is told as the eye closes and as it looks up
+or down. The same shade is taken off the eye's shine, so that no lamp glints from under a lid. The clear front of the eye
+is a little dull, so that a lamp shows in it as a soft point large enough to see.
+
+_A brow is made of hairs that lie along it._ The scalp's hair is drawn in layers, each hair a point in each layer, which
+is right for hair that stands. A brow's hairs lie almost flat, outward from the nose and a little up: each layer draws a
+length of each hair, so that from in front a hair is a line. Lashes are each of their own length, thickness and lean, and
+one in eight is missing. Under hair the skin has no shine: what shows between hairs is a scalp in shade.
+
+_The skin's hollows are dark._ A lamp's shadows are worked out too coarsely to find the inside of a nostril or the fold of
+an ear. The head's own picture of how open each point is to the light from all round says where those are, and a lamp's
+light is kept out of them as well. The inside of a nostril is painted as skin in shadow and not as the wet lining of a
+mouth. What comes through thin flesh from a lamp behind it has passed the skin's pigment twice, so dark skin lets through
+less of it: an ear glows, and is no lamp.
+
+_Cloth has a grain._ What a sleeper wears, the bed's linen and the room's curtains are cotton: threads half a millimetre
+apart and the unevenness of a weave a few millimetres across, as a relief worked out from where the cloth was when it was
+made, and a fuzz that catches grazing light in the cloth's own colour.
+
+**Why.** Each was what gave a picture away when it was looked at: the white of an eye brighter than anything else in a
+dark face, brows that were rows of dots from in front, nostrils pink inside, an ear brighter than the lamp behind it, a
+sweater as smooth as paint.
+
+**What is not right yet.** The lids' edges are told, not found: they are where the head model's lids are on one head, and
+a head whose eyes are set otherwise would be shaded a little off. A brow's hairs all lie one way, as if combed. The grain
+of cloth has no direction: it is cotton, and neither knit nor weave.
+
+**Also considered.** Hair as separate strands: the scalp alone would be tens of thousands of them, each a mesh. A picture
+of the brows painted by hand: nothing here is kept that a rule cannot make again.
+
+## The camera's place in the bedroom is asked for, and the guide asks
+
+7 December 2026
+
+**Decided.** Where the camera stands in the bedroom is one of three places (the bed, the face, over the shoulder), and is
+part of what the page says to the stage. A button at the top of the page moves it from one to the next and says where it
+will go; a key and the palette do the same. The guided night puts it where each moment is best seen: at the face when the
+caption speaks of the eyes, at the bed for a turn and for the room, over the shoulder for the still stretches. The guide
+gives it back as it ends.
+
+From the face's own place the lens stays open longer the darker the room is, by up to seven tenths more. And no
+brightness on the page changes faster than over a second and a half: the dark between the two rooms, a lamp put out, a
+playhead dragged from midnight to dawn.
+
+**Why.** The first time the guide reached REM, where the caption says the eyes dart, the sleeper had turned to the window
+and the picture was the back of a head. And a dark face in a room exposed for its sheets is a silhouette: a camera that
+has come close to a face exposes for the face.
+
+**What is not right yet.** The visitor cannot turn the camera by hand. Over the shoulder, the headboard is in the corner
+of the picture.
+
+**Also considered.** Having the stage go to the face by itself in REM: the stage draws what it is told and decides
+nothing, and a camera that moved unasked would take the picture away from whoever was looking at something else.
