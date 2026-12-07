@@ -276,7 +276,8 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
     checkpoints: new Float64Array(seconds * STATE_SIZE)
   };
 
-  const startPosition = POSITIONS.indexOf(config.night.startingPosition);
+  // In the fitting room the sleeper sits, whatever position the night is to begin in.
+  const startPosition = POSITIONS.indexOf(config.night.awake === true ? 'upright' : config.night.startingPosition);
   const st: State = {
     hidden: WAKE,
     s: pressureAtBedtime(config.night.sleepDebtHours),

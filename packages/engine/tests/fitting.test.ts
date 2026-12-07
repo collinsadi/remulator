@@ -33,6 +33,16 @@ describe('the awake sleeper of the fitting room', () => {
     expect(night.score.tracks.eyesOpen[150]).toBe(1);
   });
 
+  it('sits upright throughout, whatever position the night is to begin in', () => {
+    const base = fitting();
+    for (const startingPosition of ['back', 'left', 'front'] as const) {
+      const night = createNight({ ...base, night: { ...base.night, startingPosition } });
+      expect(new Set([0, 100, 299].map((second) => night.body(second).position))).toEqual(new Set(['upright']));
+    }
+    // The same night, slept, begins as it was set to.
+    expect(createNight({ ...base, night: { ...base.night, awake: false, startingPosition: 'left' } }).body(0).position).toBe('left');
+  });
+
   it('shows the alpha rhythm when the eyes close, and loses it when they open again', () => {
     const night = createNight(
       fitting([
