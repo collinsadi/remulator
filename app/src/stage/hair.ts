@@ -27,6 +27,7 @@ import {
   smoothstep,
   step,
   texture,
+  uniform,
   userData,
   uv,
   vec2,
@@ -150,14 +151,38 @@ export function reader(image: CanvasImageSource & { width: number; height: numbe
 }
 
 /**
+ * What lies on a head's hair and presses it down: a band. Hair whose root is no further than
+ * `half` from the flat through the head whose way up is `normal`, at `height` along that from
+ * `centre`, keeps only `keeps` of its height. All in the measure the skin is kept in, and all
+ * numbers that can be set while the hair is drawn. With `half` under nothing, no hair is pressed.
+ */
+export const nothingPressed = () => ({
+  centre: uniform(new THREE.Vector3()),
+  normal: uniform(new THREE.Vector3(0, 1, 0)),
+  height: uniform(0),
+  half: uniform(-1),
+  keeps: uniform(1)
+});
+export type Pressed = ReturnType<typeof nothingPressed>;
+/** How far beyond the edge of what presses it hair comes back to its full height, in metres. */
+const SPRINGS_BACK = 0.006;
+
+/**
  * A crop of hair on a head's skin: the layers, as meshes that go where the skin goes.
  *
  * `skin` is the mesh that draws the head's skin, `grows` the picture of where hair grows and
  * `channel` which of its colours to read (0 the scalp, 1 the brows), `colour` what a hair
  * reflects, and `crop` how the hair is. The layers share the skin's joints and its faces, so a
- * brow rises with the forehead under it.
+ * brow rises with the forehead under it. `pressed` is what lies on the hair, where anything can.
  */
-export function cropOn(skin: THREE.SkinnedMesh, grows: THREE.Texture, channel: 0 | 1, colour: THREE.Color, crop: Crop): THREE.Group {
+export function cropOn(
+  skin: THREE.SkinnedMesh,
+  grows: THREE.Texture,
+  channel: 0 | 1,
+  colour: THREE.Color,
+  crop: Crop,
+  pressed?: Pressed
+): THREE.Group {
   const from = skin.geometry;
   const read = reader(grows.image as CanvasImageSource & { width: number; height: number }, channel);
   const geometry = new THREE.BufferGeometry();
@@ -176,8 +201,19 @@ export function cropOn(skin: THREE.SkinnedMesh, grows: THREE.Texture, channel: 0
   const material = new THREE.MeshLambertNodeMaterial();
   material.name = channel === 0 ? 'hair' : 'brows';
   material.side = THREE.FrontSide;
-  // Hair is shorter where it is only coming in, at its line.
-  material.positionNode = positionLocal.add(normalLocal.mul(up.mul(crop.length).mul(grown.mul(0.6).add(0.4))));
+  // Hair is shorter where it is only coming in, at its line, and lower under what lies on it.
+  const stands = pressed
+    ? mix(
+        pressed.keeps,
+        float(1),
+        smoothstep(
+          pressed.half,
+          pressed.half.add(SPRINGS_BACK),
+          positionGeometry.sub(pressed.centre).dot(pressed.normal).sub(pressed.height).abs()
+        )
+      )
+    : float(1);
+  material.positionNode = positionLocal.add(normalLocal.mul(up.mul(crop.length).mul(grown.mul(0.6).add(0.4)).mul(stands)));
 
   // The skin's square is divided into rooms, and each room has one hair or none, rooted anywhere
   // in it. Two such divisions, one set half a room off the other, so that no rows show.
