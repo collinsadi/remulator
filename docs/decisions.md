@@ -853,9 +853,10 @@ and the lens would then each need the rule, and could differ.
 weights that steer it toward one kind of head or another. Those weights are drawn from the seed as well, used once and thrown
 away: no one chooses them, the code has no way to be given them, and what they stand for is named nowhere. A sleeper's head is
 picked by looking: the heads of a run of seeds are built side by side in one file and seen from the front, turned and in
-profile, each with its seed and its size beside it. What is kept of the one chosen is a recipe of four things: a name, the
-seed, the 253 numbers the seed gave, and how far round the finished head is to be. The build makes the head larger or smaller,
-evenly, until it measures that, and then measures its electrode sites on it.
+profile, each with its seed and its size beside it. What is kept of the one chosen is a recipe: a name, the seed, the 253
+numbers the seed gave, how far round the finished head is to be, and two colours as three numbers each, the tone of the skin
+and the colour of the hair. The build makes the head larger or smaller, evenly, until it measures that, and then measures
+its electrode sites on it.
 
 Sam's head is that of seed 27, picked from 54. It came 58.2 cm round and is built 58.0.
 
@@ -867,7 +868,7 @@ The size is the cast's to say because the engine already uses it: how far round 
 the head to be, which size of band fits it and how hard the band presses. A head drawn at random comes 55 to 59 cm round,
 and a change of a few parts in a hundred, made evenly, is within what heads of one shape do.
 
-**How it is held.** Tests fail if a recipe holds anything but its four things, in the one form the tool writes; if a
+**How it is held.** Tests fail if a recipe holds anything but those things, in the one form the tool writes; if a
 recipe's numbers are not exactly what its seed gives; if a recipe names a sleeper the cast does not have, or a size the cast
 does not give; if the sampler can be given anything but a seed and a spread; and if any file the site or a sleeper is made
 from holds a word that sorts people into groups by descent. A built head's file is checked for notes other than its sites.

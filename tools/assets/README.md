@@ -61,12 +61,13 @@ is chosen by eye from the heads of a run of seeds, and kept as a recipe:
 ```sh
 npm run assets -- candidates 1-18 --name sheet-1                # eighteen heads side by side: out/candidates/sheet-1.glb
 npm run look -- --out some/folder --at 'asset=candidates/sheet-1.glb&flat=1.25&view=0,0,3' --name sheet-1
-npm run assets -- keep sam --seed 27 --circumference 0.58 --skin 0.1301,0.0513,0.0252   # writes recipes/sleepers/sam.json
+npm run assets -- keep sam --seed 27 --circumference 0.58 --skin 0.1301,0.0513,0.0252 --hair 0.012,0.008,0.006
+                                              # writes recipes/sleepers/sam.json
 ```
 
 A recipe holds a name, the seed, how far round the finished head is to be in metres, the tone of
-the skin as what it reflects of red, green and blue, and the 253 numbers the seed gave. It holds
-nothing else, and a recipe with anything else in it is refused. The build makes the head larger or
+the skin and the colour of the hair, each as what it reflects of red, green and blue, and the 253
+numbers the seed gave. It holds nothing else, and a recipe with anything else in it is refused. The build makes the head larger or
 smaller, evenly, until it measures what the recipe says. Who a sleeper is (an age, a sex, a way of
 sleeping) is said once, in the engine's cast.
 
