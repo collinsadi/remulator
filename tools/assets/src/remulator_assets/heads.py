@@ -181,9 +181,9 @@ def _unlikely(head: gnm.Head, layout: uvspace.Layout, shut_in: np.ndarray) -> li
     return wrong
 
 
-def keep(name: str, seed: int, circumference: float, tone: tuple[float, float, float]) -> int:
-    """Write a sleeper's recipe: the numbers the seed gives, the seed, the size the head is to be and the tone of its skin."""
-    recipe = recipes.Recipe(name, seed, circumference, tone, inputs.sampler().identity(seed))
+def keep(name: str, seed: int, circumference: float, tone: tuple[float, float, float], hair: tuple[float, float, float]) -> int:
+    """Write a sleeper's recipe: the numbers the seed gives, the seed, the size the head is to be, the tone of its skin and the colour of its hair."""
+    recipe = recipes.Recipe(name, seed, circumference, tone, hair, inputs.sampler().identity(seed))
     path = recipes.write(recipe)
     print(f"Wrote {path.relative_to(TOOL_DIR)}: the head of seed {seed}, to be {circumference * 100:.1f} cm round")
     return 0

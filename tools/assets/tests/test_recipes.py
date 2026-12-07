@@ -1,4 +1,4 @@
-"""A sleeper's recipe holds a name, a seed, a size, a tone of skin and 253 numbers, and nothing else."""
+"""A sleeper's recipe holds a name, a seed, a size, a tone of skin, a colour of hair and 253 numbers, and nothing else."""
 
 import json
 import re
@@ -18,7 +18,8 @@ def a_head(seed: int = 5) -> np.ndarray:
 
 
 def held(**changes: object) -> dict[str, object]:
-    return {"name": "ada", "seed": 5, "circumference": 0.55, "skin": [0.3, 0.2, 0.15], "identity": [float(one) for one in a_head()], **changes}
+    made = {"name": "ada", "seed": 5, "circumference": 0.55, "skin": [0.3, 0.2, 0.15], "hair": [0.02, 0.012, 0.008], "identity": [float(one) for one in a_head()]}
+    return {**made, **changes}
 
 
 def put(folder: Path, what: object, name: str = "ada") -> Path:
@@ -28,17 +29,17 @@ def put(folder: Path, what: object, name: str = "ada") -> Path:
 
 
 def test_a_recipe_written_is_the_recipe_read(tmp_path):
-    recipe = Recipe("ada", 5, 0.55, (0.3, 0.2, 0.15), a_head())
+    recipe = Recipe("ada", 5, 0.55, (0.3, 0.2, 0.15), (0.02, 0.012, 0.008), a_head())
     path = recipes.write(recipe, tmp_path)
     again = recipes.load("ada", tmp_path)
-    assert (again.name, again.seed, again.circumference, again.skin) == ("ada", 5, 0.55, (0.3, 0.2, 0.15))
+    assert (again.name, again.seed, again.circumference, again.skin, again.hair) == ("ada", 5, 0.55, (0.3, 0.2, 0.15), (0.02, 0.012, 0.008))
     # Every number comes back as the same 32-bit number, from the shortest decimal that says it.
     assert again.identity.dtype == np.float32 and np.array_equal(again.identity, recipe.identity)
     assert recipes.names(tmp_path) == ["ada"]
     assert len(path.read_text(encoding="utf-8")) < 253 * 14
 
 
-def test_a_recipe_holds_its_five_things_and_nothing_else(tmp_path):
+def test_a_recipe_holds_its_six_things_and_nothing_else(tmp_path):
     for what, why in (
         (held(note="anything"), "nothing else"),
         (held(build="athletic"), "nothing else"),
@@ -59,6 +60,10 @@ def test_a_recipe_holds_its_five_things_and_nothing_else(tmp_path):
         (held(skin=[0.3, 0.2, True]), "three numbers"),
         (held(skin=[0.3, 0.2, 0.0]), "between 0 and 1"),
         (held(skin=[101, 64, 44]), "between 0 and 1"),
+        (held(hair="black"), "three numbers"),
+        (held(hair=[0.02, 0.01]), "three numbers"),
+        (held(hair=[0.02, 0.01, 0.0]), "between 0 and 1"),
+        ({key: value for key, value in held().items() if key != "hair"}, "nothing else"),
         (held(identity=held()["identity"][:-1]), "253 numbers"),
         (held(identity=[*held()["identity"][:-1], "a word"]), "253 numbers"),
         (held(identity=[*held()["identity"][:-1], None]), "253 numbers"),
@@ -74,9 +79,9 @@ def test_a_recipe_holds_its_five_things_and_nothing_else(tmp_path):
 
 def test_a_name_is_small_letters_and_a_recipe_must_be_there(tmp_path):
     with pytest.raises(BadRecipe, match="small letters"):
-        Recipe("Ada", 5, 0.55, (0.3, 0.2, 0.15), a_head())
+        Recipe("Ada", 5, 0.55, (0.3, 0.2, 0.15), (0.02, 0.012, 0.008), a_head())
     with pytest.raises(BadRecipe, match="no recipe for 'eve'. Known: ada"):
-        recipes.write(Recipe("ada", 5, 0.55, (0.3, 0.2, 0.15), a_head()), tmp_path)
+        recipes.write(Recipe("ada", 5, 0.55, (0.3, 0.2, 0.15), (0.02, 0.012, 0.008), a_head()), tmp_path)
         recipes.load("eve", tmp_path)
     with pytest.raises(BadRecipe, match="no recipe"):
         recipes.load("../ada", tmp_path)
@@ -84,7 +89,7 @@ def test_a_name_is_small_letters_and_a_recipe_must_be_there(tmp_path):
 
 
 def test_every_recipe_kept_is_as_the_tool_writes_it(tmp_path):
-    """So nothing can ride along in one: a recipe is its five things, in the one way they are written."""
+    """So nothing can ride along in one: a recipe is its six things, in the one way they are written."""
     assert recipes.names(), "no sleeper has a recipe"
     for name in recipes.names():
         recipe = recipes.load(name)
