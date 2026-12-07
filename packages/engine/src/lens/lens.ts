@@ -284,7 +284,7 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
   const quick = electrodeKinds[device.electrode].quickMicrovolts;
   const [quicker, slower] = cp.quickSeconds;
   const driftAt = (e: number, time: number, wandering: number): number =>
-    wandering * device.driftMicrovolts * (0.8 * wander(electrodes[e]!, time, 2.5, 1) + 0.6 * wander(electrodes[e]!, time, 8, 2)) +
+    wandering * (device.driftMicrovolts * (0.8 * wander(electrodes[e]!, time, 2.5, 1) + 0.6 * wander(electrodes[e]!, time, 8, 2))) +
     (quick > 0
       ? quick * contact.restless(e) * (0.75 * wander(electrodes[e]!, time, quicker, 3) + 0.66 * wander(electrodes[e]!, time, slower, 4))
       : 0);
