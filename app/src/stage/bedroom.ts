@@ -288,8 +288,13 @@ export function buildBedroom(): Bedroom {
   const bounce = new THREE.DirectionalLight(0xffffff, 1);
   bounce.position.set(1.9, 1.8, 1.6);
   bounce.target.position.set(0, 0.1, 0.5);
+  // And some from the window's own side, low: off the floor and the sill where the beam lands. A
+  // face turned to the window is turned to the brighter side of the room.
+  const near = new THREE.DirectionalLight(0xffffff, 1);
+  near.position.set(-1.6, 0.9, 0.9);
+  near.target.position.set(0, 0.15, 0);
   const back = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
-  group.add(beam, beam.target, glow, glow.target, toBed, toBed.target, about, bounce, bounce.target, back);
+  group.add(beam, beam.target, glow, glow.target, toBed, toBed.target, about, bounce, bounce.target, near, near.target, back);
   /**
    * The light that is given back, as shares of what the sky, the beam and the lamp each send in.
    * A beam sends in less the more it comes along the window's wall, and none from behind it.
@@ -354,7 +359,8 @@ export function buildBedroom(): Bedroom {
       lit.value = lamp;
       // What the walls give back is of the colour of what lights them, and a share of it.
       // Most of it comes from everywhere, and so is kept out of a crease or a fold by what stands round it.
-      given(daylight, lamp, 0.22, 0.2, 0.16, bounce.color);
+      given(daylight, lamp, 0.22, 0.26, 0.16, bounce.color);
+      given(daylight, lamp, 0.3, 0.28, 0.1, near.color);
       given(daylight, lamp, 0.42, 0.22, 0.25, back.color);
       back.groundColor.copy(back.color).multiplyScalar(0.45);
       exposure = daylight.exposure + (LAMP_EXPOSURE - daylight.exposure) * lamp;
@@ -366,6 +372,7 @@ export function buildBedroom(): Bedroom {
       toBed.dispose();
       about.dispose();
       bounce.dispose();
+      near.dispose();
       back.dispose();
     }
   };
