@@ -22,15 +22,15 @@ export const STAGE_NAMES = ['W', 'N1', 'N2', 'N3', 'R'] as const;
 
 /** Why an epoch got its stage. The texts are what the interface and the reports show. */
 export const REASONS = [
-  /* 0 */ 'W: the alpha rhythm, or the eye signs of wake, fill more than half the epoch',
+  /* 0 */ 'W: alpha rhythm, or the eye movements of wake, fill more than half the epoch',
   /* 1 */ 'N1: the signs of wake fill half the epoch or less, and nothing yet marks N2',
   /* 2 */ 'N1: an arousal interrupted N2 or N3, and no K-complex or spindle has followed yet',
-  /* 3 */ 'N2: a K-complex or a spindle, not tied to an arousal, begins it',
-  /* 4 */ 'N2: it continues: the last K-complex or spindle has not been followed by an arousal',
+  /* 3 */ 'N2: begins with a K-complex or a spindle that is not part of an arousal',
+  /* 4 */ 'N2: continues, with no arousal since the last K-complex or spindle',
   /* 5 */ 'N2: slow waves no longer fill a fifth of the epoch after N3, and no arousal has come',
   /* 6 */ 'N3: slow waves of more than 75 µV at the front fill a fifth of the epoch or more',
   /* 7 */ 'R: rapid eye movements, low chin tone, and an EEG with no K-complexes or spindles',
-  /* 8 */ 'R: it continues: chin tone stays low and nothing has ended it',
+  /* 8 */ 'R: continues, with chin tone still low and nothing to end it',
   /* 9 */ 'R: the stretch just before definite REM, with low chin tone and no K-complex or spindle',
   /* 10 */ 'N2: a K-complex or a spindle with no rapid eye movements ended REM',
   /* 11 */ 'N1: chin tone rose out of REM, or slow eye movements followed an arousal in REM',
