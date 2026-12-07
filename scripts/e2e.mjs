@@ -794,6 +794,8 @@ try {
     await plain.keyboard.press('ArrowLeft');
     if (shots) await plain.screenshot({ path: `${shots}/plain-sleeper.png` });
     await plain.keyboard.press('Escape');
+    // The sheet has gone before the next one is asked for: a press that lands on its way out opens nothing.
+    await plain.getByRole('dialog').waitFor({ state: 'detached' });
 
     // The switch that chose the look is there too, and on, with no word beside it that is not the app's.
     await plain.getByRole('button', { name: 'Settings', exact: true }).click();
