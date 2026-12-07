@@ -175,4 +175,7 @@ def on_joints(
         moved = to_blender(offsets) if fringe is None else np.concatenate([to_blender(offsets), to_blender(fringe.faces[face])])
         key = body.shape_key_add(name=face, from_mix=False)
         key.data.foreach_set("co", (rest + moved).astype(np.float32).reshape(-1))
+        # Blender makes a new shape key at its full strength. A head at rest makes no face: neither
+        # where it is baked nor in the file that is written of it.
+        key.value = 0.0
     return body

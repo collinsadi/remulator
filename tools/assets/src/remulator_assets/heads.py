@@ -258,6 +258,8 @@ def check(
     names = meshes[0].get("extras", {}).get("targetNames", [])
     if list(names) != list(faces):
         failures.append(f"the morph targets are {names}, not {list(faces)}")
+    if any(meshes[0].get("weights", [])):
+        failures.append(f"the head is written making faces at rest: {meshes[0]['weights']}")
 
     parts = head.quad_parts()
     # The lashes are checked as the model's own parts are: as vertices at rest, and what each face does to them.
