@@ -27,6 +27,10 @@ const TURNS_IN = 1.5;
 const DIP = { out: 0.32, dark: 0.08, back: 0.6 };
 /** How closely the chest that is drawn follows the breath it is told, in seconds. */
 const BREATHES_IN = 0.12;
+/** How closely the bedroom's light follows the clock, in seconds: a lamp put out, or a playhead dragged to dawn, is seen to change and not to cut. */
+const LIGHTS_IN = 0.3;
+/** A bedroom that has not been told the time is as a night begins: late, with the lamp on. */
+const EVENING: StageClock = { hour: 23, since: 0 };
 
 export type StageBackend = 'webgpu' | 'webgl2';
 
@@ -201,6 +205,10 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
   // Whose bed the bedroom's frame was last built about, and what time the bedroom was last told.
   let bedOf: Sleeper | null = null;
   let time: StageClock | null = null;
+  // The hour the bedroom is lit for and how far on its lamp is: each follows what the clock says, and neither jumps.
+  let hour = EVENING.hour;
+  let lamp = lampAt(EVENING.since);
+  let lit = 0;
   // Turning over in bed: from one way of lying to the next, and the ways still to come after that.
   let roll: { from: BodyPosition; to: BodyPosition; then: BodyPosition[]; began: number } | null = null;
   // Going from one room to the other: the picture goes dark, the room is changed, and it comes back.
@@ -211,15 +219,31 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
   let breathTo = 0;
   let eased = 0;
 
-  /** Lights the room that is shown: the bedroom by the clock, the fitting room as it always is. */
-  function light() {
+  /** How far the hour the room is lit for is from the hour it is told, the short way round the day, and its lamp from where it is to be. */
+  const behind = (): [hours: number, lamp: number] => {
+    const at = time ?? EVENING;
+    return [((((at.hour - hour) % 24) + 36) % 24) - 12, lampAt(at.since) - lamp];
+  };
+
+  /**
+   * Lights the room that is shown: the bedroom by the clock, the fitting room as it always is.
+   * `passed` is the seconds since the bedroom's light last moved toward what the clock says:
+   * with nothing, it goes there at once.
+   */
+  function light(passed?: number) {
     if (room === 'bedroom' && bedroom) {
-      // A bedroom that has not been told the time is as a night begins: late, with the lamp on.
-      const at = time ?? { hour: 23, since: 0 };
-      bedroom.setLight(daylightAt(at.hour), lampAt(at.since));
+      const [hours, level] = behind();
+      const at = time ?? EVENING;
+      const by = passed === undefined || still() ? 1 : 1 - Math.exp(-passed / LIGHTS_IN);
+      // Near enough is there: a quarter of a minute of the sky, a hundredth of the lamp.
+      hour = Math.abs(hours) * (1 - by) < 0.004 ? at.hour : hour + hours * by;
+      lamp = Math.abs(level) * (1 - by) < 0.01 ? lampAt(at.since) : lamp + level * by;
+      bedroom.setLight(daylightAt(((hour % 24) + 24) % 24), lamp);
     }
     renderer.toneMappingExposure = (room === 'bedroom' && bedroom ? bedroom.exposure : studio.exposure) * dim;
   }
+  // (Going round the day leaves a hair's breadth of rounding: nothing that small is light still to come.)
+  const lighting = (): boolean => room === 'bedroom' && behind().some((left) => Math.abs(left) > 1e-9);
 
   /** Puts the sleeper in a pose at once, in the room that goes with it: one who sits in the fitting room, one who lies in the bedroom. */
   function enter(pose: BodyPosition) {
@@ -301,6 +325,7 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       advanceExtras?.(clock);
     }
     // From one room to the other: dark, then the other room, then light again.
+    const dipping = dip !== null;
     if (dip) {
       const passed = (now - dip.began) / 1000;
       if (!dip.turned) {
@@ -316,7 +341,11 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
         dim = dip.from + (1 - dip.from) * smooth((passed - dark) / DIP.back);
         if (passed >= dark + DIP.back) dip = null;
       }
-      light();
+    }
+    // The bedroom's light follows the clock: closely while a night plays, and over a moment when the clock is moved by hand.
+    if (dipping || lighting()) {
+      light(lit ? Math.min(0.1, (now - lit) / 1000) : 1 / 60);
+      lit = lighting() ? now : 0;
     }
     // Turning over: part of the way from one way of lying to the next, and on to the one after.
     if (roll && sleeper) {
@@ -350,7 +379,7 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
       place();
     }
     draw();
-    if (moving || framed !== framing || dip || roll || breath !== breathTo) schedule();
+    if (moving || framed !== framing || dip || roll || breath !== breathTo || lighting()) schedule();
   }
 
   function schedule() {
@@ -419,9 +448,8 @@ export async function createStage({ canvas, forceWebGL = false, maxPixelRatio = 
     setClock(next) {
       if (next === time || (next && time && next.hour === time.hour && next.since === time.since)) return;
       time = next;
-      if (room !== 'bedroom') return;
-      light();
-      schedule();
+      // A room that is not on show has nothing to ease: it is lit for the hour it is told when it is next shown.
+      if (room === 'bedroom') schedule();
     },
     setView(next) {
       if (next === view) return;
