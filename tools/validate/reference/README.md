@@ -78,6 +78,7 @@ Not downloaded: sub-1, the only night whose scoring does not begin in wake (it b
 | `plot_traces.py`                   | The page of example traces.                                                                                                                       |
 | `survey_nights.py`                 | Tabulates all nights from the dataset's small text files, to choose from.                                                                         |
 | `list_bucket.py`                   | Lists the dataset's files and their sizes in the public bucket.                                                                                   |
+| `band_artifacts.py`                | For the nights it is given: download, measure what the band picks up of the pulse, the breath and each movement, delete.                          |
 | `check_features.py`                | Checks of the feature code on signals with known answers, and of the whole measurement on a made-up night.                                        |
 | `nights.tsv`                       | The nights, their age and sex, whether they are used, and why.                                                                                    |
 | `out/reference.json`               | Every quantity: the value per night, and the median and range across nights.                                                                      |
@@ -493,6 +494,31 @@ HB_1 in `band.reference_check` shows such nights.
 | Band: clock drift against the lab recorder         | -23.4                | -30.6 to -8       | 8      | ms/h        |
 
 Each night contributes one number: for a feature, its median over the clean epochs of the stage. "Nights" is how many nights have the quantity (N3 was not scored in every night, and eye movements need two eye channels). Printed by `combine.py` and stored under `headline` in `out/reference.json`.
+
+## What a band picks up of the body
+
+`band_artifacts.py` looks at three nights for what a spectrum cannot show. The band of this dataset carries a pulse
+sensor and, on some nights, a motion sensor, on the same clock as its two EEG channels. The script downloads a night,
+measures it, writes its numbers to `band_artifacts.json` beside this file and deletes the recordings.
+
+| Night   | Locked to the pulse in the band's two channels, peak to peak, uV (by chance) | The same in their difference | Coherence with the breath | Largest swing at a movement in sleep, HB_1, uV: median (quartiles) | HB_2             | Lab F3           |
+| ------- | ---------------------------------------------------------------------------- | ---------------------------- | ------------------------- | ------------------------------------------------------------------ | ---------------- | ---------------- |
+| sub-103 | 3.5 and 5.1 (3.5 and 4.9)                                                    | 0.7                          | 0.02                      | 119 (95 to 182)                                                    | 143 (107 to 218) | 191 (130 to 452) |
+| sub-126 | 6.0 and 6.7 (2.1 and 1.6)                                                    | 2.1                          | no belt                   | no motion sensor                                                   | no motion sensor | no motion sensor |
+| sub-109 | 11.6 and 8.8 (0.8 and 0.7)                                                   | 3.1                          | 0.02                      | no motion sensor                                                   | no motion sensor | no motion sensor |
+
+- **The pulse.** The band's EEG averaged round some twenty thousand beats of its own pulse sensor, in N2 and N3. In one
+  night nothing is left beyond what chance leaves. In the other two a wave of 6 to 12 microvolts is, nearly the same in
+  both channels and so mostly at the electrode they share, behind the ear. It accounts for under a hundredth of the
+  band's power round 1 Hz.
+- **The breath.** Almost nothing of the band's slowest activity moves with the chest belt (coherence 0.02).
+- **Movement.** On the night with a motion sensor the band's channels are thrown by 120 to 140 microvolts at a
+  movement, and one time in ten by 280 or more; half have settled within three seconds and a quarter take over twelve.
+  The lab's frontal channel is thrown further (190 microvolts at the median); its other frontal channel was loose that
+  night and is left out.
+
+One night with a motion sensor is little to go by. The figures are a first guide for what a movement does to an
+electrode, not a distribution.
 
 ## Figures
 
