@@ -27,6 +27,8 @@
   --color-line-strong: rgb(255 255 255 / 0.3);
   --color-track: rgb(255 255 255 / 0.1);
   --color-track-raised: rgb(255 255 255 / 0.17);
+  /* A switch that is on, a slider up to its thumb. Not the accent: that is for a primary action. */
+  --color-set-fill: #8e8e93;
 
   /* Clay is the one accent, with dark text on it, never white. Amber is wake, and an arousal,
      which is a few seconds on the way to it. The cue red is for cues and nothing else. */
@@ -183,13 +185,13 @@
   .plain-range::-webkit-slider-runnable-track {
     height: 6px;
     border-radius: 3px;
-    background: linear-gradient(to right, var(--color-accent) var(--filled, 0%), var(--color-track-raised) var(--filled, 0%));
+    background: linear-gradient(to right, var(--color-set-fill) var(--filled, 0%), var(--color-track-raised) var(--filled, 0%));
   }
 
   .plain-range::-moz-range-track {
     height: 6px;
     border-radius: 3px;
-    background: linear-gradient(to right, var(--color-accent) var(--filled, 0%), var(--color-track-raised) var(--filled, 0%));
+    background: linear-gradient(to right, var(--color-set-fill) var(--filled, 0%), var(--color-track-raised) var(--filled, 0%));
   }
 
   .plain-range::-webkit-slider-thumb {
@@ -245,8 +247,8 @@
   }
 
   .plain-switch input:checked {
-    border-color: var(--color-accent);
-    background: var(--color-accent);
+    border-color: var(--color-set-fill);
+    background: var(--color-set-fill);
   }
 
   .plain-switch span {
@@ -263,7 +265,6 @@
 
   .plain-switch input:checked + span {
     translate: 20px 0;
-    background: var(--color-on-accent);
   }
 
   @media (forced-colors: active) {

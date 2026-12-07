@@ -15,3 +15,10 @@ export const GLASS_TINT = { symbols: 0.55, words: 0.72 } as const;
  * token. A test keeps it the same as the stylesheet's.
  */
 export const ACCENT = '#db8058';
+
+/**
+ * The fill of a setting that is on or part of the way along: a switch that is on, a slider up to
+ * its thumb. It is a grey, not the accent, which a view spends once, on its primary action. A
+ * white knob stands clear of it. A test keeps it the same as the stylesheet's.
+ */
+export const SET_FILL = '#8e8e93';

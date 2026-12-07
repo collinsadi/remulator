@@ -1,6 +1,6 @@
 // The controls of a sheet, laid out one way: a name, what the setting stands at, the control, and
 // one line that says what it does to the night. In the glass look the slider and the switch are
-// the kit's, given the app's accent and its dark theme. The kit can only draw those two in
+// the kit's, given a grey fill of the app's and its dark theme. The kit can only draw those two in
 // WebGL, so in the plain look they are plain ones of the app's own, with the same names, values
 // and keys.
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
@@ -9,7 +9,7 @@ import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { isPlainLook } from '@/lib/plain-look';
 import { radioKeys, radioStop } from '@/ui/radio-keys';
-import { ACCENT } from '@/lib/surfaces';
+import { SET_FILL } from '@/lib/surfaces';
 
 const ROW = 'border-t border-line-subtle py-3.5 first:border-t-0';
 
@@ -83,7 +83,7 @@ export function SliderRow({ label, does, value, shown, min, max, step = 1, onCha
             startIcon="none"
             endIcon="none"
             theme="dark"
-            color={ACCENT}
+            color={SET_FILL}
             size={coarsePointer() ? 'lg' : 'md'}
           />
         </div>
@@ -153,7 +153,7 @@ export function SwitchRow({ label, does, checked, onChange }: SwitchRowProps) {
         </span>
       ) : (
         // The kit writes a label of its own beside its switch unless it is given none.
-        <Switch label="" checked={checked} onChange={onChange} theme="dark" color={ACCENT} size="lg" />
+        <Switch label="" checked={checked} onChange={onChange} theme="dark" color={SET_FILL} size="lg" />
       )}
     </label>
   );

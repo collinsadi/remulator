@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contrast, over, parseColour, stack, type Paint, type Rgb } from '../src/lib/contrast.ts';
-import { ACCENT, GLASS_TINT } from '../src/lib/surfaces.ts';
+import { ACCENT, GLASS_TINT, SET_FILL } from '../src/lib/surfaces.ts';
 
 // The colours as the stylesheet declares them.
 const css = readFileSync(new URL('../src/styles/app.css', import.meta.url), 'utf8');
@@ -49,6 +49,7 @@ describe('the contrast maths', () => {
 describe('a colour handed to the glass kit as a value', () => {
   it('is the token of the same name', () => {
     expect(parseColour(ACCENT)).toEqual(paint('accent'));
+    expect(parseColour(SET_FILL)).toEqual(paint('set-fill'));
   });
 });
 
