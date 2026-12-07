@@ -26,6 +26,8 @@ export interface Contact {
   readonly settledKohm: number;
   /** The impedance of electrode `e` (its place in `places`) in a second of the night, in kΩ. */
   kohm(e: number, second: number): number;
+  /** How much the skin under electrode `e` makes its potential wander on this night, against the usual. */
+  restless(e: number): number;
   /** The same as a word. */
   state(e: number, second: number): ContactState;
 }
@@ -104,6 +106,7 @@ export function createContact(score: Score, device: Device, places: readonly Pla
   const skin = stream(score.config.seed, STREAM.contact, 0);
   const spots = places.map(spotOf);
   const own = spots.map((spot) => exp(cp.spread * normal(skin, spot, 0)));
+  const restless = spots.map((spot) => exp(cp.quickSpread * normal(skin, spot, 1)));
   const designed = places.map((place) => (place === 'E1' || place === 'E2' ? null : siteDirection(place)));
   const raised = designed.map((direction) => (worn && direction ? raisedMm(direction, landing(direction, fit, radius), radius) : 0));
 
@@ -173,6 +176,7 @@ export function createContact(score: Score, device: Device, places: readonly Pla
     inputMohm,
     settledKohm: kind.settled,
     kohm,
+    restless: (e) => restless[e]!,
     state(e, second) {
       const share = kohm(e, second) / (inputMohm * 1000);
       return share <= cp.good ? 'good' : share <= cp.fair ? 'fair' : share <= cp.poor ? 'poor' : 'off';

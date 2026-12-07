@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRY_HEADBAND, FOREHEAD_BAND, FRONTAL_BAND, LAB, SALINE_HEADSET } from '../src/devices.ts';
+import { DRY_HEADBAND, FOREHEAD_BAND, FRONTAL_BAND, LAB, PAIRED_BAND, SALINE_HEADSET } from '../src/devices.ts';
 import { createContact, electrodePlaces, hairUnder } from '../src/lens/contact.ts';
 import { fitFor } from '../src/lens/fit.ts';
 import type { Device } from '../src/lens/device.ts';
@@ -178,6 +178,46 @@ describe('what a poor contact does to a channel', () => {
     // The leads are pulled and the electrodes shifted: the trace swings far wider than a minute before.
     expect(during / counted).toBeGreaterThan(1.6 * (before / counted));
     expect(during / counted).toBeGreaterThan(80);
+  });
+
+  it('wanders under a dry electrode, slowly: under 1 Hz and not above', () => {
+    // The same band with cups of gel for electrodes: what the dry ones add is what differs.
+    const dry = createLens(sources, PAIRED_BAND, room);
+    const gel = createLens(sources, { ...PAIRED_BAND, electrode: 'gel-cup' } as Device, room);
+    const moves = score.drivers.moves;
+    const still = (index: number): boolean => {
+      for (let m = 0; m < moves.count; m += 1) if (Math.abs(moves.columns.start[m]! - index * 4) < 40) return false;
+      return true;
+    };
+    let [slowDry, slowGel, fastDry, fastGel, counted] = [0, 0, 0, 0, 0];
+    for (let index = 1200; index < 1500; index += 1) {
+      if (!still(index)) continue;
+      const [a, b] = [dry.block(index)[0]!, gel.block(index)[0]!];
+      slowDry += bandPower(a, 256, 0.5, 1);
+      slowGel += bandPower(b, 256, 0.5, 1);
+      fastDry += bandPower(a, 256, 1.5, 4);
+      fastGel += bandPower(b, 256, 1.5, 4);
+      counted += 1;
+    }
+    expect(counted).toBeGreaterThan(150);
+    // Tens of square microvolts from 0.5 to 1 Hz, as a dry band shows of its own on real nights.
+    expect((slowDry - slowGel) / counted).toBeGreaterThan(10);
+    expect((slowDry - slowGel) / counted).toBeLessThan(400);
+    // And next to nothing from 1.5 Hz up.
+    expect(Math.abs(fastDry - fastGel) / fastGel).toBeLessThan(0.1);
+  });
+
+  it('wanders more over one spot of skin than over another', () => {
+    const contact = contactOf(FOREHEAD_BAND);
+    const all = contact.places.map((_, e) => contact.restless(e));
+    for (const one of all) {
+      expect(one).toBeGreaterThan(0.1);
+      expect(one).toBeLessThan(10);
+    }
+    expect(new Set(all).size).toBe(all.length);
+    // The skin is the sleeper's: another night of another sleeper has other skin.
+    const other = createContact(buildScore(ordinaryNight(10)), FOREHEAD_BAND, electrodePlaces(FOREHEAD_BAND), AS_DESIGNED);
+    expect(other.restless(0)).not.toBe(contact.restless(0));
   });
 
   it('knocks every electrode of a worn device when the sleeper moves', () => {

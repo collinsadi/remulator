@@ -279,11 +279,11 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
     });
   }
   // An electrode's potential wanders over seconds, and one that touches less surely than a cup of
-  // gel also from one second to the next.
+  // gel also over a second or so: by how much is the skin's, and differs from spot to spot.
   const quick = electrodeKinds[device.electrode].quickMicrovolts;
   const driftAt = (e: number, time: number): number =>
     device.driftMicrovolts * (0.8 * wander(electrodes[e]!, time, 2.5, 1) + 0.6 * wander(electrodes[e]!, time, 8, 2)) +
-    (quick > 0 ? quick * wander(electrodes[e]!, time, 1, 3) : 0);
+    (quick > 0 ? quick * contact.restless(e) * wander(electrodes[e]!, time, cp.quickSeconds, 3) : 0);
 
   function unfiltered(index: number): Float32Array[] {
     const source: SourceBlock = sources.block(index);

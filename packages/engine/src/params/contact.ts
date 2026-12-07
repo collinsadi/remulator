@@ -48,7 +48,7 @@ export interface ElectrodeKind {
   dryMinutes: number;
   /** The size of each step in an electrode's potential while the sleeper moves, in microvolts. */
   popMicrovolts: number;
-  /** How much its potential wanders from one second to the next, beside its slower wander, in microvolts. */
+  /** How much its potential wanders over a second or so, beside its slower wander, in microvolts. */
   quickMicrovolts: number;
 }
 
@@ -145,7 +145,13 @@ export const electrodes: Readonly<Record<'gel-cup' | 'hydrogel' | 'saline-felt' 
       'Each step in the potential of a dry fabric electrode while the sleeper moves.',
       PAIRED
     ),
-    quickMicrovolts: p('contact.dry_fabric.quick', 5, 'µV', 'How much its potential wanders from one second to the next.', PAIRED)
+    quickMicrovolts: p(
+      'contact.dry_fabric.quick',
+      7,
+      'µV',
+      'How much the potential of a dry fabric electrode wanders over a second or so. On real nights a dry band shows slow activity of its own from 0.5 to 1 Hz, plainest in light sleep and REM where the laboratory beside it shows next to none, and nothing of its own above 1 Hz.',
+      PAIRED
+    )
   },
   // Soft pins that reach between the hairs: high, but far less troubled by hair.
   'dry-pins': {
@@ -161,7 +167,13 @@ export const electrodes: Readonly<Record<'gel-cup' | 'hydrogel' | 'saline-felt' 
       'Each step in the potential of a dry pin electrode while the sleeper moves.',
       PAIRED
     ),
-    quickMicrovolts: p('contact.dry_pins.quick', 5, 'µV', 'How much its potential wanders from one second to the next.', PAIRED)
+    quickMicrovolts: p(
+      'contact.dry_pins.quick',
+      7,
+      'µV',
+      'How much the potential of a dry pin electrode wanders over a second or so: taken to be as for dry fabric.',
+      PAIRED
+    )
   }
 };
 
@@ -174,6 +186,20 @@ export const contact = {
     PAIRED
   ),
   spread: p('contact.spread', 0.25, 'log units', 'How much the impedance differs from one electrode to the next of the same kind.', OWN),
+  quickSeconds: p(
+    'contact.quick_seconds',
+    0.7,
+    's',
+    "Over how long an electrode's quick wander changes. At this length a quarter of it lies from 0.5 to 1 Hz and next to none above 1 Hz.",
+    PAIRED
+  ),
+  quickSpread: p(
+    'contact.quick_spread',
+    0.6,
+    'log units',
+    'How much the quick wander differs from one spot of skin and one night to the next: on the real nights it differed twentyfold in power between sleepers.',
+    PAIRED
+  ),
   pressLoose: p('contact.press_loose', 3, 'times', 'How many times higher the impedance of a band worn as loose as it goes.', OWN),
   pressTight: p('contact.press_tight', 0.8, 'times', 'The same for a band worn as tight as it goes.', OWN),
   lainOn: p(
