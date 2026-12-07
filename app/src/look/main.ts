@@ -1,0 +1,85 @@
+// The look page: one built asset in the real renderer, under a plain light, as the address says.
+// It is for judging what the asset build makes, and is not part of the site.
+import * as THREE from 'three/webgpu';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import './look.css';
+import { shotOf } from './shot';
+
+const RADIANS = Math.PI / 180;
+const canvas = document.querySelector<HTMLCanvasElement>('#look')!;
+const shot = shotOf(location.search);
+
+const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: shot.webgl || !('gpu' in navigator) });
+await renderer.init();
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0c0c0d);
+// One soft lamp from the upper left of the picture, a weak one from the other side, and a little from everywhere.
+const key = new THREE.DirectionalLight(0xfff1e4, 3.2);
+key.position.set(-0.6, 0.7, 0.9);
+const fill = new THREE.DirectionalLight(0xdfe6ff, 0.7);
+fill.position.set(0.9, 0.1, 0.5);
+const rim = new THREE.DirectionalLight(0xffffff, 1.4);
+rim.position.set(0.3, 0.6, -1);
+scene.add(key, fill, rim, new THREE.HemisphereLight(0x8a8782, 0x1a1918, 0.55));
+
+const camera = new THREE.PerspectiveCamera(26, 1, 0.01, 10);
+
+const file = await new GLTFLoader().loadAsync(`/pack/${shot.asset}`);
+scene.add(file.scene);
+
+// The faces the head can make, by name, on every part of it.
+const said: string[] = [];
+file.scene.traverse((node) => {
+  const mesh = node as THREE.Mesh;
+  if (!mesh.isMesh || !mesh.morphTargetDictionary || !mesh.morphTargetInfluences) return;
+  for (const [name, place] of Object.entries(mesh.morphTargetDictionary)) {
+    mesh.morphTargetInfluences[place] = shot.faces[name] ?? 0;
+    if (!said.includes(name)) said.push(name);
+  }
+});
+
+// The joints, by the names the head model gives them, from the skin itself: a mesh and a joint may share a name.
+const joints = new Map<string, THREE.Object3D>();
+file.scene.traverse((node) => {
+  const skinned = node as THREE.SkinnedMesh;
+  if (skinned.isSkinnedMesh) for (const bone of skinned.skeleton.bones) joints.set(bone.name, bone);
+});
+// A joint at rest has no turn of its own in the file, so a turn given to it is a turn in the head's
+// axes: about Y to the sleeper's left, about X downward.
+const turnTo = (name: string, [left, up]: readonly [number, number]): void => {
+  joints.get(name)?.rotation.set(-up * RADIANS, left * RADIANS, 0, 'YXZ');
+};
+turnTo('head', shot.turn);
+turnTo('left_eye', shot.gaze);
+turnTo('right_eye', shot.gaze);
+
+// The camera looks at the middle of what is shown, from where the shot puts it.
+const box = new THREE.Box3().setFromObject(file.scene);
+const middle = box.getCenter(new THREE.Vector3());
+const eyes = joints.get('left_eye')?.getWorldPosition(new THREE.Vector3());
+if (eyes) middle.set(0, eyes.y - 0.02, middle.z);
+const [round, above, away] = shot.view;
+camera.position.set(
+  middle.x + away * Math.sin(round * RADIANS) * Math.cos(above * RADIANS),
+  middle.y + away * Math.sin(above * RADIANS),
+  middle.z + away * Math.cos(round * RADIANS) * Math.cos(above * RADIANS)
+);
+camera.lookAt(middle);
+
+const draw = (): void => {
+  const { clientWidth: width, clientHeight: height } = canvas;
+  renderer.setSize(width, height, false);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+};
+new ResizeObserver(draw).observe(canvas);
+draw();
+
+// What a script that takes the picture waits for, and what it may want to write beside it.
+const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2';
+document.body.dataset.ready = backend;
+document.body.dataset.faces = said.join(',');

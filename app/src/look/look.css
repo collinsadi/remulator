@@ -1,0 +1,14 @@
+/* The look page: one canvas, edge to edge, on the screen's own ground. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #0c0c0d;
+  overflow: hidden;
+}
+
+#look {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

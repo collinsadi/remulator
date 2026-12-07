@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { FIRST_SHOT, shotOf } from '../src/look/shot.ts';
+
+describe('a shot, read from an address', () => {
+  it('is the first shot when the address says nothing', () => {
+    expect(shotOf('')).toEqual(FIRST_SHOT);
+  });
+
+  it('takes the asset, the faces, the gaze, the turn of the head and the place of the camera', () => {
+    const shot = shotOf('?asset=sam/head.glb&face=wink_left:0.5,happy&gaze=25,-10&turn=-30,5&view=40,10,0.8&webgl=1');
+    expect(shot).toEqual({
+      asset: 'sam/head.glb',
+      faces: { wink_left: 0.5, happy: 1 },
+      gaze: [25, -10],
+      turn: [-30, 5],
+      view: [40, 10, 0.8],
+      webgl: true
+    });
+  });
+
+  it('keeps a weight between nothing and all of a face', () => {
+    expect(shotOf('?face=happy:3,squint:-1').faces).toEqual({ happy: 1, squint: 0 });
+  });
+
+  it('shows only files from the folder the asset build writes to', () => {
+    for (const asset of ['../secret.glb', '/etc/passwd', 'https://example.org/a.glb', 'a/../../b.glb', 'head.glb', 'a b/c.glb']) {
+      expect(shotOf(`?asset=${encodeURIComponent(asset)}`).asset).toBe(FIRST_SHOT.asset);
+    }
+  });
+
+  it('falls back, part by part, on what it cannot read', () => {
+    const shot = shotOf('?gaze=left&view=1,2&turn=3,4');
+    expect(shot.gaze).toEqual(FIRST_SHOT.gaze);
+    expect(shot.view).toEqual(FIRST_SHOT.view);
+    expect(shot.turn).toEqual([3, 4]);
+  });
+});
