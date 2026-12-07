@@ -130,7 +130,8 @@ and stays inside `tools/assets`. `tools/assets/README.md` says what is fetched a
 ```sh
 npm run assets -- doctor                  # that Blender runs here, and how much room is left
 npm run assets -- fetch gnm-head genome   # the head model and its sampler's weights: 61 MB
-npm run assets -- head-spike              # a head as glTF, with its electrode sites, read back and checked
+npm run assets -- head                    # a head as glTF, with its electrode sites, read back and checked
+npm run assets -- head sam                # a sleeper's head, from its recipe
 npm run look -- --out pictures            # pictures of what was built, taken in Chrome
 ```
 

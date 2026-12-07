@@ -4,7 +4,7 @@
 //   npm run look -- --out folder                      the shots of the list below
 //   npm run look -- --out folder --only sites         those of them whose name holds a word
 //   npm run look -- --out folder --webgl              the same, drawn with WebGL 2
-//   npm run look -- --out folder --at 'asset=spike/head.glb&view=90,0,0.4' --name ear
+//   npm run look -- --out folder --at 'asset=heads/middle.glb&view=90,0,0.4' --name ear
 //                                                     one picture of an address given here
 //   HEADLESS=1 npm run look -- --out folder
 //
@@ -18,19 +18,19 @@ import { preview } from 'vite';
 
 /** What is looked at, by name: each is an address of the look page. */
 const SHOTS = {
-  'head-three-quarter': 'asset=spike/head.glb',
-  'head-front': 'asset=spike/head.glb&view=0,0,0.6',
-  'head-eyes-left': 'asset=spike/head.glb&view=0,0,0.42&gaze=25,0',
-  'head-eyes-up-right': 'asset=spike/head.glb&view=0,0,0.42&gaze=-20,15',
-  'head-wink': 'asset=spike/head.glb&view=10,0,0.5&face=wink_left:1',
-  'head-surprise': 'asset=spike/head.glb&view=-20,4,0.6&face=surprise:1',
-  'head-turned': 'asset=spike/head.glb&view=0,4,0.7&turn=35,-8&face=happy:0.8',
-  'sites-front': 'asset=spike/head.glb&sites=1&view=0,8,0.8',
-  'sites-left': 'asset=spike/head.glb&sites=1&view=90,8,0.8',
-  'sites-back': 'asset=spike/head.glb&sites=1&view=180,8,0.8',
-  'sites-top': 'asset=spike/head.glb&sites=1&view=0,82,0.85',
-  'sites-behind-the-ear': 'asset=spike/head.glb&sites=1&view=128,-6,0.36&aim=0.07,0.27,0.015',
-  'sites-head-turned': 'asset=spike/head.glb&sites=1&view=20,10,0.8&turn=40,-10'
+  'head-three-quarter': 'asset=heads/middle.glb',
+  'head-front': 'asset=heads/middle.glb&view=0,0,0.6',
+  'head-eyes-left': 'asset=heads/middle.glb&view=0,0,0.42&gaze=25,0',
+  'head-eyes-up-right': 'asset=heads/middle.glb&view=0,0,0.42&gaze=-20,15',
+  'head-wink': 'asset=heads/middle.glb&view=10,0,0.5&face=wink_left:1',
+  'head-surprise': 'asset=heads/middle.glb&view=-20,4,0.6&face=surprise:1',
+  'head-turned': 'asset=heads/middle.glb&view=0,4,0.7&turn=35,-8&face=happy:0.8',
+  'sites-front': 'asset=heads/middle.glb&sites=1&view=0,8,0.8',
+  'sites-left': 'asset=heads/middle.glb&sites=1&view=90,8,0.8',
+  'sites-back': 'asset=heads/middle.glb&sites=1&view=180,8,0.8',
+  'sites-top': 'asset=heads/middle.glb&sites=1&view=0,82,0.85',
+  'sites-behind-the-ear': 'asset=heads/middle.glb&sites=1&view=128,-6,0.36&aim=0.07,0.27,0.015',
+  'sites-head-turned': 'asset=heads/middle.glb&sites=1&view=20,10,0.8&turn=40,-10'
 };
 
 const { values } = parseArgs({

@@ -40,8 +40,9 @@ Every fetch and every bake checks the free space first and stops if it would lea
 
 ```sh
 npm run assets -- fetch gnm-head genome      # the head model and its sampler's weights: 61 MB
-npm run assets -- head-spike                 # the model's middle head, written to out/spike/head.glb
-npm run assets -- head-spike --seed 3        # a head the sampler draws from a seed: out/spike/head-3.glb
+npm run assets -- head                       # the model's middle head, written to out/heads/middle.glb
+npm run assets -- head --seed 3              # the head a seed gives: out/heads/seed-3.glb
+npm run assets -- head sam                   # a sleeper's head, from its recipe: out/sleepers/sam/head.glb
 npm run look -- --out some/folder            # pictures of what was built, taken in Chrome
 ```
 
@@ -50,6 +51,25 @@ head is the template plus a weighted sum of 253 directions, a face adds a weight
 more, and a pose turns the result about four joints. The sampler's weights come from the source
 of the genome add-on for Blender, which carries them converted to NumPy. That one file is read.
 None of the add-on's code is run.
+
+### A sleeper's head
+
+A head is drawn from a seed and from nothing else: the weights that steer the sampler toward one
+kind of head or another are drawn from the seed too, used once and thrown away. A sleeper's head
+is chosen by eye from the heads of a run of seeds, and kept as a recipe:
+
+```sh
+npm run assets -- candidates 1-18 --name sheet-1                # eighteen heads side by side: out/candidates/sheet-1.glb
+npm run look -- --out some/folder --at 'asset=candidates/sheet-1.glb&flat=1.25&view=0,0,3' --name sheet-1
+npm run assets -- keep sam --seed 27 --circumference 0.58       # writes recipes/sleepers/sam.json
+```
+
+A recipe holds a name, the seed, the 253 numbers the seed gave, and how far round the finished
+head is to be, in metres. It holds nothing else, and a recipe with anything else in it is refused.
+The build makes the head larger or smaller, evenly, until it measures what the recipe says. Who a
+sleeper is (an age, a sex, a way of sleeping) is said once, in the engine's cast.
+
+### What a head's file holds
 
 A head's file is one binary glTF, in the model's own axes: metres, +Y up, the face toward +Z, the
 sleeper's left toward +X. It holds:

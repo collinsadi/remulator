@@ -3,8 +3,12 @@
     python -m remulator_assets fetch NAME [NAME ...]    download inputs named in the lock file
     python -m remulator_assets sources                  list what the lock file holds
     python -m remulator_assets doctor                   show that Blender runs here, and how much room is left
-    python -m remulator_assets head-spike [--seed N]    build the model's middle head, or a sampled one, write it as glTF, check it
+    python -m remulator_assets head                     build the model's middle head, write it as glTF, check it
+    python -m remulator_assets head --seed N            the same for the head a seed gives
+    python -m remulator_assets head NAME                the same for a sleeper's head, from its recipe
     python -m remulator_assets candidates 1-18          the heads of a run of seeds, side by side in one file, to choose from
+    python -m remulator_assets keep NAME --seed N --circumference 0.58
+                                                        write a sleeper's recipe: the numbers a seed gives, and the head's size
 
 A command that needs Blender is run again in an environment of its own, which is made the first
 time one is asked for: Blender is 0.7 GB, and nothing else here should have to carry it.
@@ -21,6 +25,7 @@ from collections.abc import Sequence
 from . import disk
 from .fetch import FetchError, fetch
 from .lock import LockError, load_lock
+from .recipes import BadRecipe
 from .paths import BLENDER_ENV, CACHE_DIR, TOOL_DIR
 
 EXIT_OK = 0
@@ -28,7 +33,7 @@ EXIT_FAILED = 1
 EXIT_USAGE = 2
 
 # Commands that import Blender.
-NEEDS_BLENDER = frozenset({"doctor", "head-spike", "candidates"})
+NEEDS_BLENDER = frozenset({"doctor", "head", "candidates"})
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -39,8 +44,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     fetching.add_argument("names", nargs="+")
     commands.add_parser("sources", help="list what the lock file holds")
     commands.add_parser("doctor", help="show that Blender runs here, and how much room is left")
-    spike = commands.add_parser("head-spike", help="build a head of the model, write it as glTF, and check what was written")
-    spike.add_argument("--seed", type=int, help="a head the sampler draws from this seed, in place of the model's middle head")
+    one = commands.add_parser("head", help="build a head, write it as glTF, and check what was written")
+    one.add_argument("name", nargs="?", help="a sleeper, by the name of its recipe. With no name and no seed: the model's middle head")
+    one.add_argument("--seed", type=int, help="the head this seed gives")
+    kept = commands.add_parser("keep", help="write a sleeper's recipe: the numbers a seed gives, and the size the head is to be")
+    kept.add_argument("name")
+    kept.add_argument("--seed", type=int, required=True)
+    kept.add_argument("--circumference", type=float, required=True, help="round the finished head, in metres")
     sheet = commands.add_parser("candidates", help="the heads of a run of seeds, side by side in one file, to choose from by eye")
     sheet.add_argument("seeds", help="the seeds: 7, 1-18 or 3,9,40-42")
     sheet.add_argument("--spread", type=float, default=1.0, help="how far from the middle of its kind a head may fall (1: as heads are)")
@@ -70,15 +80,22 @@ def main(argv: Sequence[str] | None = None) -> int:
             from .doctor import report
 
             return report()
-        if args.command == "head-spike":
-            from .spike import run
+        if args.command == "head":
+            from . import heads
 
-            return run(args.seed)
+            if args.name and args.seed is not None:
+                print("A head is a sleeper's or a seed's, not both.", file=sys.stderr)
+                return EXIT_USAGE
+            return heads.of_sleeper(args.name) if args.name else heads.middle() if args.seed is None else heads.of_seed(args.seed)
+        if args.command == "keep":
+            from . import heads
+
+            return heads.keep(args.name, args.seed, args.circumference)
         if args.command == "candidates":
             from .candidates import run, seeds_of
 
             return run(seeds_of(args.seeds), args.spread, args.name)
-    except (FetchError, disk.NoRoom, ValueError) as error:
+    except (FetchError, disk.NoRoom, BadRecipe, ValueError) as error:
         print(error, file=sys.stderr)
         return EXIT_FAILED
     return EXIT_USAGE

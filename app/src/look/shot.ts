@@ -23,7 +23,7 @@ export interface Shot {
 }
 
 export const FIRST_SHOT: Shot = {
-  asset: 'spike/head.glb',
+  asset: 'heads/middle.glb',
   faces: {},
   gaze: [0, 0],
   turn: [0, 0],

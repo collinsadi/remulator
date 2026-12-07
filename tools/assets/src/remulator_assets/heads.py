@@ -1,13 +1,16 @@
-"""The head spike: a head of the model, built in Blender with no window, written as glTF, and read back.
+"""A head of the model, built in Blender with no window, written as glTF, and read back.
 
-It shows the route from the model's file to a file the web can load: the mesh in its five parts,
-a morph target for each face asked for, one skin of four joints, the head's own frame of electrode
-sites, and nothing turned or moved on the way.
+The mesh in its five parts, a morph target for each face asked for, one skin of four joints, the
+head's own frame of electrode sites, and nothing turned or moved on the way from the model's file
+to the file the web loads. The head may be the model's middle one, the one a seed gives, or a
+sleeper's: the numbers of its recipe, brought to the size the recipe names.
 """
+
+from pathlib import Path
 
 import numpy as np
 
-from . import glb, gnm, inputs, sites
+from . import glb, gnm, inputs, recipes, sites
 from .paths import OUT_DIR, TOOL_DIR
 
 # A few of the sampler's named faces, enough to see the eyes and the mouth move.
@@ -16,27 +19,48 @@ FACES = ("wink_left", "wink_right", "surprise", "happy", "squint")
 CLOSE = 2e-6
 
 
-def run(seed: int | None = None) -> int:
-    """Build the head, write it, and check what was written. Returns 0 if every check holds.
+def middle() -> int:
+    """The model's middle head."""
+    return build("middle", None, OUT_DIR / "heads" / "middle.glb")
 
-    With no seed it is the model's middle head. With one it is the head the sampler draws from
-    that seed.
+
+def of_seed(seed: int) -> int:
+    """The head a seed gives, at the size it comes."""
+    return build(f"seed-{seed}", inputs.sampler().identity(seed), OUT_DIR / "heads" / f"seed-{seed}.glb")
+
+
+def of_sleeper(name: str) -> int:
+    """A sleeper's head, from its recipe, at the size the recipe names."""
+    recipe = recipes.load(name)
+    return build(recipe.name, recipe.identity, OUT_DIR / "sleepers" / recipe.name / "head.glb", recipe.circumference)
+
+
+def build(name: str, identity: np.ndarray | None, path: Path, circumference: float | None = None) -> int:
+    """Build a head, write it, and check what was written. Returns 0 if every check holds.
+
+    `name` is the mesh's, and must not be the name of a joint. With a `circumference` the head
+    is made larger or smaller, evenly, until it is that far round.
     """
     from .blender import export, scene
-    from .blender.head import build
+    from .blender.head import build as in_blender
 
     head = inputs.head()
     sampler = inputs.sampler()
-    identity = None if seed is None else sampler.identity(seed)
     rest = head.shape(identity)
     joints = head.joints_of(identity)
-    faces = {name: head.expression_offsets(sampler.expression(name)) for name in FACES}
+    faces = {face: head.expression_offsets(sampler.expression(face)) for face in FACES}
     frame = sites.measure(head, rest)
+    if circumference is not None:
+        by = circumference / frame.circumference
+        rest, joints = rest * by, joints * by
+        faces = {face: offsets * by for face, offsets in faces.items()}
+        # Measured again at its new size: an electrode is as wide on a large head as on a small one,
+        # so the sites behind the ears do not simply move out with the rest.
+        frame = sites.measure(head, rest)
 
     scene.empty()
-    # The mesh has a name of its own: "head" is one of its joints.
-    body, rig = build(head, rest, joints, faces, "spike", {"frame": frame.notes()})
-    path = export.gltf(OUT_DIR / "spike" / ("head.glb" if seed is None else f"head-{seed}.glb"), body, rig)
+    body, rig = in_blender(head, rest, joints, faces, name, {"frame": frame.notes()})
+    export.gltf(path, body, rig)
     print(f"Wrote {path.relative_to(TOOL_DIR)}, {path.stat().st_size / 1e6:.1f} MB")
     print(
         f"The head is {frame.circumference * 100:.1f} cm round, {frame.nasion_to_inion * 100:.1f} cm from nasion to inion"
@@ -48,6 +72,14 @@ def run(seed: int | None = None) -> int:
         print(f"FAIL  {line}")
     print("The file holds the head as the model gives it." if not failures else f"{len(failures)} checks failed.")
     return 0 if not failures else 1
+
+
+def keep(name: str, seed: int, circumference: float) -> int:
+    """Write a sleeper's recipe: the numbers the seed gives, the seed, and the size the head is to be."""
+    recipe = recipes.Recipe(name, seed, circumference, inputs.sampler().identity(seed))
+    path = recipes.write(recipe)
+    print(f"Wrote {path.relative_to(TOOL_DIR)}: the head of seed {seed}, to be {circumference * 100:.1f} cm round")
+    return 0
 
 
 def check(path, head: gnm.Head, rest: np.ndarray, joints: np.ndarray, faces: dict[str, np.ndarray], frame: sites.Frame) -> list[str]:
@@ -119,6 +151,13 @@ def check(path, head: gnm.Head, rest: np.ndarray, joints: np.ndarray, faces: dic
         for length in ("circumference", "nasionToInion", "earToEar"):
             if abs(noted[0].get(length, 0.0) - wanted[length]) > CLOSE:
                 failures.append(f"the head's {length} is written as {noted[0].get(length)}, not {wanted[length]}")
+
+    # A file says where a head's sites are and what its faces are called, and nothing else of its own.
+    stray = [key for node in document["nodes"] for key in node.get("extras", {}) if key != "frame"]
+    stray += [key for mesh in meshes for key in mesh.get("extras", {}) if key != "targetNames"]
+    stray += [key for key in document.get("scenes", [{}])[0].get("extras", {})]
+    if stray:
+        failures.append(f"the file carries notes it should not: {sorted(set(stray))}")
     return failures
 
 
