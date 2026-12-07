@@ -63,8 +63,6 @@ const DECK = { least: 0.2, most: 0.7, first: 0.44, step: 0.04 } as const;
 type Phase = 'sleeper' | 'band' | 'fitting' | 'night';
 /** How fast a first night starts running, in seconds of the night for each second. */
 const FIRST_SPEED = 30;
-/** Seconds of the night the guide stays at a moment before it moves on by itself. */
-const GUIDE_HOLD_SECONDS = 16;
 /** Milliseconds the playhead takes along the ribbon from one moment of the guide to the next. */
 const CARRY_MS = 1400;
 
@@ -476,13 +474,8 @@ function NightDeck({
     clock.current.play();
     setPlaying(true);
   };
-  // Once a moment has been looked at for a while, the guide moves on by itself.
+  // The guide waits at each moment until it is told to go on: nothing leaves the page by itself.
   const shown = moments[step];
-  useEffect(() => {
-    if (!shown || carry || time < shown.time + GUIDE_HOLD_SECONDS) return;
-    if (step + 1 < moments.length) goTo(step + 1);
-    else onGuideEnd();
-  }, [shown, carry, time, step, moments, goTo, onGuideEnd]);
 
   const timeline = useMemo(() => view.timeline(), [view]);
   // Played fast, a page of thirty seconds would flick past: the page then holds minutes, drawn
