@@ -4,6 +4,9 @@ import {
   castMember,
   deviceById,
   HEARD,
+  isWorn,
+  landings,
+  scalpRadiusOf,
   type ContactState,
   type Lens,
   type UserEvent,
@@ -29,7 +32,7 @@ import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
 import { clockSeconds, clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
 import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
-import { askFor, lookFrom, showBody, showClock } from '@/stage/asked';
+import { askFor, lookFrom, showBody, showClock, wearBand } from '@/stage/asked';
 import { VIEWS, roomOf, type Room, type View } from '@/stage/framing';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
@@ -125,6 +128,15 @@ export default function Workbench() {
   const state = useNight(config);
   const lens = useMemo<Lens>(() => ({ device: deviceId, fit, room: night.room }), [deviceId, fit, night.room]);
   const comparable = deviceId !== REFERENCE_DEVICE;
+  // From the moment it is fitted the band is on the sleeper's head, worn as it is set to be: its
+  // electrodes are drawn where the engine listens. A laboratory's cups are glued on, and are no band.
+  const headCm = profile.headCircumferenceCm;
+  useEffect(() => {
+    const device = deviceById(deviceId);
+    const radius = scalpRadiusOf(headCm / 100);
+    const on = (phase === 'fitting' || phase === 'night') && isWorn(device);
+    wearBand(on ? { fit, scalpRadius: radius, electrodes: landings(device, fit, radius) } : null);
+  }, [phase, deviceId, fit, headCm]);
   // In the fitting room the laboratory is always beside the band: the back of the head is where closing the eyes shows.
   const reference = useMemo<Lens | null>(
     // The laboratory's electrodes are glued on: how a band is worn means nothing to them.
