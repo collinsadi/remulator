@@ -98,3 +98,35 @@ export function Row({ label, does, children }: { label: string; does: string; ch
     </div>
   );
 }
+
+interface PickRowProps<T extends string> {
+  label: string;
+  does: string;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange(value: T): void;
+}
+
+/** A setting that is one of several named things, too many to stand side by side on a narrow screen: they wrap. */
+export function PickRow<T extends string>({ label, does, value, options, onChange }: PickRowProps<T>) {
+  return (
+    <div className={ROW}>
+      <div className="text-body font-medium text-fg">{label}</div>
+      <p className="text-label text-fg-2">{does}</p>
+      <div role="radiogroup" aria-label={label} className="mt-2.5 flex flex-wrap gap-1.5">
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={option.value === value}
+            onClick={() => onChange(option.value)}
+            className={`h-11 rounded-full px-4 text-small font-medium ${option.value === value ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

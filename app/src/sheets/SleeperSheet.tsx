@@ -1,8 +1,8 @@
 // The Sleeper sheet: whose night it is. One of six to start from, and then their traits, each
 // with a line that says what it does to the night.
-import { castMember } from '@remulator/engine';
+import { castMember, type SleeperProfile } from '@remulator/engine';
 import { isChanged, withProfile, withSleeper, type Setup } from '@/session/setup';
-import { ChoiceRow, SliderRow } from '@/ui/controls';
+import { ChoiceRow, PickRow, SliderRow } from '@/ui/controls';
 import { More } from '@/ui/More';
 import { Sheet } from '@/ui/Sheet';
 import { SleeperCards } from './SleeperCards';
@@ -18,6 +18,14 @@ const SEXES = [
   { value: 'female', label: 'Female' },
   { value: 'male', label: 'Male' }
 ] as const;
+const HAIR: readonly { value: SleeperProfile['hair']['style']; label: string }[] = [
+  { value: 'shaved', label: 'Shaved' },
+  { value: 'short-crop', label: 'Cropped' },
+  { value: 'loose', label: 'Loose' },
+  { value: 'braids', label: 'Braids' },
+  { value: 'cornrows', label: 'Cornrows' },
+  { value: 'locs', label: 'Locs' }
+];
 
 /** How a body clock that runs early or late is said. */
 function clockWords(hours: number): string {
@@ -75,6 +83,13 @@ export function SleeperSheet({ open, onClose, setup, onChange }: SleeperSheetPro
             max={2}
             step={0.25}
             onChange={(chronotypeHours) => onChange(withProfile(setup, { chronotypeHours }))}
+          />
+          <PickRow
+            label="Hair"
+            does="How the hair is worn. The night is the same whatever it is; what changes is how well a band's electrodes reach the scalp."
+            value={profile.hair.style}
+            options={HAIR}
+            onChange={(style) => onChange(withProfile(setup, { hair: { ...profile.hair, style } }))}
           />
         </More>
         {isChanged(setup) && (
