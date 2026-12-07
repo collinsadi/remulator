@@ -50,7 +50,7 @@ export function SceneGlassButton({ children, tint = GLASS_TINT.symbols, live, cl
     <button
       type={type}
       data-glass-host=""
-      className={`relative isolate inline-grid size-12 place-items-center rounded-full text-fg aria-pressed:text-accent ${PLAIN} ${className}`}
+      className={`relative isolate inline-grid size-12 shrink-0 place-items-center rounded-full text-fg aria-pressed:text-accent ${PLAIN} ${className}`}
       {...rest}
     >
       <GlassLayer material="clear" tint={tint} live={live ?? moving} pull={false} />

@@ -8,7 +8,7 @@ import {
   type UserEvent,
   type UserEventKind
 } from '@remulator/engine';
-import { ArrowUpDown, Headphones, Layers2, Link2, Minus, Moon, Plus, Search, Settings, Tag, UserRound } from 'lucide-react';
+import { ArrowUpDown, Headphones, Layers2, Link2, Minus, Moon, Plus, Search, Settings, Tag, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import type { EngineClient, OpenNight } from '@/engine/client';
@@ -206,15 +206,30 @@ export default function Workbench() {
 
   return (
     <>
-      <div className="absolute top-0 right-0 z-10 flex items-center gap-2.5 p-5">
+      <div className="absolute top-0 right-0 z-10 flex max-w-full flex-wrap items-center justify-end gap-2.5 p-5">
+        {/* On a narrow screen the word goes under the buttons, where it does not cover the name of the page. */}
         {word && (
-          <p role="status" className="max-w-[340px] rounded-2xl bg-night px-3.5 py-2 text-label text-fg-soft" data-word="">
+          <p
+            role="status"
+            className="order-last flex max-w-[340px] items-center gap-1 rounded-tile bg-night py-1 pr-1 pl-3.5 text-label text-fg-soft sm:order-none"
+            data-word=""
+          >
             {word}
+            <button
+              type="button"
+              aria-label="Dismiss"
+              title="Dismiss"
+              onClick={() => setWord(null)}
+              className="grid size-9 shrink-0 place-items-center rounded-full text-fg-2 hover:text-fg"
+            >
+              <Icon as={X} size={14} />
+            </button>
           </p>
         )}
         {comparable && phase === 'night' && (
           <SceneGlassButton
             aria-label="Compare with the sleep laboratory"
+            title="Compare with the sleep laboratory"
             data-action="compare"
             aria-pressed={compare}
             onClick={() => setCompare(!compare)}
@@ -234,10 +249,10 @@ export default function Workbench() {
           onClick={() => setPalette(true)}
         >
           <Icon as={Search} />
-            title="Compare with the sleep laboratory"
         </SceneGlassButton>
         <SceneGlassButton
           aria-label="Settings"
+          title="Settings"
           data-action="settings"
           aria-haspopup="dialog"
           aria-expanded={sheet === 'settings'}
@@ -252,7 +267,6 @@ export default function Workbench() {
         className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3"
         data-workbench=""
         data-sleeper={setup.sleeperId}
-          title="Settings"
         data-age={setup.profile.age}
         data-seed={setup.seed}
         data-device={deviceId}
@@ -537,6 +551,8 @@ function NightDeck({
       },
     [reference]
   );
+  // The channels by name, each with how its electrodes touch the head where that is known: what the canvas draws beside each row.
+  const drawn = channels.map((channel) => (channel.contact ? `${channel.label} (contact ${channel.contact})` : channel.label)).join(', ');
   const bedtime = view.config.night.bedtime;
   // The time of day at a second of the night, for the ruler under the traces.
   const clockAt = useCallback((second: number): string => clockText(bedtime, second), [bedtime]);
@@ -560,8 +576,6 @@ function NightDeck({
         view.events({ from, to: from + shownSeconds })
       ),
     [view, timeline, from, shownSeconds]
-  // The channels by name, each with how its electrodes touch the head where that is known: what the canvas draws beside each row.
-  const drawn = channels.map((channel) => (channel.contact ? `${channel.label} (contact ${channel.contact})` : channel.label)).join(', ');
   );
   const sounds = useMemo(() => view.events({ from: 0, to: view.duration }, ['cue']), [view]);
   const ticks = useMemo(() => sounds.map(({ start }) => ({ time: start })), [sounds]);
@@ -679,7 +693,7 @@ function NightDeck({
               </span>
             )}
           </p>
-          <div className="flex items-center gap-1.5 text-label" data-deck-tools="">
+          <div className="flex shrink-0 items-center gap-1.5 text-label" data-deck-tools="">
             <div
               role="radiogroup"
               aria-label="Length of a page"
@@ -705,6 +719,7 @@ function NightDeck({
               <button
                 type="button"
                 aria-label="Draw the traces smaller"
+                title="Draw the traces smaller"
                 data-action="smaller"
                 disabled={gainAt <= 0}
                 onClick={() => setGain(GAINS[Math.max(0, gainAt - 1)]!)}
@@ -719,8 +734,8 @@ function NightDeck({
               </span>
               <button
                 type="button"
-                title="Draw the traces smaller"
                 aria-label="Draw the traces larger"
+                title="Draw the traces larger"
                 data-action="larger"
                 disabled={gainAt >= GAINS.length - 1}
                 onClick={() => setGain(GAINS[Math.min(GAINS.length - 1, gainAt + 1)]!)}
@@ -734,9 +749,9 @@ function NightDeck({
               aria-pressed={marked}
               data-action="marks"
               aria-label="Mark what happened: spindles, K-complexes, arousals, sounds"
+              title="Mark what happened: spindles, K-complexes, arousals, sounds"
               onClick={() => setMarked(!marked)}
-                title="Draw the traces larger"
-              className={`grid size-11 place-items-center rounded-full sm:size-10 ${marked ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
+              className={`grid size-11 shrink-0 place-items-center rounded-full sm:size-10 ${marked ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
             >
               <Icon as={Tag} size={16} />
             </button>
@@ -745,11 +760,11 @@ function NightDeck({
               aria-pressed={positiveUp}
               data-action="polarity"
               aria-label="Draw positive up. On a sleep record negative is up"
+              title="Draw positive up. On a sleep record negative is up"
               onClick={() => setPositiveUp(!positiveUp)}
-              className={`grid size-11 place-items-center rounded-full sm:size-10 ${positiveUp ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
+              className={`grid size-11 shrink-0 place-items-center rounded-full sm:size-10 ${positiveUp ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
             >
               <Icon as={ArrowUpDown} size={16} />
-              title="Mark what happened: spindles, K-complexes, arousals, sounds"
             </button>
           </div>
         </div>
@@ -760,7 +775,6 @@ function NightDeck({
             channels={channels}
             reference={beside}
             from={from}
-              title="Draw positive up. On a sleep record negative is up"
             seconds={shownSeconds}
             time={time}
             clock={clockAt}
