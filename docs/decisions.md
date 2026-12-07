@@ -1015,3 +1015,87 @@ reflects.
 and there are no lashes. One colour of iris serves every sleeper.
 
 **Also considered.** A picture of an eye from a library of free textures: see why above.
+
+## A sleeper's body is MakeHuman's, shaped for the sleeper and read by this project's own code
+
+7 December 2026
+
+**Decided.** Under each head is a body made from MakeHuman's figure: its base mesh, the shapes that change it, its joints and
+the weights that tie each vertex to them. The files are read as data by code written here. A body is shaped for what the
+engine's cast says of the sleeper and for nothing else: sex, age, and the body mass index. MakeHuman has a shape for a young
+adult and one for a body of ninety: a grown sleeper is the first up to twenty-five and an even mix of the two after. The
+weight is the one thing looked for: it is raised or lowered until the body's own volume, at the weight of water, over the
+square of its height gives the sleeper's index.
+
+MakeHuman's own range of weight ends early. Its heaviest man has an index of about 23. Past that, weight is put on by the
+shapes MakeHuman has for fat on each part of the body (the waist, the hips, the chest, the belly, the buttocks, the neck,
+both parts of each arm and of each leg), all together and in fixed measure, up to an index of about 34.
+
+MakeHuman keeps its shapes of sex and age in three sets, each named for a group of people, and mixes them in equal parts
+unless told otherwise. Here they are always mixed in equal parts, every set the folder holds, found by the pattern of the
+file names: no set is chosen, and no such name is written in the code or in a sleeper's recipe.
+
+**Why.** MakeHuman's data is CC0 and complete: a body with hands, feet, joints and weights, and shapes for build. The add-on
+that carries it into Blender, MPFB, is a program under the GPL, and its bundled data is all that is wanted of it. Reading the
+files directly keeps the build free of a second large tool, and keeps every step where a test can reach it: a shape is a list
+of vertices and how far each moves.
+
+Going further along MakeHuman's own shape of weight was tried first, to twice, three times and five times its length. Twice
+is believable, three times is lumpy at the armpits and the knees, and five times is not a body. The shapes of fat give a
+smooth body at the same index.
+
+**What is not right yet.** The weight of water is a rule of thumb, and a body here has the usual amount of muscle whatever
+its sleeper does. Height is MakeHuman's for the sex and age, since the cast gives none. The neck the cast gives in
+centimetres is not used: the neck drawn is the head model's.
+
+**Also considered.** Running MPFB inside Blender to make the body: a second tool to drive, for the same data. A body model
+learned from scans: the ones that are open to read are not open to use on a public commercial site.
+
+## The body is laid under the head, gives way to it, and shares its joints
+
+7 December 2026
+
+**Decided.** The head stays exactly as the head model gives it, and its axes are the sleeper's. The body is made larger or
+smaller, evenly, and moved, until its own head and neck lie as nearly as they can where the sleeper's are: every point of
+the head's outer skin, the ears left out, looks for the nearest point of the body's surface, the scale and move that best
+bring the pairs together are taken, and that is done twenty times over. Sam's body comes out 2.9% larger than MakeHuman
+made it, and he stands 1.78 m. MakeHuman's head is then left undrawn.
+
+The head model ends below in a bib of chest and shoulder, and the two models do not agree there: on Sam the bib stands up to
+two centimetres proud of MakeHuman's chest. The body gives way. Near the bib its surface is moved onto the bib's, and the
+move fades to nothing over ten centimetres, so that cloth cut for the body lies over the bib as well. Any cloth still nearer
+the bib than three millimetres is moved straight out to that.
+
+There is one set of joints: the body's, without those of MakeHuman's face and of single toes, and after them the head
+model's own for the head and the two eyes. MakeHuman's three joints of the neck and its joint of the head are one joint, at
+the base of the neck. Whatever of the head model went with its first joint goes instead with what the body nearest it is
+tied to, so the shoulders of the bib rise with the shoulders under them. No vertex is tied to more than four joints, and no
+joint is turned at rest.
+
+**Why.** The head is what everything else is measured on: the electrode sites, the eyes, the faces. Changing it to suit a
+body would move all of them. The body is seen only as hands, feet and the shape of cloth, so it is the one to give way. And
+a head whose shoulders did not move with the body's would cut through its collar when an arm is raised.
+
+**What is not right yet.** A body's size follows its head's: a large head gives a tall sleeper. The fit is good to a few
+millimetres on the neck and is not exact; the collar hides the rest.
+
+**Also considered.** Scaling the body by the ratio of the two heads' sizes alone: it leaves the necks a centimetre or two
+apart. Cutting the head model's bib away at the collar: the collar then opens onto nothing.
+
+## A sleeper wears MakeHuman's cloth in plain colours, and what it covers is not drawn
+
+7 December 2026
+
+**Decided.** Every sleeper wears a top with long sleeves and trousers: the shape of one of MakeHuman's garments. A garment
+of MakeHuman's hangs on the figure, each of its vertices between three of the figure's and a little way off them, so it
+follows a body of any build. Its file also lists the vertices of the body that it covers. Those are not drawn, and of what
+is left only the hands and the feet are the body's to show: the head and neck are the head model's. The cloth is one plain
+colour for each piece. MakeHuman's pictures for the garment (a printed shirt, denim with pockets) are not used.
+
+**Why.** A sleeper under a duvet shows a head, a neck, sometimes an arm and a hand. A top hides the join between two models
+and trousers hide the rest, and not drawing what cloth covers means skin can never show through it.
+
+**What is not right yet.** The cloth is coarse: its edges are a line of straight pieces, it has no thickness, and it does
+not crease. All six sleepers wear the same clothes.
+
+**Also considered.** Cloth made by rule from the body's own surface: a collar, cuffs and seams would all have to be invented.
