@@ -19,6 +19,12 @@ export const ACTIONS = [
   { id: 'sleeper', title: 'Choose the sleeper', words: 'who person age hair', where: 'dock' },
   { id: 'band', title: 'Choose the band, and how it is worn', words: 'device headband fit electrodes contact', where: 'dock' },
   { id: 'night', title: 'Set up the night', words: 'bedtime alarm another seed', where: 'dock' },
+  {
+    id: 'fitting-room',
+    title: 'Go to the fitting room',
+    words: 'awake sit up seated checks alpha clench jaw try on before sleep studio',
+    where: 'dock'
+  },
   { id: 'play', title: 'Play or pause the night', words: 'start stop', key: ' ', where: 'transport' },
   { id: 'speed', title: 'Change the speed', words: 'faster slower rate play', key: 's', where: 'transport' },
   { id: 'next-rem', title: 'Go to the next REM period', words: 'dream jump', key: 'r', where: 'transport' },

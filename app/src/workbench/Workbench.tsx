@@ -195,6 +195,8 @@ export default function Workbench() {
   // The moment a link opens on, and the moment being looked at, as the deck last told it: a link to the night carries it.
   const [startAt, setStartAt] = useState(() => opened?.view.time ?? 0);
   const moment = useRef(startAt);
+  // The moment the fitting room is at: its clock is its own.
+  const sat = useRef(0);
   // The night's configuration stays the same object until the night itself changes: a device only listens.
   const { profile, night, seed, events, deviceId, fit } = setup;
   const fitting = phase === 'fitting';
@@ -276,10 +278,23 @@ export default function Workbench() {
     );
   };
   const openSheet = (id: SheetId): void => {
-    setSheetAt(moment.current);
+    setSheetAt(phase === 'fitting' ? sat.current : moment.current);
     setSheet(id);
   };
   const atNight = phase === 'night';
+  // The fitting room can be gone back to from a night: the same sleeper sits up, awake, with the band on, and is
+  // asked what a laboratory asks before every study. The night waits where it was left.
+  const [left, setLeft] = useState<number | null>(null);
+  const fittingRoom =
+    atNight && state.status === 'ready' && !guided
+      ? () => {
+          kept.current();
+          setLeft(moment.current);
+          setSheet(null);
+          setAsked([]);
+          setPhase('fitting');
+        }
+      : undefined;
   const guide =
     atNight && state.status === 'ready' && !guided
       ? () => {
@@ -343,7 +358,8 @@ export default function Workbench() {
       : undefined,
     inside: chosen ? () => setInside(!inside) : undefined,
     sleeper: atNight ? () => openSheet('sleeper') : undefined,
-    band: atNight ? () => openSheet('band') : undefined,
+    // In the fitting room the band can be changed too: it is where a band is tried on.
+    band: atNight || phase === 'fitting' ? () => openSheet('band') : undefined,
     night: atNight ? () => openSheet('night') : undefined,
     compare:
       atNight && comparable
@@ -352,6 +368,7 @@ export default function Workbench() {
             call('compare');
           }
         : undefined,
+    'fitting-room': fittingRoom,
     look: chosen ? () => setPlace(nextPlace) : undefined,
     link: atNight ? share : undefined,
     settings: () => openSheet('settings'),
@@ -544,7 +561,8 @@ export default function Workbench() {
             }}
             startAt={fitting ? 0 : startAt}
             onTime={(time) => {
-              if (!fitting) moment.current = time;
+              if (fitting) sat.current = time;
+              else moment.current = time;
             }}
             fitting={
               fitting
@@ -552,12 +570,22 @@ export default function Workbench() {
                     name: castMember(setup.sleeperId).name,
                     last: lastAsked ? { kind: lastAsked.kind, at: lastAsked.at } : null,
                     onAsk: (kind, at) => setAsked((now) => [...now, { kind, at }]),
+                    // Whoever came here from a night goes back to it; whoever is on the way to a first one says good night.
+                    back: left !== null,
                     onGoodNight: () => {
                       markVisited();
                       setAsked([]);
-                      // A first night is guided, once, for whoever a guide is for. After that a first night runs by itself, fast.
-                      setGuided(guideFirst && !hasBeenGuided());
-                      setFirst(hasBeenGuided());
+                      if (left !== null) {
+                        // The night is where it was left, and at rest.
+                        setStartAt(left);
+                        setLeft(null);
+                        setGuided(false);
+                        setFirst(false);
+                      } else {
+                        // A first night is guided, once, for whoever a guide is for. After that a first night runs by itself, fast.
+                        setGuided(guideFirst && !hasBeenGuided());
+                        setFirst(hasBeenGuided());
+                      }
                       setPhase('night');
                     }
                   }
@@ -594,6 +622,7 @@ export default function Workbench() {
         onClose={() => setSheet(null)}
         setup={setup}
         onChange={change}
+        onFittingRoom={fittingRoom}
         contact={
           state.status === 'ready' && sheet === 'band'
             ? { at: clockText(night.bedtime, sheetAt), electrodes: state.night.view.contact(lens, sheetAt) }
@@ -666,6 +695,8 @@ interface NightDeckProps {
     last: { kind: UserEventKind; at: number } | null;
     onAsk(kind: UserEventKind, at: number): void;
     onGoodNight(): void;
+    /** True when the fitting room was come to from a night, which is gone back to. */
+    back: boolean;
   } | null;
 }
 
@@ -1132,7 +1163,7 @@ function NightDeck({
         </div>
       </div>
       {fitting ? (
-        <Checks name={fitting.name} onAsk={(kind) => fitting.onAsk(kind, time)} onGoodNight={fitting.onGoodNight} />
+        <Checks name={fitting.name} onAsk={(kind) => fitting.onAsk(kind, time)} onGoodNight={fitting.onGoodNight} back={fitting.back} />
       ) : (
         <Transport
           stages={timeline.stages}

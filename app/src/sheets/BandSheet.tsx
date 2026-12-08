@@ -1,13 +1,14 @@
 // The Band sheet: what the night is recorded with, and how it is worn. Every device hears the same
 // night; they differ in where they listen, in what their electronics let through, and in how well
 // they touch the head.
-import { CATALOGUE, deviceById, SIZES, sizeFor, type Device, type ElectrodeContact } from '@remulator/engine';
-import { Check } from 'lucide-react';
+import { castMember, CATALOGUE, deviceById, SIZES, sizeFor, type Device, type ElectrodeContact } from '@remulator/engine';
+import { Armchair, Check } from 'lucide-react';
 import { useState } from 'react';
+import { Icon } from '@/components/Icon';
 import { GlassTabs } from '@/components/liquid-glass';
 import { useFirst } from '@/session/levels';
 import { FIT_LIMITS, WORN_AS, withDevice, withFit, wornAs, type Setup, type WornAs } from '@/session/setup';
-import { PickRow, SliderRow } from '@/ui/controls';
+import { PickRow, Row, SliderRow } from '@/ui/controls';
 import { More } from '@/ui/More';
 import { radioKeys, radioStop } from '@/ui/radio-keys';
 import { Sheet } from '@/ui/Sheet';
@@ -19,6 +20,8 @@ interface BandSheetProps {
   onChange(setup: Setup): void;
   /** How each electrode of the band touches the head, and the time of night that is. Null while there is no night. */
   contact: { at: string; electrodes: readonly ElectrodeContact[] } | null;
+  /** Goes to the fitting room, where the band is seen on a sleeper who sits awake. Left out where there is no going there. */
+  onFittingRoom?: () => void;
 }
 
 type Part = 'which' | 'worn';
@@ -55,7 +58,7 @@ const tightness = (tension: number): string => (tension < 0.35 ? 'Loose' : tensi
 const angle = (degrees: number, positive: string, negative: string): string =>
   degrees === 0 ? 'As designed' : `${Math.abs(degrees)}° ${degrees > 0 ? positive : negative}`;
 
-export function BandSheet({ open, onClose, setup, onChange, contact }: BandSheetProps) {
+export function BandSheet({ open, onClose, setup, onChange, contact, onFittingRoom }: BandSheetProps) {
   const [part, setPart] = useState<Part>('which');
   const device = deviceById(setup.deviceId);
   // A laboratory's cups are glued on: there is nothing about how they are worn to change.
@@ -195,6 +198,23 @@ export function BandSheet({ open, onClose, setup, onChange, contact }: BandSheet
             </>
           ) : (
             details
+          )}
+          {/* The fitting room is where a band is seen on the head it is worn on, by one who sits awake and does what is asked. */}
+          {onFittingRoom && (
+            <Row
+              label="The fitting room"
+              does={`${castMember(setup.sleeperId).name} sits up, awake, with this on, and does what a laboratory asks before a study: closes their eyes, looks left and right, blinks, clenches their jaw. The night waits where it is.`}
+            >
+              <button
+                type="button"
+                data-action="fitting-room"
+                onClick={onFittingRoom}
+                className="flex h-11 items-center gap-2 rounded-full bg-track px-4 text-small font-medium whitespace-nowrap text-fg hover:bg-track-raised"
+              >
+                <Icon as={Armchair} />
+                Go there
+              </button>
+            </Row>
           )}
         </div>
       )}

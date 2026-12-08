@@ -106,10 +106,12 @@ interface ChecksProps {
   name: string;
   onAsk(kind: UserEventKind): void;
   onGoodNight(): void;
+  /** True when a night was left for the fitting room: it is gone back to, and no first night is begun. */
+  back?: boolean;
 }
 
-/** The third step, and the checks before it. */
-export function Checks({ name, onAsk, onGoodNight }: ChecksProps) {
+/** The third step, and the checks before it. Whoever comes back to the fitting room from a night has the checks, and the way back. */
+export function Checks({ name, onAsk, onGoodNight, back = false }: ChecksProps) {
   const said = useId();
   return (
     <div
@@ -148,7 +150,7 @@ export function Checks({ name, onAsk, onGoodNight }: ChecksProps) {
           shimmer={false}
           className="text-fg-soft!"
         >
-          Slide to say good night
+          {back ? 'Slide to go back to the night' : 'Slide to say good night'}
         </GlassSlideToConfirm>
       </div>
     </div>
