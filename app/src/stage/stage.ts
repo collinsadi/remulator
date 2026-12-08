@@ -3,7 +3,8 @@
 // It is a plain module with a small handle. The page hands it a canvas and tells it what to show;
 // nothing in here decides that. Drawn with WebGPU where the browser has it, with WebGL 2 where not.
 import * as THREE from 'three/webgpu';
-import type { BodyPosition, BodyState } from '@remulator/engine';
+import { CORTEX_PATCHES, emptyBrain } from '@remulator/engine';
+import type { BodyPosition, BodyState, BrainState } from '@remulator/engine';
 import { buildBedroom } from './bedroom';
 import type { Bedroom } from './bedroom';
 import { AWAKE, sameShown, shownFor } from './binding';
@@ -33,6 +34,8 @@ import type { Hair } from './hair';
 import { AT_FIRST, paced } from './pace';
 import { marksOf } from './sites';
 import type { Arriving } from './arriving';
+import { brainOn } from './brain';
+import type { Brain } from './brain';
 import { measured } from './measure';
 import { TIERS, tierFor } from './tiers';
 import type { TierName } from './tiers';
@@ -153,6 +156,14 @@ export interface Stage {
    */
   setThrough(on: boolean): void;
   /**
+   * Has the sleeper's head looked into, or not: the hair is thinned away and the band's cloth
+   * drawn faint, as when it is looked through; the skin over the skull gives way to a faint
+   * shell; and the cortex is there, in its place, each of its patches tinted by what it is making.
+   */
+  setInside(on: boolean): void;
+  /** Tells the cortex what each of its patches is making at this moment, or that nothing is said: it is then at rest. */
+  setBrain(state: BrainState | null): void;
+  /**
    * Where each electrode of the band is in the window just now, in CSS pixels from its top left,
    * and whether it can be seen: on the side of the head that faces the camera, and in the picture.
    */
@@ -185,6 +196,8 @@ export interface Stage {
     pixels: number;
     /** True while the head is looked through, or on the way to it. */
     through: boolean;
+    /** True while the head is looked into, or on the way to it. */
+    inside: boolean;
     band: { clearance: number; electrodes: { place: string; at: readonly [number, number, number]; contact: string | null }[] } | null;
   };
   /**
@@ -401,12 +414,39 @@ export async function createStage({
   let through = 0;
   let faded = 0;
   let marked: { of: Sleeper; marks: THREE.Group } | null = null;
+  // Whether the head is to be looked into, how far it is, the cortex in the head of whoever is here, and what it is making.
+  let seeInside = false;
+  let inside = 0;
+  let cortex: { of: Sleeper; brain: Brain } | null = null;
+  let making: BrainState | null = null;
+  const AT_REST = emptyBrain();
 
-  /** Has the hair and the band looked through so far, and the head's sites marked as plainly: they are made the first time they are wanted. */
-  function seen(share: number) {
+  /**
+   * Has the hair and the band looked through so far, and the head's sites marked as plainly; and
+   * has the head looked into so far: the skin over the skull gives way, and the cortex is there.
+   * A head that is looked into is looked through as well, but for its sites, which are not marked
+   * for that. The marks and the cortex are made the first time they are wanted.
+   */
+  function seen(share: number, into = inside) {
     through = share;
-    sleeper?.setThrough(share);
-    wearer?.with.worn.fade(share);
+    inside = into;
+    const faint = Math.max(through, inside);
+    sleeper?.setThrough(faint);
+    sleeper?.setInside(inside);
+    wearer?.with.worn.fade(faint);
+    if (cortex && cortex.of !== sleeper) {
+      cortex.brain.dispose();
+      cortex = null;
+    }
+    if (!cortex && inside > 0 && sleeper?.head) {
+      const brain = brainOn(sleeper.head, CORTEX_PATCHES);
+      if (brain) {
+        sleeper.head.joint.add(brain.group);
+        brain.set(making ?? AT_REST);
+        cortex = { of: sleeper, brain };
+      }
+    }
+    if (cortex) cortex.brain.group.visible = inside > 0.01;
     if (marked && marked.of !== sleeper) {
       marked.marks.removeFromParent();
       marked = null;
@@ -447,7 +487,7 @@ export async function createStage({
     }
     laid = wearer.with.put(band);
     wearer.with.worn.touch(touching);
-    wearer.with.worn.fade(through);
+    wearer.with.worn.fade(Math.max(through, inside));
     settling = fresh && !still() ? performance.now() : 0;
     wearer.with.worn.settle(settling ? 0 : 1);
   }
@@ -672,13 +712,17 @@ export async function createStage({
       wearer.with.worn.settle(share);
       if (share >= 1) settling = 0;
     }
-    // A head that is looked through fades to it, and back.
+    // A head that is looked through, or into, fades to it, and back.
     const sought = seeThrough ? 1 : 0;
-    if (through !== sought) {
+    const entered = seeInside ? 1 : 0;
+    if (through !== sought || inside !== entered) {
       const passed = faded ? Math.min(0.1, (now - faded) / 1000) : 1 / 60;
-      const next = still() ? sought : through + (sought - through) * (1 - Math.exp(-passed / THROUGH_IN));
-      seen(Math.abs(sought - next) < 0.01 ? sought : next);
-      faded = through === sought ? 0 : now;
+      const toward = (from: number, to: number): number => {
+        const next = still() ? to : from + (to - from) * (1 - Math.exp(-passed / THROUGH_IN));
+        return Math.abs(to - next) < 0.01 ? to : next;
+      };
+      seen(toward(through, sought), toward(inside, entered));
+      faded = through === sought && inside === entered ? 0 : now;
     }
     // The chest follows the breath it is told, closely.
     if (breath !== breathTo || belly !== bellyTo) {
@@ -725,10 +769,20 @@ export async function createStage({
       roll !== null ||
       settling !== 0 ||
       through !== sought ||
+      inside !== entered ||
       (moving && advanceExtras !== undefined);
     rough = false;
     draw(quick);
-    if (framed !== framing || carried !== orbit.round || dip || roll || settling || limb !== limbTo || through !== (seeThrough ? 1 : 0))
+    if (
+      framed !== framing ||
+      carried !== orbit.round ||
+      dip ||
+      roll ||
+      settling ||
+      limb !== limbTo ||
+      through !== (seeThrough ? 1 : 0) ||
+      inside !== (seeInside ? 1 : 0)
+    )
       schedule();
     else if (moving || breath !== breathTo || belly !== bellyTo || lighting()) schedule(true);
   }
@@ -796,7 +850,7 @@ export async function createStage({
             enter(shown?.pose ?? 'upright');
             dress(false);
             // One who is seated while heads are looked through is looked through from the first.
-            seen(seeThrough ? 1 : 0);
+            seen(seeThrough ? 1 : 0, seeInside ? 1 : 0);
             schedule();
           })
           // No file for this sleeper: the room stays empty, and nothing is broken.
@@ -864,6 +918,18 @@ export async function createStage({
       seeThrough = on;
       schedule();
     },
+    setInside(on) {
+      if (on === seeInside) return;
+      seeInside = on;
+      schedule();
+    },
+    setBrain(state) {
+      making = state;
+      if (!cortex) return;
+      cortex.brain.set(state ?? AT_REST);
+      // Tints that follow a night as it plays change too little from one frame to the next to be seen to.
+      if (inside > 0) schedule(true);
+    },
     setContact(next) {
       touching = next;
       wearer?.with.worn.touch(next);
@@ -916,6 +982,7 @@ export async function createStage({
         turned: orbit,
         pixels: renderer.getPixelRatio(),
         through: seeThrough,
+        inside: seeInside,
         band: laid
           ? {
               clearance: laid.clearance,
@@ -967,6 +1034,7 @@ export async function createStage({
       watch.disconnect();
       listeners.clear();
       wearer?.with.dispose();
+      cortex?.brain.dispose();
       studio.dispose();
       bedroom?.dispose();
       renderer.dispose();
