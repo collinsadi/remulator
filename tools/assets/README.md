@@ -83,13 +83,20 @@ of blood shows) and `thickness` (where light comes through). A fifth is baked by
 graphics card: how open each texel is to the light about it, which darkens the inside of a
 nostril and the folds of an ear.
 
+A skin is also given the sleeper's age, from the engine's cast, and shows it by rule from
+thirty-five on: lines where a face folds (across the forehead, between the brows, out from the
+corners of the eyes, under the eyes, on the upper lip, round the neck), broad folds beside the
+mouth, a fine creasing everywhere, more blotches, brown spots, paler lips. The lines are a sixth
+picture, `relief`: middle grey is the skin's own level, and black lies a millimetre below it. A
+skin that shows no years has none, and its other pictures are what they would be with no age given.
+
 ### What a head's file holds
 
 A head is a glTF description (`head.gltf`) with its data (`head.bin`) and its pictures beside
 it, each a plain file: a page that may ask only its own origin for things can load those. The
 description names `colour.png` and `orm.png` for the skin (red: how open to the light; green:
 roughness) and `eye.png` for the eyes (`eyeball.py` paints a pupil, an iris and a white by
-rule), and in its `extras` the two that glTF has no place for, `flush.png` and `thickness.png`. It is in the model's own axes: metres, +Y up, the face toward
+rule), and in its `extras` those that glTF has no place for: `flush.png`, `thickness.png` and, for a skin that shows its years, `relief.png` with how deep its black lies. It is in the model's own axes: metres, +Y up, the face toward
 +Z, the sleeper's left toward +X. It holds:
 
 - the mesh in six parts, each with its own material: the model's five (skin, eye, cornea, teeth,
