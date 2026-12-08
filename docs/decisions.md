@@ -2679,3 +2679,86 @@ no room for "this one". A way of asking that is switched on first: one press mor
 forget one is in. A list of terms on a page of its own. Answers written by a language model: it needs a key, it
 can be wrong, and the fixed words would still have to be there for whoever has no key; where a key is given, a
 line to ask further is planned on top of these.
+
+## A lesson goes to the thing, in the night on show
+
+9 December 2026
+
+**Decided.**
+
+- Learn is the dock's fourth item, beside Sleeper, Band and Night. Its sheet lists the lessons by part, each with
+  what it leaves the visitor able to do, and says which have been taken.
+- A lesson is data, not a screen (`learn/lessons.ts`): what it leaves one able to do, three to six steps, one
+  thing to try, the words to know, and two questions. A step is a rule over the night's own account of itself
+  that finds a moment where the thing is true (the first spindle of settled sleep; the largest slow wave of the
+  first stretch of deep sleep; a minute in which the band, worn well, touches well at every electrode), with a
+  caption of fixed words and, under it, that moment in its own numbers.
+- A lesson is taken over the night on show. The night goes to each moment, the camera stands where the thing is
+  seen, and the caption is over the scene. A step may set the page for as long as it is on show: the band, how
+  it is worn, the laboratory's rows under the band's, the head looked through, a page of ten seconds. What the
+  visitor had set is back when the step is left.
+- While a lesson is taken, who sleeps, what with and when are held, and the dock says why. The transport, the
+  tools over the traces, and asking about a thing work as they always do.
+- A night that lacks a step the lesson needs says so, and offers the lesson's own night: the first sleeper's
+  ordinary night, which a test holds to have all that every lesson shows. The visitor's night is kept, and is
+  back when the lesson is left.
+- After the last step comes a sheet: what can now be done, the thing to try, each word to know in the words it
+  is said in anywhere on the page, and the two questions. A question is answered as soon as a choice is made,
+  with its reason, in the night's own numbers where it has any. Nothing is marked. A lesson taken to its end is
+  remembered as taken, with the rest of what the page keeps, and is forgotten with it.
+- A lesson has an address: the Studio's, with `#learn=` and the lesson's name. It opens the lesson in its own
+  night, so that whoever follows a link sees what whoever sent it saw. The first page links to the first lesson.
+- The guide of a first night is the first lesson: the same moments, found the same way.
+- There are fourteen lessons. Eight on a night: a night at a glance; awake; falling asleep; settled sleep; deep
+  sleep; REM sleep; arousals, awakenings and turning over; how a page is scored. Six on the band as a lens: what
+  each band covers; what a forehead band sees well; what it sees badly, or not at all; contact; what is not the
+  brain; staging from a band.
+
+**Why.** A page to read can only describe a spindle. Here one is a press away, in a night the reader can stop,
+turn back and listen to with another band: so a lesson goes to the thing and says what to look at, and the
+describing is left to the answer that the thing itself gives when it is asked about.
+
+A step is found by rule, and not kept as a time in a chosen night, so that a lesson works on any night, on the
+sleeper the visitor chose, and after the engine has changed: nothing in a lesson is written for a particular
+night, and what a night does not hold is left out and said. The lesson's own night is there so that a lesson
+never fails, and so that a link shows everyone the same thing.
+
+The setup is held while a lesson is taken because several steps set the band themselves: a band changed by hand
+under a step that has set another would be shown to change nothing. The questions are not marked because
+scoring oneself against the truth is a part of its own, to come with scoring a stretch of night; here a wrong
+choice costs nothing, and its reason is the lesson.
+
+**How it is held.** Tests: every lesson lands, with no step it needs missing, on eight nights of the first
+sleeper and on a night of each of the six sleepers; its steps are in the order they come, inside the night, each
+with a caption, a place for the camera and, where it sets a band, a band there is; its words to know, and what
+its captions offer to be asked about, are things that can be asked about; a step on a spindle is where the engine
+says a spindle is, with that spindle's numbers, and another night gives other numbers under the same words; the
+lesson on contact shows the band worn three ways in the same minute, and worn badly it resists more; each lesson
+asks two questions whose answer is among the choices; the answers of a night are read off that night; a lesson's
+address names that lesson and no other; what is kept of lessons taken is kept once each, and read back only if
+it is a list.
+
+The end-to-end run opens a lesson by its address (its own night, its first step, the night in REM sleep, the
+dock held); goes on a step (a page of ten seconds, the dart's own numbers, its subject asked about) and back;
+reaches the end (the words said there, a wrong choice and a right one answered with the reason); finishes
+(remembered as taken, the address and the dock the visitor's again); reads the sheet (two parts, eight lessons
+and six, one taken); opens every one of the fourteen over the first night with nothing lacking, each under its
+own address; takes the lesson on what each band covers (five bands in turn on the same moment, the head looked
+through, the visitor's own band back afterwards); and takes a lesson in a night forty minutes long, which says
+that it holds nothing of it, goes to the lesson's own night, and comes back. A newcomer follows the first page's
+link: the one question, then the lesson. The accessibility run checks the sheet, a step and the end as screens
+at three sizes, and takes a lesson with the keyboard alone.
+
+**What is not right yet.** Twelve lessons are not written: the signals (what a channel is, the eyes, the chin,
+the heart, the body), breathing, a night with a condition or after a substance, dreams, and scoring a stretch of
+night oneself. The words were written and have not been tried on anyone who is learning. A step says what to
+look for and does not point at it: the mains hum and the wandering line of the lesson on what is not the brain
+have to be found by eye. The night plays on from a step's moment, and on a page of ten seconds the thing has
+gone by in ten. The fitting room is something the lesson on being awake sends the visitor to try, and not a step
+of it: a lesson cannot yet ask the sitter to close their eyes. Some questions are of knowledge and not of the
+night on show. What is kept is which lessons were taken, and not what was answered.
+
+**Also considered.** Pages to read, apart from the Studio. Moments kept as times in one chosen night: they would
+break with every change to the engine, and would show one sleeper. Letting the setup be changed while a lesson
+is taken. Marking the questions now. A lesson that plays by itself, like a film: the visitor's hand on the night
+is what a simulator has that a film has not.
