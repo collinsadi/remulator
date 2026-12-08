@@ -1,9 +1,13 @@
-// A visitor's hand on the camera. A drag over the scene turns the camera about what it looks
-// at, and the scene goes with the finger; a wheel, or two fingers drawn apart, brings the camera
-// nearer; a double press puts it back where its place has it. Whoever uses the keyboard puts the
-// focus on the scene and does the same with the arrow keys, plus and minus, and Home.
+// A visitor's hand on the scene. A drag turns the camera about what it looks at, and the scene
+// goes with the finger; a wheel, or two fingers drawn apart, brings the camera nearer; a double
+// press puts it back where its place has it. Whoever uses the keyboard puts the focus on the
+// scene and does the same with the arrow keys, plus and minus, and Home.
 //
-// The hand only asks. How far the camera may go is the stage's to say.
+// A drag that begins on something that can be taken hold of moves that instead: the band on the
+// sleeper's head goes up and down the head and round it with the finger, and a double press on it
+// puts it back as it was designed to sit.
+//
+// The hand only asks. How far the camera may go, and what a pull on the band does, are the stage's to say.
 import type { Orbit } from './framing';
 
 /** Degrees the camera turns for each CSS pixel the pointer is dragged: round what it looks at, and up over it. */
@@ -52,13 +56,30 @@ export function keyed(key: string): Partial<Orbit> | null | undefined {
 }
 
 /**
- * Lets a hand turn the camera through an element that lies over the scene. `turn` is told what
- * each movement asks. While a pointer is down on it the element carries `data-turning`. What is
- * given back takes the hand off again.
+ * Something in the scene that a pointer has taken hold of: it is told how far the pointer has
+ * gone since, and when it lets go. And, of a double press on it, to go back to where it belongs.
  */
-export function handOn(element: HTMLElement, turn: (by: Partial<Orbit> | null) => void): () => void {
-  // Where each pointer that is down was last seen.
+export interface Held {
+  move(right: number, down: number): void;
+  release(): void;
+  back(): void;
+}
+
+/**
+ * Lets a hand turn the camera through an element that lies over the scene. `turn` is told what
+ * each movement asks. `grab` is asked, of a pointer that comes down at a place in the window,
+ * whether anything there can be taken hold of: if it can, that pointer moves it and not the
+ * camera. While a pointer is down on it the element carries `data-turning`, or `data-holding`.
+ * What is given back takes the hand off again.
+ */
+export function handOn(
+  element: HTMLElement,
+  turn: (by: Partial<Orbit> | null) => void,
+  grab?: (x: number, y: number) => Held | null
+): () => void {
+  // Where each pointer that is down was last seen, and what one of them has hold of.
   const down = new Map<number, { x: number; y: number }>();
+  let holding: { pointer: number; held: Held } | null = null;
   const apart = (): number => {
     const [one, other] = [...down.values()];
     return one && other ? Math.hypot(one.x - other.x, one.y - other.y) : 0;
@@ -66,9 +87,13 @@ export function handOn(element: HTMLElement, turn: (by: Partial<Orbit> | null) =
 
   const onDown = (event: PointerEvent): void => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const held = down.size === 0 && !holding ? (grab?.(event.clientX, event.clientY) ?? null) : null;
     down.set(event.pointerId, { x: event.clientX, y: event.clientY });
     element.setPointerCapture(event.pointerId);
-    element.dataset.turning = '';
+    if (held) {
+      holding = { pointer: event.pointerId, held };
+      element.dataset.holding = '';
+    } else element.dataset.turning = '';
   };
   const onMove = (event: PointerEvent): void => {
     const was = down.get(event.pointerId);
@@ -77,6 +102,11 @@ export function handOn(element: HTMLElement, turn: (by: Partial<Orbit> | null) =
     if (event.pointerType === 'mouse' && event.buttons === 0) return onUp(event);
     const before = apart();
     down.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    // A pointer that has hold of something moves it, and nothing else.
+    if (holding) {
+      if (holding.pointer === event.pointerId) holding.held.move(event.clientX - was.x, event.clientY - was.y);
+      return;
+    }
     // One finger turns the camera; two, drawn apart or together, bring it nearer or take it further.
     if (down.size === 1) turn(dragged(event.clientX - was.x, event.clientY - was.y));
     else if (down.size === 2 && before > 0) turn({ near: apart() / before });
@@ -84,6 +114,11 @@ export function handOn(element: HTMLElement, turn: (by: Partial<Orbit> | null) =
   const onUp = (event: PointerEvent): void => {
     if (!down.delete(event.pointerId)) return;
     if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+    if (holding?.pointer === event.pointerId) {
+      holding.held.release();
+      holding = null;
+      delete element.dataset.holding;
+    }
     if (down.size === 0) delete element.dataset.turning;
   };
   const onWheel = (event: WheelEvent): void => {
@@ -91,7 +126,12 @@ export function handOn(element: HTMLElement, turn: (by: Partial<Orbit> | null) =
     // A wheel that counts in lines says so: a line is about sixteen pixels.
     turn(wheeled(event.deltaY * (event.deltaMode === 1 ? 16 : 1), event.ctrlKey));
   };
-  const onDouble = (): void => turn(null);
+  // A double press puts back what it is on: the thing that can be taken hold of there, or else the camera.
+  const onDouble = (event: MouseEvent): void => {
+    const held = grab?.(event.clientX, event.clientY);
+    if (held) held.back();
+    else turn(null);
+  };
   const onKey = (event: KeyboardEvent): void => {
     // The keys are the camera's only while the scene itself has the focus.
     if (event.target !== element || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -123,6 +163,8 @@ export function handOn(element: HTMLElement, turn: (by: Partial<Orbit> | null) =
     element.removeEventListener('dblclick', onDouble);
     element.removeEventListener('keydown', onKey);
     element.removeEventListener('mousedown', onPress);
+    holding?.held.release();
     delete element.dataset.turning;
+    delete element.dataset.holding;
   };
 }
