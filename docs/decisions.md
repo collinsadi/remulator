@@ -1601,3 +1601,44 @@ first sleeper's skin gives back six parts in a hundred of the light, and the pil
 
 **What is not right yet.** The fitting room's lamp is set for the first sleeper's skin, and is not yet set by whose skin
 it lights.
+
+## A band is laid on the head by rule, where the engine listens
+
+8 December 2026
+
+**Decided.** The band a sleeper wears is worked out where it is shown, from the head and from the engine, and from
+nothing else. The engine has one function that says where a device's electrodes lie on a head, the device being worn
+as it is: the lens listens at those places, and the band is drawn from the same ones.
+
+The engine knows a head as a ball and a place on it as a direction. A head's file says where each standard site is on
+the head itself. Between the two there is one way from a direction to the skin: toward where the sites about that
+direction are, and out to the skin, which is found on a map of the head made once from the skin's own triangles (how
+far the skin is from the middle of the head in every direction, the nearest of it and the furthest: over an ear they
+differ). An electrode the engine has at a site is drawn at that site.
+
+The band is a strip round the head on the ring of sites its forehead electrodes are on, with a tab behind each ear to
+the electrode there. A band drawn tight lies flat and the sites of a real head do not, so the strip lies in the flat
+nearest to them all, and its electrodes are marked where they are, which need not be on its middle. It is a little
+above the line of its electrodes, so that its lower edge is clear of the brows. Where the head is hollow under it, it
+goes straight across. It lies over whatever hair is there, and the hair under it is pressed down in the hair's own
+drawing. Moved by its fit (higher, tilted, turned), it is worked out again: seven milliseconds.
+
+It is an original design: ribbed knit the colour of stone, a small dark box over the middle of the forehead, and a ring
+of thread on the outside over each electrode.
+
+**Why.** A band made as a file would fit one head, worn one way. This one fits every head that carries its sites, and
+goes where the visitor moves it. And a picture of electrodes that was made apart from where the engine listens could
+come to show them somewhere else.
+
+**How it is checked.** On a made-up head (an egg with ears): no point of the strip or of a tab is inside the skin, each
+electrode's mark is on the line from the middle of the head to where the engine has the electrode, and the band goes
+where a fit carries it. In the built site: the band is not there before it is fitted, is there after and in bed, is
+higher when it is moved higher, and is gone for a laboratory's glued cups.
+
+**What is not right yet.** A band is the same strip for every device that is worn, whatever the device is. One turned
+far enough puts a tab across an ear, and the tab goes through it. How tight it is worn shows in nothing. The contact
+of each electrode is not yet marked on the band, and the band cannot be moved by taking hold of it.
+
+**Also considered.** Working the map of the head out when the head is built, and shipping it: it would be one more file
+for each sleeper, to save thirty-three milliseconds once. Sliding the strip so that every electrode is on its middle:
+it would then not be flat, and from behind it was seen to wander up and down the head.
