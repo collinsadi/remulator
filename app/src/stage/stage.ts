@@ -65,6 +65,8 @@ const BREATHES_IN = 0.12;
  * made in three times this: no brightness on the page changes faster than over a second and a half.
  */
 const LIGHTS_IN = 0.6;
+/** How many seconds of a night go by between two tellings of the hour, at most, while the night plays as a clock goes: more, and it was moved by hand. */
+const CLOCK_GOES_BY = 2;
 /** A bedroom that has not been told the time is as a night begins: late, with the lamp on. */
 const EVENING: StageClock = { hour: 23, since: 0 };
 
@@ -192,8 +194,12 @@ export interface Stage {
   invalidate(): void;
   /** Keeps the scene moving, or lets it rest. At rest no frame is drawn. */
   setMotion(moving: boolean): void;
-  /** Runs after each frame, in the same task, while the canvas still holds it. */
-  onFrame(listener: () => void): () => void;
+  /**
+   * Runs after each frame, in the same task, while the canvas still holds it. `quick` says that
+   * what moved in the frame is seen to move from one frame to the next: the camera, the light, a
+   * sleeper who turns over. A frame in which the sleeper only breathed is not quick.
+   */
+  onFrame(listener: (quick: boolean) => void): () => void;
   /** The scene as an image, framed as the still is whatever part of the window is free just now, and drawn afresh for it. */
   capture(type?: string, quality?: number): Promise<Blob>;
   /**
@@ -264,9 +270,11 @@ export async function createStage({
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
 
-  const listeners = new Set<() => void>();
+  const listeners = new Set<(quick: boolean) => void>();
   let frames = 0;
   let request = 0;
+  // Whether anything has asked for a frame since the last one but the sleeper's breath and body and the hour.
+  let rough = true;
   // The GPU can be taken from a page: a driver is started again, a laptop wakes, too many pages
   // ask for it. The stage then draws nothing more and says so, once. Whoever made it makes another.
   let lost = false;
@@ -553,12 +561,12 @@ export async function createStage({
     schedule();
   }
 
-  function draw() {
+  function draw(quick: boolean) {
     scene.updateMatrixWorld();
     sleeper?.beforeFrame();
     renderer.render(scene, camera);
     frames += 1;
-    for (const listener of listeners) listener();
+    for (const listener of listeners) listener(quick);
   }
 
   /** Counts a frame that is about to be drawn, and draws fewer pixels from it on if frames have been coming late, or more again if they have long come on time. */
@@ -669,22 +677,19 @@ export async function createStage({
       place();
     }
     keepPace(now);
-    draw();
-    if (
-      moving ||
-      framed !== framing ||
-      carried !== orbit.round ||
-      dip ||
-      roll ||
-      breath !== breathTo ||
-      lighting() ||
-      settling ||
-      through !== (seeThrough ? 1 : 0)
-    )
-      schedule();
+    // What moved in this frame is seen to move from one frame to the next, unless it was only the
+    // sleeper's breath and body, the room's slow lamp and the hour.
+    const quick =
+      rough || travelling || dipping || roll !== null || settling !== 0 || through !== sought || (moving && advanceExtras !== undefined);
+    rough = false;
+    draw(quick);
+    if (framed !== framing || carried !== orbit.round || dip || roll || settling || through !== (seeThrough ? 1 : 0)) schedule();
+    else if (moving || breath !== breathTo || lighting()) schedule(true);
   }
 
-  function schedule() {
+  /** Asks for a frame. `gently` says that it is asked for the sleeper's breath or body, or the hour: for nothing that is seen to move from one frame to the next. */
+  function schedule(gently = false) {
+    if (!gently) rough = true;
     if (!request && !disposed && !lost) request = requestAnimationFrame(tick);
   }
 
@@ -767,13 +772,16 @@ export async function createStage({
       want(next?.pose ?? 'upright');
       if (!sleeper) return;
       tell(sleeper);
-      schedule();
+      // A sleeper who is to sit up, lie down or turn over is seen to move. One who breathes, or whose eyes move under their lids, is not.
+      schedule(!dip && !roll);
     },
     setClock(next) {
       if (next === time || (next && time && next.hour === time.hour && next.since === time.since)) return;
+      // An hour that goes by as a clock does changes the light too slowly to be seen to. One that is moved by hand does not.
+      const gently = Boolean(next && time && Math.abs(next.since - time.since) < CLOCK_GOES_BY);
       time = next;
       // A room that is not on show has nothing to ease: it is lit for the hour it is told when it is next shown.
-      if (room === 'bedroom') schedule();
+      if (room === 'bedroom') schedule(gently);
     },
     setBand(next) {
       const fresh = !band && next !== null;
@@ -877,7 +885,7 @@ export async function createStage({
     setMotion(next) {
       moving = next;
       last = 0;
-      if (moving) schedule();
+      if (moving) schedule(true);
     },
     onFrame(listener) {
       listeners.add(listener);
@@ -889,7 +897,7 @@ export async function createStage({
       free = STILL;
       orbit = UNTURNED;
       compose(true);
-      draw();
+      draw(true);
       [framed, framing, free, composed, limits, orbit, carried] = [was, going, left, put, may, hand, lamps];
       studio.setRound(carried);
       place();
