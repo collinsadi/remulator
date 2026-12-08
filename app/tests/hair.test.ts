@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CAST } from '@remulator/engine';
-import { BROWS, LASHES, LAYER, LONGEST, MOST_LAYERS, cropOf, grownTriangles, shadeUnder, type Hair } from '../src/stage/hair.ts';
+import { BROWS, FULLEST, LASHES, LAYER, LONGEST, MOST_LAYERS, cropOf, grownTriangles, shadeUnder, type Hair } from '../src/stage/hair.ts';
 
 const coily: Hair = { type: 'coily', style: 'short-crop', density: 0.8, lengthCm: 2 };
 
@@ -11,7 +11,19 @@ describe('a crop of hair', () => {
     expect(cropOf(coily)).not.toBeNull();
     expect(cropOf({ ...coily, style: 'shaved', density: 0, lengthCm: 0 })).toBeNull();
     expect(cropOf({ ...coily, density: 0 })).toBeNull();
-    for (const style of ['loose', 'braids', 'cornrows', 'locs'] as const) expect(cropOf({ ...coily, style, lengthCm: 30 })).toBeNull();
+    for (const style of ['braids', 'cornrows', 'locs'] as const) expect(cropOf({ ...coily, style, lengthCm: 30 })).toBeNull();
+    expect(cropOf({ ...coily, type: 'wavy', style: 'loose', lengthCm: 30 })).toBeNull();
+  });
+
+  it('is drawn for hair worn loose while it is short enough to stand, and for coily hair worn loose at any length', () => {
+    expect(cropOf({ ...coily, type: 'straight', style: 'loose', lengthCm: 4 })).not.toBeNull();
+    expect(cropOf({ ...coily, type: 'straight', style: 'loose', lengthCm: 5 })).toBeNull();
+    // Coily hair does not hang: it stands out from the head, about half as far as it is long, and no further than shells can stand for.
+    const [short, long, longest] = [5, 20, 60].map((lengthCm) => cropOf({ ...coily, style: 'loose', lengthCm })!);
+    expect(short.length).toBeLessThan(long.length);
+    expect(long.length).toBeGreaterThan(LONGEST);
+    expect(longest.length).toBeCloseTo(0.55 * FULLEST);
+    expect(longest.layers).toBe(MOST_LAYERS);
   });
 
   it('stands as far off the head as the hair is long, less what it loses by winding', () => {

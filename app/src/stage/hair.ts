@@ -63,6 +63,8 @@ export interface Crop {
 
 /** The longest hair that shells can stand for, in metres: longer hair lies down, and is another kind of thing. */
 export const LONGEST = 0.045;
+/** The longest coily hair, worn loose, that shells stand for: as a crop it stands about half as far off the head as it is long. Metres. */
+export const FULLEST = 0.16;
 /** How far apart the layers of a crop are, in metres, and the most of them that are drawn. */
 export const LAYER = 0.0009;
 export const MOST_LAYERS = 28;
@@ -96,13 +98,17 @@ const ALONG = { from: 0.5, to: 0.2 };
 
 /**
  * How a sleeper's hair is drawn as a crop, or nothing where it is not a crop: a shaved head has
- * none to draw, and hair worn long, in braids or in locs is not short hair.
+ * none to draw, and hair worn long, in braids or in locs is not short hair. Hair worn loose is a
+ * crop for as long as it is short enough to stand.
  */
 export function cropOf(hair: Hair, most = MOST_LAYERS): Crop | null {
   if (hair.density <= 0 || hair.lengthCm <= 0) return null;
-  if (hair.style !== 'short-crop' && hair.style !== 'shaved') return null;
+  // Coily hair worn loose stands out from the head at any length: it is drawn as a crop is, only deeper.
+  const full = hair.style === 'loose' && hair.type === 'coily';
+  const short = hair.style === 'loose' && (full || hair.lengthCm / 100 <= LONGEST);
+  if (hair.style !== 'short-crop' && hair.style !== 'shaved' && !short) return null;
   // A shaved head with any length to its hair is stubble: a millimetre or two.
-  const length = Math.min(LONGEST, hair.style === 'shaved' ? Math.min(0.002, hair.lengthCm / 100) : hair.lengthCm / 100);
+  const length = Math.min(full ? FULLEST : LONGEST, hair.style === 'shaved' ? Math.min(0.002, hair.lengthCm / 100) : hair.lengthCm / 100);
   const kind = KINDS[hair.type];
   // Hair that winds stands shorter than it is long.
   const stands = length * (1 - 0.45 * Math.min(1, kind.wind / 0.3));
