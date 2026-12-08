@@ -186,6 +186,33 @@ async function everyScreen(page, label) {
   await open('Settings');
   await check(page, at('Settings'));
   await shut();
+  // Learn: the list of lessons, a lesson at one of its steps, and what follows its last step.
+  sheet = await open('Learn');
+  await check(page, at('the Learn sheet'));
+  await sheet.locator('button[data-lesson="settled-sleep"]').click();
+  await page.locator('[data-guide][data-lesson="settled-sleep"]').waitFor({ timeout: 30_000 });
+  await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+  await check(page, at('a lesson, at its first step'));
+  for (let steps = 0; steps < 6 && (await page.locator('[data-guide]').getByRole('button', { name: 'Next' }).count()) > 0; steps += 1)
+    await page.locator('[data-guide]').getByRole('button', { name: 'Next' }).click();
+  await page.locator('[data-guide]').getByRole('button', { name: 'Done' }).click();
+  const end = page.getByRole('dialog', { name: 'Settled sleep' });
+  await end.waitFor();
+  await page.waitForTimeout(350);
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((moving) => Number.isFinite(moving.effect?.getComputedTiming().endTime))
+        .map((moving) => moving.finished.catch(() => undefined))
+    )
+  );
+  await end.locator('[data-lesson-words] summary').first().click();
+  await end.locator('[data-lesson-check] > li').first().getByRole('button').first().click();
+  await check(page, at('a lesson, at its end'));
+  await end.locator('[data-lesson-finish]').click();
+  await page.locator('[data-guide]').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Pause' }).click();
 
   // The head looked into: with its note, and with the note closed and a button in its place. The note is left open.
   await page.getByRole('button', { name: 'See inside the head' }).click();
@@ -382,6 +409,20 @@ try {
     await page.evaluate(() => document.activeElement?.matches('[data-deck-tools] [data-action="tools"]') ?? false),
     'focus stays on the button that unfolded the tools'
   );
+  // A lesson is taken with the keys: from the dock's last item, through its steps, and left.
+  await tabTo('[data-dock] button[data-action="learn"]');
+  await page.keyboard.press('Enter');
+  const learn = page.getByRole('dialog', { name: 'Learn' });
+  await learn.waitFor();
+  await tabTo('button[data-lesson="awake"]');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-guide][data-lesson="awake"]').waitFor({ timeout: 30_000 });
+  await tabTo('[data-guide] button', 'Next');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-guide="glance"]').waitFor();
+  await tabTo('[data-guide] button', 'Leave the lesson', 6);
+  await page.keyboard.press('Enter');
+  await page.locator('[data-guide]').waitFor({ state: 'detached' });
   // The level itself is changed from the search, and the fitting room is gone back to, with nothing but keys.
   const typed = async (words) => {
     await page.keyboard.press('ControlOrMeta+k');
