@@ -254,7 +254,7 @@ export const LIMITS: Readonly<Record<View, Limits>> = {
   eyes: { ...ALL_ROUND, closest: 0.75 },
   side: ALL_ROUND,
   bed: { round: [22, 96], high: [3, 45], near: [0.75, 1.5], closest: 1.5 },
-  face: { round: [18, 86], high: [8, 75], near: [0.7, 1.5], closest: 0.6, inside: -1.3 },
+  face: { round: [18, 86], high: [8, 75], near: [0.7, 2.2], closest: 0.42, inside: -1.3 },
   shoulder: { round: [124, 192], high: [12, 62], near: [0.75, 1.4], closest: 0.9 }
 };
 
