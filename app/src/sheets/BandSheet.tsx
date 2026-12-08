@@ -1,11 +1,12 @@
 // The Band sheet: what the night is recorded with, and how it is worn. Every device hears the same
 // night; they differ in where they listen, in what their electronics let through, and in how well
 // they touch the head.
-import { castMember, CATALOGUE, deviceById, SIZES, sizeFor, type Device, type ElectrodeContact } from '@remulator/engine';
+import { castMember, CATALOGUE, deviceById, SIZES, sizeFor, type ElectrodeContact } from '@remulator/engine';
 import { Armchair, Check } from 'lucide-react';
 import { useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { GlassTabs } from '@/components/liquid-glass';
+import { ELECTRODES } from '@/explain/electrodes';
 import { useFirst } from '@/session/levels';
 import { FIT_LIMITS, WORN_AS, withDevice, withFit, wornAs, type Setup, type WornAs } from '@/session/setup';
 import { PickRow, Row, SliderRow } from '@/ui/controls';
@@ -29,19 +30,6 @@ const PARTS: readonly { value: Part; label: string }[] = [
   { value: 'which', label: 'Which band' },
   { value: 'worn', label: 'How it is worn' }
 ];
-
-/** What a device's electrodes are, and what that means for a night. Each line is a property the engine's tests hold it to. */
-const ELECTRODES: Readonly<Record<Device['electrode'], string>> = {
-  'gel-cup':
-    'Cups of gel, glued on by a technologist. They touch the skin well and stay as they were placed all night, so nothing about how a band is worn applies.',
-  hydrogel: 'Sticky patches of gel on bare skin. They touch well from the first minute and hold through the night.',
-  'saline-felt':
-    'Felts wet with salt water. They touch well while they are wet, and they dry: within the hour less well, and by morning not at all.',
-  'dry-fabric':
-    'Dry fabric, with no gel. It needs some minutes for the skin to warm under it, settles again each time the sleeper turns over, and touches poorly through hair.',
-  'dry-pins':
-    'Dry, soft pins that reach between the hairs. They need some minutes to settle, and again each time the sleeper turns over; hair gets in their way less than it does with fabric.'
-};
 
 /** The three ways a band is worn, as a beginner is offered them. */
 const WAYS: readonly { value: WornAs; label: string }[] = [
