@@ -1103,6 +1103,90 @@ try {
     await slow.context().close();
   });
 
+  await step('A machine is measured for its tier once, and is given the same one each time it is measured', async () => {
+    const given = [];
+    for (let run = 0; run < 3; run += 1) {
+      const fresh = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();
+      await fresh.goto(origin);
+      await fresh.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+      const told = await fresh.evaluate(() => {
+        const { tier, measured } = document.querySelector('[data-stage] canvas[data-own-context]').stage;
+        return { tier, measured, kept: JSON.parse(localStorage.getItem('remulator:tier')) };
+      });
+      // What the measurement gave is what is drawn at, and what the page keeps for the next visit.
+      assert.ok(told.measured > 0, `the measurement took ${told.measured} ms`);
+      assert.deepEqual(told.kept, { tier: told.tier, by: 'measured' });
+      given.push(told);
+      // The next visit does not measure again.
+      await fresh.reload();
+      await fresh.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+      assert.deepEqual(
+        await fresh.evaluate(() => {
+          const { tier, measured } = document.querySelector('[data-stage] canvas[data-own-context]').stage;
+          return { tier, measured };
+        }),
+        { tier: told.tier, measured: null }
+      );
+      await fresh.context().close();
+    }
+    assert.deepEqual(
+      [...new Set(given.map((one) => one.tier))].length,
+      1,
+      `the tiers given were ${given.map((one) => one.tier).join(', ')}`
+    );
+    process.stdout.write(`(${given[0].tier}; the measurement took ${given.map((one) => one.measured.toFixed(1)).join(', ')} ms) `);
+  });
+
+  await step('A visitor who chooses another tier has the scene made again at it', async () => {
+    const chosen = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();
+    const said = [];
+    chosen.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+    await chosen.goto(origin);
+    await chosen.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+    await chosen.locator('button[data-sleeper="sam"]').click();
+    const drawn = () =>
+      chosen.evaluate(() => {
+        const { tier, showing } = document.querySelector('[data-stage] canvas[data-own-context]').stage;
+        return { tier, pixels: showing.pixels, pose: showing.pose };
+      });
+    const before = await drawn();
+    await chosen.getByRole('button', { name: 'Settings' }).click();
+    const detail = chosen.getByRole('radiogroup', { name: 'The scene’s detail' });
+    await detail.waitFor();
+    // The sheet says what this computer was measured for, and shows it chosen.
+    assert.equal(
+      await detail.getByRole('radio', { checked: true }).textContent(),
+      { finest: 'Finest', fine: 'Fine', light: 'Light', lightest: 'Lightest' }[before.tier]
+    );
+    await detail.getByRole('radio', { name: 'Lightest', exact: true }).click();
+    await chosen.waitForFunction(
+      () => {
+        const made = document.querySelector('[data-stage] canvas[data-own-context]')?.stage;
+        return (
+          made?.tier === 'lightest' && made.showing.pose === 'upright' && document.querySelector('[data-stage]').dataset.stage === 'live'
+        );
+      },
+      null,
+      { timeout: 30_000 }
+    );
+    // The lightest tier draws one device pixel for a CSS pixel at most, where the finer ones draw two.
+    const after = await drawn();
+    assert.ok(after.pixels <= 1 + 1e-9, `the lightest tier drew ${after.pixels} device pixels`);
+    assert.ok(before.tier === 'lightest' || before.pixels > after.pixels);
+    assert.deepEqual(await chosen.evaluate(() => JSON.parse(localStorage.getItem('remulator:tier'))), { tier: 'lightest', by: 'chosen' });
+    if (shots) await chosen.screenshot({ path: `${shots}/tier-lightest.png` });
+    // And back to the finest: the choice holds over a reload.
+    await detail.getByRole('radio', { name: 'Finest', exact: true }).click();
+    await chosen.waitForFunction(() => document.querySelector('[data-stage] canvas[data-own-context]')?.stage?.tier === 'finest', null, {
+      timeout: 30_000
+    });
+    await chosen.reload();
+    await chosen.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+    assert.equal(await chosen.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.tier), 'finest');
+    assert.deepEqual(said, []);
+    await chosen.context().close();
+  });
+
   await step('A scene whose GPU is taken from the page is made again, with the still shown meanwhile', async () => {
     const taken = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     const said = [];
