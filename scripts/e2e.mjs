@@ -440,6 +440,12 @@ try {
     await page.mouse.dblclick(200, 150);
     assert.deepEqual((await stageInfo()).showing.turned, turnedBefore);
 
+    // A beginner who has asked about nothing yet is shown that they can, where the pointer is: on a channel's label, here.
+    await page.locator('[data-trace-labels] button').first().hover();
+    await page.locator('[data-ask-hint]').waitFor();
+    assert.equal(await page.locator('[data-ask-hint]').textContent(), 'What is this?');
+    await page.mouse.move(700, 200);
+    await page.locator('[data-ask-hint]').waitFor({ state: 'detached' });
     // A beginner's fitting room: the band's own rows with nothing beside them, and four buttons along the top.
     const rows = await page.locator('[data-trace-deck] canvas').getAttribute('aria-label');
     assert.match(rows, /the 4 channels of the device \(Forehead band, 4 channels\)/);
@@ -532,6 +538,16 @@ try {
         const word = moment === 'spindle' ? 'Spindle' : 'K-complex';
         await page.locator(`[data-trace-marks] li[title="${word}"]`).first().waitFor({ timeout: 10_000 });
       }
+      if (moment === 'spindle') {
+        // What the caption speaks of says what it is when it is asked, and the guide is where it was.
+        await guide.getByRole('button', { name: 'What is a spindle?' }).click();
+        const answer = page.locator('[data-answer-to="event:spindle"]');
+        await answer.waitFor();
+        assert.match(await answer.textContent(), /^SpindleA short burst of a faster rhythm/);
+        await page.keyboard.press('Escape');
+        await answer.waitFor({ state: 'detached' });
+        assert.equal(await at(), 'spindle');
+      }
       if (moment === 'deep')
         await page.waitForFunction(() =>
           /Deep sleep \(N3\)$/.test(document.querySelector('[data-transport] [role="slider"]').getAttribute('aria-valuetext'))
@@ -591,7 +607,8 @@ try {
     // A stage is said in words, with its letter after: beside the clock, and to a reader that speaks.
     const said = page.locator('[data-stage-said]');
     assert.equal(await said.getAttribute('data-stage-said'), 'words');
-    assert.match(await said.textContent(), /Awake \(W\)$/);
+    // (What is seen of it: the words that say what a press does are for a reader that speaks.)
+    assert.match(await said.innerText(), /Awake \(W\)$/);
     assert.match(await slider.getAttribute('aria-valuetext'), /, Awake \(W\)$/);
     // The line over the traces says what is happening. "Why this stage?" gives the rule it was scored by, and the
     // same press gives the plain words back.
@@ -609,6 +626,13 @@ try {
     // So does the page in words, for anyone who cannot see it.
     assert.match(await page.locator('[data-trace-deck] canvas').getAttribute('aria-label'), /On this page: Awake \(W\)\. /);
     if (shots) await page.screenshot({ path: `${shots}/beginner-night.png` });
+
+    // Something was asked about in the guide: the hint that things can be asked about is not shown again.
+    await page.locator('[data-trace-labels] button').first().hover();
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('[data-ask-hint]').count(), 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem('remulator:asked')), 'yes');
+    await page.mouse.move(700, 200);
 
     // Over the traces: how tall they are and whether what happened is marked. The length of a page and which way
     // is up are behind "More", and go back behind it.
@@ -684,7 +708,7 @@ try {
     // The stage by its letter, and the line over the traces as the rule: with the plain words a press away.
     const said = page.locator('[data-stage-said]');
     assert.equal(await said.getAttribute('data-stage-said'), 'letters');
-    assert.match(await said.textContent(), /\dW$/);
+    assert.match(await said.innerText(), /\d\sW$/);
     assert.match(await page.locator('[data-transport] [role="slider"]').getAttribute('aria-valuetext'), /, W$/);
     const line = page.locator('[data-epoch-rule]');
     assert.equal(await line.getAttribute('data-said'), 'rule');
@@ -714,6 +738,150 @@ try {
     assert.equal(await band.getByRole('radiogroup', { name: 'The fit' }).count(), 0);
     await page.keyboard.press('Escape');
     await band.waitFor({ state: 'detached' });
+  });
+
+  await step('A thing says what it is where it stands: a stage, a label, a number, a mark, a control', async () => {
+    const answer = page.locator('[data-answer-to]');
+    const slider = page.locator('[data-transport] [role="slider"]');
+    const focused = (selector) => page.evaluate((selector) => document.activeElement?.matches(selector) ?? false, selector);
+    // The stage beside the clock. The answer is a dialog with a name; the focus goes into it, and Escape gives it back.
+    await page.locator('[data-stage-said]').click();
+    await answer.waitFor();
+    assert.equal(await answer.getAttribute('data-answer-to'), 'stage:W');
+    assert.equal(await answer.getAttribute('role'), 'dialog');
+    assert.match(await answer.textContent(), /^Awake \(W\)Awake, or awake again for a while in the night\./);
+    assert.equal(await page.evaluate(() => document.activeElement?.closest('[data-answer-to]') !== null), true);
+    // The thing is marked for as long as its answer is open.
+    assert.equal(await page.locator('[data-stage-said]').getAttribute('data-asking'), '');
+    await page.keyboard.press('Escape');
+    await answer.waitFor({ state: 'detached' });
+    assert.equal(await focused('[data-stage-said]'), true);
+    assert.equal(await page.locator('[data-asking]').count(), 0);
+
+    // A channel's label: where its two places are, what that part of the head shows, and how they touch at this moment.
+    await page.locator('[data-trace-labels] button').nth(1).click();
+    await answer.waitFor();
+    assert.match(
+      await answer.textContent(),
+      /^AF7One channel is the difference between two places\. This one: the left of the forehead, toward the temple \(AF7\), measured against the middle of the forehead \(Fpz\)\./
+    );
+    assert.match(
+      await answer.locator('[data-answer-here]').textContent(),
+      /^This one\. At this moment AF7 (touches (well|fairly|poorly)|is off) \(\d+(\.\d)? [kM]Ω\), and Fpz (touches (well|fairly|poorly)|is off) \(\d+(\.\d)? [kM]Ω\)\.$/
+    );
+    if (shots) await page.screenshot({ path: `${shots}/ask-label.png` });
+    // A press on another thing asks about that one; a second press on the same thing puts its answer away.
+    await page.locator('[data-scale]').click();
+    await page.locator('[data-answer-to="unit:uV"]').waitFor();
+    assert.match(await answer.textContent(), /^Microvolt \(µV\)A millionth of a volt\./);
+    await page.locator('[data-scale]').click();
+    await answer.waitFor({ state: 'detached' });
+    // Each has a finger's room, though the rows may be closer than that: a press between two labels is taken for the nearer.
+    const rows = await page
+      .locator('[data-trace-labels] button')
+      .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
+    assert.ok(
+      rows.every((height) => height >= 44),
+      `${rows}`
+    );
+    await page
+      .locator('[data-trace-labels] button')
+      .last()
+      .click({ position: { x: 30, y: 36 } });
+    await page.locator('[data-answer-to="control:polarity"]').waitFor();
+    assert.match(await answer.textContent(), /negative is drawn upward/);
+    await page.keyboard.press('Escape');
+    await answer.waitFor({ state: 'detached' });
+    // The labels are one stop for the Tab key, and the arrows go from one to the next.
+    await page.locator('[data-trace-labels] button').first().focus();
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await focused('[data-ask="channel:forehead-4:AF7"]'), true);
+    // (Four channels, and the line that says which way is up.)
+    assert.deepEqual(
+      await page.locator('[data-trace-labels] button').evaluateAll((buttons) => buttons.map((button) => button.tabIndex)),
+      [-1, 0, -1, -1, -1]
+    );
+    // The question mark asks about whatever has the focus.
+    await page.keyboard.press('?');
+    await page.locator('[data-answer-to="channel:forehead-4:AF7"]').waitFor();
+    await page.keyboard.press('Escape');
+    await answer.waitFor({ state: 'detached' });
+
+    // A mark over the traces: what kind of thing it is, and this one in its own numbers.
+    await slider.focus();
+    const spindles = page.locator('[data-trace-marks] li[title="Spindle"] button');
+    for (let pages = 0; pages < 80 && (await spindles.count()) === 0; pages += 1) await page.keyboard.press('ArrowRight');
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
+    await spindles.first().click();
+    await answer.waitFor();
+    const first = await answer.getAttribute('data-answer-to');
+    assert.match(first, /^event:spindle:\d+$/);
+    assert.match(await answer.textContent(), /^SpindleA short burst of a faster rhythm/);
+    assert.match(
+      await answer.locator('[data-answer-here]').textContent(),
+      /^This one\. \d+\.\d Hz for \d\.\d s, \d+ µV at its largest\. The (faster|slower) kind/
+    );
+    if (shots) await page.screenshot({ path: `${shots}/ask-mark.png` });
+    // "See another" goes to the next one in the night: the night is there, and the answer is of that one.
+    const was = Number(await slider.getAttribute('aria-valuenow'));
+    await answer.locator('[data-answer-another]').click();
+    await page.waitForFunction((first) => {
+      const now = document.querySelector('[data-answer-to]')?.getAttribute('data-answer-to');
+      return now && now !== first && document.querySelector(`[data-ask="${now}"]`) !== null;
+    }, first);
+    assert.match(await answer.getAttribute('data-answer-to'), /^event:spindle:\d+$/);
+    assert.ok(Number(await slider.getAttribute('aria-valuenow')) > was, 'the night has gone on to the next spindle');
+    await page.keyboard.press('Escape');
+    await answer.waitFor({ state: 'detached' });
+    // A mark is a few pixels tall, and has a finger's room about it: a press that lands just under one is taken for
+    // the mark it is nearest.
+    const bar = await page.locator('[data-trace-marks] li[title="Spindle"]').first().boundingBox();
+    assert.ok(bar.height < 8, `a mark is ${bar.height} px tall`);
+    assert.ok((await spindles.first().boundingBox()).height >= 44);
+    await page.mouse.click(bar.x + bar.width / 2, bar.y + bar.height + 12);
+    await answer.waitFor();
+    assert.match(await answer.getAttribute('data-answer-to'), /^event:/);
+    await page.keyboard.press('Escape');
+    await answer.waitFor({ state: 'detached' });
+
+    // A control does its own work at a press. It says what it is for at a question mark while it has the focus…
+    const marks = page.locator('[data-deck-tools] [data-action="marks"]');
+    const shown = await marks.getAttribute('aria-pressed');
+    await marks.focus();
+    await page.keyboard.press('?');
+    await page.locator('[data-answer-to="control:marks"]').waitFor();
+    assert.match(await answer.textContent(), /^Mark what happened, or hide the marksMarks over the traces show where the engine made/);
+    await page.keyboard.press('Escape');
+    await answer.waitFor({ state: 'detached' });
+    assert.equal(await focused('[data-action="marks"]'), true);
+    // …at a press while the question mark is held down…
+    const polarity = page.locator('[data-deck-tools] [data-action="polarity"]');
+    await page.keyboard.down('?');
+    await polarity.click();
+    await page.keyboard.up('?');
+    await page.locator('[data-answer-to="control:polarity"]').waitFor();
+    assert.equal(await polarity.getAttribute('aria-pressed'), 'false');
+    await page.keyboard.press('Escape');
+    await answer.waitFor({ state: 'detached' });
+    // …and at a press that is held. None of the three does what the control does.
+    const held = await marks.boundingBox();
+    await page.mouse.move(held.x + held.width / 2, held.y + held.height / 2);
+    await page.mouse.down();
+    await page.locator('[data-answer-to="control:marks"]').waitFor({ timeout: 3000 });
+    await page.mouse.up();
+    assert.equal(await marks.getAttribute('aria-pressed'), shown);
+    await page.keyboard.press('Escape');
+    await answer.waitFor({ state: 'detached' });
+    // A press that is not held still does the control's work.
+    await marks.click();
+    assert.notEqual(await marks.getAttribute('aria-pressed'), shown);
+    await marks.click();
+    assert.equal(await marks.getAttribute('aria-pressed'), shown);
+    assert.equal(await answer.count(), 0);
+
+    // Back to lights-out, for the steps that follow.
+    await slider.focus();
+    await page.keyboard.press('Home');
   });
 
   await step('Nothing is drawn in the bedroom while the night stands still', async () => {
