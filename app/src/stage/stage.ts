@@ -224,6 +224,8 @@ export interface Stage {
    * sleeper who turns over. A frame in which the sleeper only breathed is not quick.
    */
   onFrame(listener: (quick: boolean) => void): () => void;
+  /** Draws one frame more, of a scene in which nothing is seen to move: for whoever keeps a picture of the scene and is owed one. */
+  look(): void;
   /** The scene as an image, framed as the still is whatever part of the window is free just now, and drawn afresh for it. */
   capture(type?: string, quality?: number): Promise<Blob>;
   /**
@@ -1015,6 +1017,9 @@ export async function createStage({
     onFrame(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    look() {
+      schedule(true);
     },
     capture(type = 'image/png', quality) {
       // Framed as the still is, with the camera where its place puts it, drawn, and then put back as it was: on its way or at rest.

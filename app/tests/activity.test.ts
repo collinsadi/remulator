@@ -1,54 +1,86 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LOOKS, sceneDrew, sceneMoving } from '../src/stage/activity';
+import { LOOKS, drawsAgainBy, onLook, sceneDrew, sceneLooked } from '../src/stage/activity';
 
 describe('when the glass looks at the scene', () => {
+  let from = 0;
   beforeEach(() => {
     vi.useFakeTimers();
-    // Whatever an earlier test left: the glass is at rest.
-    vi.advanceTimersByTime(1000);
+    // Each test begins long after the last look of the one before it.
+    from += 100_000;
   });
-  afterEach(() => vi.useRealTimers());
-
-  it('looks at every frame of a scene that moves quickly, and for a moment after the last', () => {
-    expect(sceneMoving()).toBe(false);
-    for (let frame = 0; frame < 30; frame += 1) {
-      expect(sceneDrew(true, 10_000 + frame * 16.7)).toBe(true);
-      expect(sceneMoving()).toBe(true);
-      vi.advanceTimersByTime(16);
-    }
-    vi.advanceTimersByTime(240);
-    expect(sceneMoving()).toBe(false);
+  afterEach(() => {
+    drawsAgainBy(null);
+    vi.useRealTimers();
   });
 
-  it('looks at a scene that only breathes once a second or so, and no oftener', () => {
+  it('looks at a scene that moves quickly eight times a second, and at no frame between', () => {
     let looks = 0;
-    let looking = 0;
-    const frames = 240;
-    for (let frame = 0; frame < frames; frame += 1) {
-      if (sceneDrew(false, 20_000 + frame * 16.7)) looks += 1;
-      if (sceneMoving()) looking += 1;
-      vi.advanceTimersByTime(16.7);
-    }
-    // Four seconds of frames: a look each time one is due, each of a frame or three.
-    const times = (frames * 16.7) / LOOKS.every;
-    expect(looks).toBeGreaterThanOrEqual(times - 1);
-    expect(looks).toBeLessThanOrEqual(3 * (times + 1));
-    expect(looking).toBeLessThan(frames / 4);
-    vi.advanceTimersByTime(100);
-    expect(sceneMoving()).toBe(false);
+    for (let frame = 0; frame < 120; frame += 1) if (sceneDrew(true, from + frame * 16.7)) looks += 1;
+    // Two seconds of frames.
+    expect(looks).toBeGreaterThanOrEqual(2000 / LOOKS.quick - 2);
+    expect(looks).toBeLessThanOrEqual(2000 / LOOKS.quick + 1);
   });
 
-  it('takes a gentle frame in while it is looking at something quick, and goes on resting when that is over', () => {
-    expect(sceneDrew(true, 30_000)).toBe(true);
-    vi.advanceTimersByTime(100);
-    // Still looking: the gentle frame is seen, and does not keep the glass looking any longer.
-    expect(sceneDrew(false, 30_100)).toBe(true);
-    vi.advanceTimersByTime(160);
-    expect(sceneMoving()).toBe(false);
+  it('looks at a scene that only breathes once a second, and no oftener', () => {
+    let looks = 0;
+    for (let frame = 0; frame < 240; frame += 1) if (sceneDrew(false, from + frame * 16.7)) looks += 1;
+    // Four seconds of frames.
+    expect(looks).toBeGreaterThanOrEqual(4);
+    expect(looks).toBeLessThanOrEqual(5);
+  });
+
+  it('tells those who look once the frame has been told to everyone, and says meanwhile that this frame is looked at', async () => {
+    const told: string[] = [];
+    const stop = onLook(() => told.push('look'));
+    expect(sceneLooked()).toBe(false);
+    expect(sceneDrew(true, from)).toBe(true);
+    // Whoever keeps a picture of the scene is told of the frame after this, in the same turn: it is a frame to keep.
+    expect(sceneLooked()).toBe(true);
+    expect(told).toEqual([]);
+    await Promise.resolve();
+    expect(told).toEqual(['look']);
+    expect(sceneLooked()).toBe(false);
+    // A frame that is passed over tells nobody.
+    expect(sceneDrew(true, from + 20)).toBe(false);
+    expect(sceneLooked()).toBe(false);
+    await Promise.resolve();
+    expect(told).toEqual(['look']);
+    stop();
+    sceneDrew(true, from + 1000);
+    await Promise.resolve();
+    expect(told).toEqual(['look']);
+  });
+
+  it('asks the scene for one frame more when the last of a movement was passed over, and looks at that one', () => {
+    const asked = vi.fn();
+    drawsAgainBy(asked);
+    expect(sceneDrew(true, from)).toBe(true);
+    // The movement ends on a frame that came too soon after the last look.
+    expect(sceneDrew(true, from + 40)).toBe(false);
+    expect(asked).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(LOOKS.quick);
+    expect(asked).toHaveBeenCalledTimes(1);
+    // The frame it draws for that is looked at, though nothing in it is seen to move, and nothing more is owed.
+    expect(sceneDrew(false, from + 140)).toBe(true);
+    vi.advanceTimersByTime(5000);
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for no frame when one comes by itself in time', () => {
+    const asked = vi.fn();
+    drawsAgainBy(asked);
+    expect(sceneDrew(true, from)).toBe(true);
+    expect(sceneDrew(true, from + 60)).toBe(false);
+    vi.advanceTimersByTime(60);
+    // A frame of the scene's own, an eighth of a second after the look: it is looked at, and the asking is called off.
+    expect(sceneDrew(true, from + 126)).toBe(true);
+    vi.advanceTimersByTime(5000);
+    expect(asked).not.toHaveBeenCalled();
   });
 
   it('says a frame is quick where nothing is said of it', () => {
-    expect(sceneDrew()).toBe(true);
-    expect(sceneMoving()).toBe(true);
+    vi.setSystemTime(from);
+    expect(sceneDrew(undefined, from)).toBe(true);
+    expect(sceneDrew(undefined, from + LOOKS.quick + 1)).toBe(true);
   });
 });

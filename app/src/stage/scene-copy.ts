@@ -6,7 +6,7 @@
 // in, in the same task that drew it. The kit reads the copy; the scene's canvas is marked for it
 // to skip. Nothing is copied while the scene is still, nothing at all when no glass is drawn, and
 // of a scene that moves gently only the frames the glass looks at.
-import { sceneMoving } from './activity';
+import { sceneLooked } from './activity';
 import type { Stage } from './stage';
 
 export interface SceneCopyOptions {
@@ -32,7 +32,7 @@ export function keepSceneCopy({ stage, source, copy, scale = 1 }: SceneCopyOptio
 
   const stop = stage.onFrame(() => {
     // Whoever says when the glass looks has heard of this frame already: it was told of the stage first.
-    if (!sceneMoving()) return;
+    if (!sceneLooked()) return;
     fit();
     context.drawImage(source, 0, 0, copy.width, copy.height);
   });

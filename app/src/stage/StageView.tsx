@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { sceneDrew } from './activity';
+import { lookAgain } from '@/glass/SceneGlass';
+import { drawsAgainBy, onLook, sceneDrew } from './activity';
 import {
   fileOf,
   onAsked,
@@ -81,6 +82,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     const element = canvas.current!;
     let stage: Stage | undefined;
     let stopCopy: (() => void) | undefined;
+    let stopLooks: (() => void) | undefined;
     let stopAsked: (() => void) | undefined;
     let stopBody: (() => void) | undefined;
     let stopClock: (() => void) | undefined;
@@ -133,6 +135,9 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         stage = made;
         element.stage = made;
         made.onFrame(sceneDrew);
+        // The glass over the scene is asked to look each time a look is due, and the scene to draw a frame for a look it is owed.
+        stopLooks = onLook(lookAgain);
+        drawsAgainBy(() => made.look());
         // With the plain look no glass is drawn, so nothing needs a copy of the scene.
         if (!document.documentElement.hasAttribute('data-plain') && copy.current) {
           stopCopy = keepSceneCopy({ stage: made, source: element, copy: copy.current });
@@ -245,6 +250,8 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       resume?.();
       tellArrival(null);
       stopCopy?.();
+      stopLooks?.();
+      drawsAgainBy(null);
       element.stage = undefined;
       stage?.dispose();
     };
@@ -264,7 +271,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       </p>
       <img src="./poster.webp" alt="" className={`absolute inset-0 size-full object-cover ${settled ? 'invisible' : ''}`} />
       {/* What the glass reads: a copy of each finished frame. It lies under the scene, never seen. */}
-      <canvas ref={copy} aria-hidden className={`absolute inset-0 size-full ${settled ? '' : 'opacity-0'}`} />
+      <canvas ref={copy} aria-hidden data-scene-copy="" className={`absolute inset-0 size-full ${settled ? '' : 'opacity-0'}`} />
       <canvas
         key={`${life} ${tier ?? ''}`}
         ref={canvas}
