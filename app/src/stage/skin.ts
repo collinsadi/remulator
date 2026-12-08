@@ -28,7 +28,8 @@ import {
   smoothstep,
   texture,
   uv,
-  vec3
+  vec3,
+  vec4
 } from 'three/tsl';
 
 /** How many pores lie side by side across the skin's square of texture, and how many of the fine hills between them. */
@@ -38,8 +39,8 @@ export const HILLS = 260;
 const PORE = 0.000022;
 const HILL = 0.00003;
 /** The oil on the skin: how much of a second highlight it gives, and how tight that is. */
-const OIL = 0.16;
-const OIL_DULL = 0.34;
+const OIL = 0.12;
+const OIL_DULL = 0.46;
 /** How thin flesh has to be, from 0 (thick) to 1 (none), before a lamp behind it begins to show, and where it shows in full. */
 const THIN_FROM = 0.72;
 const THIN_TO = 0.92;
@@ -48,7 +49,7 @@ const THIN_TO = 0.92;
  * of that, before a lamp's light is kept out of it too, where it is kept out most, and what share
  * of a lamp's light is left there. A lamp's shadows are too coarse to find the inside of a nostril.
  */
-const HOLLOW = { from: 0.62, to: 0.22, left: 0.22 };
+const HOLLOW = { from: 0.4, to: 0.14, left: 0.25 };
 /** What comes through thin flesh from a lamp behind it, in red, green and blue. */
 const THROUGH = [0.85, 0.2, 0.1] as const;
 /** The most of it, seen straight along the lamp's light: an ear with a lamp behind it glows, and is no lamp itself. */
@@ -78,8 +79,14 @@ export const relieved = (height: THREE.Node<'float'>): THREE.Node<'vec3'> =>
 /**
  * The material that draws skin, from the plain one a file gives it. `thin` is the picture of how
  * much flesh lies behind the skin, where the file has one: white for thick, black for thin.
+ * `tone` is what the skin's own colour is to be taken by, red, green and blue: a body whose
+ * picture is paler than its head's is toned to the head.
  */
-export function skinOf(plain: THREE.Material, thin: THREE.Texture | null): THREE.MeshSSSNodeMaterial {
+export function skinOf(
+  plain: THREE.Material,
+  thin: THREE.Texture | null,
+  tone?: readonly [number, number, number]
+): THREE.MeshSSSNodeMaterial {
   const material = new THREE.MeshSSSNodeMaterial();
   for (const key in plain) {
     if (key !== 'type' && key !== 'uuid' && key !== 'id')
@@ -96,6 +103,9 @@ export function skinOf(plain: THREE.Material, thin: THREE.Texture | null): THREE
         .mul(1 - HOLLOW.left)
         .add(HOLLOW.left)
     );
+    if (tone) material.colorNode = material.colorNode.mul(vec4(...tone, 1));
+  } else if (tone) {
+    material.color = material.color.clone().multiply(new THREE.Color().setRGB(...tone, THREE.LinearSRGBColorSpace));
   }
 
   // The relief: pits where the pores are, on low hills. Each is left out once it is finer than the picture can show.

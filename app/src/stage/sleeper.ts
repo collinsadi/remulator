@@ -151,21 +151,37 @@ export interface Sleeper {
   reach(): THREE.Box3;
 }
 
-/** How light a picture is: the mean of what it gives back of the light, as a share, counted over a small copy of it. Nothing where there is none. */
-function lightness(image: CanvasImageSource | undefined): number | null {
+/** How far a body's skin may be toned toward its head's: no part of its colour is taken by less than the least of these, or by more than the most. */
+const TONED = { least: 0.45, most: 1.6 };
+
+/**
+ * The colour of a skin's picture: the mean of what it gives back of red, green and blue light,
+ * each as a share, counted over a small copy of it and only where there is skin (a picture's
+ * unused corners are black). Nothing where there is no picture.
+ */
+function toneOf(image: CanvasImageSource | undefined): [number, number, number] | null {
   if (!image) return null;
+  const size = 64;
   const canvas = document.createElement('canvas');
-  canvas.width = 32;
-  canvas.height = 32;
+  canvas.width = size;
+  canvas.height = size;
   const pen = canvas.getContext('2d', { willReadFrequently: true });
   if (!pen) return null;
-  pen.drawImage(image, 0, 0, 32, 32);
-  const { data } = pen.getImageData(0, 0, 32, 32);
+  pen.drawImage(image, 0, 0, size, size);
+  const { data } = pen.getImageData(0, 0, size, size);
   // The picture is kept as the eye sees it: what a surface gives back is the square of that, or nearly.
   const lit = (value: number): number => (value <= 10.31 ? value / 3294.6 : ((value / 255 + 0.055) / 1.055) ** 2.4);
-  let sum = 0;
-  for (let at = 0; at < data.length; at += 4) sum += 0.2126 * lit(data[at]!) + 0.7152 * lit(data[at + 1]!) + 0.0722 * lit(data[at + 2]!);
-  return sum / (data.length / 4);
+  const sum = [0, 0, 0];
+  let count = 0;
+  for (let at = 0; at < data.length; at += 4) {
+    const [red, green, blue] = [lit(data[at]!), lit(data[at + 1]!), lit(data[at + 2]!)];
+    if (0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.004) continue;
+    sum[0]! += red;
+    sum[1]! += green;
+    sum[2]! += blue;
+    count += 1;
+  }
+  return count ? [sum[0]! / count, sum[1]! / count, sum[2]! / count] : null;
 }
 
 /**
@@ -217,8 +233,9 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
   // The head is the node that says how its eyes are shaped. Its skin is drawn by a material that
   // can be given steps of its own: the one the file gives it, as a node material.
   const lidEyes: [THREE.Object3D, LidEye][] = [];
-  // How light the head's skin is, once its picture has been looked at.
+  // How light the head's skin is, and of what colour, once its picture has been looked at.
   let light: number | null = null;
+  let headTone: readonly [number, number, number] | null = null;
   // Which way the top of the head is, and the balls of the eyes, which are shaded by the lids over them.
   const crown = new THREE.Vector3(0, 1, 0);
   const shaded: EyeShade[] = [];
@@ -258,16 +275,31 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
           if (lids && told.length) material.positionNode = lidsOverCorneas(told);
           mesh.material = material;
           if (mesh.isSkinnedMesh) heads.push({ node, skin: mesh, material });
-          light ??= lightness((plain as THREE.MeshStandardMaterial).map?.image as CanvasImageSource | undefined);
+          const picture = (plain as THREE.MeshStandardMaterial).map?.image as CanvasImageSource | undefined;
+          headTone ??= toneOf(picture);
+          light ??= headTone && 0.2126 * headTone[0] + 0.7152 * headTone[1] + 0.0722 * headTone[2];
         })
       );
     });
   });
   await Promise.all(pending);
-  // The hands and the feet are skin too, of the thickness of a hand.
+  // The hands and the feet are skin too, of the thickness of a hand. And they are the same
+  // person's as the face: where the body's picture is paler than the head's, or of another
+  // cast, it is toned to the head's.
   scene.traverse((node) => {
     const mesh = node as THREE.Mesh;
-    if (mesh.isMesh && (mesh.material as THREE.Material).name === 'body') mesh.material = skinOf(mesh.material as THREE.Material, null);
+    if (mesh.isMesh && (mesh.material as THREE.Material).name === 'body') {
+      const own = toneOf((mesh.material as THREE.MeshStandardMaterial).map?.image as CanvasImageSource | undefined);
+      const tone =
+        headTone && own
+          ? ([0, 1, 2].map((part) => Math.min(TONED.most, Math.max(TONED.least, headTone![part]! / own[part]!))) as [
+              number,
+              number,
+              number
+            ])
+          : undefined;
+      mesh.material = skinOf(mesh.material as THREE.Material, null, tone);
+    }
     // And what the sleeper wears is cloth.
     if (mesh.isMesh && CLOTHES.includes((mesh.material as THREE.Material).name)) mesh.material = clothOf(mesh.material as THREE.Material);
   });
