@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { contentSecurityPolicy } from '../app/policy.ts';
@@ -1708,6 +1709,28 @@ try {
       }
     }
     await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  await step('The first load is the shell alone: the workbench, the glass, the 3D and the engine come after it', async () => {
+    const manifest = JSON.parse(readFileSync('app/dist/.vite/manifest.json', 'utf8'));
+    // The entry script and all that loads with it at once.
+    const shell = new Set();
+    (function collect(chunk) {
+      if (!chunk || shell.has(chunk.file)) return;
+      shell.add(chunk.file);
+      for (const imported of chunk.imports ?? []) collect(manifest[imported]);
+    })(manifest['index.html']);
+    const weight = [...shell].reduce((sum, file) => sum + gzipSync(readFileSync(`app/dist/${file}`)).length, 0) / 1000;
+    // Well inside its budget of 250 kB, and watched closer than that: an import in the wrong place once doubled it, and nothing said so.
+    assert.ok(weight <= 100, `the shell is ${weight.toFixed(1)} kB gzipped`);
+    const later = Object.values(manifest)
+      .map((chunk) => chunk.file)
+      .filter((file) => file.endsWith('.js') && !shell.has(file));
+    for (const part of ['Workbench', 'stage', 'worker'])
+      assert.ok(
+        later.some((file) => file.includes(`/${part}-`)),
+        `${part} loads later`
+      );
   });
 
   await step('Nothing went wrong, and nothing went anywhere else', async () => {
