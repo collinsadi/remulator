@@ -133,7 +133,7 @@ export const BROWS: Crop = { length: 0.0025, layers: 6, across: 900, thick: 0.42
  * begins somewhere near the room's inner end and runs so much of its length. All in metres but
  * the tilt, which is radians above level.
  */
-export const LIE = { tilt: 0.38, row: 0.00034, room: 0.0062, runs: 0.72, thick: 0.00015, strays: 0.5 };
+export const LIE = { tilt: 0.38, row: 0.0003, room: 0.0046, runs: 0.86, thick: 0.00012, strays: 0.7 };
 
 /** How dark the skin is under a full crop of hair, against bare skin: the hair's own shade lies on it. */
 export function shadeUnder(crop: Crop | null): number {
@@ -309,7 +309,10 @@ export function cropOn(
     return smoothstep(edge.sub(0.05), edge.add(0.05), grown.mul(crop.density * MAT.covers)).mul(step(up, MAT.deep));
   };
   const facing = smoothstep(ALONG.to, ALONG.from, normalView.z.abs());
-  const hairs = channel === 1 ? Fn(() => lying(0).max(lying(0.5)))() : Fn(() => strand(0).max(strand(0.5)).mul(facing).max(matted()))();
+  const hairs =
+    channel === 1
+      ? Fn(() => lying(0).max(lying(0.37)).max(lying(0.71)))()
+      : Fn(() => strand(0).max(strand(0.5)).mul(facing).max(matted()))();
   material.opacityNode = solid ? hairs.mul(solid) : hairs;
   material.alphaTest = 0.5;
   // The edge of each hair is smoothed by the samples the renderer takes within a pixel: a hair too
