@@ -149,6 +149,11 @@ export interface Sleeper {
   beforeFrame(): void;
   /** The room the sleeper takes up as it is posed. */
   reach(): THREE.Box3;
+  /**
+   * Where the sleeper's feet are on the floor, as it is posed: for each foot the heel and the
+   * toes, as X and Z. What stands on a floor darkens it close about where it stands.
+   */
+  stands(): [heelX: number, heelZ: number, toeX: number, toeZ: number][];
 }
 
 /** How far a body's skin may be toned toward its head's: no part of its colour is taken by less than the least of these, or by more than the most. */
@@ -534,6 +539,16 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
         eye.straight.set(0, 0, 1).transformDirection((joint.parent ?? joint).matrixWorld);
         crown.set(0, 1, 0).transformDirection((joint.parent ?? joint).matrixWorld);
       }
+    },
+    stands() {
+      scene.updateMatrixWorld(true);
+      return ['foot_L', 'foot_R'].flatMap((name) => {
+        const foot = joints.get(name);
+        if (!foot) return [];
+        // A foot's own axes: its sole is a little under its joint, its heel a little behind and its toes well in front.
+        const [heel, toes] = [foot.localToWorld(new THREE.Vector3(0, -0.04, -0.045)), foot.localToWorld(new THREE.Vector3(0, -0.04, 0.17))];
+        return [[heel.x, heel.z, toes.x, toes.z] as [number, number, number, number]];
+      });
     },
     reach() {
       scene.updateMatrixWorld(true);
