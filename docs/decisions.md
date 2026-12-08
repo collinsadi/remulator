@@ -1819,6 +1819,62 @@ whole, and the count would stand still for most of the wait. Letting the browser
 ahead while the loaders ask again: where nothing is cached, everything comes twice. Handing the loaders the bytes
 and no address: the model's loader takes addresses only.
 
+## A scene whose GPU is taken from the page is made again, over the still
+
+8 December 2026
+
+**Decided.** A browser can take the GPU from a page: a driver is started again, a laptop wakes, too many pages ask.
+The stage then draws nothing more and says so once. The still that the page opened with is shown again, the stage is
+let go, and another is made on a canvas of its own, with the sleeper, the band and the hour it had. This is done
+twice at most while a page is open. After that the still stays, and the night goes on without the moving scene, as
+it does in a browser that cannot draw one.
+
+**Why.** A scene that has lost its GPU is a black rectangle that never comes back, and the page looks broken though
+nothing in it is. The still is always there to fall back on, and a stage is made from what the page already knows.
+Twice, and not for ever: a GPU that keeps going is not brought back by asking again, and each new stage fetches and
+builds a sleeper.
+
+**How it is checked.** The built site is drawn with WebGL 2 and its context is lost on purpose: another scene comes
+in over the still with the sleeper seated. A WebGPU device cannot be lost on purpose in a way the renderer reports
+(it takes a device that was destroyed for one that was meant to be), so that path runs the same code and is not
+itself checked.
+
+## The glass looks at a scene that only breathes once a second
+
+8 December 2026
+
+**Decided.** Glass over the scene repaints what is behind it on every frame only while something in the scene is
+seen to move from one frame to the next: the camera goes somewhere, the light changes with a room or with an hour
+moved by hand, the sleeper sits up or turns over, a band comes down onto the head. While the sleeper only breathes,
+or their eyes move under their lids, or the hour goes by as a clock does, the glass looks once a second, for a
+frame or two. The stage says of each frame which kind it was, and the copy of the scene that the glass reads is
+kept only of the frames it looks at.
+
+**Why.** A night played for a minute with its traces open, on a laptop that had rested, dropped 36 frames in a
+hundred: 44 a second, where 60 are asked for. The page's own thread worked 11.2 ms for each frame. With plain
+controls and no glass, the same minute dropped none and the thread worked 3.7 ms. The glass was looking, sixty
+times a second, at a chest that rises by less than can be seen through it; and a night is that scene for hours.
+Looking four times a second still dropped 2.3 in a hundred (7.8 ms a frame): each look costs every piece of glass a
+picture, and beginning and ending a look costs more than the frames within it. Once a second drops 0.3 in a
+hundred (4.1 ms a frame, 59.8 frames a second), and is not seen: nothing behind the glass changes in a second by
+as much as the glass blurs.
+
+**How it is measured.** `npm run soak` plays a night and counts the page's frames: those that came at the screen's
+next refresh, those that missed it, the longest piece of work on the page's thread, how few pixels the stage came
+down to, and what is drawn while the night is paused. A frame is counted in time if it came no more than 20 ms
+after the one before. The first measure, 17.3 ms, failed a minute in which no frame missed its refresh: the
+browser's count of when a frame begins wanders a millisecond or two about a sixtieth of a second, and a frame that
+has missed comes twice that late, with nothing between. What is asked is unchanged: 95 frames in a hundred at the
+next refresh, and fewer than one in a hundred dropped.
+
+**What is not right yet.** A minute has been measured, and not ten. The rule knows two kinds of frame and nothing
+between: a light that changes fast while a night is played many times faster than a clock is looked at once a
+second.
+
+**Also considered.** Tinted glass in place of clear while a night plays: it costs nothing, and the room is no
+longer seen through the controls. A copy of the scene at half its size: the copy is not what costs. Fewer pixels
+for the stage: the stage was not what was late, and the rule that tries fewer found they did not help.
+
 ## The stage draws fewer pixels when its frames come late, where fewer help
 
 8 December 2026
