@@ -1182,9 +1182,10 @@ try {
       await sheet.waitFor({ state: 'detached' });
       await worn.locator('[data-deck][aria-busy="false"]').waitFor();
     };
+    // Locs and braids hang. This sleeper's hair is coily: worn loose it stands out from the head, and is drawn as a deep crop.
     for (const [way, drawn] of [
       ['Locs', 'long'],
-      ['Loose', 'long'],
+      ['Loose', 'crop'],
       ['Braids', 'long'],
       ['Shaved', 'crop'],
       ['Cropped', 'crop']
@@ -1194,7 +1195,7 @@ try {
         (drawn) => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.hair === drawn,
         drawn
       );
-      if (shots && drawn === 'long') {
+      if (shots && way !== 'Cropped' && way !== 'Shaved') {
         await worn.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.setView('face'));
         await worn.waitForTimeout(2500);
         await worn.screenshot({ path: `${shots}/hair-${way.toLowerCase()}.png` });
