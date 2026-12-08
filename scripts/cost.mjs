@@ -5,7 +5,9 @@
 // of the camera's places, and the bedroom at four hours of a night.
 //
 // A GPU that is asked for one frame now and then runs slowly to save power, and the time it then
-// takes says little: so the stage is kept drawing for a while before anything is counted.
+// takes says little: so the stage is kept drawing for a while before anything is counted. And a
+// laptop that has been working is slower than one that has not: the stage then draws fewer
+// pixels, and each line says how many it had come to.
 //
 //   npm run cost            build, open the site in Chrome, print the table
 //   HEADLESS=1 npm run cost
@@ -69,7 +71,9 @@ try {
         return {
           gpu: took.length ? took[Math.floor(took.length / 2)] : null,
           apart: apart.reduce((sum, one) => sum + one, 0) / Math.max(1, apart.length),
-          late: apart.filter((one) => one > 1.5 * budget).length / Math.max(1, apart.length)
+          late: apart.filter((one) => one > 1.5 * budget).length / Math.max(1, apart.length),
+          // The stage draws fewer pixels when its frames come late: how many it had come to by the end.
+          pixels: stage.showing.pixels
         };
       },
       [WARM, COUNTED, BUDGET]
@@ -82,7 +86,9 @@ try {
     rows.push({ room, what, took });
     const gpu = took.gpu === null ? 'not told' : `${took.gpu.toFixed(1).padStart(5)} ms`;
     const late = took.late > 0 ? `, ${(100 * took.late).toFixed(0)}% of them late` : '';
-    console.log(`  ${what.padEnd(40)} ${gpu}   frames ${took.apart.toFixed(1)} ms apart${late}`);
+    console.log(
+      `  ${what.padEnd(40)} ${gpu}   frames ${took.apart.toFixed(1)} ms apart${late}, at ${took.pixels.toFixed(2)} device pixels`
+    );
   };
   const look = (view, turn) =>
     page.evaluate(
