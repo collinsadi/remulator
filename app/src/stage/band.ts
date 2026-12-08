@@ -45,9 +45,9 @@ export interface WornBand {
 /** The band's measures, in metres but where said. */
 export const BAND = {
   /** How wide the strip is at the middle of the forehead, and at the back of the head. */
-  wide: [0.034, 0.026] as const,
+  wide: [0.026, 0.026] as const,
   /** How far above the line of its electrodes the middle of the strip is: they are in its lower part, and its lower edge is clear of the brows. */
-  above: 0.009,
+  above: 0.0075,
   thick: 0.0032,
   /** How far off the skin, or the hair, its inside lies. */
   lift: 0.0007,
