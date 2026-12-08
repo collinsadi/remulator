@@ -1083,12 +1083,13 @@ try {
       await route.continue().catch(() => undefined);
     });
     await slow.goto(origin);
-    const line = slow.locator('[data-arriving]');
-    await slow.locator('[data-arriving="coming"]').waitFor({ timeout: 30_000 });
+    // It is said over the scene itself, where the sleeper will be.
+    const line = slow.locator('[data-waiting="scene"]');
     const bar = line.getByRole('progressbar', { name: 'Loading the 3D scene' });
+    await bar.waitFor({ timeout: 30_000 });
     // The other files come: what is here grows, and is said in megabytes.
     await slow.waitForFunction(
-      () => Number(document.querySelector('[data-arriving] [role="progressbar"]')?.getAttribute('aria-valuenow')) > 20
+      () => Number(document.querySelector('[data-waiting="scene"] [role="progressbar"]')?.getAttribute('aria-valuenow')) > 20
     );
     assert.match(await bar.getAttribute('aria-valuetext'), /^[0-9]+\.[0-9] of [0-9]+\.[0-9] megabytes$/);
     assert.match(await line.textContent(), /The 3D scene\s*[0-9]+\.[0-9] of [0-9]+\.[0-9] MB/);
@@ -1096,21 +1097,128 @@ try {
     assert.ok(Number(await bar.getAttribute('aria-valuenow')) < 100);
     assert.equal(await stage(slow).getAttribute('data-stage'), 'poster');
     if (shots) await slow.screenshot({ path: `${shots}/arriving.png` });
-    // Stopped: the line says so, and the still stays, whatever comes afterwards.
+    // Stopped: the line goes, another beside the buttons says what is seen, and the still stays, whatever comes afterwards.
     await line.getByRole('button', { name: 'Stop loading the 3D scene' }).click();
-    await slow.locator('[data-arriving="stopped"]').waitFor();
-    assert.match(await line.textContent(), /The 3D scene is not loaded\. This is a still\./);
+    const stopped = slow.locator('[data-arriving="stopped"]');
+    await stopped.waitFor();
+    await line.waitFor({ state: 'detached' });
+    assert.match(await stopped.textContent(), /The 3D scene is not loaded\. This is a still\./);
     held = false;
     await slow.waitForTimeout(1500);
     assert.equal(await stage(slow).getAttribute('data-stage'), 'poster');
     if (shots) await slow.screenshot({ path: `${shots}/arriving-stopped.png` });
     // Asked for after all: it comes, the line goes, and the scene is live with the sleeper in it.
-    await line.getByRole('button', { name: 'Load the 3D scene' }).click();
+    await stopped.getByRole('button', { name: 'Load the 3D scene' }).click();
     await slow.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
     await line.waitFor({ state: 'detached' });
     assert.equal(await slow.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.pose), 'upright');
     assert.deepEqual(said, []);
     await slow.context().close();
+  });
+
+  await step('With the network and the processor slowed, the stage says what is waited for, and is never long without it', async () => {
+    const waited = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    waited.on(
+      'console',
+      (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+    );
+    waited.on('pageerror', (error) => problems.push(String(error)));
+    // A line of six megabits a second, and a processor a quarter as fast.
+    const slowed = await waited.context().newCDPSession(waited);
+    await slowed.send('Network.enable');
+    await slowed.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 80,
+      downloadThroughput: (6 * 1024 * 1024) / 8,
+      uploadThroughput: (1024 * 1024) / 8
+    });
+    await slowed.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    // The engine's own code is held back, so that the first night is not made at once.
+    let held = true;
+    await waited.route(/\/assets\/worker-[^/]+\.js$/, async (route) => {
+      while (held) await new Promise((resolve) => setTimeout(resolve, 100));
+      await route.continue().catch(() => undefined);
+    });
+    // Twenty times a second, from before the page's own code runs: what is waited for, and what is on the page to say so.
+    await waited.addInitScript(() => {
+      const kept = [];
+      window.kept = kept;
+      const look = () => {
+        const line = document.querySelector('[data-waiting]');
+        const waits = [];
+        if (!document.querySelector('[data-workbench]')) waits.push('the controls');
+        if (
+          document.querySelector('[data-stage]')?.getAttribute('data-stage') !== 'live' &&
+          !document.querySelector('[data-arriving="stopped"]')
+        )
+          waits.push('the scene');
+        if (document.querySelector('[data-skeleton], [data-deck][aria-busy="true"]')) waits.push('the night');
+        kept.push([
+          performance.now(),
+          waits.join(', '),
+          line && line.getBoundingClientRect().height > 0 ? line.textContent.replace(/\s+/g, ' ').trim() : ''
+        ]);
+      };
+      const start = () => {
+        look();
+        setInterval(look, 50);
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+      else start();
+    });
+    await waited.goto(origin);
+    await waited.locator('[data-stage="live"]').waitFor({ timeout: 120_000 });
+    await waited.locator('button[data-sleeper="sam"]').click();
+    await waited.getByRole('button', { name: 'Fit the band' }).click();
+    // The fitting room is waiting for its night: the outline of the traces is there, and the stage says why.
+    await waited.locator('[data-skeleton]').waitFor({ timeout: 30_000 });
+    await waited.locator('[data-waiting="night"]').waitFor({ timeout: 5000 });
+    if (shots) await waited.screenshot({ path: `${shots}/waiting-night.png` });
+    held = false;
+    await waited.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 120_000 });
+    await waited.locator('[data-waiting]').waitFor({ state: 'detached' });
+    await waited.getByRole('slider', { name: 'Slide to say good night' }).focus();
+    await waited.keyboard.press('End');
+    await waited.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 60_000 });
+    await waited.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 120_000 });
+    await waited.locator('[data-guide]').getByRole('button', { name: 'Skip the guide' }).click();
+    await waited.locator('[data-guide]').waitFor({ state: 'detached' });
+    await waited.waitForTimeout(1000);
+    // Another band, and then another night.
+    await waited.getByRole('button', { name: 'Band', exact: true }).click();
+    await waited.getByRole('dialog').waitFor();
+    await waited.getByRole('dialog').getByRole('radio').nth(1).click();
+    await waited.keyboard.press('Escape');
+    await waited.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 120_000 });
+    await waited.waitForTimeout(2000);
+    await waited.getByRole('button', { name: 'Night', exact: true }).click();
+    await waited.getByRole('dialog').waitFor();
+    await waited.getByRole('dialog').getByRole('button', { name: 'Make another' }).click();
+    await waited.keyboard.press('Escape');
+    await waited.waitForTimeout(3000);
+    const kept = await waited.evaluate(() => window.kept);
+    // The stretches in which something was waited for and nothing said so.
+    let [from, longest, where] = [null, 0, ''];
+    for (const [at, waits, line] of kept) {
+      if (waits && !line) from ??= [at, waits];
+      else if (from) {
+        if (at - from[0] > longest) [longest, where] = [at - from[0], `${from[1]}, ${(from[0] / 1000).toFixed(1)} s in`];
+        from = null;
+      }
+    }
+    assert.ok(from === null, 'the page was still waiting, with nothing said, when it was left');
+    assert.ok(longest <= 500, `${longest.toFixed(0)} ms went by with nothing said of ${where}`);
+    // Each thing that was waited for was said in its own words, and how much of the files had come was said in figures.
+    const lines = [...new Set(kept.map(([, , line]) => line.replace(/[0-9]+\.[0-9] of/, 'N of')).filter(Boolean))];
+    for (const wanted of [/^Starting the 3D scene/, /^The 3D scene ?N of [0-9]+\.[0-9] MB/, /^Building the 3D scene/, /^Making the night/])
+      assert.ok(
+        lines.some((line) => wanted.test(line)),
+        `${wanted} was not said: ${lines.join(' | ')}`
+      );
+    // And nothing is said once nothing is waited for.
+    assert.equal(await waited.locator('[data-waiting]').count(), 0);
+    if (shots) console.log(`\n    said: ${lines.join(' | ')}; the longest with nothing said, ${longest.toFixed(0)} ms`);
+    await waited.context().close();
   });
 
   await step('The head can be looked into: the cortex is there, and the page says that it is a model', async () => {
