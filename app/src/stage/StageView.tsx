@@ -1,6 +1,20 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { sceneDrew } from './activity';
-import { fileOf, onAsked, onBand, onBody, onClock, onContact, onFree, onThrough, onView, pullBand } from './asked';
+import {
+  fileOf,
+  onAsked,
+  onBand,
+  onBody,
+  onClock,
+  onContact,
+  onFree,
+  onLetArrive,
+  onThrough,
+  onView,
+  pullBand,
+  tellArrival
+} from './asked';
+import type { AskedSleeper } from './asked';
 import { handOn } from './hand';
 import { labelBand } from './labels';
 import type { Stage, StageOptions } from './stage';
@@ -51,8 +65,14 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     let stopLabels: (() => void) | undefined;
     let stopFree: (() => void) | undefined;
     let stopHand: (() => void) | undefined;
+    let stopArriving: (() => void) | undefined;
+    let stopLetArrive: (() => void) | undefined;
     let settle: ReturnType<typeof setTimeout> | undefined;
     let left = false;
+    // A visitor may stop the sleeper's files while they come: the still is then kept until they are asked for after all.
+    let held = false;
+    let coming = false;
+    let resume: (() => void) | undefined;
 
     // The 3D loads apart from the page, which is usable without it.
     Promise.all([import('./stage'), import('./scene-copy')])
@@ -67,15 +87,44 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         if (!document.documentElement.hasAttribute('data-plain') && copy.current) {
           stopCopy = keepSceneCopy({ stage: made, source: element, copy: copy.current });
         }
+        // How much of the sleeper's files has come is told to whoever shows it.
+        stopArriving = made.onArriving((now) => {
+          coming = now !== null;
+          tellArrival(now ? { state: 'coming', ...now } : held ? { state: 'stopped' } : null);
+        });
         // Whoever the workbench asks for is seated in the room, now and whenever it asks again.
+        let last: AskedSleeper | null = null;
+        const seat = (sleeper: AskedSleeper | null): Promise<void> => {
+          const address = sleeper && fileOf(sleeper.id);
+          return made.setSleeper(address ? { address, hair: sleeper.hair } : null);
+        };
         const first = new Promise<void>((done) => {
           stopAsked = onAsked((sleeper) => {
-            const address = sleeper && fileOf(sleeper.id);
-            const settled = made.setSleeper(address ? { address, hair: sleeper.hair } : null);
-            if (address) void settled.then(done);
+            last = sleeper;
+            if (held) return;
+            const settled = seat(sleeper);
+            if (sleeper && fileOf(sleeper.id)) void settled.then(done);
           });
         });
-        if (seated) await Promise.race([first, new Promise((done) => setTimeout(done, SEATED_WITHIN_MS))]);
+        stopLetArrive = onLetArrive((go) => {
+          if (go === !held) return;
+          held = !go;
+          if (go) void seat(last).then(() => resume?.());
+          else {
+            void made.setSleeper(null);
+            tellArrival({ state: 'stopped' });
+          }
+        });
+        if (seated) {
+          await Promise.race([first, new Promise((done) => setTimeout(done, SEATED_WITHIN_MS))]);
+          // Files that are on their way are waited for: the still is of the sleeper, and the room without them is not.
+          if (coming) await first;
+          // And a visitor who has stopped them keeps the still.
+          while (held && !left)
+            await new Promise<void>((go) => {
+              resume = go;
+            });
+        }
         if (left) return;
         // And does, at each moment of the night, what the engine says the body is doing, in a
         // bedroom that is lit as the clock has it then.
@@ -136,6 +185,10 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       stopLabels?.();
       stopFree?.();
       stopHand?.();
+      stopArriving?.();
+      stopLetArrive?.();
+      resume?.();
+      tellArrival(null);
       stopCopy?.();
       element.stage = undefined;
       stage?.dispose();

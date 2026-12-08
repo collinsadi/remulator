@@ -55,6 +55,7 @@ import { Dock, type DockItem } from '@/ui/Dock';
 import { Palette } from '@/ui/Palette';
 import { radioKeys } from '@/ui/radio-keys';
 import { DeckSkeleton, ErrorBox } from '@/ui/States';
+import { Arriving } from './Arriving';
 import { CHECKS, Checks, PutOnBand, WhoSleeps } from './FirstNight';
 import { Guide } from './Guide';
 import { useCovered } from './useCovered';
@@ -297,6 +298,7 @@ export default function Workbench() {
   return (
     <>
       <div className="absolute top-0 right-0 z-10 flex max-w-full flex-wrap items-center justify-end gap-2.5 p-5">
+        <Arriving />
         {/* On a narrow screen the word goes under the buttons, where it does not cover the name of the page. */}
         {word && (
           <p

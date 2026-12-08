@@ -40,6 +40,42 @@ export function fileOf(id: string): string | null {
   return BUILT.includes(id) ? `./pack/sleepers/${id}/sleeper.gltf` : null;
 }
 
+/**
+ * How a sleeper's files are arriving: coming, with how many bytes of them are here and how many
+ * there are in all, or stopped by the visitor before all were here. Nothing, when none are on
+ * their way: they are here, or none were asked for.
+ */
+export type Arrival = { state: 'coming'; come: number; all: number } | { state: 'stopped' } | null;
+
+let arrival: Arrival = null;
+const awaiting = new Set<(arrival: Arrival) => void>();
+
+/** Says how the sleeper's files are arriving. The stage says it. */
+export function tellArrival(next: Arrival): void {
+  arrival = next;
+  for (const one of awaiting) one(next);
+}
+
+/** Hears how the sleeper's files are arriving, beginning with what was said last. Gives back how to stop hearing. */
+export function onArrival(hearer: (arrival: Arrival) => void): () => void {
+  awaiting.add(hearer);
+  hearer(arrival);
+  return () => awaiting.delete(hearer);
+}
+
+const fetchers = new Set<(go: boolean) => void>();
+
+/** Asks the stage to give up the files that are still coming (false), or to fetch them after all (true). */
+export function letArrive(go: boolean): void {
+  for (const fetcher of fetchers) fetcher(go);
+}
+
+/** Hears whether the files are to come. Gives back how to stop hearing. */
+export function onLetArrive(fetcher: (go: boolean) => void): () => void {
+  fetchers.add(fetcher);
+  return () => fetchers.delete(fetcher);
+}
+
 let body: BodyState | null = null;
 const watchers = new Set<(body: BodyState | null) => void>();
 
