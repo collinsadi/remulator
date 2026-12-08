@@ -144,6 +144,17 @@ async function everyScreen(page, label) {
   await page.locator('[data-guide]').waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Pause' }).click();
   await check(page, at('the night'));
+  // A thing that is asked about answers beside itself: the stage by the clock, and a channel's label.
+  await page.locator('[data-stage-said]').click();
+  await page.locator('[data-answer-to]').waitFor();
+  await check(page, at('the night, with a stage asked about'));
+  await page.keyboard.press('Escape');
+  await page.locator('[data-answer-to]').waitFor({ state: 'detached' });
+  await page.locator('[data-trace-labels] button').first().click();
+  await page.locator('[data-answer-to]').waitFor();
+  await check(page, at('the night, with a channel asked about'));
+  await page.keyboard.press('Escape');
+  await page.locator('[data-answer-to]').waitFor({ state: 'detached' });
   // What a beginner is shown first has the rest a press away: the rule behind the stage, and the tools that were folded.
   await page.locator('[data-epoch-rule]').getByRole('button', { name: 'Why this stage?' }).click();
   await page.locator('[data-deck-tools] [data-action="tools"]').click();
@@ -333,6 +344,18 @@ try {
   assert.ok(
     Number(await page.locator('[data-transport] [role="slider"]').getAttribute('aria-valuenow')) > before,
     'the arrows move through the night'
+  );
+  // A thing is asked about with the keys: Enter on the stage beside the clock, and Escape gives the focus back.
+  await tabTo('[data-stage-said]');
+  assert.ok(await focusShows(), 'what has the focus is outlined');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-answer-to]').waitFor();
+  assert.ok(await page.evaluate(() => document.activeElement?.closest('[data-answer-to]') !== null), 'the focus goes into the answer');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-answer-to]').waitFor({ state: 'detached' });
+  assert.ok(
+    await page.evaluate(() => document.activeElement?.matches('[data-stage-said]') ?? false),
+    'the focus goes back to what was asked about'
   );
   await tabTo('[data-dock] button');
   await page.keyboard.press('Enter');
