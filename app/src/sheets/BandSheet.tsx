@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { GlassTabs } from '@/components/liquid-glass';
 import { ELECTRODES } from '@/explain/electrodes';
+import { answerTo, resistance } from '@/learn/askable';
 import { useFirst } from '@/session/levels';
 import { FIT_LIMITS, WORN_AS, withDevice, withFit, wornAs, type Setup, type WornAs } from '@/session/setup';
 import { PickRow, Row, SliderRow } from '@/ui/controls';
@@ -39,6 +40,7 @@ const WAYS: readonly { value: WornAs; label: string }[] = [
 ];
 
 const STATE_WORDS: Readonly<Record<ElectrodeContact['state'], string>> = { good: 'Good', fair: 'Fair', poor: 'Poor', off: 'Off' };
+const STATES: readonly ElectrodeContact['state'][] = ['good', 'fair', 'poor', 'off'];
 
 /** How tight a band is worn, in a word. */
 const tightness = (tension: number): string => (tension < 0.35 ? 'Loose' : tension > 0.65 ? 'Tight' : 'As designed');
@@ -68,11 +70,24 @@ export function BandSheet({ open, onClose, setup, onChange, contact, onFittingRo
               <li key={one.place} className="flex items-baseline justify-between gap-2 tabular-nums">
                 <span className="text-fg">{one.place}</span>
                 <span className={one.state === 'good' ? 'text-fg-2' : 'font-medium text-fg'}>
-                  {STATE_WORDS[one.state]} · {one.kohm >= 1000 ? `${(one.kohm / 1000).toFixed(1)} MΩ` : `${Math.round(one.kohm)} kΩ`}
+                  {STATE_WORDS[one.state]} · {resistance(one.kohm)}
                 </span>
               </li>
             ))}
           </ul>
+          {/* What each word on show means, and what the number is: said here, where they stand. */}
+          <dl className="mt-3 space-y-1.5 border-t border-line pt-2.5 text-label text-fg-2" data-contact-words="">
+            {STATES.filter((state) => contact.electrodes.some((one) => one.state === state)).map((state) => (
+              <div key={state}>
+                <dt className="inline font-medium text-fg-soft">{STATE_WORDS[state]}. </dt>
+                <dd className="inline">{answerTo({ about: 'contact', state }).what}</dd>
+              </div>
+            ))}
+            <div>
+              <dt className="inline font-medium text-fg-soft">kΩ, MΩ. </dt>
+              <dd className="inline">{answerTo({ about: 'unit', unit: 'kohm' }).what}</dd>
+            </div>
+          </dl>
         </div>
       )}
 
