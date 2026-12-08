@@ -6,8 +6,12 @@
 // delivered its script and not from the page.
 import styles from './policy.style-hashes.json' with { type: 'json' };
 
-/** Where the page may send requests. It grows only when a feature needs it, with a test. */
-const CONNECT = ["'self'"];
+/**
+ * Where the page may send requests. It grows only when a feature needs it, with a test. `blob:`
+ * is no place at all: it is what the page itself holds. A sleeper's files are fetched from the
+ * site, so that how much has come can be told, and are then read from where the page keeps them.
+ */
+const CONNECT = ["'self'", 'blob:'];
 
 function directives(where: 'header' | 'page'): string[] {
   return [

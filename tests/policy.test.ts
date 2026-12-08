@@ -18,8 +18,8 @@ describe('the page policy', () => {
     }
   });
 
-  it('lets the page talk to itself and nowhere else', () => {
-    expect(header).toContain("connect-src 'self';");
+  it('lets the page talk to itself, and read what it holds itself, and nothing else', () => {
+    for (const policy of [header, page]) expect(/connect-src ([^;]+)/.exec(policy)![1]!.split(' ')).toEqual(["'self'", 'blob:']);
   });
 
   it('allows a style block only by the hash of its contents', () => {
