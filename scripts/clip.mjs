@@ -22,8 +22,11 @@ import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { REHEARSAL_SECONDS, rehearsalAt } from '../app/tests/rehearsal.ts';
 
-/** How many moments of the rehearsal are told for each second of it, and how long a clip of the dream is, in seconds. */
-const TOLD = 30;
+/**
+ * How many moments of the rehearsal are told for each second of it: as many as the frames that are
+ * drawn, for an eye's jump is over in three of them. And how long a clip of the dream is, in seconds.
+ */
+const TOLD = 60;
 const DREAM_SECONDS = 20;
 
 const { values } = parseArgs({ options: { out: { type: 'string' }, what: { type: 'string', default: 'rehearsal' } } });
