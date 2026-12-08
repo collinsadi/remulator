@@ -38,6 +38,13 @@ export const ACTIONS = [
     key: 'v',
     where: 'top'
   },
+  {
+    id: 'sites',
+    title: 'See the standard sites through the head',
+    words: 'electrodes positions places ten twenty x-ray skull see-through',
+    key: 'x',
+    where: 'top'
+  },
   { id: 'link', title: 'Copy a link to this night', words: 'share address', where: 'top' },
   { id: 'settings', title: 'Open Settings', words: 'preferences plain look', where: 'top' },
   { id: 'guide', title: 'Take the guided night', words: 'tour explain help show me', where: 'settings' }

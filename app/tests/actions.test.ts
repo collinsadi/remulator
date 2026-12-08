@@ -14,6 +14,9 @@ describe('the actions of the page', () => {
     expect(ACTIONS.find((action) => action.id === 'look')).toMatchObject({ key: 'v', where: 'top' });
     expect(matching('camera', ACTIONS).map((action) => action.id)).toEqual(['look']);
     for (const word of ['face', 'eyes', 'shoulder']) expect(matching(word, ACTIONS)[0]!.id).toBe('look');
+    // And looking through the head, to where the electrodes are.
+    expect(ACTIONS.find((action) => action.id === 'sites')).toMatchObject({ key: 'x', where: 'top' });
+    for (const word of ['sites', 'skull', 'x-ray']) expect(matching(word, ACTIONS)[0]!.id).toBe('sites');
     expect([keyName(' '), keyName('ArrowLeft'), keyName('r')]).toEqual(['Space', '←', 'R']);
   });
 

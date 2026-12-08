@@ -12,7 +12,22 @@ import {
   type UserEvent,
   type UserEventKind
 } from '@remulator/engine';
-import { ArrowUpDown, Camera, Headphones, Layers2, Link2, Minus, Moon, Plus, Search, Settings, Tag, UserRound, X } from 'lucide-react';
+import {
+  ArrowUpDown,
+  Camera,
+  Headphones,
+  Layers2,
+  Link2,
+  Minus,
+  Moon,
+  Plus,
+  ScanFace,
+  Search,
+  Settings,
+  Tag,
+  UserRound,
+  X
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import type { EngineClient, OpenNight } from '@/engine/client';
@@ -32,7 +47,7 @@ import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
 import { clockSeconds, clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
 import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
-import { askFor, lookFrom, showBody, showClock, tellContact, wearBand } from '@/stage/asked';
+import { askFor, lookFrom, seeThrough, showBody, showClock, tellContact, wearBand } from '@/stage/asked';
 import { VIEWS, roomOf, type Room, type View } from '@/stage/framing';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
@@ -203,8 +218,12 @@ export default function Workbench() {
   const place = places[room];
   const around: readonly View[] = VIEWS[room];
   const nextPlace = around[(around.indexOf(place) + 1) % around.length]!;
+  // Whether the sleeper's head is looked through, to see the standard sites and where the band's electrodes fall among them.
+  const [through, setThrough] = useState(false);
+  useEffect(() => seeThrough(through && phase !== 'sleeper'), [through, phase]);
   // What can be done here, for the palette and the keyboard as for the buttons.
   useActions({
+    sites: phase !== 'sleeper' ? () => setThrough(!through) : undefined,
     sleeper: atNight ? () => openSheet('sleeper') : undefined,
     band: atNight ? () => openSheet('band') : undefined,
     night: atNight ? () => openSheet('night') : undefined,
@@ -287,6 +306,17 @@ export default function Workbench() {
             onClick={() => setPlace(nextPlace)}
           >
             <Icon as={Camera} />
+          </SceneGlassButton>
+        )}
+        {phase !== 'sleeper' && (
+          <SceneGlassButton
+            aria-label="See the standard sites through the head"
+            title="See the standard sites through the head"
+            data-action="sites"
+            aria-pressed={through}
+            onClick={() => setThrough(!through)}
+          >
+            <Icon as={ScanFace} />
           </SceneGlassButton>
         )}
         {phase === 'night' && (
