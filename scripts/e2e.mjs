@@ -237,6 +237,9 @@ try {
     await dragScene(-60, 0, [40, 500]);
     assert.ok(Math.abs((await showing()).turned.round - 18) < 0.01, `round ${(await showing()).turned.round}`);
     await page.mouse.dblclick(40, 500);
+    // The picture is drawn with all the pixels this window has: fewer are drawn only while frames come late, and never below what the room allows.
+    const { pixels } = await showing();
+    assert.ok(pixels >= 1 && pixels <= 2, `${pixels} device pixels`);
     // And when the hand is off it, the camera comes to rest and nothing more is drawn.
     await atRest();
     const { frames } = await stageInfo();
