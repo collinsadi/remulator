@@ -38,6 +38,8 @@ await mkdir(values.out, { recursive: true });
 
 const server = await preview({ root: 'app', preview: { port: 0, strictPort: false }, logLevel: 'silent' });
 const origin = server.resolvedUrls.local[0].replace(/\/$/, '');
+/** The Studio stands a folder down from the site's first page. */
+const studio = `${origin}/studio/`;
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
   headless: Boolean(process.env.HEADLESS)
@@ -51,7 +53,7 @@ const browser = await chromium.launch({
 async function clip(name, play) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
-  await page.goto(origin);
+  await page.goto(studio);
   await page.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
   await page.locator('button[data-sleeper="sam"]').click();
   await page.getByRole('button', { name: 'Fit the band' }).click();

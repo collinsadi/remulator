@@ -23,6 +23,8 @@ const COUNTED = 3000;
 
 const server = await preview({ root: 'app', preview: { port: 0, strictPort: false }, logLevel: 'silent' });
 const origin = server.resolvedUrls.local[0].replace(/\/$/, '');
+/** The Studio stands a folder down from the site's first page. */
+const studio = `${origin}/studio/`;
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
   headless: Boolean(process.env.HEADLESS)
@@ -30,7 +32,7 @@ const browser = await chromium.launch({
 
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
-  await page.goto(`${origin}/?measure`);
+  await page.goto(`${studio}?measure`);
   await page.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
 
   /** Waits until the stage has drawn nothing for a while: the camera and the light have come to rest. */
@@ -108,14 +110,14 @@ try {
   // The fitting room, before the band is fitted: the sitter is still, and nothing else is drawn.
   await page.locator('button[data-sleeper="sam"]').click();
   await page.locator('[data-workbench][data-phase="band"]').waitFor();
-  const studio = await page.evaluate(() => {
+  const fitting = await page.evaluate(() => {
     const canvas = document.querySelector('[data-stage] canvas[data-own-context]');
     return `${canvas.width} × ${canvas.height}`;
   });
   console.log(
     `Drawn with ${info.backend}. The time the GPU takes over a frame, while frames are drawn one after another; a frame has ${BUDGET.toFixed(1)} ms.`
   );
-  console.log(`\nThe fitting room, ${studio} pixels`);
+  console.log(`\nThe fitting room, ${fitting} pixels`);
   await look('seated');
   await measure('fitting room', 'head and shoulders');
   await look('seated', { near: 0.45 });

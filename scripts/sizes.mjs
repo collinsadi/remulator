@@ -7,7 +7,10 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const BUDGET_KB = 250;
+/** What a page's shell may weigh: the Studio's scripts; and the first page whole, with its stylesheet and its script. */
+const STUDIO = 'studio/index.html';
+const FIRST = 'index.html';
+const BUDGET_KB = { [STUDIO]: 250, [FIRST]: 10 };
 const dist = resolve(process.argv[2] ?? 'dist');
 const manifest = JSON.parse(readFileSync(join(dist, '.vite', 'manifest.json'), 'utf8'));
 const kb = (file) => gzipSync(readFileSync(join(dist, file))).length / 1000;
@@ -21,12 +24,14 @@ for (const [name, entry] of Object.entries(manifest).filter(([, chunk]) => chunk
     shell.add(chunk.file);
     for (const imported of chunk.imports ?? []) collect(manifest[imported]);
   })(entry);
-  const total = [...shell].reduce((sum, file) => sum + kb(file), 0);
-  const isSite = name === 'index.html';
-  console.log(`\n${name}, gzipped`);
-  for (const file of shell) line(kb(file), file);
-  line(total, isSite ? `in all, against a budget of ${BUDGET_KB} kB${total > BUDGET_KB ? '  (over)' : ''}` : 'in all');
   for (const file of shell) inShells.add(file);
+  // The first page is small enough to be weighed whole: the page itself and its stylesheet count with its script.
+  const weighed = name === FIRST ? [name, ...(entry.css ?? []), ...shell] : [...shell];
+  const total = weighed.reduce((sum, file) => sum + kb(file), 0);
+  const budget = BUDGET_KB[name];
+  console.log(`\n${name}, gzipped`);
+  for (const file of weighed) line(kb(file), file);
+  line(total, budget ? `in all, against a budget of ${budget} kB${total > budget ? '  (over)' : ''}` : 'in all');
 }
 
 const later = [...new Set(Object.values(manifest).map((chunk) => chunk.file))].filter(

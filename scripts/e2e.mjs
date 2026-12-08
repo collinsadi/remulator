@@ -34,6 +34,8 @@ const shots = process.env.SCREENSHOTS;
 
 const server = await preview({ root: 'app', preview: { port: 0, strictPort: false }, logLevel: 'silent' });
 const origin = server.resolvedUrls.local[0].replace(/\/$/, '');
+/** The Studio stands a folder down from the site's first page. */
+const studio = `${origin}/studio/`;
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
   headless: !process.env.HEADED
@@ -120,7 +122,7 @@ async function difference(first, second) {
 try {
   let response;
   await step('The page opens with its mark and its name', async () => {
-    response = await page.goto(origin);
+    response = await page.goto(studio);
     await page.getByText('Remulator', { exact: true }).waitFor();
   });
 
@@ -143,7 +145,7 @@ try {
     // A second page that never gets the 3D shows the still alone.
     const still = await context.newPage();
     await still.route('**/assets/stage-*.js', (route) => route.abort());
-    await still.goto(origin);
+    await still.goto(studio);
     await still.locator('[data-stage="still"]').waitFor({ timeout: 30_000 });
     // Both pages open on the same first step, once the workbench has loaded.
     await still.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
@@ -1027,7 +1029,7 @@ try {
     // Leaving the page keeps the place the night is at.
     await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
     const again = await context.newPage();
-    await again.goto(origin);
+    await again.goto(studio);
     await again.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
     const theirs = again.locator('[data-workbench]');
     assert.deepEqual(
@@ -1049,7 +1051,7 @@ try {
     // Ten and a half hours in bed, in a headset whose battery lasts nine.
     const packed = { m: 0, s: 'sam', k: 7, d: 'saline-14', n: { bedtime: '21:00', alarm: '07:30' }, t: 9 * 3600 + 120 };
     const long = await context.newPage();
-    await long.goto(`${origin}/#night=1.${Buffer.from(JSON.stringify(packed)).toString('base64url')}`);
+    await long.goto(`${studio}#night=1.${Buffer.from(JSON.stringify(packed)).toString('base64url')}`);
     await long.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
     const note = long.locator('[data-battery-note]');
     await note.waitFor();
@@ -1082,7 +1084,7 @@ try {
       while (held) await new Promise((resolve) => setTimeout(resolve, 100));
       await route.continue().catch(() => undefined);
     });
-    await slow.goto(origin);
+    await slow.goto(studio);
     // It is said over the scene itself, where the sleeper will be.
     const line = slow.locator('[data-waiting="scene"]');
     const bar = line.getByRole('progressbar', { name: 'Loading the 3D scene' });
@@ -1166,7 +1168,7 @@ try {
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
       else start();
     });
-    await waited.goto(origin);
+    await waited.goto(studio);
     await waited.locator('[data-stage="live"]').waitFor({ timeout: 120_000 });
     await waited.locator('button[data-sleeper="sam"]').click();
     await waited.getByRole('button', { name: 'Fit the band' }).click();
@@ -1227,7 +1229,7 @@ try {
     looked.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
     looked.on('pageerror', (error) => said.push(String(error)));
     const inside = () => looked.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.inside);
-    await looked.goto(origin);
+    await looked.goto(studio);
     await looked.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
     // Before a sleeper is chosen there is no head to look into, and no button for it.
     assert.equal(await looked.getByRole('button', { name: 'See inside the head' }).count(), 0);
@@ -1321,7 +1323,7 @@ try {
     worn.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
     worn.on('pageerror', (error) => said.push(String(error)));
     const hair = () => worn.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.hair);
-    await worn.goto(origin);
+    await worn.goto(studio);
     await worn.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
     await worn.locator('button[data-sleeper="sam"]').click();
     await worn.getByRole('button', { name: 'Fit the band' }).click();
@@ -1386,7 +1388,7 @@ try {
           probe.inFrame = false;
         });
     });
-    await framed.goto(origin);
+    await framed.goto(studio);
     await framed.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
     await framed.locator('button[data-sleeper="sam"]').click();
     await framed.getByRole('button', { name: 'Fit the band' }).click();
@@ -1431,7 +1433,7 @@ try {
     const given = [];
     for (let run = 0; run < 3; run += 1) {
       const fresh = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();
-      await fresh.goto(origin);
+      await fresh.goto(studio);
       await fresh.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
       const told = await fresh.evaluate(() => {
         const { tier, measured } = document.querySelector('[data-stage] canvas[data-own-context]').stage;
@@ -1465,7 +1467,7 @@ try {
     const chosen = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();
     const said = [];
     chosen.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
-    await chosen.goto(origin);
+    await chosen.goto(studio);
     await chosen.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
     await chosen.locator('button[data-sleeper="sam"]').click();
     const drawn = () =>
@@ -1520,7 +1522,7 @@ try {
     });
     // Drawn with WebGL 2, whose context a page can be made to lose.
     await taken.addInitScript(() => delete Navigator.prototype.gpu);
-    await taken.goto(origin);
+    await taken.goto(studio);
     await taken.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
     assert.equal(await taken.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.backend), 'webgl2');
     await taken.evaluate(() => {
@@ -1569,7 +1571,7 @@ try {
       await new Promise((resolve) => setTimeout(resolve, 2500));
       await route.continue();
     });
-    await slow.goto(origin);
+    await slow.goto(studio);
     await slow.locator('[data-skeleton]').waitFor({ timeout: 20_000 });
     assert.equal(await slow.locator('[data-skeleton] .sr-only').textContent(), 'Making the night.');
     await picture(slow, 'waiting');
@@ -1581,7 +1583,7 @@ try {
     await stopped.addInitScript(visited);
     let blocked = true;
     await stopped.route(/\/assets\/worker-[^/]*\.js$/, (route) => (blocked ? route.abort() : route.continue()));
-    await stopped.goto(origin);
+    await stopped.goto(studio);
     const failure = stopped.locator('[data-error]');
     await failure.waitFor({ timeout: 20_000 });
     assert.match(await failure.textContent(), /The night could not be made\..*Nothing is lost/);
@@ -1600,7 +1602,7 @@ try {
         }
       });
     });
-    await forgetful.goto(origin);
+    await forgetful.goto(studio);
     await forgetful.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
     await forgetful.getByRole('button', { name: 'Settings' }).click();
     await forgetful.locator('[data-note="storage"]').waitFor();
@@ -1617,7 +1619,7 @@ try {
         return /webgl|webgpu/.test(kind) ? null : original.call(this, kind, ...rest);
       };
     });
-    await flat.goto(origin);
+    await flat.goto(studio);
     await flat.locator('[data-stage="still"]').waitFor({ timeout: 30_000 });
     await flat.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
     await flat.getByRole('button', { name: 'Settings' }).click();
@@ -1640,7 +1642,7 @@ try {
       localStorage.setItem('remulator:guided', 'yes');
       localStorage.setItem('remulator:plain-controls', 'on');
     });
-    await plain.goto(origin);
+    await plain.goto(studio);
     await plain.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
     assert.equal(await plain.evaluate(() => document.documentElement.hasAttribute('data-plain')), true);
 
@@ -1713,7 +1715,7 @@ try {
       (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
     );
     sized.on('pageerror', (error) => problems.push(String(error)));
-    await sized.goto(origin);
+    await sized.goto(studio);
     await sized.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
     await sized.locator('button[data-sleeper="sam"]').click();
     await sized.getByRole('button', { name: 'Fit the band' }).click();
@@ -1819,6 +1821,100 @@ try {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
+  await step('The site opens on a page of words: small, whole without its script, and one press from the Studio', async () => {
+    const first = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const [said, asked] = [[], []];
+    first.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+    first.on('pageerror', (error) => said.push(String(error)));
+    first.on('request', (request) => asked.push(request.url()));
+    await first.goto(`${origin}/`);
+    await first.getByRole('heading', { level: 1 }).waitFor();
+    await first.waitForLoadState('networkidle');
+    // It asks its own origin for a handful of things, and for nothing of the Studio's: no 3D, no engine, no glass, no sleeper.
+    assert.ok(
+      asked.every((url) => new URL(url).origin === origin),
+      `asked elsewhere: ${asked.join(' ')}`
+    );
+    assert.ok(asked.length <= 7, `the first page asked for ${asked.length} things`);
+    assert.ok(!asked.some((url) => /\/(stage|Workbench|worker|studio|runtime|src)-|\/pack\/|poster\.webp/.test(url)), asked.join(' '));
+    // The page, its stylesheet and its script weigh ten kilobytes at most, as a host sends them.
+    const manifest = JSON.parse(readFileSync('app/dist/.vite/manifest.json', 'utf8'));
+    const entry = manifest['index.html'];
+    const files = ['index.html', ...(entry.css ?? []), entry.file, ...(entry.imports ?? []).map((name) => manifest[name].file)];
+    const weight = files.reduce((sum, file) => sum + gzipSync(readFileSync(`app/dist/${file}`)).length, 0) / 1000;
+    assert.ok(weight <= 10, `the first page is ${weight.toFixed(1)} kB gzipped`);
+    // One action, at the top and at the foot, and the name of who makes it.
+    const actions = first.getByRole('link', { name: 'Open the Studio' });
+    assert.equal(await actions.count(), 2);
+    assert.equal(await first.getByRole('link', { name: 'Collins Adi · Duet Dreaming' }).getAttribute('href'), 'https://duetdreaming.com');
+    // Nothing spills sideways, from a phone to a wide monitor.
+    for (const [width, height] of [
+      [390, 844],
+      [1280, 720],
+      [1440, 900],
+      [2560, 1440],
+      [3440, 1440]
+    ]) {
+      await first.setViewportSize({ width, height });
+      await first.waitForTimeout(150);
+      assert.ok((await first.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `it spills sideways at ${width} px`);
+      if (shots) await first.screenshot({ path: `${shots}/first-page-${width}.png` });
+    }
+    if (shots) {
+      await first.setViewportSize({ width: 1440, height: 900 });
+      await first.emulateMedia({ reducedMotion: 'reduce' });
+      await first.reload();
+      await first.screenshot({ path: `${shots}/first-page-whole.png`, fullPage: true });
+      await first.emulateMedia({ reducedMotion: 'no-preference' });
+    }
+    // The press: the Studio opens, at its own address.
+    await first.setViewportSize({ width: 1440, height: 900 });
+    await first.goto(`${origin}/`);
+    await actions.first().click();
+    await first.waitForURL(studio);
+    await first.locator('[data-stage]').waitFor();
+    assert.deepEqual(said, []);
+    await first.context().close();
+
+    // With no script at all the page is whole: nothing waits to be shown.
+    const plain = await (
+      await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, javaScriptEnabled: false })
+    ).newPage();
+    await plain.goto(`${origin}/`);
+    const hidden = await plain
+      .locator('[data-reveal]')
+      .evaluateAll((parts) => parts.filter((part) => getComputedStyle(part).opacity !== '1').length);
+    assert.equal(hidden, 0);
+    assert.equal(await plain.getByRole('link', { name: 'Open the Studio' }).count(), 2);
+    await plain.context().close();
+  });
+
+  await step('A link to a night that was given out when the Studio stood at the root still opens that night', async () => {
+    const packed = { m: 0, s: 'kai', k: 3, d: 'forehead-4', t: 1800 };
+    const link = `#night=1.${Buffer.from(JSON.stringify(packed)).toString('base64url')}`;
+    const old = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    // The first page is not drawn on the way: its words are never on the screen.
+    await old.addInitScript(() => {
+      window.drawn = [];
+      new MutationObserver(() => document.querySelector('h1') && window.drawn.push(location.pathname)).observe(document, {
+        childList: true,
+        subtree: true
+      });
+    });
+    await old.goto(`${origin}/${link}`);
+    await old.waitForURL((url) => url.pathname === '/studio/' && url.hash === link, { timeout: 15_000 });
+    const bench = old.locator('[data-workbench][data-phase="night"]');
+    await bench.waitFor({ timeout: 30_000 });
+    assert.equal(await bench.getAttribute('data-sleeper'), 'kai');
+    assert.equal(await bench.getAttribute('data-seed'), '3');
+    assert.equal(await bench.getAttribute('data-device'), 'forehead-4');
+    // An address of the root with nothing of a night in it stays where it is.
+    await old.goto(`${origin}/#content`);
+    await old.getByRole('heading', { level: 1 }).waitFor();
+    assert.equal(new URL(old.url()).pathname, '/');
+    await old.context().close();
+  });
+
   await step('The first load is the shell alone: the workbench, the glass, the 3D and the engine come after it', async () => {
     const manifest = JSON.parse(readFileSync('app/dist/.vite/manifest.json', 'utf8'));
     // The entry script and all that loads with it at once.
@@ -1827,7 +1923,7 @@ try {
       if (!chunk || shell.has(chunk.file)) return;
       shell.add(chunk.file);
       for (const imported of chunk.imports ?? []) collect(manifest[imported]);
-    })(manifest['index.html']);
+    })(manifest['studio/index.html']);
     const weight = [...shell].reduce((sum, file) => sum + gzipSync(readFileSync(`app/dist/${file}`)).length, 0) / 1000;
     // Well inside its budget of 250 kB, and watched closer than that: an import in the wrong place once doubled it, and nothing said so.
     assert.ok(weight <= 100, `the shell is ${weight.toFixed(1)} kB gzipped`);

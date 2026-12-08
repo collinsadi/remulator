@@ -14,6 +14,8 @@ const HEIGHT = 600;
 
 const server = await preview({ root: 'app', preview: { port: 0, strictPort: false }, logLevel: 'silent' });
 const origin = server.resolvedUrls.local[0].replace(/\/$/, '');
+/** The Studio stands a folder down from the site's first page. */
+const studio = `${origin}/studio/`;
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
   headless: Boolean(process.env.HEADLESS)
@@ -21,7 +23,7 @@ const browser = await chromium.launch({
 
 try {
   const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2 });
-  await page.goto(origin);
+  await page.goto(studio);
   await page.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
   const { backend, base64 } = await page.evaluate(async () => {
     const stage = document.querySelector('[data-stage] canvas[data-own-context]').stage;

@@ -24,6 +24,8 @@ const SIZES = [
 
 const server = await preview({ root: 'app', preview: { port: 0, strictPort: false }, logLevel: 'silent' });
 const origin = server.resolvedUrls.local[0].replace(/\/$/, '');
+/** The Studio stands a folder down from the site's first page. */
+const studio = `${origin}/studio/`;
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
   headless: !process.env.HEADED
@@ -115,7 +117,11 @@ async function everyScreen(page, label) {
     await page.getByRole('dialog').waitFor({ state: 'detached' });
   };
 
-  await page.goto(origin);
+  // The site's first page, of words; then the Studio, screen by screen.
+  await page.goto(`${origin}/`);
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  await check(page, at('the first page'));
+  await page.goto(studio);
   await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
   await check(page, at('who sleeps'));
   await page.locator('button[data-sleeper="sam"]').click();
@@ -204,7 +210,7 @@ try {
     const page = await context.newPage();
     await page.addInitScript(() => localStorage.setItem('remulator:visited', 'yes'));
     await page.route(/\/assets\/worker-[^/]*\.js$/, (route) => route.abort());
-    await page.goto(origin);
+    await page.goto(studio);
     await page.locator('[data-error]').waitFor({ timeout: 30_000 });
     await check(page, 'the engine stopped');
     await context.close();
@@ -215,7 +221,7 @@ try {
 
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
-  await page.goto(origin);
+  await page.goto(studio);
   await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
   /** Presses Tab until what has the focus answers to `selector` and, if a name is given, is called that. */
   const tabTo = async (selector, name, most = 40) => {
