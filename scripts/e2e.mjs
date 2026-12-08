@@ -9,6 +9,7 @@
 
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync, statSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
@@ -1049,6 +1050,57 @@ try {
     await long.keyboard.press('Home');
     await note.waitFor({ state: 'detached' });
     await long.close();
+  });
+
+  await step('The built site holds each sleeper’s files, as the pack lists them', async () => {
+    const folder = 'app/dist/pack/sleepers/sam';
+    const { files } = JSON.parse(readFileSync(`${folder}/contents.json`, 'utf8'));
+    assert.ok(files.length > 10, `${files.length} files are listed`);
+    for (const { name, bytes } of files) assert.equal(statSync(`${folder}/${name}`).size, bytes, name);
+    // And they are the files the lock names.
+    const lock = JSON.parse(readFileSync('tools/assets/pack.lock.json', 'utf8'));
+    assert.deepEqual(Object.keys(lock.sleepers.sam.files).sort(), files.map((file) => file.name).sort());
+  });
+
+  await step('A sleeper’s 3D says how much of it has come, can be stopped, and can be asked for after all', async () => {
+    const slow = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const said = [];
+    slow.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+    // The largest of the files is held back.
+    let held = true;
+    await slow.route(/\/pack\/sleepers\/sam\/sleeper\.bin$/, async (route) => {
+      while (held) await new Promise((resolve) => setTimeout(resolve, 100));
+      await route.continue().catch(() => undefined);
+    });
+    await slow.goto(origin);
+    const line = slow.locator('[data-arriving]');
+    await slow.locator('[data-arriving="coming"]').waitFor({ timeout: 30_000 });
+    const bar = line.getByRole('progressbar', { name: 'Loading the 3D scene' });
+    // The other files come: what is here grows, and is said in megabytes.
+    await slow.waitForFunction(
+      () => Number(document.querySelector('[data-arriving] [role="progressbar"]')?.getAttribute('aria-valuenow')) > 20
+    );
+    assert.match(await bar.getAttribute('aria-valuetext'), /^[0-9]+\.[0-9] of [0-9]+\.[0-9] megabytes$/);
+    assert.match(await line.textContent(), /The 3D scene\s*[0-9]+\.[0-9] of [0-9]+\.[0-9] MB/);
+    // Less than all of it is here while one file is held back, and what is seen is the still.
+    assert.ok(Number(await bar.getAttribute('aria-valuenow')) < 100);
+    assert.equal(await stage(slow).getAttribute('data-stage'), 'poster');
+    if (shots) await slow.screenshot({ path: `${shots}/arriving.png` });
+    // Stopped: the line says so, and the still stays, whatever comes afterwards.
+    await line.getByRole('button', { name: 'Stop loading the 3D scene' }).click();
+    await slow.locator('[data-arriving="stopped"]').waitFor();
+    assert.match(await line.textContent(), /The 3D scene is not loaded\. This is a still\./);
+    held = false;
+    await slow.waitForTimeout(1500);
+    assert.equal(await stage(slow).getAttribute('data-stage'), 'poster');
+    if (shots) await slow.screenshot({ path: `${shots}/arriving-stopped.png` });
+    // Asked for after all: it comes, the line goes, and the scene is live with the sleeper in it.
+    await line.getByRole('button', { name: 'Load the 3D scene' }).click();
+    await slow.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+    await line.waitFor({ state: 'detached' });
+    assert.equal(await slow.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.pose), 'upright');
+    assert.deepEqual(said, []);
+    await slow.context().close();
   });
 
   await step('Every style block in the page is one the policy allows by its hash', async () => {
