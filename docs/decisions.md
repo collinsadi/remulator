@@ -2347,3 +2347,52 @@ with nothing said of it.
 **Also considered.** A bar across the top of the window: out of the eye's way, which was the fault. A spinner over
 the sleeper: it says that something is happening, and not what. Saying every wait at once: on a quick machine a
 line would flash by at most presses.
+
+## A skin shows its years by rule, and the second sleeper is the oldest
+
+8 December 2026
+
+**Decided.** A sleeper's skin is given the sleeper's age, in years, from the engine's cast, and shows it by rule.
+It shows none of it at thirty-five or less and all of it by eighty. What it shows:
+
+- Lines, where a face folds. Furrows across the forehead; two or three lines up between the brows; lines that fan
+  out from the corner of each eye; fine lines under the eyes, up the upper lip and aslant on the cheeks; bands
+  round the neck. Each family is counted along the way that crosses it, wanders from straight as the seed
+  decides, and begins to show at its own share of a skin's years.
+- Folds, where one part of the face meets another: from beside the nose down past the mouth, and from the
+  corners of the mouth down beside the chin. A fold is a broad, shallow hollow, and has no edge.
+- A fine creasing everywhere, deeper for more years.
+- Colour: more blotched, brown spots scattered where a slow noise gathers them, paler lips, darker skin under
+  the eyes, less light out of the bottom of a narrow line, and a duller surface.
+
+The lines, the folds and the creasing are one more picture beside the head, `relief.png`: middle grey is the
+skin's own level and black lies a millimetre below it. The head's file names it and says how deep its black is.
+The stage adds it to the relief it already works out for pores, so the lamp shades a line as it shades a pore.
+A skin that shows no years has no such picture, and its other pictures are as they were, number for number.
+
+The second sleeper built is Kai, who is seventy-four: the oldest first, because age was what the route to a
+head did worst. His head is that of seed 37, picked from the same 54 heads as the first sleeper's for the shape
+of an older face, and built 56.5 cm round as the cast has it.
+
+Straight and wavy hair worn short now bends over and lies: it stands 8 mm, and of every length past that only
+an eighth stands. Three centimetres of straight hair stood three centimetres out from the head, all round it.
+
+**Why.** The head model gives a shape, and a shape of seventy-four with a skin of thirty is nobody. Age is in
+the cast because the engine uses it: lighter sleep, fewer slow waves, earlier waking. The body that does those
+things should look as if it does.
+
+**How it is held.** Tests of the skin: no years shown at thirty-five, all at eighty, more between; a young skin
+is the same pictures as before and has no relief; an old one is level over most of the skin, furrowed on the
+forehead, unlined on the lips and on anything that is not outer skin, and level away from the skin; more years
+are more and deeper lines; an old skin is more blotched, spotted, duller and paler at the lips; the seed decides
+where the lines wander and the spots fall. Tests of the hair: straight hair of two and of three centimetres
+stands about one; curly and coily hair stands by its length.
+
+**What is not right yet.** The lines are a relief and not a shape: seen against the light at the edge of the
+face, a furrow does not notch the outline. Hands and feet show no years. Thin hair is drawn as a close crop
+with the scalp between: it does not part or lie in a direction. An ear in front of the lamp glows more on a
+fair skin than an ear does. These ride with the look round the other sleepers share.
+
+**Also considered.** Lines as part of the head's shape: the head model has no directions for them, and a
+furrow is finer than its mesh. A photograph of old skin: no photograph of anyone is in a sleeper. One set of
+lines drawn once and laid on every old head: every head would wear the same face of lines.
