@@ -15,6 +15,9 @@
 //
 //   npm run pack              pack, write the lists and the lock, print the table
 //   npm run pack -- --check   change nothing: say whether what is built and packed is what the lock names
+//   npm run pack -- --trial name --table file
+//                             pack by another table of pictures into a folder of its own, to be looked
+//                             at beside what is built: nothing the site is sent is touched
 
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -22,17 +25,24 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { brotliCompressSync } from 'node:zlib';
 import { packed } from './packing/meshes.ts';
+import { ktxTool, packPicture, pixelsOf, toneOf } from './packing/pictures.ts';
 
 const BUILT = 'tools/assets/out/sleepers';
 const SENT = 'tools/assets/out/packed';
+const TRIALS = 'tools/assets/out/trial';
 const LOCK = 'tools/assets/pack.lock.json';
+/** Which pictures are sent as KTX2, and how each is packed. A picture it does not name goes as it was built. */
+const TABLE = 'tools/assets/packing.json';
 /** What the first sleeper may weigh with the bedroom, and each one after it: megabytes sent. */
 const BUDGET = { first: 30, further: 12 };
 /** The sleeper the site opens with: theirs are the first files a visitor is sent. */
 const FIRST = 'sam';
 const MB = 1_000_000;
 
-const { values } = parseArgs({ options: { check: { type: 'boolean', default: false } } });
+const { values } = parseArgs({
+  options: { check: { type: 'boolean', default: false }, trial: { type: 'string' }, table: { type: 'string', default: TABLE } }
+});
+const pictures = existsSync(values.table) ? (JSON.parse(readFileSync(values.table, 'utf8')).pictures ?? {}) : {};
 
 /** Every name of a picture among what a description's nodes carry besides their own. */
 const picturesIn = (extras, into = []) => {
@@ -66,19 +76,78 @@ const filesOf = (folder) => {
 
 const hashOf = (data) => createHash('sha256').update(data).digest('hex');
 
+/** Every place in what a description's nodes carry besides their own where a picture is named, with a way to name another there. */
+const namedIn = (extras, into = []) => {
+  if (extras && typeof extras === 'object')
+    for (const [key, value] of Object.entries(extras)) {
+      if (typeof value === 'string' && /^[\w.-]+\.png$/.test(value)) into.push({ name: value, rename: (to) => (extras[key] = to) });
+      else namedIn(value, into);
+    }
+  return into;
+};
+
 /** Writes a sleeper's files as the site is sent them, into a folder of their own. */
 async function pack(from, into) {
   rmSync(into, { recursive: true, force: true });
   mkdirSync(into, { recursive: true });
   const descriptions = ['sleeper.gltf', 'bed.gltf'].filter((name) => existsSync(join(from, name)));
   const done = new Set();
+  // A picture that the table says is sent as KTX2: packed once, whoever names it, and named by its new name from then on.
+  const sent = new Map();
+  const packedAs = (name, colour) => {
+    const how = pictures[name];
+    if (!how || how === 'png') return null;
+    if (!sent.has(name)) {
+      const read = pixelsOf(new Uint8Array(readFileSync(join(from, name))));
+      const as = name.replace(/\.png$/, '.ktx2');
+      packPicture(ktxTool(), join(from, name), join(into, as), how, colour, read.channels);
+      sent.set(name, { as, tone: colour ? toneOf(read) : null });
+      done.add(name);
+    }
+    return sent.get(name);
+  };
   for (const name of descriptions) {
     const description = JSON.parse(readFileSync(join(from, name), 'utf8'));
     const data = description.buffers[0].uri;
     // The meshes: packed, and unpacked again to see that every number is what it was.
     const made = await packed(description, new Uint8Array(readFileSync(join(from, data))));
+    const told = made.description;
+    // The pictures a material is drawn with. One that is a colour is packed as a colour; any other holds measures.
+    const colours = new Set(
+      (told.materials ?? []).flatMap((material) => [
+        material.pbrMetallicRoughness?.baseColorTexture?.index,
+        material.emissiveTexture?.index
+      ])
+    );
+    (told.images ?? []).forEach((image, index) => {
+      const textures = (told.textures ?? [])
+        .map((texture, place) => ({ texture, place }))
+        .filter(({ texture }) => texture.source === index);
+      const now = packedAs(
+        image.uri,
+        textures.some(({ place }) => colours.has(place))
+      );
+      if (!now) return;
+      image.uri = now.as;
+      image.mimeType = 'image/ktx2';
+      for (const { texture, place } of textures) {
+        delete texture.source;
+        texture.extensions = { ...texture.extensions, KHR_texture_basisu: { source: index } };
+        // The stage cannot read a packed picture: the tone of a skin's is said with the material that wears it.
+        for (const material of told.materials ?? [])
+          if (now.tone && material.pbrMetallicRoughness?.baseColorTexture?.index === place)
+            material.extras = { ...material.extras, tone: now.tone };
+      }
+      for (const list of ['extensionsUsed', 'extensionsRequired']) told[list] = [...new Set([...(told[list] ?? []), 'KHR_texture_basisu'])];
+    });
+    // And the pictures its nodes name besides: all of them measures.
+    for (const node of told.nodes ?? [])
+      for (const { name: picture, rename } of namedIn(node.extras)) {
+        const now = packedAs(picture, false);
+        if (now) rename(now.as);
+      }
     writeFileSync(join(into, data), made.bytes);
-    writeFileSync(join(into, name), JSON.stringify(made.description));
+    writeFileSync(join(into, name), JSON.stringify(told));
     done.add(name).add(data);
   }
   // Everything else goes as it was built.
@@ -93,6 +162,19 @@ const sleepers = existsSync(BUILT)
 if (!sleepers.length) {
   console.log(`No sleeper is built under ${BUILT}: nothing to pack.`);
   process.exit(values.check ? 1 : 0);
+}
+
+if (values.trial) {
+  // A trial: packed by the table given, beside what is built and what is sent, for the proof to look at.
+  for (const sleeper of sleepers) {
+    const into = join(TRIALS, values.trial, sleeper);
+    await pack(join(BUILT, sleeper), into);
+    const weighs = (folder) => filesOf(folder).reduce((sum, name) => sum + statSync(join(folder, name)).size, 0);
+    console.log(
+      `${sleeper}: packed by ${values.table} into ${into}, ${(weighs(into) / MB).toFixed(2)} MB where the built files are ${(weighs(join(BUILT, sleeper)) / MB).toFixed(2)} MB`
+    );
+  }
+  process.exit(0);
 }
 
 const lock = { sleepers: {} };

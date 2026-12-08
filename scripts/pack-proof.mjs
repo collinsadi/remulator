@@ -9,6 +9,7 @@
 //
 //   npm run pack:proof -- --sleeper sam --out some/folder
 //   npm run pack:proof -- --sleeper sam --out some/folder --only eyes
+//   npm run pack:proof -- --sleeper sam --out some/folder --trial name     a trial of "npm run pack -- --trial name"
 //
 // The renderer is not the same to the pixel from one drawing to the next: a few dozen pixels of a
 // picture's 1.3 million, in one or two places, differ between two drawings of the same files. So
@@ -28,7 +29,7 @@ const UNSEEN = { levels: 2, pixels: 32 };
 const SIX = ['fitting-room', 'band', 'eyes', 'bed-at-night', 'sleeping-face', 'face-at-dawn'];
 
 const { values } = parseArgs({
-  options: { sleeper: { type: 'string', default: 'sam' }, out: { type: 'string' }, only: { type: 'string' } }
+  options: { sleeper: { type: 'string', default: 'sam' }, out: { type: 'string' }, only: { type: 'string' }, trial: { type: 'string' } }
 });
 if (!values.out) {
   console.error('Say where the sheets go: --out folder');
@@ -90,7 +91,11 @@ try {
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     return page.screenshot();
   };
-  const [built, sent] = [`built/sleepers/${values.sleeper}/sleeper.gltf`, `sleepers/${values.sleeper}/sleeper.gltf`];
+  // The sleeper as the site is sent it, or as a trial of the pack step packed it.
+  const [built, sent] = [
+    `built/sleepers/${values.sleeper}/sleeper.gltf`,
+    values.trial ? `trial/${values.trial}/${values.sleeper}/sleeper.gltf` : `sleepers/${values.sleeper}/sleeper.gltf`
+  ];
   console.log(`${values.sleeper}: as built against as packed, and against itself. Pixels that differ, and by how much at most, of 255.\n`);
   for (const name of SIX) {
     if (values.only && !name.includes(values.only)) continue;
