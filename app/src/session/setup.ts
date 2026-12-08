@@ -66,6 +66,31 @@ export function withProfile(setup: Setup, change: Partial<SleeperProfile>): Setu
   return { ...setup, profile, fit: resized ? { ...setup.fit, size: sizeFor(profile.headCircumferenceCm) } : setup.fit, events: [] };
 }
 
+/** How long hair worn each way usually is, in centimetres, and the shortest and longest that still is hair worn that way. */
+const WORN: Record<SleeperProfile['hair']['style'], { usual: number; from: number; to: number }> = {
+  shaved: { usual: 0.2, from: 0, to: 0.3 },
+  'short-crop': { usual: 3, from: 0.3, to: 4.5 },
+  loose: { usual: 35, from: 8, to: 100 },
+  braids: { usual: 35, from: 12, to: 100 },
+  cornrows: { usual: 12, from: 5, to: 100 },
+  locs: { usual: 30, from: 10, to: 100 }
+};
+
+/**
+ * The same sleeper with their hair worn another way. Worn as they came, it is their own hair
+ * again. Worn any other way it keeps its kind and its thickness, and its length where hair of
+ * that length can be worn so: a crop is not worn as locs to the shoulder, so hair too short or
+ * too long for the way it is worn is given the usual length of hair worn that way.
+ */
+export function withHairWorn(setup: Setup, style: SleeperProfile['hair']['style']): Setup {
+  const own = castMember(setup.sleeperId).profile.hair;
+  if (style === own.style) return withProfile(setup, { hair: { ...own } });
+  const { hair } = setup.profile;
+  const { usual, from, to } = WORN[style];
+  const lengthCm = own.lengthCm >= from && own.lengthCm <= to ? own.lengthCm : usual;
+  return withProfile(setup, { hair: { ...hair, style, lengthCm } });
+}
+
 export function withNight(setup: Setup, change: Partial<NightSetup>): Setup {
   return { ...setup, night: { ...setup.night, ...change }, events: [] };
 }

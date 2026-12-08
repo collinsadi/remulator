@@ -1,7 +1,7 @@
 // The Sleeper sheet: whose night it is. One of six to start from, and then their traits, each
 // with a line that says what it does to the night.
 import { castMember, type SleeperProfile } from '@remulator/engine';
-import { isChanged, withProfile, withSleeper, type Setup } from '@/session/setup';
+import { isChanged, withHairWorn, withProfile, withSleeper, type Setup } from '@/session/setup';
 import { ChoiceRow, PickRow, SliderRow } from '@/ui/controls';
 import { More } from '@/ui/More';
 import { Sheet } from '@/ui/Sheet';
@@ -89,7 +89,7 @@ export function SleeperSheet({ open, onClose, setup, onChange }: SleeperSheetPro
             does="How the hair is worn. The night is the same whatever it is; what changes is how well a band's electrodes reach the scalp."
             value={profile.hair.style}
             options={HAIR}
-            onChange={(style) => onChange(withProfile(setup, { hair: { ...profile.hair, style } }))}
+            onChange={(style) => onChange(withHairWorn(setup, style))}
           />
         </More>
         {isChanged(setup) && (

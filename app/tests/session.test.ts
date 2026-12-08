@@ -82,6 +82,27 @@ describe('what the visitor has set up', () => {
     });
   });
 
+  it('wears a sleeper’s hair another way at a length that hair worn so can have', async () => {
+    const { firstSetup, isChanged, withHairWorn, withSleeper } = await import('../src/session/setup.ts');
+    const sam = firstSetup();
+    expect(sam.profile.hair).toMatchObject({ type: 'coily', style: 'short-crop', lengthCm: 2 });
+    // A crop of two centimetres is not locs: worn as locs it is as long as locs usually are, of the same kind and as thick.
+    const locs = withHairWorn(sam, 'locs').profile.hair;
+    expect(locs).toEqual({ ...sam.profile.hair, style: 'locs', lengthCm: 30 });
+    expect(withHairWorn(sam, 'loose').profile.hair.lengthCm).toBe(35);
+    expect(withHairWorn(sam, 'shaved').profile.hair.lengthCm).toBeLessThan(0.5);
+    expect(isChanged(withHairWorn(sam, 'locs'))).toBe(true);
+    // Worn as they came, it is their own again, whatever it was between.
+    expect(withHairWorn(withHairWorn(sam, 'locs'), 'short-crop').profile.hair).toEqual(sam.profile.hair);
+    expect(isChanged(withHairWorn(withHairWorn(sam, 'locs'), 'short-crop'))).toBe(false);
+    // Hair already long enough to be worn so keeps its length.
+    const maya = withSleeper(sam, 'maya');
+    expect(maya.profile.hair).toMatchObject({ style: 'loose', lengthCm: 40 });
+    expect(withHairWorn(maya, 'braids').profile.hair).toEqual({ ...maya.profile.hair, style: 'braids' });
+    // And one worn long is cropped to a crop's length.
+    expect(withHairWorn(maya, 'short-crop').profile.hair.lengthCm).toBe(3);
+  });
+
   it('makes another night of any change, and keeps what was done only to the same night', async () => {
     const { firstSetup, isChanged, withEvent, withNight, withProfile, withSeed, withSleeper } = await import('../src/session/setup.ts');
     const sound = { kind: 'sound' as const, at: 3600, loudnessDb: 65 };
