@@ -144,6 +144,13 @@ async function everyScreen(page, label) {
   await page.locator('[data-guide]').waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Pause' }).click();
   await check(page, at('the night'));
+  // What a beginner is shown first has the rest a press away: the rule behind the stage, and the tools that were folded.
+  await page.locator('[data-epoch-rule]').getByRole('button', { name: 'Why this stage?' }).click();
+  await page.locator('[data-deck-tools] [data-action="tools"]').click();
+  await page.locator('[data-deck-tools] [data-action="polarity"]').waitFor();
+  await check(page, at('the night, with the rule and every tool'));
+  await page.locator('[data-deck-tools] [data-action="tools"]').click();
+  await page.locator('[data-epoch-rule]').getByRole('button', { name: 'In plain words' }).click();
 
   let sheet = await open('Sleeper');
   await check(page, at('the Sleeper sheet'));
@@ -156,6 +163,9 @@ async function everyScreen(page, label) {
   // The choice slides across: it is looked at once it has come to rest.
   await page.waitForTimeout(600);
   await check(page, at('the Band sheet, how it is worn'));
+  await sheet.getByRole('button', { name: 'More' }).click();
+  await sheet.getByRole('slider', { name: 'How tight' }).waitFor();
+  await check(page, at('the Band sheet, how it is worn, more'));
   await sheet.getByRole('radio', { name: 'Which band' }).click();
   await shut();
   sheet = await open('Night');
@@ -195,6 +205,27 @@ async function everyScreen(page, label) {
   }
   await page.locator('[data-trace-deck][data-ready]').waitFor();
   await check(page, at('the night beside the laboratory'));
+
+  // The same night as someone who reads sleep recordings is shown it: the level is a row of Settings.
+  sheet = await open('Settings');
+  await sheet.getByRole('radio', { name: 'Expert' }).click();
+  await sheet.getByRole('radio', { name: 'Expert', checked: true }).waitFor();
+  await shut();
+  await page.locator('[data-epoch-rule][data-said="rule"]').waitFor();
+  await check(page, at('the night, as an expert'));
+  sheet = await open('Band');
+  await sheet.getByRole('radio', { name: 'How it is worn' }).click();
+  await page.waitForTimeout(600);
+  await check(page, at('the Band sheet, how it is worn, as an expert'));
+  // From there to the fitting room, where the sleeper sits up with the band on; and back to the night.
+  await sheet.locator('button[data-action="fitting-room"]').click();
+  await page.locator('[data-first-night="checks"]').waitFor({ timeout: 30_000 });
+  await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+  await check(page, at('the fitting room, come back to'));
+  await page.getByRole('slider', { name: 'Slide to go back to the night' }).focus();
+  await page.keyboard.press('End');
+  await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 30_000 });
+  await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
 }
 
 try {
@@ -221,6 +252,17 @@ try {
     await page.goto(studio);
     await page.locator('[data-error]').waitFor({ timeout: 30_000 });
     await check(page, 'the engine stopped');
+    await context.close();
+  }
+  // A first visit by someone who reads sleep recordings: the workbench at once, with nothing to step through.
+  {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    await page.goto(studio);
+    await page.locator('[data-first-night="level"] button[data-level="expert"]').click({ timeout: 30_000 });
+    await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 30_000 });
+    await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await check(page, 'an expert’s first screen');
     await context.close();
   }
   console.log(`\n${screens} screens checked.`);
@@ -304,8 +346,36 @@ try {
   await page.keyboard.press('Escape');
   await sheet.waitFor({ state: 'detached' });
   assert.ok(await page.evaluate(() => document.activeElement?.matches('[data-dock] button') ?? false), 'focus returns to the dock');
+  // What a beginner is shown first is added to with the keys: the rule behind the stage, and the tools that were folded.
+  await tabTo('[data-epoch-rule] button', 'Why this stage?');
+  assert.ok(await focusShows(), 'what has the focus is outlined');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-epoch-rule][data-said="rule"]').waitFor();
+  assert.ok(await page.evaluate(() => document.activeElement?.matches('[data-epoch-rule] button') ?? false), 'focus stays on the line');
+  await tabTo('[data-deck-tools] [data-action="tools"]');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-deck-tools] [data-action="polarity"]').waitFor();
+  assert.ok(
+    await page.evaluate(() => document.activeElement?.matches('[data-deck-tools] [data-action="tools"]') ?? false),
+    'focus stays on the button that unfolded the tools'
+  );
+  // The level itself is changed from the search, and the fitting room is gone back to, with nothing but keys.
+  const typed = async (words) => {
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.locator('[data-palette]').waitFor();
+    await page.keyboard.type(words);
+    await page.keyboard.press('Enter');
+    await page.locator('[data-palette]').waitFor({ state: 'detached' });
+  };
+  await typed('Level: Expert');
+  await page.locator('[data-bar] [data-action="compare"]').waitFor();
+  await typed('Go to the fitting room');
+  await page.locator('[data-first-night="checks"]').waitFor({ timeout: 30_000 });
+  await tabTo('[role="slider"][aria-label="Slide to go back to the night"]');
+  await page.keyboard.press('End');
+  await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 30_000 });
   await context.close();
-  console.log('With a keyboard and nothing else: a night was reached, moved in and set up.');
+  console.log('With a keyboard and nothing else: a night was reached, moved in and set up, at both levels.');
 
   if (found.length > 0) {
     console.log(`\n${found.length} findings:`);
