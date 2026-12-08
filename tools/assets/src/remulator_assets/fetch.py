@@ -4,6 +4,7 @@ import hashlib
 import re
 import shutil
 import stat
+import subprocess
 import tarfile
 import urllib.request
 import zipfile
@@ -138,13 +139,26 @@ def unpacked(name: str, sources: Mapping[str, Source], cache: Path = CACHE_DIR, 
     if done.exists():
         return folder
     folder.mkdir(parents=True, exist_ok=True)
-    if zipfile.is_zipfile(archive):
+    if archive.suffix == ".pkg":
+        _expand(archive, folder)
+    elif zipfile.is_zipfile(archive):
         _unzip(archive, folder, free)
     else:
         with tarfile.open(archive) as tar:
             tar.extractall(folder, filter="data")
     done.write_text(source.sha256 + "\n", encoding="utf-8")
     return folder
+
+
+def _expand(archive: Path, folder: Path) -> None:
+    """Lay out what an installer package for macOS holds, as plain files under `expanded` in the folder.
+
+    The system's own tool does it. Nothing is installed, and none of the package's scripts is run.
+    """
+    # The tool will not write into a folder that is already there: it is given one of its own, inside.
+    done = subprocess.run(["/usr/sbin/pkgutil", "--expand-full", str(archive), str(folder / "expanded")], capture_output=True, text=True, check=False)  # noqa: S603
+    if done.returncode != 0:
+        raise FetchError(f"{archive.name} could not be laid out: {done.stderr.strip() or done.stdout.strip()}")
 
 
 def _unzip(archive: Path, folder: Path, free: Callable[[], int]) -> None:

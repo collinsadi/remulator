@@ -2,6 +2,8 @@
 
 import hashlib
 import io
+import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -184,3 +186,32 @@ def test_a_zip_with_a_link_in_it_is_refused(tmp_path):
     (tmp_path / "pack.zip").write_bytes(body)
     with pytest.raises(FetchError, match="not a plain file inside"):
         unpacked("a-pack", sources, tmp_path, ROOMY)
+
+
+def test_an_installer_package_is_laid_out_by_the_systems_tool_and_not_installed(tmp_path, monkeypatch):
+    body = b"a package, as far as this test goes"
+    sources = {"a-tool": source(name="a-tool", file="Tool-1.pkg", bytes=len(body), sha256=hashlib.sha256(body).hexdigest())}
+    (tmp_path / "Tool-1.pkg").write_bytes(body)
+    asked = []
+
+    def ran(command, **_):
+        asked.append(command)
+        Path(command[-1]).mkdir()
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", ran)
+    folder = unpacked("a-tool", sources, tmp_path, ROOMY)
+    # The system's tool is asked to expand the package into a folder of its own inside the cache, and for nothing else.
+    assert asked == [["/usr/sbin/pkgutil", "--expand-full", str(tmp_path / "Tool-1.pkg"), str(folder / "expanded")]]
+    assert folder.parent == tmp_path and (folder / "expanded").is_dir()
+    # Done once: the second asking finds it there.
+    assert unpacked("a-tool", sources, tmp_path, ROOMY) == folder and len(asked) == 1
+
+
+def test_a_package_that_cannot_be_laid_out_says_so(tmp_path, monkeypatch):
+    body = b"not a package"
+    sources = {"a-tool": source(name="a-tool", file="Tool-1.pkg", bytes=len(body), sha256=hashlib.sha256(body).hexdigest())}
+    (tmp_path / "Tool-1.pkg").write_bytes(body)
+    monkeypatch.setattr(subprocess, "run", lambda command, **_: subprocess.CompletedProcess(command, 1, "", "Could not open package"))
+    with pytest.raises(FetchError, match="could not be laid out: Could not open package"):
+        unpacked("a-tool", sources, tmp_path, ROOMY)
