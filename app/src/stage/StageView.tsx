@@ -23,6 +23,7 @@ import {
 import type { AskedSleeper } from './asked';
 import { keepTier, keptTier, onTier } from '@/lib/tier';
 import { handOn } from './hand';
+import { SITE } from '../lib/site';
 import { labelBand } from './labels';
 import type { Stage, StageOptions } from './stage';
 import { waiting } from './waiting';
@@ -312,7 +313,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         Drag to turn the camera about the sleeper, and scroll to bring it nearer. With the keyboard: the arrow keys, plus and minus, and
         Home to put it back.
       </p>
-      <img src="./poster.webp" alt="" className={`absolute inset-0 size-full object-cover ${settled ? 'invisible' : ''}`} />
+      <img src={`${SITE}poster.webp`} alt="" className={`absolute inset-0 size-full object-cover ${settled ? 'invisible' : ''}`} />
       {/* What the glass reads: a copy of each finished frame. It lies under the scene, never seen. */}
       <canvas ref={copy} aria-hidden data-scene-copy="" className={`absolute inset-0 size-full ${settled ? '' : 'opacity-0'}`} />
       <canvas

@@ -21,7 +21,8 @@ describe('what the stage is asked to show', () => {
   });
 
   it("finds a built sleeper's file beside the page, and asks for no file that is not there", () => {
-    expect(fileOf('sam')).toBe('./pack/sleepers/sam/sleeper.gltf');
+    // The Studio's page stands a folder down from the site's root, where the sleepers' files are kept.
+    expect(fileOf('sam')).toBe('../pack/sleepers/sam/sleeper.gltf');
     for (const name of ['', 'Sam', '../sam', 'sam/head', 'sam.gltf', 'a b', 'nobody']) expect(fileOf(name)).toBeNull();
     // Every sleeper said to be built is one of the cast and has a recipe to be built from, and the rest of the cast get an empty room.
     for (const id of BUILT) {

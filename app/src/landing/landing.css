@@ -1,0 +1,670 @@
+/* The landing page. Night, as in the Studio: a near-black ground, white text, clay as the one
+   accent. The typeface is loaded as the Studio loads it, from the same files. */
+@import '@fontsource-variable/inter-tight';
+
+:root {
+  /* The Studio's tokens, as they are there and under their own names. Every colour on the page
+     is one of these. */
+  --color-screen: #0c0c0d;
+  --color-sheet: #1c1c1e;
+  --color-fg: #ffffff;
+  --color-fg-2: #9a9a9c;
+  --color-fg-3: rgb(255 255 255 / 0.5);
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-strong: rgb(255 255 255 / 0.3);
+  --color-accent: #db8058;
+  --color-accent-hover: #cf7349;
+  --color-on-accent: #0c0c0d;
+  --color-stage-rem: #db8058;
+  --color-trace: rgb(255 255 255 / 0.92);
+  --color-trace-ref: rgb(255 255 255 / 0.45);
+  --font-sans: 'Inter Tight Variable', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --text-caption: 12px;
+  --text-small: 14px;
+  --text-lead: 17px;
+  --text-title: 22px;
+  --text-headline: 34px;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* The page's own sizes. Each is written as what it is on a screen 1440 px wide, plus so much for
+     every 100 px beyond that (and less for every 100 px short of it), between a least and a most.
+     The four small ones are the Studio's tokens at 1440. Nothing is set under the caption. */
+  --wider: calc(1vw - 14.4px);
+  --size-caption: clamp(var(--text-caption), var(--text-caption) + 0.165 * var(--wider), 15px);
+  --size-small: clamp(var(--text-small), var(--text-small) + 0.19 * var(--wider), 17px);
+  --size-text: clamp(var(--text-lead), var(--text-lead) + 0.27 * var(--wider), 21px);
+  --size-title: clamp(20px, var(--text-title) + 0.36 * var(--wider), 28px);
+  --size-heading: clamp(var(--text-headline), 52px + 2.1 * var(--wider), 76px);
+  --size-statement: clamp(36px, 70px + 3.2 * var(--wider), 112px);
+  /* The largest also gives way on a short screen, so that the first screen holds the drawing. */
+  --size-hero: clamp(44px, min(88px + 4.19 * var(--wider), 10vh), 144px);
+
+  /* Its measures. */
+  --gutter: clamp(20px, 4vw, 72px);
+  --max: clamp(1120px, 64vw, 1760px);
+  --space: clamp(72px, min(14vh, 48px + 8vw), 208px);
+  --top: clamp(72px, 80px + 1.6 * var(--wider), 112px);
+  --plot: clamp(120px, min(22vh, 42vw), 400px);
+  --stroke: clamp(1.5px, 0.11vw, 2.75px);
+  --trace: clamp(96px, 9vw, 200px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--color-screen);
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--color-screen);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: var(--size-text);
+  line-height: 1.53;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+abbr {
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: rgb(219 128 88 / 0.3);
+}
+
+/* ---------------------------------------------------------------- what every part shares */
+
+.wrap {
+  width: min(100% - 2 * var(--gutter), var(--max));
+  margin-inline: auto;
+}
+
+/* Out of sight until the keyboard reaches it, then at the middle of the top, where nothing else is. */
+.skip {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 18px;
+  border-radius: 999px;
+  background: var(--color-sheet);
+  color: var(--color-fg);
+  font-size: var(--size-small);
+  font-weight: 500;
+  text-decoration: none;
+  transform: translate(-50%, -200%);
+}
+
+.skip:focus {
+  transform: translate(-50%, 0);
+}
+
+/* The one action. Clay, with dark text on it. */
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  min-height: 3.1em;
+  padding-inline: 1.75em 1.5em;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.2s var(--ease-out-soft);
+}
+
+.cta:hover {
+  background: var(--color-accent-hover);
+}
+
+.arrow {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s var(--ease-out-soft);
+}
+
+.cta:hover .arrow {
+  transform: translateX(0.2em);
+}
+
+/* ---------------------------------------------------------------- the top, and the first screen */
+
+.top {
+  display: flex;
+  align-items: center;
+  height: var(--top);
+  padding-inline: var(--gutter);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+  font-weight: 500;
+}
+
+.mark {
+  flex: none;
+  width: 1.9em;
+  height: 1.9em;
+}
+
+.mark-tile {
+  fill: var(--color-fg);
+}
+
+.mark-mask {
+  fill: var(--color-screen);
+}
+
+.mark-strap {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.36;
+  stroke-linecap: round;
+}
+
+.hero {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: calc(100vh - var(--top));
+  min-height: calc(100svh - var(--top));
+}
+
+.hero-copy {
+  align-self: center;
+  justify-self: center;
+  width: min(100% - 2 * var(--gutter), var(--max));
+  padding-block: clamp(12px, 2.5vh, 40px);
+  text-align: center;
+}
+
+h1 {
+  max-width: 13em;
+  margin-inline: auto;
+  font-size: var(--size-hero);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 34em;
+  margin: 1.3em auto 0;
+  color: var(--color-fg-2);
+  font-size: var(--size-title);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.act {
+  margin-top: 2em;
+}
+
+.fine {
+  margin-top: 1.15em;
+  color: var(--color-fg-2);
+  font-size: var(--size-small);
+}
+
+/* The night, drawn: five rows, a line that steps between them, and REM in clay. */
+.night {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: clamp(10px, 1.2vw, 28px);
+  padding: 0 var(--gutter) clamp(16px, 3.5vh, 56px);
+}
+
+.rows {
+  display: grid;
+  grid-template-rows: repeat(5, 1fr);
+  align-items: center;
+  height: var(--plot);
+  color: var(--color-fg-3);
+  font-size: var(--size-caption);
+  line-height: 1;
+}
+
+.plot,
+.plot::after {
+  /* A faint line across the middle of each row. */
+  background: var(--color-screen)
+    linear-gradient(
+      to bottom,
+      transparent calc(50% - 0.5px),
+      var(--color-line) calc(50% - 0.5px),
+      var(--color-line) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    )
+    0 0 / 100% 20%;
+}
+
+.plot {
+  position: relative;
+  height: var(--plot);
+  overflow: hidden;
+}
+
+.plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+
+/* The drawing is uncovered from the left, once. Over it lies a cover with the same ground and the
+   same five lines, which slides away to the right. Its edge is the place the drawing has reached. */
+.plot::after {
+  position: absolute;
+  inset: 0;
+  border-left: 1px solid var(--color-line-strong);
+  content: '';
+  /* Its own width to the right and a little more: clear of the plot, edge and all. */
+  transform: translateX(calc(100% + 2px));
+  animation: uncover 3.6s var(--ease-in-out-soft) 0.4s both;
+}
+
+@keyframes uncover {
+  from {
+    transform: none;
+  }
+}
+
+/* The drawing is stretched to the width of the screen. Its lines keep their own weight. */
+.line,
+.rem {
+  vector-effect: non-scaling-stroke;
+}
+
+.line {
+  stroke: var(--color-trace);
+  stroke-width: var(--stroke);
+  stroke-linejoin: round;
+}
+
+.rem {
+  stroke: var(--color-stage-rem);
+  stroke-width: calc(var(--stroke) * 3);
+}
+
+.night figcaption {
+  grid-column: 2;
+  margin-top: 1.1em;
+  color: var(--color-fg-3);
+  font-size: var(--size-caption);
+  line-height: 1.35;
+}
+
+/* ---------------------------------------------------------------- the parts of the page */
+
+.sec {
+  padding-block: var(--space);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(28px, 4vw, 72px) clamp(32px, 5vw, 128px);
+  align-items: start;
+}
+
+h2 {
+  font-size: var(--size-heading);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+/* A heading stays in view beside its list. */
+.grid > h2 {
+  position: sticky;
+  top: clamp(24px, 6vh, 96px);
+}
+
+.say,
+.close h2 {
+  font-size: var(--size-statement);
+  line-height: 1.02;
+}
+
+.grid > .say {
+  position: static;
+  grid-column: 1 / -1;
+}
+
+.say span,
+.close h2 span {
+  display: block;
+  color: var(--color-fg-2);
+}
+
+.side {
+  grid-column: 2;
+  max-width: 36em;
+  color: var(--color-fg-2);
+  font-size: var(--size-title);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+h3,
+dt {
+  font-size: var(--size-title);
+  font-weight: 500;
+  line-height: 1.27;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.three p,
+dd {
+  max-width: 36em;
+  margin-top: 0.55em;
+  color: var(--color-fg-2);
+  text-wrap: balance;
+}
+
+/* Three across. Each is a name and a line under it, and the lines begin level. */
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(24px, 3.4vw, 80px);
+  margin-top: clamp(36px, 5vw, 96px);
+}
+
+.three li {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  padding-top: 1.5em;
+  border-top: 1px solid var(--color-line-strong);
+}
+
+.ledger > div {
+  padding-block: 1.6em;
+  border-top: 1px solid var(--color-line);
+}
+
+.ledger > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ledger > div:last-child {
+  padding-bottom: 0;
+}
+
+/* ---------------------------------------------------------------- the last screen, and the foot */
+
+.close {
+  padding-top: var(--space);
+  overflow: hidden;
+  text-align: center;
+}
+
+.close h2 {
+  padding-inline: var(--gutter);
+}
+
+.close h2 span:last-child {
+  color: var(--color-fg);
+}
+
+.close .act {
+  margin-top: clamp(36px, 4.4vw, 80px);
+}
+
+/* A trace that goes by slowly, and fades at both ends of the screen. */
+.trace {
+  height: var(--trace);
+  margin-top: clamp(56px, 10vh, 150px);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+}
+
+/* Four copies of twelve seconds, side by side, moved along by one copy and then again. The trace
+   is not stretched, only made larger or smaller, so its weight is given in its own units. */
+.trace svg {
+  display: block;
+  width: calc(var(--trace) * 48);
+  height: 100%;
+  fill: none;
+  stroke: var(--color-trace-ref);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: drift 72s linear infinite;
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(-25%);
+  }
+}
+
+.foot {
+  padding-block: clamp(28px, 3.4vw, 56px) clamp(36px, 4.4vw, 72px);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-fg-2);
+  font-size: var(--size-small);
+}
+
+.foot .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 40px;
+  justify-content: space-between;
+}
+
+.foot .name {
+  color: var(--color-fg);
+  font-weight: 500;
+}
+
+/* Who makes it: a link out, tall enough for a finger. */
+.foot .by {
+  flex-basis: 100%;
+}
+
+.foot .by a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 4px;
+}
+
+.foot .by a:hover {
+  color: var(--color-fg);
+}
+
+/* ---------------------------------------------------------------- arriving */
+
+/* What is below the first screen waits there until it is scrolled to. Only the script makes
+   anything wait, so without it the whole page is simply there. */
+[data-reveal] {
+  transition:
+    opacity 0.7s var(--ease-out-soft),
+    transform 0.9s var(--ease-out-soft);
+}
+
+.waits {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+/* The drawing does not fade in: it waits undrawn, and is drawn when it is scrolled to. */
+.night.waits {
+  opacity: 1;
+  transform: none;
+}
+
+.night.waits .plot::after {
+  transform: none;
+  animation: none;
+}
+
+/* ---------------------------------------------------------------- by the size of the screen */
+
+/* Light is for display sizes alone: from 64 px. */
+@media (min-width: 880px) and (min-height: 640px) {
+  h1 {
+    font-weight: 300;
+  }
+}
+
+@media (min-width: 1260px) {
+  .say,
+  .close h2 {
+    font-weight: 300;
+  }
+}
+
+@media (max-width: 1099px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grid > h2 {
+    position: static;
+  }
+
+  .side {
+    grid-column: auto;
+  }
+
+  .three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .three li {
+    padding-block: 1.6em;
+    border-top-color: var(--color-line);
+  }
+
+  .three li:last-child {
+    padding-bottom: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .hero-copy,
+  .close {
+    text-align: left;
+  }
+
+  h1,
+  .lead {
+    margin-inline: 0;
+  }
+
+  .cta {
+    width: 100%;
+  }
+
+  .close .act {
+    padding-inline: var(--gutter);
+  }
+}
+
+/* ---------------------------------------------------------------- for some visitors */
+
+/* Less motion: the night is there, drawn; the trace is still; nothing arrives. */
+@media (prefers-reduced-motion: reduce) {
+  .plot::after,
+  .trace svg {
+    animation: none;
+  }
+
+  [data-reveal],
+  .cta,
+  .arrow {
+    transition: none;
+  }
+
+  .cta:hover .arrow {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .cta {
+    border: 1px solid ButtonText;
+  }
+
+  .line,
+  .trace svg {
+    stroke: CanvasText;
+  }
+
+  .rem {
+    stroke: Highlight;
+  }
+
+  .mark-tile {
+    fill: CanvasText;
+  }
+
+  .mark-mask {
+    fill: Canvas;
+  }
+}
+
+/* On paper nothing waits. */
+@media print {
+  .waits {
+    opacity: 1;
+    transform: none;
+  }
+
+  .plot::after {
+    display: none;
+  }
+}

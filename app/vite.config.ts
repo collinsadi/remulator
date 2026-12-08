@@ -22,6 +22,37 @@ function pagePolicy(): Plugin {
   };
 }
 
+/** Where the Studio stands, as a link from the site's first page. The one place it is written. */
+const STUDIO = './studio/';
+
+/** The first page names the Studio's address as `{{studio}}`: it is filled in here. */
+function studioAddress(): Plugin {
+  return { name: 'remulator:studio-address', transformIndexHtml: (html) => html.replaceAll('{{studio}}', STUDIO) };
+}
+
+/**
+ * The first page asks for the one file of the typeface that its words need with the page, and
+ * not once the stylesheet has been read: the words are then in their own face sooner. The file
+ * has the name it has in the Studio's build, so whoever goes on to the Studio has it already.
+ */
+function typefaceAhead(): Plugin {
+  return {
+    name: 'remulator:typeface-ahead',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle, path }) {
+        if (path !== '/index.html') return html;
+        const file = Object.keys(bundle ?? {}).find((name) => /inter-tight-latin-wght-normal-[^/]*\.woff2$/.test(name));
+        if (!file) return html;
+        return [
+          { tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `./${file}`, crossorigin: true }, injectTo: 'head' }
+        ];
+      }
+    }
+  };
+}
+
 const PACK_TYPES: Readonly<Record<string, string>> = {
   '.glb': 'model/gltf-binary',
   '.gltf': 'model/gltf+json',
@@ -87,7 +118,9 @@ function builtAssets(): Plugin {
 export default defineConfig(({ mode }) => ({
   // Relative paths, so the build works at a domain root and in a sub-folder alike.
   base: './',
-  plugins: [react(), tailwindcss(), pagePolicy(), builtAssets()],
+  // Pages, and not one application: an address with no page behind it is not found, as on a static host.
+  appType: 'mpa',
+  plugins: [react(), tailwindcss(), studioAddress(), pagePolicy(), typefaceAhead(), builtAssets()],
   resolve: {
     alias: { '@': here('./src') }
   },
@@ -96,12 +129,18 @@ export default defineConfig(({ mode }) => ({
     manifest: true,
     // The 3D library is one large part that loads after the page; the warning about its size is not news.
     chunkSizeWarningLimit: 900,
-    // `vite build --mode bench` also builds the page that measures the glass, the kit on its own,
-    // and the page on which built assets are looked at. None of the three is part of the site.
-    rolldownOptions:
-      mode === 'bench'
-        ? { input: { main: here('./index.html'), bench: here('./bench.html'), look: here('./look.html'), kit: here('./src/bench/kit.ts') } }
-        : undefined
+    // A browser that runs these pages' scripts also knows how to load them ahead.
+    modulePreload: { polyfill: false },
+    // The site is two pages: the first, of words, and the Studio. `vite build --mode bench` also
+    // builds the page that measures the glass, the kit on its own, and the page on which built
+    // assets are looked at. None of those three is part of the site.
+    rolldownOptions: {
+      input: {
+        main: here('./index.html'),
+        studio: here('./studio/index.html'),
+        ...(mode === 'bench' ? { bench: here('./bench.html'), look: here('./look.html'), kit: here('./src/bench/kit.ts') } : {})
+      }
+    }
   },
   server: { port: 5200, strictPort: true },
   // The local preview sends what the host will send.

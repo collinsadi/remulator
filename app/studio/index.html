@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <!-- content-security-policy -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0c0c0d" />
+    <meta
+      name="description"
+      content="A simulator of sleep and dream EEG. Pick a sleeper, fit a headband, and watch a night through the eyes of that one device."
+    />
+    <title>Studio · Remulator</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <!-- What is here stands until the page's own code has it: on a slow line that is the first thing seen, and it says what is waited for. -->
+    <div id="root">
+      <div class="pointer-events-none fixed inset-x-0 top-1/2 flex -translate-y-full justify-center px-4 pb-4">
+        <p role="status" class="flex min-h-11 items-center rounded-tile bg-night px-3.5 text-label text-fg-soft" data-waiting="page">
+          Starting Remulator
+        </p>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

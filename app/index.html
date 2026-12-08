@@ -1,27 +1,220 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <!-- content-security-policy -->
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0c0c0d" />
+    <title>Remulator: a simulator of sleep and dream EEG</title>
     <meta
       name="description"
-      content="A simulator of sleep and dream EEG. Pick a sleeper, fit a headband, and watch a night through the eyes of that one device."
+      content="Remulator works out a whole night of sleep for a virtual sleeper and shows it as a headband would record it. A simulator for teaching and research that runs in your browser."
     />
-    <title>Remulator</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Remulator: a simulator of sleep and dream EEG" />
+    <meta
+      property="og:description"
+      content="A whole night of sleep for a virtual sleeper, shown as a headband would record it. A simulator for teaching and research that runs in your browser."
+    />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <!-- A link to a night that was given out while the Studio stood at this address is sent on to it, before anything is drawn. -->
+    <script src="./forward.js"></script>
+    <link rel="stylesheet" href="/src/landing/landing.css" />
+    <script type="module" src="/src/landing/landing.ts"></script>
   </head>
   <body>
-    <!-- What is here stands until the page's own code has it: on a slow line that is the first thing seen, and it says what is waited for. -->
-    <div id="root">
-      <div class="pointer-events-none fixed inset-x-0 top-1/2 flex -translate-y-full justify-center px-4 pb-4">
-        <p role="status" class="flex min-h-11 items-center rounded-tile bg-night px-3.5 text-label text-fg-soft" data-waiting="page">
-          Starting Remulator
+    <a class="skip" href="#content">Skip to the content</a>
+
+    <header class="top">
+      <p class="brand">
+        <svg class="mark" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
+          <rect class="mark-tile" width="30" height="30" rx="8" />
+          <path
+            class="mark-mask"
+            transform="translate(3 8)"
+            d="M.55 5.73C.55 2.93 5.45 1.23 12 1.23s11.45 1.7 11.45 4.5c0 4.63-2.72 8.04-6.4 8.04-2.25 0-3.48-1.84-5.05-3.2-1.57 1.36-2.8 3.2-5.05 3.2-3.68 0-6.4-3.41-6.4-8.04Z"
+          />
+          <path class="mark-strap" transform="translate(3 8)" d="M3.41 5.25c3.48-1.5 13.7-1.5 17.18 0" />
+        </svg>
+        Remulator
+      </p>
+    </header>
+
+    <main id="content">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <h1 id="hero-title">A simulated night of sleep, as a headband records it.</h1>
+          <p class="lead">
+            Remulator is a simulator of sleep and dream <abbr title="electroencephalography">EEG</abbr>. It works out a whole night for a
+            virtual sleeper and shows it twice: as one headband records it, and as it was underneath. All of it runs in your browser.
+          </p>
+          <p class="act">
+            <a class="cta" href="{{studio}}">
+              Open the Studio
+              <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" />
+              </svg>
+            </a>
+          </p>
+          <p class="fine">For teaching and research. Every signal is simulated.</p>
+        </div>
+
+        <figure class="night" data-reveal>
+          <div class="rows" aria-hidden="true"><span>W</span><span>R</span><span>N1</span><span>N2</span><span>N3</span></div>
+          <div class="plot">
+            <svg viewBox="0 0 960 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path
+                class="line"
+                d="M0 10H24V50H34V70H60V90H124V70H180V30H196V70H218V90H278V70H334V30H368V10H372V50H380V70H422V90H458V70H516V30H564V70H592V10H598V50H608V70H706V30H766V70H806V50H814V70H864V30H932V50H940V10H960"
+              />
+              <path class="rem" d="M180 30H196M334 30H368M516 30H564M706 30H766M864 30H932" />
+            </svg>
+          </div>
+          <figcaption>A drawing of a night, not a recording: awake at the top, deep sleep at the bottom.</figcaption>
+        </figure>
+      </section>
+
+      <section class="sec" aria-labelledby="what">
+        <div class="wrap grid">
+          <h2 id="what" class="say" data-reveal>The sleeper is the truth. <span>The headband is a lens.</span></h2>
+          <p class="side" data-reveal>
+            Every night starts from a seed. From it the engine works out eight hours of sleep for one virtual sleeper, the same on every
+            machine. A device does not change that night. It decides what gets through: which signals, from where on the head, and how
+            cleanly. The sleeper on the stage, the traces on the page and the files the engine writes all show that one night.
+          </p>
+        </div>
+      </section>
+
+      <section class="sec" aria-labelledby="who">
+        <div class="wrap">
+          <h2 id="who" data-reveal>Who it is for.</h2>
+          <ul class="three" role="list" data-reveal>
+            <li>
+              <h3>People learning to read sleep recordings</h3>
+              <p>
+                The first night is guided. It stops where sleep begins, at a K-complex, at a spindle, in deep sleep and in REM, and says
+                what each one is. Every page of traces carries its stage and the rule that decided it.
+              </p>
+            </li>
+            <li>
+              <h3>People building for sleep headbands</h3>
+              <p>
+                Put a band on a night you know in full. See what it picks up, what it loses to a poor contact or a dropped packet, and how
+                it compares with a sleep laboratory recording the same night.
+              </p>
+            </li>
+            <li>
+              <h3>The curious</h3>
+              <p>
+                No background is needed. Watch a night go by, sped up or slowed down: the chest rising and falling, a turn in the bed, the
+                eyes moving under closed lids in REM.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="sec" aria-labelledby="does">
+        <div class="wrap grid">
+          <h2 id="does" data-reveal>What it does.</h2>
+          <dl class="ledger" data-reveal>
+            <div>
+              <dt>Works out a whole night</dt>
+              <dd>
+                Eight hours of sleep from a seed, down to each slow wave, spindle, eye movement, breath and heartbeat. Every 30 seconds is
+                staged as a sleep laboratory would.
+              </dd>
+            </div>
+            <div>
+              <dt>Records it with five devices</dt>
+              <dd>
+                A sleep laboratory&rsquo;s nineteen channels, a forehead band of four, a frontal band of two, a dry headband, and a saline
+                headset of fourteen.
+              </dd>
+            </div>
+            <div>
+              <dt>Lets a band fit badly</dt>
+              <dd>
+                Wear it higher, tilted or loose. The contacts get worse: more noise, more mains hum, and one that lifts off goes flat.
+              </dd>
+            </div>
+            <div>
+              <dt>Answers what if</dt>
+              <dd>
+                Make a sound in the sleeper&rsquo;s room. Depending on how loud it is and how deep the sleep, nothing happens, a K-complex
+                answers, the sleeper stirs, or wakes.
+              </dd>
+            </div>
+            <div>
+              <dt>Looks inside the head</dt>
+              <dd>
+                See through to the standard electrode sites, or further in, to fifteen patches of modelled cortex, each coloured by what it
+                is producing just then.
+              </dd>
+            </div>
+            <div>
+              <dt>Writes the files</dt>
+              <dd>
+                From the command line, the same engine saves a night as EDF+ or BDF+, with its hypnogram and a record of what really
+                happened: every stage, every event.
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="sec" aria-labelledby="not">
+        <div class="wrap grid">
+          <h2 id="not" data-reveal>What it does not claim.</h2>
+          <dl class="ledger" data-reveal>
+            <div>
+              <dt>It is not a diagnostic tool</dt>
+              <dd>Remulator is for teaching and research. It reads no one&rsquo;s sleep, and it gives no medical advice.</dd>
+            </div>
+            <div>
+              <dt>Its sleepers are synthetic</dt>
+              <dd>None of them is a real person. The engine makes every signal you see, from a seed.</dd>
+            </div>
+            <div>
+              <dt>Its nights are models</dt>
+              <dd>
+                They are held against published figures for healthy sleepers and against open recordings of real nights. A classifier can
+                still tell them from the real thing, and the validation reports say how.
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="close" aria-labelledby="start">
+        <h2 id="start" data-reveal><span>Pick a sleeper.</span> <span>Fit a band.</span> <span>Say good night.</span></h2>
+        <p class="act" data-reveal>
+          <a class="cta" href="{{studio}}">
+            Open the Studio
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" /></svg>
+          </a>
         </p>
+        <div class="trace" aria-hidden="true">
+          <svg viewBox="0 0 4800 100" focusable="false">
+            <path
+              id="trace"
+              d="M0 49c3.3 0 6.7 1.5 10 1.5s4.7-.8 7-1.8s4.7-2 7-2s9.3 3.7 14 4.6s10 2.3 15 2.3s5.3-1.6 8-3.4s6-3.7 9-3.7s10.7 3.2 16 3s10.7 1.8 16 1.8s6-1 9-1s4 .5 6 1.2s4 1.4 6 1.4s6-1.6 9-3.4s6-2.9 9-2.9s9.3 1 14 2s9.3 5 14 5s5.3-1.2 8-2.4s4.7-1.9 7-1.9s6 .6 9 .6s7.3 .1 11-5.7s7.3-23.6 11-23.6s10.7 28.5 16 35.4s10 9.5 15 9.5s12.7-4.6 19-8.8s12.7-6.9 19-6.9s2.7 2.8 4 2.8s2-5.1 3-5.1s2.7 6.2 4 6.2s2.7-8.2 4-8.2s2.7 10.3 4 10.3s2.7-11.8 4-11.8s2.7 13.4 4 13.4s2-15 3-15s2.7 15.8 4 15.8s2.7-16.6 4-16.6s2.7 16.8 4 16.8s2.7-17.1 4-17.1s2.7 15.9 4 15.9s2-15.9 3-15.9s2.7 14.4 4 14.4s2.7-12.3 4-12.3s2.7 12 4 12s2.7-8.6 4-8.6s2.7 7.7 4 7.7s2-5.7 3-5.7s2.7 3.9 4 3.9s2.7-2.7 4-2.7s2 1.3 3 1.3s4.7-1.2 7-1.8s4.7-1.1 7-1.1s4 .4 6 .9s4 .9 6 .9s8-1.7 12-1.7s9.3 2.8 14 3.1s10 1.3 15 1.3s5.3-1.5 8-3.3s6-3.9 9-3.9s10 3.8 15 4.4s10 2.5 15 2.5s4.7-.7 7-1.6s4.7-1.6 7-1.6s6.7 1.9 10 1.9s5.3-1 8-2.2s4.7-2 7-2s10 1.2 15 2.1s10 5.3 15 5.3s5.3-1.9 8-3.6s6-2.9 9-2.9s9.3 .5 14 .5s9.3 2 14 2s4.7-.5 7-1.2s4-1.2 6-1.2s7.3 1.2 11 1.2s8-1.8 12-2.6s8-.8 12-.8s14 5.1 21 10.5s14 9.5 21 9.5s14-7.8 21-15.9s14-16.5 21-16.5s16.7 3.1 25 5s16 5.3 24 15.6s16 24.2 24 24.2s14.7-12.3 22-25.5s14.7-23 22-23s16 6 24 8.6s16 6.1 24 13.6s16 17.2 24 17.2s14-5.9 21-14s14.7-14.8 22-14.8s16 6 24 6.9s16 3.6 24 3.6s8.7-1.1 13-1.3s9.3-1.8 14-1.8s6 1.1 9 2.8s5.3 3.2 8 3.2s10-3.3 15-3.9s10-2.5 15-2.5s4.7 .7 7 1.6s4.7 1.6 7 1.6s6.7-1.9 10-1.9s5.3 1 8 2.2s4.7 2 7 2s10-1.2 15-2.1s10-5.3 15-5.3s6 1.8 9 3.7s5.3 3 8 3s10-.4 15-.4s9.3-2.8 14-2.8"
+            />
+            <use href="#trace" x="1200" />
+            <use href="#trace" x="2400" />
+            <use href="#trace" x="3600" />
+          </svg>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <p class="name">Remulator</p>
+        <p>A simulator for teaching and research. Everything it shows is simulated, and none of it is medical advice.</p>
+        <p class="by"><a href="https://duetdreaming.com">Collins Adi · Duet Dreaming</a></p>
       </div>
-    </div>
-    <script type="module" src="/src/main.tsx"></script>
+    </footer>
   </body>
 </html>

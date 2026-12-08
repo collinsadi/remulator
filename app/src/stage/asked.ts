@@ -4,6 +4,7 @@ import type { BodyState, BrainState } from '@remulator/engine';
 import { VIEWS, roomOf } from './framing';
 import type { Free, Room, View } from './framing';
 import type { Hair } from './hair';
+import { SITE } from '../lib/site';
 import type { StageClock } from './stage';
 import type { AskedBand, Touching } from './worn';
 
@@ -37,7 +38,7 @@ export const BUILT: readonly string[] = ['sam', 'kai'];
 
 /** Where a sleeper's file is, beside the page. Nothing for a sleeper who has not been built: no file is asked for that is not there. */
 export function fileOf(id: string): string | null {
-  return BUILT.includes(id) ? `./pack/sleepers/${id}/sleeper.gltf` : null;
+  return BUILT.includes(id) ? `${SITE}pack/sleepers/${id}/sleeper.gltf` : null;
 }
 
 /**
