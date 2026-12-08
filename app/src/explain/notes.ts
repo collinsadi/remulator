@@ -101,7 +101,8 @@ export const EVENT_NOTES: Readonly<Record<MadeKind, EventNote>> = {
       const side = Math.abs(across) >= 0.5 ? `${whole(Math.abs(across))}° to the ${across > 0 ? 'right' : 'left'}` : '';
       const height = Math.abs(up) >= 0.5 ? `${whole(Math.abs(up))}° ${up > 0 ? 'up' : 'down'}` : '';
       const turn = [side, height].filter(Boolean).join(' and ') || 'hardly at all';
-      return `${values.kind === 1 ? 'A slow roll' : 'A quick turn'}: ${turn}, in ${seconds(duration)}.`;
+      // A dart of the eyes is over in a few hundredths of a second: too short to be written in tenths.
+      return `${values.kind === 1 ? 'A slow roll' : 'A quick turn'}: ${turn}, in ${duration < 0.05 ? 'under a twentieth of a second' : seconds(duration)}.`;
     }
   },
   blink: {
