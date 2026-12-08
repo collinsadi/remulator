@@ -20,8 +20,12 @@ import type { WornOn } from './sleeper';
 const UNDER_BOX = 'Fpz';
 /** The box, in metres: how long it is along the band, how tall, how deep, and how round its edges. */
 const BOX = { long: 0.04, tall: 0.016, deep: 0.0075, round: 0.0036 };
-/** The ribs of the knit: how many lie across the whole way round the strip's section, outside and in, and how high one stands, in metres. */
-const RIBS = { across: 44, high: 0.00016 };
+/**
+ * The ribs of the knit: how many lie across the whole way round the strip's section, outside and
+ * in; how high one stands, in metres; and how many pixels a rib has to be across before it is
+ * drawn at all. Ribs drawn finer than that break up into slanting bars.
+ */
+const RIBS = { across: 30, high: 0.00014, least: 5 };
 /**
  * How an electrode touches the head is told by the shape of the mark over it, as it is beside a
  * trace: a ring that is filled for a good contact, half filled for a fair one and empty for a
@@ -30,7 +34,7 @@ const RIBS = { across: 44, high: 0.00016 };
  */
 export type Touching = Readonly<Record<string, ContactState>>;
 /** The ring of thread over an electrode: its radius and the thread's, in metres. */
-const RING = { radius: 0.005, thread: 0.0007 };
+const RING = { radius: 0.0036, thread: 0.0006 };
 /** How much of the band's cloth is taken away while it is looked through. */
 const FAINT = 0.72;
 /** Held over the head before it settles: so much higher, in metres, and so much larger. */
@@ -88,8 +92,9 @@ export function buildWorn(centre: readonly [number, number, number]): Worn {
   const ribbed = (side: THREE.Side): THREE.MeshPhysicalNodeMaterial => {
     const cloth = clothOf(new THREE.MeshStandardMaterial({ color: 0x9a948b, roughness: 0.92, side }));
     const across = uv().y.mul(RIBS.across);
-    // Ribs finer than the picture can show are left out, and not drawn as grain.
-    const shown = float(1).sub(fwidth(across).mul(1.6)).clamp(0, 1);
+    // Ribs finer than the picture can show are left out, and not drawn as grain: they come in by
+    // degrees as one of them comes to be some pixels across.
+    const shown = float(1).sub(fwidth(across).mul(RIBS.least).sub(1).clamp(0, 1)).clamp(0, 1);
     cloth.normalNode = relieved(
       sin(across.mul(2 * Math.PI))
         .mul(RIBS.high)
