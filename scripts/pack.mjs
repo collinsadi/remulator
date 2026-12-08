@@ -22,6 +22,8 @@ const BUILT = 'tools/assets/out/sleepers';
 const LOCK = 'tools/assets/pack.lock.json';
 /** What the first sleeper may weigh with the bedroom, and each one after it: megabytes sent. */
 const BUDGET = { first: 30, further: 12 };
+/** The sleeper the site opens with: theirs are the first files a visitor is sent. */
+const FIRST = 'sam';
 const MB = 1_000_000;
 
 const { values } = parseArgs({ options: { check: { type: 'boolean', default: false } } });
@@ -59,7 +61,7 @@ const filesOf = (folder) => {
 const sleepers = existsSync(BUILT)
   ? readdirSync(BUILT)
       .filter((name) => existsSync(join(BUILT, name, 'sleeper.gltf')))
-      .sort()
+      .sort((one, other) => (one === FIRST ? -1 : other === FIRST ? 1 : one.localeCompare(other)))
   : [];
 if (!sleepers.length) {
   console.log(`No sleeper is built under ${BUILT}: nothing to pack.`);
