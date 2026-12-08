@@ -24,7 +24,12 @@ export interface Framing {
   aim: [x: number, y: number, z: number];
   /** As a share of the window's height: nothing puts the middle of the picture at the middle of the window, less than nothing above it. */
   shift: number;
+  /** How many times longer the lens is than the room's own: what it shows is that many times larger. The room's own, where nothing is said. */
+  lens?: number;
 }
+
+/** The angle of view of a lens so many times longer than one whose angle is `fov`. Degrees. */
+export const longer = (fov: number, times: number): number => (2 * Math.atan(Math.tan((fov * RADIANS) / 2) / times)) / RADIANS;
 
 /**
  * The part of the window the still is framed for, and the stage until it is told otherwise: its
@@ -70,8 +75,12 @@ export function portrait(head: readonly [number, number, number], free: Free, fo
   };
 }
 
-/** The eyes: both of them and the bridge of the nose between, from nearly straight ahead and level with them. */
-const EYES = { subject: 0.15, round: 6, high: 2, nearest: 0.3, farthest: 1.8 };
+/**
+ * The eyes: both of them and the bridge of the nose between, from nearly straight ahead and level
+ * with them, through a lens three times as long as the room's own. A face looked at from an
+ * arm's length is all nose; from across the room, through a long lens, it is as a portrait has it.
+ */
+const EYES = { subject: 0.15, round: 6, high: 2, nearest: 0.9, farthest: 4.5, lens: 3 };
 /**
  * The side of the head: the ear, the temple and the hairline above them, from the sleeper's
  * right, which is the side the room's lamp is on, and a little from in front. What is looked at
@@ -105,7 +114,11 @@ function closeOn(
 
 /** The camera's place for the eyes of a seated sleeper: `between` is the point midway between the two of them. */
 export function eyesOn(between: readonly [number, number, number], free: Free, fov: number): Framing {
-  return closeOn([between[0], between[1], between[2]], EYES.subject, EYES.round, EYES.high, [EYES.nearest, EYES.farthest], free, fov);
+  const through = longer(fov, EYES.lens);
+  return {
+    ...closeOn([between[0], between[1], between[2]], EYES.subject, EYES.round, EYES.high, [EYES.nearest, EYES.farthest], free, through),
+    lens: EYES.lens
+  };
 }
 
 /** The camera's place for the side of the head of a seated sleeper whose head's joint is at `head`. */
@@ -238,7 +251,7 @@ const ALL_ROUND = { round: null, high: [-10, 55], near: [0.6, 1.7], closest: 0.4
  */
 export const LIMITS: Readonly<Record<View, Limits>> = {
   seated: { ...ALL_ROUND, near: [0.45, 1.7], drops: 0.6 },
-  eyes: { ...ALL_ROUND, closest: 0.25 },
+  eyes: { ...ALL_ROUND, closest: 0.75 },
   side: ALL_ROUND,
   bed: { round: [22, 96], high: [3, 45], near: [0.75, 1.5], closest: 1.5 },
   face: { round: [18, 86], high: [8, 75], near: [0.7, 1.5], closest: 0.6, inside: -1.3 },
@@ -316,7 +329,9 @@ export function between(one: Framing, other: Framing, by: number): Framing {
       aim[2] + away * Math.cos(round) * Math.cos(high)
     ],
     aim,
-    shift: mix(one.shift, other.shift)
+    shift: mix(one.shift, other.shift),
+    // On the way from one lens to another the picture grows or shrinks evenly.
+    ...(one.lens || other.lens ? { lens: mix(one.lens ?? 1, other.lens ?? 1) } : {})
   };
 }
 

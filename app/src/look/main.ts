@@ -5,7 +5,7 @@ import './look.css';
 import { CAST, DEVICES, fitFor, isWorn, landings, scalpRadiusOf } from '@remulator/engine';
 import { buildBedroom } from '../stage/bedroom';
 import { daylightAt, openedFor } from '../stage/daylight';
-import { LIMITS, TURNED, bedside, eyesOn, faceOn, held, overShoulder, portrait, roomOf, sideOn, turned } from '../stage/framing';
+import { LIMITS, TURNED, bedside, eyesOn, faceOn, held, longer, overShoulder, portrait, roomOf, sideOn, turned } from '../stage/framing';
 import type { Framing } from '../stage/framing';
 import { loadSleeper } from '../stage/sleeper';
 import { buildStool } from '../stage/stool';
@@ -220,6 +220,8 @@ if (placed) {
   camera.position.set(...placed.from);
   camera.lookAt(...placed.aim);
   middle.set(...placed.aim);
+  // A place may be looked at through a longer lens than the room's own.
+  if (placed.lens && camera instanceof THREE.PerspectiveCamera) camera.fov = longer(FIELD_OF_VIEW, placed.lens);
 }
 // The lamp's shadows are worked out for a box about what is looked at, and no wider.
 key.target.position.copy(middle);

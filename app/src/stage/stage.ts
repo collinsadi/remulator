@@ -19,6 +19,7 @@ import {
   bedside,
   between,
   eyesOn,
+  longer,
   faceOn,
   held,
   overShoulder,
@@ -201,12 +202,16 @@ export interface Stage {
   dispose(): void;
 }
 
-/** Frames the camera so that the poster, cropped to cover a window, is what the camera sees in it. */
-function frameCamera(camera: THREE.PerspectiveCamera, aspect: number) {
+/**
+ * Frames the camera so that the poster, cropped to cover a window, is what the camera sees in it.
+ * Gives back the angle of view that does so: the room's own lens, in that window.
+ */
+function frameCamera(camera: THREE.PerspectiveCamera, aspect: number): number {
   const half = THREE.MathUtils.degToRad(FIELD_OF_VIEW) / 2;
   camera.aspect = aspect;
   camera.fov = aspect <= POSTER_ASPECT ? FIELD_OF_VIEW : THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(half) * POSTER_ASPECT) / aspect));
   camera.updateProjectionMatrix();
+  return camera.fov;
 }
 
 export async function createStage({
@@ -240,6 +245,8 @@ export async function createStage({
   camera.lookAt(...ROOM.aim);
   // Where the camera is, where it is going, and the part of the window it is to keep its sitter in.
   let framed: Framing = ROOM;
+  // The angle of view of the room's own lens, in the window as it is.
+  let lens = FIELD_OF_VIEW;
   let framing: Framing = ROOM;
   let free: Free = STILL;
   // Where its place puts it, how far it may be turned from there (not at all, with nobody to turn about), and how far a hand has turned it.
@@ -268,6 +275,12 @@ export async function createStage({
     const height = Math.max(1, canvas.clientHeight);
     camera.position.set(...framed.from);
     camera.lookAt(...framed.aim);
+    // A place may be looked at through a longer lens than the room's own.
+    const through = longer(lens, framed.lens ?? 1);
+    if (camera.fov !== through) {
+      camera.fov = through;
+      camera.updateProjectionMatrix();
+    }
     if (framed.shift) camera.setViewOffset(width, height, 0, -framed.shift * height, width, height);
     else camera.clearViewOffset();
   }
@@ -286,17 +299,17 @@ export async function createStage({
       if (room === 'bedroom' && mattress) {
         composed =
           view === 'face'
-            ? faceOn(at, TURNED[lies] ?? 0, free, camera.fov)
+            ? faceOn(at, TURNED[lies] ?? 0, free, lens)
             : view === 'shoulder'
               ? overShoulder(at, free)
-              : bedside({ min: mattress.min.toArray(), max: mattress.max.toArray() }, free, camera.fov, camera.aspect);
+              : bedside({ min: mattress.min.toArray(), max: mattress.max.toArray() }, free, lens, camera.aspect);
       } else if (view === 'eyes') {
         // Midway between the two eyes, wherever the head has them just now.
         const [left, right] = [sleeper.joints.get('left_eye'), sleeper.joints.get('right_eye')];
         if (left && right) head.copy(left.getWorldPosition(head)).add(right.getWorldPosition(eye)).multiplyScalar(0.5);
-        composed = eyesOn([head.x, head.y, head.z], free, camera.fov);
+        composed = eyesOn([head.x, head.y, head.z], free, lens);
       } else {
-        composed = view === 'side' ? sideOn(at, free, camera.fov) : portrait(at, free, camera.fov);
+        composed = view === 'side' ? sideOn(at, free, lens) : portrait(at, free, lens);
       }
       limits = LIMITS[view];
       orbit = held(orbit, composed, limits);
@@ -327,7 +340,7 @@ export async function createStage({
     const height = Math.max(1, canvas.clientHeight);
     renderer.setPixelRatio(most() * Math.max(least(), pace.share));
     renderer.setSize(width, height, false);
-    frameCamera(camera, width / height);
+    lens = frameCamera(camera, width / height);
     compose(true);
   }
 

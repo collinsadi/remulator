@@ -12,6 +12,7 @@ import {
   eyesOn,
   faceOn,
   held,
+  longer,
   overShoulder,
   portrait,
   roomOf,
@@ -188,13 +189,15 @@ function stands(framing: Framing): { away: number; round: number; high: number }
 
 describe('the closer places in the fitting room', () => {
   const BETWEEN_EYES = [0.0, 1.27, 0.09] as const;
+  /** How tall a part of the scene a place has in its picture, at what it looks at. Metres. */
+  const shown = (framing: Framing): number => 2 * far(framing) * Math.tan((longer(FOV, framing.lens ?? 1) * Math.PI) / 360);
 
   it('has three places, and begins at the head and shoulders', () => {
     expect(VIEWS.studio).toEqual(['seated', 'eyes', 'side']);
     for (const view of VIEWS.studio) expect(roomOf(view)).toBe('studio');
   });
 
-  it('looks at the eyes from nearly straight ahead and level with them, close', () => {
+  it('looks at the eyes from nearly straight ahead and level with them, through a long lens', () => {
     const framing = eyesOn(BETWEEN_EYES, HALF, FOV);
     expect(framing.aim).toEqual([...BETWEEN_EYES]);
     const { away, round, high } = stands(framing);
@@ -202,12 +205,16 @@ describe('the closer places in the fitting room', () => {
     expect(round).toBeLessThan(12);
     expect(high).toBeGreaterThan(0);
     expect(high).toBeLessThan(6);
-    // Both eyes and the bridge between them, 0.15 m of the face, take four fifths of the free part.
-    expect(0.15 / (2 * away * Math.tan((FOV * Math.PI) / 360)) / 0.5).toBeCloseTo(0.8, 2);
-    expect(away).toBeLessThan(far(portrait(HEAD, HALF, FOV)) / 3);
+    // Both eyes and the bridge between them, 0.15 m of the face, take four fifths of the free part,
+    // through a lens three times as long as the room's own.
+    expect(framing.lens).toBe(3);
+    expect(0.15 / (2 * away * Math.tan((longer(FOV, 3) * Math.PI) / 360)) / 0.5).toBeCloseTo(0.8, 2);
+    // And so from a portrait's distance, where a face keeps its shape, and not from an arm's length.
+    expect(away).toBeGreaterThan(1.5);
+    expect(shown(framing)).toBeLessThan(shown(portrait(HEAD, HALF, FOV)) / 3);
     expect(framing.shift).toBe(-0.25);
-    // Never so near that the lens is in the face.
-    expect(far(eyesOn(BETWEEN_EYES, ALL, 70))).toBeCloseTo(0.3);
+    // Never so near that the face loses its shape.
+    expect(far(eyesOn(BETWEEN_EYES, ALL, 70))).toBeCloseTo(0.9);
   });
 
   it("looks at the side of the head from the sleeper's right, where the lamp is: at the ear and the hair above it", () => {
@@ -221,7 +228,25 @@ describe('the closer places in the fitting room', () => {
     expect(framing.aim[0]).toBeLessThan(HEAD[0] - 0.02);
     expect(framing.aim[1]).toBeGreaterThan(HEAD[1] + 0.04);
     expect(away).toBeLessThan(far(portrait(HEAD, HALF, FOV)));
-    expect(away).toBeGreaterThan(far(eyesOn(BETWEEN_EYES, HALF, FOV)));
+    // More of the head is in the picture than at the eyes.
+    expect(shown(framing)).toBeGreaterThan(shown(eyesOn(BETWEEN_EYES, HALF, FOV)));
+  });
+});
+
+describe('a longer lens', () => {
+  it('shows what it shows that many times larger', () => {
+    const tall = (fov: number): number => 2 * Math.tan((fov * Math.PI) / 360);
+    expect(longer(FOV, 1)).toBeCloseTo(FOV);
+    expect(tall(longer(FOV, 3))).toBeCloseTo(tall(FOV) / 3);
+  });
+
+  it("is come to by degrees, on the way from a place that has the room's own", () => {
+    const [seated, eyes] = [portrait(HEAD, ALL, FOV), eyesOn([0, 1.27, 0.09], ALL, FOV)];
+    expect(between(seated, eyes, 0).lens).toBeCloseTo(1);
+    expect(between(seated, eyes, 0.5).lens).toBeCloseTo(2);
+    expect(between(seated, eyes, 1).lens).toBeCloseTo(3);
+    // Between two places that have the room's own lens nothing is said of one.
+    expect('lens' in between(seated, sideOn(HEAD, ALL, FOV), 0.5)).toBe(false);
   });
 });
 
@@ -268,7 +293,7 @@ describe('a camera turned by hand', () => {
     expect(off.away).toBeGreaterThan(stands(seated).away);
     // The eyes are looked at from close: from there the camera comes no nearer than the lens allows.
     const eyes = eyesOn([0, 1.27, 0.09], ALL, FOV);
-    expect(stands(turned(eyes, held({ round: 0, high: 0, near: 100 }, eyes, LIMITS.eyes))).away).toBeCloseTo(0.25);
+    expect(stands(turned(eyes, held({ round: 0, high: 0, near: 100 }, eyes, LIMITS.eyes))).away).toBeCloseTo(0.75);
   });
 
   it('comes down as it is drawn back from a sitter, to take in the sitter and not the air over them', () => {
