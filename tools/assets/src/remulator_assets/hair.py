@@ -48,7 +48,7 @@ WANDER_EVERY = 0.012
 # A brow, from the eye's joint: how far toward the nose it begins and how far out it ends, how high
 # it lies at its start, its top and its end, and how thick it is at its start and its end. Metres.
 BROW_FROM, BROW_TO = -0.023, 0.026
-BROW_HIGH = (0.0215, 0.0265, 0.0205)
+BROW_HIGH = (0.0165, 0.0215, 0.0155)
 BROW_THICK = (0.0055, 0.0028)
 
 
