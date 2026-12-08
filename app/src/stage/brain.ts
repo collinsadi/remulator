@@ -48,7 +48,12 @@ export const TINTS = {
   alpha: [0.8, 0.55, 0.16],
   sharp: [0.74, 0.66, 0.46]
 } as const;
-/** How large each thing is, in microvolts, when its tint is at its fullest, and how far toward its tint a patch then goes. */
+/**
+ * How large each thing is, in microvolts, when its tint is at its fullest, and how far toward its
+ * tint a patch then goes. A slow wave goes toward its tint by the square root of its size: it is
+ * several times larger at the very front of the head than at the back, and a tint that went by
+ * its size would show two patches blinking where a wave crosses the whole head.
+ */
 const FULL = { slow: 90, spindle: 35, sharp: 60 };
 const FAR = { spindle: 0.85, alpha: 0.7, sharp: 0.7 };
 
@@ -63,7 +68,7 @@ export function tintOf(slow: number, spindle: number, sharp: number, alpha: numb
   const toward = (from: readonly number[], to: readonly number[], by: number): number[] =>
     from.map((part, place) => part + (to[place]! - part) * by);
   let tint: number[] = [...TINTS.rest];
-  tint = toward(tint, slow < 0 ? TINTS.down : TINTS.up, within(Math.abs(slow) / FULL.slow));
+  tint = toward(tint, slow < 0 ? TINTS.down : TINTS.up, Math.sqrt(within(Math.abs(slow) / FULL.slow)));
   tint = toward(tint, TINTS.alpha, FAR.alpha * within(alpha));
   tint = toward(tint, TINTS.spindle, FAR.spindle * within(spindle / FULL.spindle));
   tint = toward(tint, TINTS.sharp, FAR.sharp * within(Math.abs(sharp) / FULL.sharp));

@@ -66,6 +66,10 @@ describe('the tint of a patch for what it is making', () => {
     expect(tintOf(-90, 0, 0, 0)).toEqual([...TINTS.down]);
     // No larger a wave makes it any darker than its darkest.
     expect(tintOf(-400, 0, 0, 0)).toEqual([...TINTS.down]);
+    // A wave a quarter the size is half as far toward dark: the small waves at the back of the head are seen as well.
+    const [quarter, whole] = [tintOf(-22.5, 0, 0, 0), tintOf(-90, 0, 0, 0)];
+    expect(far(quarter, TINTS.rest)).toBeCloseTo(far(whole, TINTS.rest) / 2);
+    expect(far(tintOf(-13, 0, 0, 0), TINTS.rest)).toBeGreaterThan(0.3 * far(whole, TINTS.rest));
   });
 
   it('goes toward green for a spindle and toward amber for the alpha rhythm, and never all the way', () => {
