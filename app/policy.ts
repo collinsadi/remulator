@@ -16,7 +16,9 @@ const CONNECT = ["'self'", 'blob:'];
 function directives(where: 'header' | 'page'): string[] {
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    // The page's own scripts, which may put together WebAssembly: what unpacks a sleeper's meshes and pictures is
+    // that. Nothing else is opened by it: no text is run as script, and no script comes from anywhere else.
+    "script-src 'self' 'wasm-unsafe-eval'",
     // The page's own stylesheets, and the glass kit's style blocks by their exact contents. Nothing else inline.
     `style-src 'self' ${styles.hashes.map((hash) => `'${hash}'`).join(' ')}`.trim(),
     "font-src 'self'",

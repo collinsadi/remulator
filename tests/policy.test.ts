@@ -13,7 +13,8 @@ describe('the page policy', () => {
     for (const policy of [header, page]) {
       expect(policy).not.toContain("'unsafe-inline'");
       expect(policy).not.toContain("'unsafe-eval'");
-      expect(policy).toContain("script-src 'self';");
+      // Its own scripts, which may put WebAssembly together, and nothing else.
+      expect(/script-src ([^;]+)/.exec(policy)![1]).toBe("'self' 'wasm-unsafe-eval'");
       expect(policy).toContain("object-src 'none'");
     }
   });
