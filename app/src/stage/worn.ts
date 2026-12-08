@@ -135,8 +135,10 @@ export function buildWorn(centre: readonly [number, number, number], relief = tr
     thread.opacity = settled;
   };
   const shape = (): void => {
-    for (const { place, parts } of marks) {
-      const state = touching?.[place] ?? 'good';
+    for (const { place, mark, parts } of marks) {
+      // An electrode of which nothing is said is not marked at all: a mark says how it touches.
+      const state = touching?.[place];
+      mark.visible = state !== undefined;
       parts.ring.visible = state !== 'off';
       parts.whole.visible = state === 'good';
       parts.half.visible = state === 'fair';
@@ -171,8 +173,6 @@ export function buildWorn(centre: readonly [number, number, number], relief = tr
       // The box stands on the band: half its depth out from the band's face.
       seated(box, band.box, BOX.deep / 2 - 0.0006);
       for (const electrode of band.electrodes) {
-        // The electrode the others are measured against is under the box, and has no ring of its own.
-        if (electrode.place === UNDER_BOX) continue;
         const mark = new THREE.Group();
         mark.name = `electrode ${electrode.place}`;
         const cross = new THREE.Group();
@@ -191,7 +191,9 @@ export function buildWorn(centre: readonly [number, number, number], relief = tr
         parts.whole.position.z = parts.half.position.z = 0.00015;
         mark.add(parts.ring, parts.whole, parts.half, parts.cross);
         mark.traverse((part) => (part.frustumCulled = false));
-        seated(mark, electrode, RING.thread * 0.4);
+        // The electrode the others are measured against is under the box: its mark is on the box's face, over it.
+        if (electrode.place === UNDER_BOX) seated(mark, band.box, BOX.deep - 0.0006 + RING.thread * 0.4);
+        else seated(mark, electrode, RING.thread * 0.4);
         marks.push({ place: electrode.place, mark, parts });
       }
       lying.add(...tabs, ...marks.map((one) => one.mark));

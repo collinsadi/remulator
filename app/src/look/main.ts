@@ -100,6 +100,8 @@ if (device && worn) {
   const fit = { ...fitFor(round), heightMm, tiltDeg, turnDeg };
   const radius = scalpRadiusOf(round / 100);
   const laid = worn.put({ fit, scalpRadius: radius, electrodes: landings(device, fit, radius) });
+  // No night is played here to say how each electrode touches: the band is shown as it is on a head it fits, every electrode touching well.
+  worn.worn.touch(Object.fromEntries(laid.electrodes.map((electrode) => [electrode.place, 'good' as const])));
   if (shot.through) worn.worn.fade(1);
   // What a script may want to write beside the picture: where the band listens, how clear of the skin it lies, and how long it took.
   const took = `the head looked at in ${(looked - began).toFixed(0)} ms, the band laid in ${(performance.now() - looked).toFixed(0)} ms`;
