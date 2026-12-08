@@ -1,7 +1,7 @@
 # Validation report: night
 
 - Suite: night
-- Date: 2026-12-07
+- Date: 2026-12-08
 - Rows: 52 (52 passed, 0 failed, 0 not run)
 
 | Metric                                                                                                                                     | Value     | Target       | Result |
@@ -26,35 +26,35 @@
 | Change in arousals an hour for each decade of age (per h)                                                                                  | 1.96236   | 1.2 to 3.2   | PASS   |
 | Nights at 25 whose first REM period is skipped (share) (share)                                                                             | 0.22      | 0.1 to 0.36  | PASS   |
 | Epochs whose N3 label agrees with slow waves filling a fifth of them (share) (share)                                                       | 1         | >= 0.97      | PASS   |
-| Agreement of an automatic stager with the truth (Cohen's kappa, all nights pooled) (Cohen's kappa)                                         | 0.782817  | >= 0.75      | PASS   |
-| Epochs an automatic stager gives the true stage (share, all nights pooled) (share)                                                         | 0.832167  | >= 0.82      | PASS   |
-| The same agreement on the night it is lowest (Cohen's kappa) (Cohen's kappa)                                                               | 0.661537  | >= 0.6       | PASS   |
-| Epochs of REM that the stager calls REM (share) (share)                                                                                    | 0.900694  | >= 0.85      | PASS   |
-| Epochs of N3 that the stager calls N3 (share) (share)                                                                                      | 0.975905  | >= 0.75      | PASS   |
-| Epochs of wake that the stager calls wake (share) (share)                                                                                  | 0.939307  | >= 0.75      | PASS   |
-| Spindles a detector finds at C4-M1 for each minute of N2 (per min)                                                                         | 1.38686   | 0.5 to 4.1   | PASS   |
-| Frequency of the spindles a detector finds at C4-M1 (mean, Hz) (Hz)                                                                        | 13.0442   | 12.5 to 14.1 | PASS   |
-| Peak-to-peak size of the spindles a detector finds at C4-M1 (mean, microvolts) (uV)                                                        | 62.618    | 35 to 70     | PASS   |
+| Agreement of an automatic stager with the truth (Cohen's kappa, all nights pooled) (Cohen's kappa)                                         | 0.781315  | >= 0.75      | PASS   |
+| Epochs an automatic stager gives the true stage (share, all nights pooled) (share)                                                         | 0.831     | >= 0.82      | PASS   |
+| The same agreement on the night it is lowest (Cohen's kappa) (Cohen's kappa)                                                               | 0.6604    | >= 0.6       | PASS   |
+| Epochs of REM that the stager calls REM (share) (share)                                                                                    | 0.900143  | >= 0.85      | PASS   |
+| Epochs of N3 that the stager calls N3 (share) (share)                                                                                      | 0.9758    | >= 0.75      | PASS   |
+| Epochs of wake that the stager calls wake (share) (share)                                                                                  | 0.934786  | >= 0.75      | PASS   |
+| Spindles a detector finds at C4-M1 for each minute of N2 (per min)                                                                         | 1.38735   | 0.5 to 4.1   | PASS   |
+| Frequency of the spindles a detector finds at C4-M1 (mean, Hz) (Hz)                                                                        | 13.0445   | 12.5 to 14.1 | PASS   |
+| Peak-to-peak size of the spindles a detector finds at C4-M1 (mean, microvolts) (uV)                                                        | 62.6095   | 35 to 70     | PASS   |
 | Spindles of the truth that stand clear of slow waves, of half a second and 10 microvolts or more, that the detector finds (share) (share)  | 0.661215  | >= 0.5       | PASS   |
 | Slow waves a detector finds at F4-M1 for each minute of N3 (per min)                                                                       | 13.6037   | 8 to 32      | PASS   |
 | Peak-to-peak size of the slow waves a detector finds at F4-M1 in N3 (mean, microvolts) (uV)                                                | 124.002   | 110 to 190   | PASS   |
-| Phase of a slow wave at C4-M1 in N2 when the spindle band is fullest (degrees, 0 at its positive peak; the nights' mean) (degrees)         | -28.6351  | -60 to 15    | PASS   |
-| How tightly the spindle band keeps to that phase (length of a night's mean vector, 0 to 1; the nights' median) (length of the mean vector) | 0.214004  | 0.13 to 0.57 | PASS   |
-| Rapid eye movements a detector finds for each minute of REM (per min)                                                                      | 2.33735   | 0.5 to 3     | PASS   |
+| Phase of a slow wave at C4-M1 in N2 when the spindle band is fullest (degrees, 0 at its positive peak; the nights' mean) (degrees)         | -28.6363  | -60 to 15    | PASS   |
+| How tightly the spindle band keeps to that phase (length of a night's mean vector, 0 to 1; the nights' median) (length of the mean vector) | 0.214048  | 0.13 to 0.57 | PASS   |
+| Rapid eye movements a detector finds for each minute of REM (per min)                                                                      | 2.33821   | 0.5 to 3     | PASS   |
 | Chin muscle tone in REM over that in N2 (ratio of RMS) (ratio)                                                                             | 0.660308  | 0.4 to 0.85  | PASS   |
 | Slow activity (0.5 to 4 Hz) at F4-M1 in N3 over that in N2 (ratio of power) (ratio)                                                        | 4.72929   | 2.5 to 12    | PASS   |
-| Spindle-band activity (12 to 15 Hz) at C4-M1 in N2 over that in REM (ratio of power) (ratio)                                               | 2.73801   | 1.5 to 10    | PASS   |
-| The alpha rhythm (8 to 12 Hz) in wake at O2-M1 over F4-M1 (ratio of power) (ratio)                                                         | 1.02599   | 0.5 to 2.5   | PASS   |
-| Distance of the spectrum at C4-M1 in wake from that of real nights (mean log10 ratio, 1 to 25 Hz)                                          | 0.0739948 | <= 0.2       | PASS   |
-| Distance of the spectrum at C4-M1 in N1 from that of real nights (mean log10 ratio, 1 to 25 Hz)                                            | 0.0682374 | <= 0.2       | PASS   |
-| Distance of the spectrum at C4-M1 in N2 from that of real nights (mean log10 ratio, 1 to 25 Hz)                                            | 0.0636459 | <= 0.2       | PASS   |
-| Distance of the spectrum at C4-M1 in N3 from that of real nights (mean log10 ratio, 1 to 25 Hz)                                            | 0.0881813 | <= 0.2       | PASS   |
-| Distance of the spectrum at C4-M1 in REM from that of real nights (mean log10 ratio, 1 to 25 Hz)                                           | 0.0679988 | <= 0.2       | PASS   |
-| Distance of the spectrum at F4-M1 in N3 from that of real nights (mean log10 ratio, 1 to 25 Hz)                                            | 0.09943   | <= 0.2       | PASS   |
-| Distance of the spectrum at O2-M1 in N2 from that of real nights (mean log10 ratio, 1 to 25 Hz)                                            | 0.085568  | <= 0.25      | PASS   |
-| How far the coherence of four pairs of channels lies from that of real nights (mean difference, theta and alpha, N2)                       | 0.0435732 | <= 0.08      | PASS   |
-| Size of the difference between the two eye channels in wake (median over epochs, microvolts) (uV)                                          | 15.5453   | 11.5 to 41.2 | PASS   |
+| Spindle-band activity (12 to 15 Hz) at C4-M1 in N2 over that in REM (ratio of power) (ratio)                                               | 2.7396    | 1.5 to 10    | PASS   |
+| The alpha rhythm (8 to 12 Hz) in wake at O2-M1 over F4-M1 (ratio of power) (ratio)                                                         | 1.3102    | 0.5 to 2.5   | PASS   |
+| Distance of the spectrum at C4-M1 in wake from that of real nights (mean log10 ratio, 1 to 25 Hz)                                          | 0.0788663 | <= 0.2       | PASS   |
+| Distance of the spectrum at C4-M1 in N1 from that of real nights (mean log10 ratio, 1 to 25 Hz)                                            | 0.0672155 | <= 0.2       | PASS   |
+| Distance of the spectrum at C4-M1 in N2 from that of real nights (mean log10 ratio, 1 to 25 Hz)                                            | 0.0636818 | <= 0.2       | PASS   |
+| Distance of the spectrum at C4-M1 in N3 from that of real nights (mean log10 ratio, 1 to 25 Hz)                                            | 0.0881906 | <= 0.2       | PASS   |
+| Distance of the spectrum at C4-M1 in REM from that of real nights (mean log10 ratio, 1 to 25 Hz)                                           | 0.0706372 | <= 0.2       | PASS   |
+| Distance of the spectrum at F4-M1 in N3 from that of real nights (mean log10 ratio, 1 to 25 Hz)                                            | 0.0995039 | <= 0.2       | PASS   |
+| Distance of the spectrum at O2-M1 in N2 from that of real nights (mean log10 ratio, 1 to 25 Hz)                                            | 0.0855731 | <= 0.25      | PASS   |
+| How far the coherence of four pairs of channels lies from that of real nights (mean difference, theta and alpha, N2)                       | 0.0435686 | <= 0.08      | PASS   |
+| Size of the difference between the two eye channels in wake (median over epochs, microvolts) (uV)                                          | 15.5386   | 11.5 to 41.2 | PASS   |
 | Epochs to which a second reading of the scoring rules gives the engine's stage and rule (share) (share)                                    | 1         | == 1         | PASS   |
 | Arousals that the second reading scores, or leaves unscored, as the engine does (share) (share)                                            | 1         | == 1         | PASS   |
 | The same night recorded twice, by several threads and then by one, gives the same file (1 if so)                                           | 1         | == 1         | PASS   |
-| Time to work out the score of a night (median, ms) (ms)                                                                                    | 55.5734   | <= 100       | PASS   |
+| Time to work out the score of a night (median, ms) (ms)                                                                                    | 95.2653   | <= 100       | PASS   |
