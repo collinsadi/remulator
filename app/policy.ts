@@ -58,6 +58,8 @@ export function hostConfiguration() {
     installCommand: 'npm ci',
     buildCommand: 'npm run build',
     outputDirectory: 'app/dist',
+    // The Studio stands in a folder of its own and asks for its files by addresses that begin there: an address without the folder's last stroke is sent on to the one with it.
+    trailingSlash: true,
     headers: [
       { source: '/(.*)', headers: Object.entries(securityHeaders()).map(header) },
       // Files under /assets carry a hash of their contents in their names, so they never change.

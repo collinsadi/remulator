@@ -12,7 +12,8 @@ import { writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
-const PAGES = ['/', '/bench.html?glass=live'].filter((page) => page === '/' || existsSync('app/dist/bench.html'));
+/** The pages that carry the glass kit: the Studio, and the page that measures the glass where it is built. */
+const PAGES = ['/studio/', '/bench.html?glass=live'].filter((page) => page === '/studio/' || existsSync('app/dist/bench.html'));
 
 const server = await preview({ root: 'app', preview: { port: 0, strictPort: false }, logLevel: 'silent' });
 const origin = server.resolvedUrls.local[0].replace(/\/$/, '');
