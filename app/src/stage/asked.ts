@@ -33,7 +33,7 @@ export function onAsked(hearer: (sleeper: AskedSleeper | null) => void): () => v
  * The sleepers of the cast who have been built, and so can be seated. One is built to the full
  * standard before the others are made: until each of them is, the room is empty for them.
  */
-export const BUILT: readonly string[] = ['sam'];
+export const BUILT: readonly string[] = ['sam', 'kai'];
 
 /** Where a sleeper's file is, beside the page. Nothing for a sleeper who has not been built: no file is asked for that is not there. */
 export function fileOf(id: string): string | null {
