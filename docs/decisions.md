@@ -2233,3 +2233,51 @@ the screen can be emulated, and the film of one is not to be trusted: its pictur
 and a third of the frames of a playing night were lost to it, which is why it was given up in the first place.
 Never looking at a scene that only breathes: the cheapest, and the glass would show the room as it was before the
 lamp went out for as long as nothing else moved.
+
+## The traces open as tall as their rows need, and a larger window's room goes to the sleeper
+
+8 December 2026
+
+**Decided.**
+
+- The traces open as tall as their rows need to be read, in pixels and not as a share of the window: what four
+  rows take in a window of 1440 by 900 (396 px), and 16 px more for each row past four. Never more than 44 % of the
+  window's height, which is what they opened at in every window before; never less than the fifth of it that a hand
+  can give them. Once a hand has moved the edge, the hand's share is kept.
+- The camera is told what stands along the top of the window (the page's name, the row of buttons) as well as how
+  far up the traces reach. One who sits is put below the row where the row would be over them, which it is in a
+  window as narrow as a phone. The picture of the bed is moved down until the head is clear of the row, and no
+  further.
+- In a window narrower than 640 px the page's name is its mark alone, the row holds five buttons (comparing with
+  the laboratory and, at night, the standard sites are left to the search), and the things to say in the fitting
+  room are one row that a finger moves along.
+- The stage says where the sleeper's head and shoulders are in the window (`subject()`): the box about the scalp,
+  the chin, the two shoulders and a band's electrodes.
+
+**Why.** On a large monitor the sleeper hardly showed. The traces took 44 % of every window, so a taller window
+gave most of its extra height to rows that did not need it: at 2560 by 1440, four rows of a night were 634 px
+tall. They are 396 px now, in that window and in any other that is 1080 px tall or more, and what was given back
+is the sleeper's: the bed is seen whole where it was cut at the duvet, and one who sits is half as tall again.
+
+Looking for the sleeper at six sizes found two faults that nobody had looked for. At 390 px the row of buttons
+had grown to seven, went onto a second line, and lay over the page's name and the sleeper's head. At 1280 by 720
+at night the head lay under the buttons. Neither is so now.
+
+**How it is held.** The end-to-end run looks for the sleeper at 390 by 844, 1280 by 720, 1440 by 900, 1920 by
+1080, 2560 by 1440 and 3440 by 1440, in the fitting room and at night, in one page that is resized. At each:
+nothing that takes a press is over the head, the band or the shoulders, and none of them is off the window; one
+who sits takes at least half the height that is free, and one who lies at least a fifth of it and a tenth of the
+window's width; the buttons are one row, clear of the name; the traces take no more than 44 %; and four rows are
+396 px tall in a window of 1080 px or more.
+
+**What is not right yet.** At night the sleeper is seen with the whole bed, and the head and shoulders are a small
+part of that picture at every size: about 15 % of the window's width. The picture cannot be larger without losing
+the foot of the bed, where a leg that moves is seen; a nearer place for the camera is one press away. On a phone
+the fitting room still gives the traces more of the window than it gives the sleeper. In a window 2160 px tall
+the traces are at the least a hand can give them, a fifth, so their rows are taller there after all.
+
+**Also considered.** The traces beside the sleeper in a wide window, and not under: more room for both in a
+window three times as wide as it is tall, at the cost of a second layout and of traces a third as long. A
+smaller share at every size: it would have changed the two sizes the page was made at, for no gain there.
+Standing the camera nearer the head at night in a large window: the legs would leave the picture, and what the
+body does in the night is half of what is shown.
