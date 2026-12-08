@@ -9,7 +9,20 @@
 // Nothing here decides what is shown. It is told, and draws that.
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { float, materialClearcoat, materialRoughness, mix, normalLocal, positionLocal, texture, uniform, uv } from 'three/tsl';
+import {
+  float,
+  materialClearcoat,
+  materialRoughness,
+  mix,
+  normalLocal,
+  normalView,
+  positionGeometry,
+  positionLocal,
+  smoothstep,
+  texture,
+  uniform,
+  uv
+} from 'three/tsl';
 import { arrive } from './arriving';
 import type { Arrived, Arriving } from './arriving';
 import { loadBed } from './bedding';
@@ -101,6 +114,15 @@ export interface SleeperOptions {
   tier?: Tier;
 }
 
+/**
+ * The skin over the skull of a head that is looked into: how much of it is left where it is seen
+ * straight on, how much more at its outline, and how sharply the one goes over into the other;
+ * and how far above the level of the brow and the ears it begins to fade, and is as faint as it
+ * gets. Metres.
+ */
+const GHOST = { through: 0.05, edge: 0.55, sharp: 2.5, from: 0.012, to: 0.034, colour: 0xd9d3cb };
+/** The sites that mark the level the skull's dome rises from: in front, behind, at the left and at the right. */
+const DOME = ['Fpz', 'Oz', 'T7', 'T8'] as const;
 /** How dark the scalp is where its hair is looked through, against bare skin. */
 const SCALP_SEEN = 0.62;
 
@@ -175,6 +197,11 @@ export interface Sleeper {
   setFlush(full: number): void;
   /** How far a limb is moved, from 0 to 1: one who lies draws a leg up, and the duvet rises over it. */
   setLimb(moved: number): void;
+  /**
+   * Has the head looked into, so far, from 0 to 1: the skin over the skull fades to a faint shell.
+   * The face stays. The hair is another matter: see `setThrough`.
+   */
+  setInside(share: number): void;
   /** Turns both eyes, in degrees: to the sleeper's left, and up. */
   setGaze(left: number, up: number): void;
   /** Gives the head its hair, or none. Brows and lashes stay. */
@@ -456,6 +483,41 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
   // What lies on the hair, if anything does: nothing, until something is put on the head.
   const pressed = nothingPressed();
   const haired: { skin: THREE.SkinnedMesh; grows: THREE.Texture; colour: THREE.Color; crop: THREE.Object3D | null }[] = [];
+  // How far the head is looked into, from 0 to 1. The skin over the skull then gives way, and
+  // in its place is a faint shell of the same shape, plainest at its outline, where it is seen
+  // along itself: the cortex is seen through it, and the head is still a head. The face is left
+  // as it is: behind it are teeth and eyes, and not the brain. The skin itself is drawn as it
+  // always is, and is only left out over the skull: the shell is a thing of its own.
+  const insideFull = letOut();
+  // Where the skull's dome begins, on the head at rest: a point at the level of the brow and the ears, and the way up from it.
+  const domeAt = uniform(new THREE.Vector3());
+  const domeUp = uniform(new THREE.Vector3());
+  const shells: THREE.SkinnedMesh[] = [];
+  for (const { skin, material } of heads) {
+    const over = smoothstep(GHOST.from, GHOST.to, positionGeometry.sub(domeAt).dot(domeUp));
+    material.opacityNode = float(1).sub(insideFull.mul(over));
+    material.alphaTest = 0.5;
+    material.alphaToCoverage = true;
+    const glass = new THREE.MeshStandardNodeMaterial({
+      color: GHOST.colour,
+      roughness: 0.4,
+      metalness: 0,
+      transparent: true,
+      depthWrite: false
+    });
+    const along = float(1).sub(normalView.z.abs()).pow(GHOST.sharp);
+    glass.opacityNode = along.mul(GHOST.edge).add(GHOST.through).mul(insideFull).mul(over);
+    // The shell goes where the skin goes: it has the skin's points, its joints and its faces.
+    const shell = new THREE.SkinnedMesh(skin.geometry, glass);
+    shell.name = 'skull';
+    shell.bind(skin.skeleton, skin.bindMatrix);
+    if (skin.morphTargetInfluences) shell.morphTargetInfluences = skin.morphTargetInfluences;
+    if (skin.morphTargetDictionary) shell.morphTargetDictionary = skin.morphTargetDictionary;
+    shell.frustumCulled = false;
+    shell.visible = false;
+    skin.parent?.add(shell);
+    shells.push(shell);
+  }
   for (const { node, skin, material } of heads) {
     const grown = (node.userData as { hair?: Grown }).hair;
     if (!grown) continue;
@@ -497,6 +559,15 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     const joint = joints.get('head');
     const bone = joint ? skin.skeleton.bones.indexOf(joint as THREE.Bone) : -1;
     if (!sites || !joint || bone < 0) continue;
+    // The skull's dome is what lies above the level of the brow, the ears and the back of the head: of the four sites that mark it.
+    const level = DOME.map((name) => sites[name]);
+    if (level.every(Boolean)) {
+      const [front, back, left, right] = level.map((site) => new THREE.Vector3(...site!));
+      domeAt.value.copy(front!).add(back!).add(left!).add(right!).multiplyScalar(0.25);
+      // Up is across both the line from back to front and the line from right to left.
+      domeUp.value.crossVectors(front!.clone().sub(back!), left!.clone().sub(right!)).normalize();
+      if (domeUp.value.y < 0) domeUp.value.negate();
+    }
     const grown = haired.find((one) => one.skin === skin);
     const grows = grown ? reader(grown.grows.image as CanvasImageSource & { width: number; height: number }, 0) : null;
     wornOn = {
@@ -682,6 +753,10 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     setLimb(moved) {
       limb = Math.min(1, Math.max(0, moved));
       stand();
+    },
+    setInside(share) {
+      insideFull.value = Math.min(1, Math.max(0, share));
+      for (const shell of shells) shell.visible = insideFull.value > 0.01;
     },
     setGaze(left, up) {
       gaze = [left, up];
