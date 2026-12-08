@@ -10,7 +10,7 @@ describe('a shot, read from an address', () => {
 
   it('takes the asset, the faces, the gaze, the turn of the head and the place of the camera', () => {
     const shot = shotOf(
-      '?asset=sam/head.gltf&face=wink_left:0.5,happy&gaze=25,-10&turn=-30,5&tilt=8&breath=0.5,1&flush=0.7&limb=0.5&pose=left&hair=coily,short-crop,0.8,2&view=40,10,0.8&aim=0.07,0.27,0.02&place=face&orbit=-20,5,1.2&band=forehead-4&fit=5,-3,8&sites=1&through=1&flat=1.3&light=raking&clock=2.5&lamp=0.4&lids=0&webgl=1'
+      '?asset=sam/head.gltf&face=wink_left:0.5,happy&gaze=25,-10&turn=-30,5&tilt=8&breath=0.5,1&flush=0.7&limb=0.5&inside=spindle&pose=left&hair=coily,short-crop,0.8,2&view=40,10,0.8&aim=0.07,0.27,0.02&place=face&orbit=-20,5,1.2&band=forehead-4&fit=5,-3,8&sites=1&through=1&flat=1.3&light=raking&clock=2.5&lamp=0.4&lids=0&webgl=1'
     );
     expect(shot).toEqual({
       asset: 'sam/head.gltf',
@@ -21,6 +21,7 @@ describe('a shot, read from an address', () => {
       breath: [0.5, 1],
       flush: 0.7,
       limb: 0.5,
+      inside: 'spindle',
       pose: 'left',
       hair: { type: 'coily', style: 'short-crop', density: 0.8, lengthCm: 2 },
       view: [40, 10, 0.8],

@@ -2,8 +2,9 @@
 // It is for judging what the asset build makes, and is not part of the site.
 import * as THREE from 'three/webgpu';
 import './look.css';
-import { CAST, DEVICES, fitFor, isWorn, landings, scalpRadiusOf } from '@remulator/engine';
+import { CAST, CORTEX_PATCHES, DEVICES, emptyBrain, fitFor, isWorn, landings, scalpRadiusOf } from '@remulator/engine';
 import { buildBedroom } from '../stage/bedroom';
+import { brainOn } from '../stage/brain';
 import { daylightAt, openedFor } from '../stage/daylight';
 import { LIMITS, TURNED, bedside, eyesOn, faceOn, held, longer, overShoulder, portrait, roomOf, sideOn, turned } from '../stage/framing';
 import type { Framing } from '../stage/framing';
@@ -106,6 +107,25 @@ if (device && worn) {
 }
 
 if (shot.through) sleeper.setThrough(1);
+// The head looked into: its skin a faint shell, its hair gone, and its cortex tinted as the shot has it making.
+if (shot.inside && sleeper.head) {
+  const brain = brainOn(sleeper.head, CORTEX_PATCHES);
+  if (brain) {
+    sleeper.head.joint.add(brain.group);
+    sleeper.setThrough(1);
+    sleeper.setInside(1);
+    worn?.worn.fade(1);
+    const state = emptyBrain();
+    CORTEX_PATCHES.forEach((patch, place) => {
+      // A slow wave on its way from the front of the head to the back: down at the front, up behind.
+      if (shot.inside === 'slow') state.slow[place] = -90 * patch.direction[2];
+      // A spindle over the middle of the head, and the alpha rhythm at the back of it.
+      if (shot.inside === 'spindle') state.spindle[place] = patch.region === 'central' ? 35 : patch.region === 'parietal' ? 18 : 0;
+      if (shot.inside === 'alpha') state.alpha[place] = patch.region === 'occipital' ? 1 : patch.region === 'parietal' ? 0.55 : 0;
+    });
+    brain.set(state);
+  }
+}
 const posed = sleeper.setPose(shot.pose);
 sleeper.setTurn(...shot.turn, shot.tilt);
 sleeper.setGaze(...shot.gaze);

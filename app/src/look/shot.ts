@@ -28,6 +28,8 @@ export interface Shot {
   flush: number;
   /** How far a leg is drawn up, from 0 to 1. */
   limb: number;
+  /** The head looked into, with its cortex making this: `rest`, `slow` (a slow wave crossing it), `spindle` or `alpha`. Not looked into, where nothing is said. */
+  inside: 'rest' | 'slow' | 'spindle' | 'alpha' | null;
   /** The pose a whole sleeper is shown in, by its name in the file of poses beside the sleeper's own. At rest, if nothing is said. */
   pose: string | null;
   /**
@@ -85,6 +87,7 @@ export const FIRST_SHOT: Shot = {
   breath: [0, 0],
   flush: 0,
   limb: 0,
+  inside: null,
   pose: null,
   hair: 'cast',
   view: [28, 6, 0.62],
@@ -171,6 +174,7 @@ export function shotOf(search: string): Shot {
     breath: (numbers(asked.get('breath'), 2) as [number, number] | null) ?? FIRST_SHOT.breath,
     flush: numbers(asked.get('flush'), 1)?.[0] ?? FIRST_SHOT.flush,
     limb: numbers(asked.get('limb'), 1)?.[0] ?? FIRST_SHOT.limb,
+    inside: (['rest', 'slow', 'spindle', 'alpha'] as const).find((name) => name === asked.get('inside')) ?? null,
     pose: /^[a-z]+$/.test(asked.get('pose') ?? '') ? asked.get('pose') : null,
     hair: hairOf(asked.get('hair')),
     view: (numbers(asked.get('view'), 3) as [number, number, number] | null) ?? FIRST_SHOT.view,
