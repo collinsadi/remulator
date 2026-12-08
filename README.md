@@ -61,6 +61,9 @@ empty, lit studio.
   the page where an expert is given the scoring rule, two of the four tools over the traces, four of the seven buttons along
   the top, a band's fit as three choices in words, and single keys that are off. Nothing is locked: whatever an expert is shown
   first is one press further for a beginner, behind a "More" or in the search, and the plain words are a press away for an expert.
+- **Asked about where it stands.** A mark over the traces, a channel's label, the stage beside the clock and the number of the
+  scale each say what they are when they are pressed: in fixed words, and for this one in the engine's own numbers, with another
+  of its kind a press away. A control says what it is for at a press that is held, or at a question mark.
 - **Reached every way.** Every action is also reached by typing (Cmd-K) and the common ones by a key. A link carries a night to
   someone else, who sees the same one. The controls are glass over the scene. Anyone who asks their system for less transparency
   or more contrast, and any browser that cannot draw the glass, gets a plain look with controls of its own.
