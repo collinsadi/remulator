@@ -13,6 +13,13 @@ The pictures:
   roughness   how dull each part is: the nose and forehead shine, the lips are moist
   flush       where a rush of blood shows when the sleeper flushes
   thickness   how much flesh is behind the skin: light comes through an ear and the wing of a nostril
+  relief      for a skin that shows its years: how far below the skin each line of age lies
+
+A skin shows its years by rule too. Lines lie where a face folds: across the forehead, up
+between the brows, out from the corners of the eyes, under the eyes, from the nose down past the
+mouth, up the upper lip, round the neck. Between them the skin is finely creased. It is
+blotched more, has brown spots where the sun has been on it, and its lips are paler. A sleeper's
+age is the engine's to say: it is given here as a number of years, and nothing else is.
 
 Numbers here were set by eye against lit pictures of the head. None is a measurement.
 """
@@ -64,6 +71,46 @@ DULL = 0.56
 MOTTLE_BLOOD, MOTTLE_PIGMENT = 0.10, 0.06
 PATCH_BLOOD, PATCH_PIGMENT, SPECK = 0.009, 0.02, 0.0012
 
+# A skin shows its years from about thirty-five, and all of them by eighty.
+YOUNG, OLD = 35.0, 80.0
+# The deepest line a relief can hold, in metres: its picture's darkest is so far below the skin, its lightest so far above.
+RELIEF = 0.001
+# Lines of age that run side by side, family by family: the parts of the face they lie in; which way
+# they run ("across" the face, "up" it, or "aslant"); how far apart, how deep at eighty, and how wide
+# for how far apart; how far they wander from straight, as a share of how far apart they are; and
+# from what share of a skin's years they begin to show.
+#                         parts                                                          run       apart    deep     wide  wander  from
+FAMILIES: tuple[tuple[tuple[str, ...], str, float, float, float, float, float], ...] = (
+    (("forehead_region",), "across", 0.0085, 0.00036, 0.15, 1.1, 0.05),
+    (("left_infraorbital_region", "right_infraorbital_region"), "across", 0.0036, 0.00006, 0.20, 1.3, 0.20),
+    (("upper_lip_region",), "up", 0.0027, 0.00012, 0.20, 0.6, 0.45),
+    (("left_cheek_region", "right_cheek_region", "left_parotid_region", "right_parotid_region"), "aslant", 0.0028, 0.00003, 0.25, 1.6, 0.40),
+)
+# The lines between the brows, which run up the face: how far apart, how deep at eighty, how wide, and how far to each side of the middle of the face they are found, in metres.
+BETWEEN_BROWS = (0.0072, 0.00028, 0.16, 0.0075)
+# The lines round the neck: as a family above, for skin below the chin by so many metres and more.
+NECK = ("across", 0.0115, 0.00048, 0.17, 0.7, 0.20)
+NECK_BELOW = 0.012
+# The lines out from the corner of each eye: how many to a turn about the corner, how deep at eighty, how wide, and how far from the corner they reach, in metres.
+CROWS = (40.0, 0.00020, 0.20, 0.022)
+# The folds where one part of the face meets another: from beside the nose down past the mouth, and
+# from the corners of the mouth down beside the chin. The parts on each side of the fold, and how deep it is at eighty.
+FOLDS: tuple[tuple[tuple[str, ...], tuple[str, ...], float], ...] = (
+    (("left_cheek_region", "right_cheek_region", "left_infraorbital_region", "right_infraorbital_region"), ("upper_lip_region",), 0.00014),
+    (("left_cheek_region", "right_cheek_region"), ("lower_lip_region", "chin_region"), 0.00009),
+)
+# How sharply a fold falls away to each side of its middle: more is narrower. A fold is a broad hollow, and not a line.
+FOLD_NARROW = 1.0
+# The fine creasing of old skin everywhere: how deep, and the size of its grain, in metres.
+CREPE, CREPE_GRAIN = 0.00005, 0.0015
+# What a line does to the colour at the bottom of it: so much of the light does not come back out of one this deep, in metres, or deeper.
+SHADED, SHADED_AT = 0.22, 0.0008
+# Brown spots: the size of the cells they are scattered in, in metres, what share of a cell's width a spot is across,
+# how many cells in a hundred hold one at eighty, and how much pigment a spot adds.
+SPOT_CELL, SPOT_WIDE, SPOTS, SPOT_PIGMENT = 0.011, 0.22, 34, 0.42
+# What else a skin's years do, at eighty: blotched so much more, so much duller, the lips so much less red, the skin under the eyes so much darker.
+MORE_MOTTLED, DRIER, PALER_LIPS, DARKER_UNDER = 0.9, 0.07, 0.45, 0.10
+
 
 @dataclass(frozen=True)
 class Skin:
@@ -73,6 +120,99 @@ class Skin:
     roughness: np.ndarray  # (N, N) 8-bit: 0 a mirror, 255 chalk
     flush: np.ndarray  # (N, N) 8-bit: 255 where a flush shows most
     thickness: np.ndarray  # (N, N) 8-bit: 255 where the flesh is thickest
+    relief: np.ndarray | None = None  # (N, N) 8-bit: 128 the skin's own level, 0 a line RELIEF deep. None for a skin that shows no years
+
+
+def years_shown(age: float | None) -> float:
+    """How far a skin shows its years, from 0 (not at all) to 1 (all of them). A skin of no stated age shows none."""
+    return 0.0 if age is None else float(np.clip((age - YOUNG) / (OLD - YOUNG), 0.0, 1.0))
+
+
+def _side_by_side(places: np.ndarray, run: str, apart: float, wide: float, wander: float, seed: int) -> np.ndarray:
+    """Lines that run side by side, `apart` from one to the next: for each (M, 3) place, from 0 (between lines) to 1 (in one).
+
+    The lines are counted along the way that crosses them: up the face for lines that run across
+    it, across it for lines that run up it. They wander from straight, and each fades and comes
+    back along its length, as a line of a face does.
+    """
+    x, y, z = places[:, 0], places[:, 1], places[:, 2]
+    counted = {"across": y, "up": x, "aslant": (y + 0.8 * np.abs(x) - 0.3 * z) / 1.3}[run]
+    bent = wander * noise.fractal(places, 6 * apart, seed, layers=2)
+    turn = counted / apart + bent
+    from_line = np.abs(turn - np.round(turn))
+    # How strongly each line is drawn where this place is on it: a slow change along it, never quite nothing.
+    drawn = 0.55 + 0.45 * noise.smooth(places + np.round(turn)[:, None] * 0.37, 5 * apart, seed + 1)
+    return np.exp(-((from_line / wide) ** 2)) * np.clip(drawn, 0.0, 1.0)
+
+
+def _lines_of_age(
+    head: gnm.Head, vertices: np.ndarray, layout: Layout, places: np.ndarray, shown: float, seed: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """How far below the skin each covered texel lies, in metres (nothing or more), for a skin that shows `shown` of its years.
+
+    Two answers: with everything in it (the lines, the folds, the fine creasing), and with the
+    lines alone, which are narrow enough to keep the light out of their bottoms.
+    """
+    covered = layout.covered
+    outer = layout.of(head.group("skin_exterior").astype(np.float64))[covered]
+
+    def share(*names: str) -> np.ndarray:
+        both = np.clip(sum(head.group(name).astype(np.float64) for name in names), 0.0, 1.0)
+        return layout.of(both)[covered]
+
+    def grown(since: float) -> float:
+        # A family of lines begins to show at some share of a skin's years, and is in full at all of them.
+        return float(np.clip((shown - since) / (1 - since), 0.0, 1.0))
+
+    deep = np.zeros(len(places))
+    for index, (parts, run, apart, depth, wide, wander, since) in enumerate(FAMILIES):
+        deep += depth * grown(since) * share(*parts) * _side_by_side(places, run, apart, wide, wander, seed + 20 + 3 * index)
+
+    # Round the neck: the skin below the chin that is no part of the face.
+    lowest = float(vertices[head.group("chin_region") > 0.5][:, 1].min())
+    face = layout.of(head.group("hockey_mask").astype(np.float64))[covered]
+    below = np.clip((lowest - NECK_BELOW - places[:, 1]) / 0.01, 0.0, 1.0) * (1 - face)
+    run, apart, depth, wide, wander, since = NECK
+    deep += depth * grown(since) * below * _side_by_side(places, run, apart, wide, wander, seed + 60)
+
+    # Out from the corner of each eye: lines that fan toward the temple, in the flat of the side of the head.
+    count, depth, wide, reach = CROWS
+    sockets = head.group("eye_sockets") > 0.5
+    for side in (1.0, -1.0):
+        corner = vertices[sockets & (vertices[:, 0] * side > 0)]
+        corner = corner[np.argmax(corner[:, 0] * side)]
+        out = (places[:, 0] - corner[0]) * side
+        back, up = corner[2] - places[:, 2], places[:, 1] - corner[1]
+        far = np.sqrt(out**2 + back**2 + up**2)
+        turn = np.arctan2(up, np.maximum(back + 0.6 * out, 1e-6)) * count / (2 * np.pi) + 0.4 * noise.smooth(places, 0.006, seed + 70)
+        fan = np.exp(-((np.abs(turn - np.round(turn)) / wide) ** 2))
+        # Within reach of the corner, behind it and not in front, and no more than a hand's breadth above or below level.
+        near = np.clip(far / 0.007, 0.0, 1.0) * np.clip(1 - far / reach, 0.0, 1.0) * np.clip((back + 0.6 * out) / 0.004, 0.0, 1.0)
+        level = np.clip(1 - np.abs(np.arctan2(up, np.maximum(back + 0.6 * out, 1e-6))) / 0.9, 0.0, 1.0)
+        deep += depth * grown(0.1) * fan * near * level
+
+    # Up between the brows: two or three lines, close to the middle of the face.
+    apart, depth, wide, beside = BETWEEN_BROWS
+    middle = np.exp(-((places[:, 0] / beside) ** 2))
+    deep += depth * grown(0.2) * share("middle_brow_region") * middle * _side_by_side(places, "up", apart, wide, 0.6, seed + 50)
+
+    lines = deep.copy()
+    # Where two parts of the face meet, the skin folds: deepest along the meeting, and falling away to each side.
+    for one, other, depth in FOLDS:
+        deep += depth * grown(0.0) * np.clip(4 * share(*one) * share(*other), 0.0, 1.0) ** FOLD_NARROW
+
+    # And everywhere a fine creasing, deeper for more years.
+    deep += CREPE * shown * (0.5 + 0.5 * noise.fractal(places, CREPE_GRAIN, seed + 80, layers=2)) ** 2
+    return deep * outer, lines * outer
+
+
+def _spots(places: np.ndarray, shown: float, seed: int) -> np.ndarray:
+    """Brown spots, as the sun leaves them on old skin: for each place, from 0 (none) to 1 (the middle of one)."""
+    near, _ = noise.cells(places, SPOT_CELL, seed + 90)
+    # One cell in so many holds a spot: which, is told by a slow noise, so that spots gather where they do and are few elsewhere.
+    many = np.clip((noise.smooth(places, 4 * SPOT_CELL, seed + 91) + 1) / 2, 0.0, 1.0)
+    held = many > 1 - SPOTS * shown / 100
+    return np.where(held, np.clip(1 - near / SPOT_WIDE, 0.0, 1.0) ** 0.7, 0.0)
 
 
 def for_a_screen(light: np.ndarray) -> np.ndarray:
@@ -98,12 +238,17 @@ def at_vertices(head: gnm.Head) -> np.ndarray:
     return out
 
 
-def skin_of(head: gnm.Head, vertices: np.ndarray, layout: Layout, tone: tuple[float, float, float], seed: int) -> Skin:
+def skin_of(
+    head: gnm.Head, vertices: np.ndarray, layout: Layout, tone: tuple[float, float, float], seed: int, age: float | None = None
+) -> Skin:
     """The pictures of a head's skin.
 
     `tone` is what the skin itself reflects of red, green and blue, in linear light. `seed`
-    decides the mottling, and nothing else.
+    decides the mottling, where the lines of age wander and where the spots fall, and nothing
+    else. `age` is the sleeper's, in years: a skin of thirty-five or less, or of no stated age,
+    shows none of it and has no relief.
     """
+    shown = years_shown(age)
     covered = layout.covered
     parts = layout.of(at_vertices(head))[covered]
     places = layout.of(np.asarray(vertices, dtype=np.float64))[covered]
@@ -113,17 +258,28 @@ def skin_of(head: gnm.Head, vertices: np.ndarray, layout: Layout, tone: tuple[fl
     lining = inner * wet
     nostril = inner * (1 - wet)
 
-    blood = parts[:, 0] + MOTTLE_BLOOD * noise.fractal(places, PATCH_BLOOD, seed, layers=3)
-    pigment = parts[:, 1] + MOTTLE_PIGMENT * noise.fractal(places, PATCH_PIGMENT, seed + 1, layers=3)
+    blood = parts[:, 0] + MOTTLE_BLOOD * (1 + MORE_MOTTLED * shown) * noise.fractal(places, PATCH_BLOOD, seed, layers=3)
+    pigment = parts[:, 1] + MOTTLE_PIGMENT * (1 + MORE_MOTTLED * shown) * noise.fractal(places, PATCH_PIGMENT, seed + 1, layers=3)
+    deep = narrow = None
+    if shown > 0:
+        outer = 1 - inner
+        lips = layout.of(np.clip(head.group("upper_lip") + head.group("lower_lip"), 0, 1).astype(np.float64))[covered]
+        under = layout.of(np.clip(head.group("left_infraorbital_region") + head.group("right_infraorbital_region"), 0, 1).astype(np.float64))[covered]
+        blood -= PALER_LIPS * shown * lips * parts[:, 0]
+        pigment += DARKER_UNDER * shown * under + SPOT_PIGMENT * _spots(places, shown, seed) * outer * (1 - lips)
+        deep, narrow = _lines_of_age(head, np.asarray(vertices, dtype=np.float64), layout, places, shown, seed)
     # A fine speckle in both, the size of a pore's shadow.
     speck = noise.smooth(places, SPECK, seed + 2)
     blood += 0.03 * speck
     pigment += 0.03 * speck
     light = np.asarray(tone, dtype=np.float64) * np.exp(-np.outer(blood, BLOOD) - np.outer(pigment, PIGMENT))
+    if narrow is not None:
+        # Less light comes back out of the bottom of a line than off the skin beside it.
+        light *= (1 - SHADED * np.clip(narrow / SHADED_AT, 0.0, 1.0))[:, None]
     light = light * (1 - lining[:, None]) + LINING * lining[:, None]
     light *= 1 - (1 - NOSTRIL) * nostril[:, None]
 
-    dull = DULL + parts[:, 2] + 0.04 * noise.smooth(places, 0.004, seed + 3)
+    dull = DULL + DRIER * shown + parts[:, 2] + 0.04 * noise.smooth(places, 0.004, seed + 3)
     # The lining is wet. The inside of a nostril is not.
     dull = dull * (1 - lining) + 0.2 * lining
     dull = dull * (1 - nostril) + 0.8 * nostril
@@ -136,4 +292,10 @@ def skin_of(head: gnm.Head, vertices: np.ndarray, layout: Layout, tone: tuple[fl
         picture = np.zeros((size, size))
         picture[covered] = values
         pictures[name] = np.round(np.clip(layout.spread(picture), 0, 1) * 255).astype(np.uint8)
+    if deep is not None:
+        # The skin's own level is the middle of the picture: a line is darker than that by how deep it is.
+        level = np.full((size, size), 128 / 255)
+        level[covered] = 128 / 255 - np.clip(deep / RELIEF, 0.0, 1.0) * 128 / 255
+        spread = layout.spread(np.where(covered, level, 0.0))
+        pictures["relief"] = np.round(np.clip(np.where(covered, level, np.where(spread > 0, spread, 128 / 255)), 0, 1) * 255).astype(np.uint8)
     return Skin(colour=for_a_screen(layout.spread(colour)), **pictures)

@@ -25,7 +25,7 @@ def worked_out(name: str) -> tuple[recipes.Recipe, heads.Made, bodies.Body]:
     """A sleeper of the cast as arrays: its recipe, its head, and the body under it."""
     recipe, who = recipes.load(name), cast.who(name)
     head, figure = inputs.head(), inputs.figure()
-    one = heads.made(recipe.identity, recipe.circumference, True, recipe.hair, recipe.seed)
+    one = heads.made(recipe.identity, recipe.circumference, True, recipe.hair, recipe.seed, who.age)
     sex = bodies.SEXES[who.sex]
     # A body made larger to suit its head weighs more for its height: the build is found for the body as it will stand.
     larger, _ = bodies.laid(head, one.rest, one.joints, figure, figure.shape(figure.build_for(sex, who.age, who.bmi)))
@@ -237,7 +237,7 @@ def of(name: str) -> int:
     joints = joints_of(f"{name}-rig", body.joint_names, body.joint_parents, body.joints)
     top = on_joints(head, one.rest, one.faces, name, joints, body.joint_names, body.head_ties, one.notes, one.lashes)
     # The skin is painted while the head stands alone: cloth near it would count as shade.
-    failures = heads.painted(name, one, top, recipe.skin, recipe.seed, path.parent)
+    failures = heads.painted(name, one, top, recipe.skin, recipe.seed, path.parent, cast.who(name).age)
     # The hands and the feet are painted by the head's rule, in its tone.
     painted = limbs.skin_of(figure, body, recipe.skin, recipe.seed)
     work = WORK_DIR / name / "skin"

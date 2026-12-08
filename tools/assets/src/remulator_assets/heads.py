@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import expressions, eyeball, glb, gnm, inputs, png, recipes, sites, uvspace
+from . import cast, expressions, eyeball, glb, gnm, inputs, png, recipes, sites, uvspace
 from . import hair as hairs
 from . import lashes as lash
 from . import skin as skins
@@ -41,7 +41,8 @@ def of_sleeper(name: str) -> int:
     """A sleeper's head, from its recipe, at the size the recipe names."""
     recipe = recipes.load(name)
     path = OUT_DIR / "sleepers" / recipe.name / "head.gltf"
-    return build(recipe.name, recipe.identity, path, recipe.circumference, recipe.skin, recipe.seed, recipe.hair)
+    # How old the sleeper is, is the engine's to say: the skin shows it.
+    return build(recipe.name, recipe.identity, path, recipe.circumference, recipe.skin, recipe.seed, recipe.hair, cast.who(recipe.name).age)
 
 
 @dataclass(frozen=True)
@@ -63,12 +64,14 @@ def made(
     skinned: bool = False,
     hair: tuple[float, float, float] | None = None,
     seed: int = 0,
+    age: float | None = None,
 ) -> Made:
     """Work a head out from its numbers.
 
     With a `circumference` it is made larger or smaller, evenly, until it is that far round. A
     head that is to be `skinned` says which pictures lie beside it, and one with `hair` of a
-    colour says where hair grows on it, its hairline wandering as `seed` decides.
+    colour says where hair grows on it, its hairline wandering as `seed` decides. A skin of an
+    `age` that shows has one picture more: the relief of its lines.
     """
     head = inputs.head()
     rest = head.shape(identity)
@@ -86,17 +89,23 @@ def made(
     notes: dict[str, object] = {"frame": frame.notes(), "eyes": eyes}
     if skinned:
         # Two pictures go out beside the head that glTF has no place for. The head says what they are called.
-        notes["skin"] = {"flush": "flush.png", "thickness": "thickness.png"}
+        beside: dict[str, object] = {"flush": "flush.png", "thickness": "thickness.png"}
+        if skins.years_shown(age) > 0:
+            # A third, for a skin that shows its years: how deep its lines are, and how deep the deepest the picture can hold is, in metres.
+            beside |= {"relief": "relief.png", "reliefDeep": skins.RELIEF}
+        notes["skin"] = beside
     if hair is not None:
         # Where hair grows is a picture beside the head. What colour it is, and how much of a full head of it grows at each site, are said here.
         notes["hair"] = {"grows": "hair.png", "colour": [float(one) for one in hair], "at": hairs.at_sites(frame, seed)}
     return Made(rest, joints, faces, frame, eyes, notes, lash.of(head, rest, joints, faces))
 
 
-def painted(name: str, one: Made, body: object, tone: tuple[float, float, float], seed: int, folder: Path) -> list[str]:
-    """Give a head that stands in Blender its skin and its eyes, of a tone, mottled as a seed decides.
+def painted(
+    name: str, one: Made, body: object, tone: tuple[float, float, float], seed: int, folder: Path, age: float | None = None
+) -> list[str]:
+    """Give a head that stands in Blender its skin and its eyes, of a tone, mottled as a seed decides and lined as an age does.
 
-    The pictures the file names are written where the exporter takes them from, and the two it
+    The pictures the file names are written where the exporter takes them from, and those it
     has no place for into `folder`, beside where the file will be. Returns what is wrong with
     them, if anything is. Nothing but the head may stand in the scene: how open the skin is to
     the light is worked out from what is there.
@@ -106,7 +115,7 @@ def painted(name: str, one: Made, body: object, tone: tuple[float, float, float]
 
     head = inputs.head()
     layout = uvspace.skin_layout(head, SKIN_SIZE)
-    skin = skins.skin_of(head, one.rest, layout, tone, seed)
+    skin = skins.skin_of(head, one.rest, layout, tone, seed, age)
     # How open each texel is to the light about it, from the head as it now stands in Blender.
     shut_in = bake.open_to_the_sky(body, "skin", SKIN_SIZE)
     opened = np.round(np.clip(layout.spread(np.where(layout.covered, shut_in, 0.0)), 0, 1) * 255).astype(np.uint8)
@@ -123,6 +132,8 @@ def painted(name: str, one: Made, body: object, tone: tuple[float, float, float]
     folder.mkdir(parents=True, exist_ok=True)
     for kind in ("flush", "thickness"):
         png.write(folder / f"{kind}.png", getattr(skin, kind))
+    if skin.relief is not None:
+        png.write(folder / "relief.png", skin.relief)
     if "hair" in one.notes:
         png.write(folder / "hair.png", hairs.picture(head, one.rest, one.joints, one.frame, uvspace.skin_layout(head, HAIR_SIZE), seed))
     return _unlikely(head, layout, shut_in)
@@ -150,6 +161,7 @@ def build(
     tone: tuple[float, float, float] | None = None,
     seed: int = 0,
     hair: tuple[float, float, float] | None = None,
+    age: float | None = None,
 ) -> int:
     """Build a head, write it, and check what was written. Returns 0 if every check holds.
 
@@ -162,14 +174,14 @@ def build(
     from .blender.head import build as in_blender
 
     head = inputs.head()
-    one = made(identity, circumference, tone is not None, hair if tone is not None else None, seed)
+    one = made(identity, circumference, tone is not None, hair if tone is not None else None, seed, age)
     rest, joints, faces, frame, eyes = one.rest, one.joints, one.faces, one.frame, one.eyes
 
     scene.empty()
     body, rig = in_blender(head, rest, joints, faces, name, one.notes, one.lashes)
     failures: list[str] = []
     if tone is not None:
-        failures += painted(name, one, body, tone, seed, path.parent)
+        failures += painted(name, one, body, tone, seed, path.parent, age)
     export.gltf(path, body, rig)
     tidy(path.parent)
     beside = sorted(one for one in path.parent.iterdir() if one != path and (one.stem == path.stem or one.suffix == ".png"))
