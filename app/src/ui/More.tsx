@@ -2,9 +2,11 @@
 import { ChevronDown } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
+import { useFirst } from '@/session/levels';
 
 export function More({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+  // An expert finds it open: everything is in reach. A beginner finds it folded, and a press opens it.
+  const [open, setOpen] = useState(useFirst('more'));
   const id = useId();
   return (
     <div className="border-t border-line-subtle pt-2">

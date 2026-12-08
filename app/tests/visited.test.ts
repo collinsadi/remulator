@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { forgetEverything, keepNoteClosed, noteClosed } from '../src/lib/visited';
+import { forgetEverything, keepNoteClosed, keepSingleKeysAsTheyWere, noteClosed, setSingleKeys, singleKeysOn } from '../src/lib/visited';
+import { forgetLevel, keptLevel, setLevel } from '../src/session/levels';
 
 /** What a browser keeps for a page, as the page sees it: each thing kept is a property of it. */
 class Kept {
@@ -57,5 +58,55 @@ describe('a standing note that the visitor has closed', () => {
     });
     expect(() => keepNoteClosed('inside', true)).not.toThrow();
     expect(noteClosed('inside')).toBe(false);
+  });
+});
+
+describe('single keys, which go with the level until they are set by hand', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', new Kept());
+    forgetLevel();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('are off for a beginner and on for an expert, and off before the question is answered', () => {
+    expect(singleKeysOn()).toBe(false);
+    setLevel('expert');
+    expect(singleKeysOn()).toBe(true);
+    setLevel('beginner');
+    expect(singleKeysOn()).toBe(false);
+  });
+
+  it('stay as they were set by hand, whatever the level', () => {
+    setLevel('beginner');
+    setSingleKeys(true);
+    expect(singleKeysOn()).toBe(true);
+    setLevel('expert');
+    setSingleKeys(false);
+    expect(singleKeysOn()).toBe(false);
+    setLevel('beginner');
+    expect(singleKeysOn()).toBe(false);
+  });
+
+  it('stay on for a visitor who had them before there were levels, and off for one who had turned them off', () => {
+    // Before there were levels, nothing kept meant on.
+    keepSingleKeysAsTheyWere();
+    setLevel('beginner');
+    expect(singleKeysOn()).toBe(true);
+    // And "off" was kept as that.
+    localStorage.setItem('remulator:single-keys', 'off');
+    keepSingleKeysAsTheyWere();
+    expect(singleKeysOn()).toBe(false);
+  });
+
+  it('are asked of the level again once the page has forgotten what it kept', () => {
+    setLevel('expert');
+    setSingleKeys(false);
+    forgetEverything();
+    expect(keptLevel()).toBeNull();
+    expect(singleKeysOn()).toBe(false);
+    setLevel('expert');
+    expect(singleKeysOn()).toBe(true);
   });
 });

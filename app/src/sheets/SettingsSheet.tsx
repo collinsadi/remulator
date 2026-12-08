@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react';
 import { choosePlainControls, glassCannotBeDrawn } from '@/lib/plain-look';
 import { keepTier, useKeptTier } from '@/lib/tier';
 import { canRemember, forgetEverything, setSingleKeys, singleKeysOn } from '@/lib/visited';
+import { setLevel, useLevel, type Level } from '@/session/levels';
 import { TIER_NAMES, TIER_WORDS } from '@/stage/tiers';
 import { ChoiceRow, Row, SwitchRow } from '@/ui/controls';
+import { More } from '@/ui/More';
 import { Sheet } from '@/ui/Sheet';
 
 interface SettingsSheetProps {
@@ -17,12 +19,20 @@ interface SettingsSheetProps {
   onGuide?: (() => void) | undefined;
 }
 
+const LEVEL_CHOICES = [
+  { value: 'beginner', label: 'Beginner' },
+  { value: 'expert', label: 'Expert' }
+] as const;
+
 export function SettingsSheet({ open, onClose, fingerprint, onGuide }: SettingsSheetProps) {
   // The look is decided once, as the page loads: the switch shows what it will be next time.
   const [plain, setPlain] = useState(() => document.documentElement.hasAttribute('data-plain'));
   const [changed, setChanged] = useState(false);
   const [remembers] = useState(canRemember);
-  const [keys, setKeys] = useState(singleKeysOn);
+  const level = useLevel();
+  // Read as the sheet is drawn: single keys go with the level until they are set by hand, and the level may have been set since.
+  const [, drawAgain] = useState(0);
+  const keys = singleKeysOn();
   const [forgotten, setForgotten] = useState(false);
   // Whether the moving scene could be drawn here: asked of the page each time the sheet is shown.
   const still = open && document.querySelector('[data-stage]')?.getAttribute('data-stage') === 'still';
@@ -45,6 +55,13 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide }: SettingsS
   }, [open, print, fingerprint]);
   return (
     <Sheet open={open} onClose={onClose} title="Settings" about="How the app looks and behaves, whatever the night.">
+      <ChoiceRow<Level>
+        label="Level"
+        does="What you are shown first: plain words and fewer things, or a sleep laboratory’s conventions with everything in reach. Nothing is locked either way, and the night is the same."
+        value={level}
+        options={LEVEL_CHOICES}
+        onChange={setLevel}
+      />
       {glassCannotBeDrawn() ? (
         <p data-note="glass" className="rounded-tile bg-tile px-3 py-2.5 text-small text-fg-2">
           This browser cannot draw the glass, so the controls are plain ones. Everything works as it does anywhere.
@@ -73,54 +90,19 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide }: SettingsS
           </button>
         </p>
       )}
-      {tier && !still && (
-        <ChoiceRow
-          label="The scene’s detail"
-          does={
-            tier.by === 'measured'
-              ? `How finely the sleeper and the room are drawn. ${TIER_WORDS[tier.tier]} was chosen for this computer by measuring it.`
-              : 'How finely the sleeper and the room are drawn. Less detail is easier on a computer that runs hot or slow.'
-          }
-          value={tier.tier}
-          options={TIER_NAMES.map((name) => ({ value: name, label: TIER_WORDS[name] }))}
-          onChange={(next) => keepTier({ tier: next, by: 'chosen' })}
-        />
-      )}
       <SwitchRow
         label="Single keys"
         does="A letter or a sign pressed anywhere on the page does something: S, R, N, P, M, U, C, + and −. Space, the arrows and Cmd-K work either way."
         checked={keys}
         onChange={(next) => {
-          setKeys(next);
           setSingleKeys(next);
+          drawAgain((times) => times + 1);
         }}
       />
-      {remembers ? (
-        <Row
-          label="What this page keeps"
-          does="That a night was started here, the night as it was left, that the guide was seen, and what is chosen on this sheet. It stays on this computer."
-        >
-          <button
-            type="button"
-            disabled={forgotten}
-            onClick={() => {
-              forgetEverything();
-              setForgotten(true);
-            }}
-            className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised disabled:opacity-50"
-          >
-            {forgotten ? 'Forgotten' : 'Forget it all'}
-          </button>
-        </Row>
-      ) : (
+      {!remembers && (
         <p className="mt-1 rounded-tile bg-tile px-3 py-2 text-small text-fg-2" data-note="storage">
           This browser does not let the page keep anything. Every visit starts from the first steps, and a choice made here lasts until the
           page is closed.
-        </p>
-      )}
-      {forgotten && (
-        <p className="mt-1 rounded-tile bg-tile px-3 py-2 text-small text-fg-2" role="status">
-          The next visit starts from the first steps.
         </p>
       )}
       {still && (
@@ -139,6 +121,47 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide }: SettingsS
             Take the guide
           </button>
         </Row>
+      )}
+      {/* What is set once and left: how finely the scene is drawn, and what the page keeps. An expert has it open. */}
+      {(remembers || (tier && !still)) && (
+        <More>
+          {tier && !still && (
+            <ChoiceRow
+              label="The scene’s detail"
+              does={
+                tier.by === 'measured'
+                  ? `How finely the sleeper and the room are drawn. ${TIER_WORDS[tier.tier]} was chosen for this computer by measuring it.`
+                  : 'How finely the sleeper and the room are drawn. Less detail is easier on a computer that runs hot or slow.'
+              }
+              value={tier.tier}
+              options={TIER_NAMES.map((name) => ({ value: name, label: TIER_WORDS[name] }))}
+              onChange={(next) => keepTier({ tier: next, by: 'chosen' })}
+            />
+          )}
+          {remembers && (
+            <Row
+              label="What this page keeps"
+              does="That a night was started here, the night as it was left, that the guide was seen, and what is chosen on this sheet. It stays on this computer."
+            >
+              <button
+                type="button"
+                disabled={forgotten}
+                onClick={() => {
+                  forgetEverything();
+                  setForgotten(true);
+                }}
+                className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised disabled:opacity-50"
+              >
+                {forgotten ? 'Forgotten' : 'Forget it all'}
+              </button>
+            </Row>
+          )}
+          {forgotten && (
+            <p className="mt-1 rounded-tile bg-tile px-3 py-2 text-small text-fg-2" role="status">
+              The next visit starts from the first steps.
+            </p>
+          )}
+        </More>
       )}
       <p className="mt-4 border-t border-line-subtle pt-4 text-label text-fg-2">
         Remulator is a simulator for education and research. Every signal in it is simulated. It is not a diagnostic tool, and nothing in it

@@ -2,6 +2,8 @@
 // visit is walked through three steps and its first night is guided; after that the workbench
 // opens as it was left.
 
+import { first, forgetLevel, keptLevel } from '../session/levels';
+
 const STORAGE_KEY = 'remulator:visited';
 const GUIDED_KEY = 'remulator:guided';
 const NIGHT_KEY = 'remulator:night';
@@ -66,19 +68,33 @@ export function keepNight(link: string): void {
  * pressed by mistake, or said to a speech tool, should not change the night.
  */
 export function singleKeysOn(): boolean {
+  // Until the visitor has said, it is as their level has it: off for a beginner, on for an expert.
+  const unsaid = first(keptLevel() ?? 'beginner', 'keys');
   try {
-    return localStorage.getItem(KEYS_KEY) !== 'off';
+    const kept = localStorage.getItem(KEYS_KEY);
+    return kept === 'on' ? true : kept === 'off' ? false : unsaid;
   } catch {
-    return true;
+    return unsaid;
   }
 }
 
 export function setSingleKeys(on: boolean): void {
   try {
-    if (on) localStorage.removeItem(KEYS_KEY);
-    else localStorage.setItem(KEYS_KEY, 'off');
+    localStorage.setItem(KEYS_KEY, on ? 'on' : 'off');
   } catch {
     // Nothing to keep it in: it holds for this visit, where the switch that set it is.
+  }
+}
+
+/**
+ * For a visitor who was here before there were levels: single keys stay as they had them, which
+ * was on unless they had turned them off. To be called before their level is first set.
+ */
+export function keepSingleKeysAsTheyWere(): void {
+  try {
+    if (localStorage.getItem(KEYS_KEY) === null) localStorage.setItem(KEYS_KEY, 'on');
+  } catch {
+    // Nothing was kept, so there is nothing to keep as it was.
   }
 }
 
@@ -119,4 +135,6 @@ export function forgetEverything(): void {
   } catch {
     // Nothing was kept.
   }
+  // The level is among what was kept: the next visit is asked again.
+  forgetLevel();
 }
