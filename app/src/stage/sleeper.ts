@@ -21,7 +21,8 @@ import {
   smoothstep,
   texture,
   uniform,
-  uv
+  uv,
+  vec4
 } from 'three/tsl';
 import { arrive } from './arriving';
 import type { Arrived, Arriving } from './arriving';
@@ -550,7 +551,10 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     const bare = (material.colorNode as THREE.Node<'vec4'> | null) ?? (material.map ? texture(material.map, uv()) : null);
     // A scalp whose hair is looked through is still a scalp that has hair: darker than bare skin, and not as dark as under it.
     const under = mix(shade, shade.max(SCALP_SEEN), through);
-    if (bare) material.colorNode = bare.mul(where.r.mul(under.sub(1)).add(1).mul(where.g.mul(-0.6).add(1)));
+    // Only the colour is shaded. The skin is whole wherever it is not looked into: were its
+    // wholeness shaded with its colour, the skin under hair would be cut away with what is cut
+    // away over the skull, and whatever lies behind the head would show along the hairline.
+    if (bare) material.colorNode = vec4(bare.rgb.mul(where.r.mul(under.sub(1)).add(1).mul(where.g.mul(-0.6).add(1))), 1);
     // Skin under hair does not shine: what would show between the hairs is a scalp, dull and in shade.
     const covered = where.r.mul(shade.oneMinus());
     material.roughnessNode = mix((material.roughnessNode as THREE.Node<'float'> | null) ?? materialRoughness, float(0.95), covered);
