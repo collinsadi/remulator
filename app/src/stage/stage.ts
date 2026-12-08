@@ -29,6 +29,7 @@ import {
 } from './framing';
 import type { Framing, Free, Limits, Orbit, Room, View } from './framing';
 import type { Hair } from './hair';
+import { AT_FIRST, paced } from './pace';
 import { marksOf } from './sites';
 import { loadSleeper } from './sleeper';
 import type { Sleeper } from './sleeper';
@@ -46,6 +47,8 @@ const FIELD_OF_VIEW = 26;
  * pixels took 15 ms of the GPU a frame, and at one and a half, 10.
  */
 const PIXELS = { studio: 2, bedroom: 1.5 } as const;
+/** The fewest device pixels for one CSS pixel that each room is drawn with when frames come late: below it the picture is plainly soft. */
+const FEWEST = { studio: 1.25, bedroom: 1 } as const;
 /** The ways of lying, in the order a sleeper passes through them turning over and over the same way. */
 const ROUND: readonly BodyPosition[] = ['back', 'left', 'front', 'right'];
 /** How long a sleeper takes to turn from one way of lying to the next, in seconds. */
@@ -161,6 +164,8 @@ export interface Stage {
     pose: BodyPosition;
     view: View;
     turned: Orbit;
+    /** How many device pixels are drawn for one CSS pixel just now: fewer than the room's most while frames come late. */
+    pixels: number;
     /** True while the head is looked through, or on the way to it. */
     through: boolean;
     band: { clearance: number; electrodes: { place: string; at: readonly [number, number, number]; contact: string | null }[] } | null;
@@ -303,10 +308,17 @@ export async function createStage({
     place();
   }
 
+  // How the frames are coming, and with it the share of the room's most pixels that is drawn.
+  let pace = AT_FIRST;
+  let drawnAt = 0;
+  /** The most device pixels for one CSS pixel the room on show can have, and the share of that it is never drawn below. */
+  const most = (): number => Math.min(window.devicePixelRatio || 1, maxPixelRatio, PIXELS[room]);
+  const least = (): number => Math.min(1, FEWEST[room] / most());
+
   function resize() {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio, PIXELS[room]));
+    renderer.setPixelRatio(most() * Math.max(least(), pace.share));
     renderer.setSize(width, height, false);
     frameCamera(camera, width / height);
     compose(true);
@@ -447,7 +459,10 @@ export async function createStage({
   function enter(pose: BodyPosition) {
     lies = pose;
     roll = null;
+    const was = room;
     room = pose === 'upright' ? 'studio' : 'bedroom';
+    // What was learned of one room's frames says nothing of the other's: it is drawn with all its pixels until its own come late.
+    if (room !== was) pace = AT_FIRST;
     // The camera is in its place as the place puts it.
     orbit = UNTURNED;
     const told = sleeper?.setPose(pose) ?? null;
@@ -506,6 +521,16 @@ export async function createStage({
     renderer.render(scene, camera);
     frames += 1;
     for (const listener of listeners) listener();
+  }
+
+  /** Counts a frame that is about to be drawn, and draws fewer pixels from it on if frames have been coming late, or more again if they have long come on time. */
+  function keepPace(now: number) {
+    // A frame follows another if it comes within a few of their turns: after a rest, nothing is known.
+    const next = paced(pace, drawnAt && now - drawnAt < 100 ? now - drawnAt : null, least());
+    drawnAt = now;
+    const changed = next.share !== pace.share;
+    pace = next;
+    if (changed) resize();
   }
 
   // When the camera last moved toward where it is going, and how fast it closes on it: a camera
@@ -605,6 +630,7 @@ export async function createStage({
       moved = framed === framing && carried === orbit.round ? 0 : now;
       place();
     }
+    keepPace(now);
     draw();
     if (
       moving ||
@@ -777,6 +803,7 @@ export async function createStage({
         pose: dip?.to ?? (roll ? (roll.then[roll.then.length - 1] ?? roll.to) : lies),
         view: views[room],
         turned: orbit,
+        pixels: renderer.getPixelRatio(),
         through: seeThrough,
         band: laid
           ? {
