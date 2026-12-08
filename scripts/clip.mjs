@@ -4,8 +4,8 @@
 //   npm run clip -- --out folder --what dream       a stretch of a REM period, close on the face, with the traces
 //   HEADLESS=1 npm run clip -- --out folder
 //
-// The rehearsal is forty seconds of a body written out by rule (app/tests/rehearsal.ts): a breath
-// that stops, is fought for and comes back with a gasp; a twitch; a leg drawn up; a turn onto a
+// The rehearsal is a minute of a body written out by rule (app/tests/rehearsal.ts): the airway
+// closes and breaths are fought for until it opens; a dream; a limb that moves; a turn onto a
 // side. It is played to the stage of a night that is paused, with the page's panels put away,
 // so that what is seen is the sleeper and nothing the rehearsal does not drive. The dream is the
 // night itself, played as a clock goes: the eyes move under their lids as the traces of the
