@@ -456,6 +456,7 @@ export async function createStage({
     to.setFaces(shown?.faces ?? AWAKE.faces);
     to.setGaze(...(shown?.gaze ?? [0, 0]));
     to.setTurn(...(shown?.turn ?? [0, 0, 0]));
+    to.setFlush(shown?.flush ?? 0);
   };
 
   // The room that is shown, the pose the sleeper is in or on the way to, and where the camera stands in each room.

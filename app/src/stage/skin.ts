@@ -20,6 +20,7 @@ import {
   fwidth,
   luminance,
   materialRoughness,
+  mix,
   mx_noise_float,
   mx_worley_noise_float,
   normalView,
@@ -63,6 +64,8 @@ const UNEVEN = { broad: 34, fine: 150, tone: 0.07, finer: 0.035, dull: 0.07 };
 const INDEX = 1.4;
 /** How many times duller the skin is drawn than its file's picture says: the picture is of skin under a studio's lamps. */
 const DULLER = 1.12;
+/** What a flush does to the skin's colour where it is at its fullest: more of the red comes back, and less of the rest. */
+const FLUSHED = [1.18, 0.87, 0.85] as const;
 /** What comes through thin flesh from a lamp behind it, in red, green and blue. */
 const THROUGH = [0.85, 0.2, 0.1] as const;
 /** The most of it, seen straight along the lamp's light: an ear with a lamp behind it glows, and is no lamp itself. */
@@ -99,7 +102,8 @@ export function skinOf(
   plain: THREE.Material,
   thin: THREE.Texture | null,
   tone?: readonly [number, number, number],
-  tier: Pick<Tier, 'relief' | 'through'> = TIERS.fine
+  tier: Pick<Tier, 'relief' | 'through'> = TIERS.fine,
+  flush?: { where: THREE.Texture; full: THREE.Node<'float'> }
 ): THREE.MeshSSSNodeMaterial {
   const material = new THREE.MeshSSSNodeMaterial();
   for (const key in plain) {
@@ -136,6 +140,9 @@ export function skinOf(
         .mul(blotched)
     );
     if (tone) material.colorNode = material.colorNode.mul(vec4(...tone, 1));
+    // A flush: more blood shows where the file's picture says a face flushes, as far as it is flushed now.
+    if (flush)
+      material.colorNode = material.colorNode.mul(vec4(mix(vec3(1), vec3(...FLUSHED), texture(flush.where, uv()).r.mul(flush.full)), 1));
   } else if (tone) {
     material.color = material.color.clone().multiply(new THREE.Color().setRGB(...tone, THREE.LinearSRGBColorSpace));
   }

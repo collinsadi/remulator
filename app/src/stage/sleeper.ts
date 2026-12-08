@@ -157,6 +157,8 @@ export interface Sleeper {
   readonly head: WornOn | null;
   /** Turns the head on top of the pose, in degrees: to the sleeper's left, up, and tilted toward the left shoulder. */
   setTurn(left: number, up: number, tilt?: number): void;
+  /** How far the face is flushed, from 0 to 1: more blood shows where a face flushes. */
+  setFlush(full: number): void;
   /** Turns both eyes, in degrees: to the sleeper's left, and up. */
   setGaze(left: number, up: number): void;
   /** Gives the head its hair, or none. Brows and lashes stay. */
@@ -281,8 +283,8 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       .setFromMatrixPosition(new THREE.Matrix4().copy(skinned.skeleton.boneInverses[index]!).invert())
       .applyMatrix4(skinned.bindMatrixInverse);
   };
-  // How full the chest and the abdomen are, from 0 to 1: told again with every breath.
-  const [chestFull, bellyFull] = [letOut(), letOut()];
+  // How full the chest and the abdomen are, from 0 to 1: told again with every breath. And how far the face is flushed.
+  const [chestFull, bellyFull, flushFull] = [letOut(), letOut(), letOut()];
   /** A body, or what is worn over it, rises with the breath where the chest and the abdomen are under it. */
   const breathes = (skinned: THREE.SkinnedMesh): void => {
     if (!skinned.isSkinnedMesh) return;
@@ -372,28 +374,34 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       mesh.material = eyes.material;
       shaded.push(eyes);
     });
-    // The head says which picture beside it tells how much flesh is behind its skin.
-    const thickness = (node.userData as { skin?: { thickness?: string } }).skin?.thickness;
+    // The head says which picture beside it tells how much flesh is behind its skin, and which where its face flushes.
+    const { thickness, flush } = (node.userData as { skin?: { thickness?: string; flush?: string } }).skin ?? {};
+    const numbers = (name: string | undefined): Promise<THREE.Texture | null> =>
+      name
+        ? new THREE.TextureLoader(manager)
+            .loadAsync(beside(name))
+            .then((picture) => {
+              // Numbers and not colours, laid out as the file's own pictures are.
+              picture.colorSpace = THREE.NoColorSpace;
+              picture.flipY = false;
+              return picture;
+            })
+            .catch(() => null)
+        : Promise.resolve(null);
     node.traverse((part) => {
       const mesh = part as THREE.SkinnedMesh;
       const plain = mesh.material as THREE.Material | undefined;
       if (!mesh.isMesh || plain?.name !== 'skin') return;
       pending.push(
-        (thickness ? new THREE.TextureLoader(manager).loadAsync(beside(thickness)).catch(() => null) : Promise.resolve(null)).then(
-          (thin) => {
-            if (thin) {
-              thin.colorSpace = THREE.NoColorSpace;
-              thin.flipY = false;
-            }
-            const material = skinOf(plain, thin, undefined, tier);
-            if (lids && told.length) material.positionNode = lidsOverCorneas(told);
-            mesh.material = material;
-            if (mesh.isSkinnedMesh) heads.push({ node, skin: mesh, material });
-            const picture = (plain as THREE.MeshStandardMaterial).map?.image as CanvasImageSource | undefined;
-            headTone ??= toneOf(picture);
-            light ??= headTone && 0.2126 * headTone[0] + 0.7152 * headTone[1] + 0.0722 * headTone[2];
-          }
-        )
+        Promise.all([numbers(thickness), numbers(flush)]).then(([thin, flushes]) => {
+          const material = skinOf(plain, thin, undefined, tier, flushes ? { where: flushes, full: flushFull } : undefined);
+          if (lids && told.length) material.positionNode = lidsOverCorneas(told);
+          mesh.material = material;
+          if (mesh.isSkinnedMesh) heads.push({ node, skin: mesh, material });
+          const picture = (plain as THREE.MeshStandardMaterial).map?.image as CanvasImageSource | undefined;
+          headTone ??= toneOf(picture);
+          light ??= headTone && 0.2126 * headTone[0] + 0.7152 * headTone[1] + 0.0722 * headTone[2];
+        })
       );
     });
   });
@@ -637,6 +645,9 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     setTurn(left, up, tilt = 0) {
       turn = [left, up, tilt];
       stand();
+    },
+    setFlush(full) {
+      flushFull.value = Math.min(1, Math.max(0, full));
     },
     setGaze(left, up) {
       gaze = [left, up];

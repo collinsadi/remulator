@@ -66,7 +66,7 @@ describe('what a sleeper is told for what the body is doing', () => {
     expect(shownFor({ ...awake, eyesOpen: 0.5 }).faces.lids_up).toBeCloseTo(OPEN_LIDS / 2);
     // With nothing said of the body the sleeper sits awake, with the eyes as open as the engine's own awake sitter has them.
     expect(AWAKE.faces).toEqual({ lids_up: shownFor(awake).faces.lids_up });
-    expect([AWAKE.pose, AWAKE.breath, AWAKE.belly, AWAKE.gaze, AWAKE.turn]).toEqual(['upright', 0, 0, [0, 0], [0, 0, 0]]);
+    expect([AWAKE.pose, AWAKE.breath, AWAKE.belly, AWAKE.flush, AWAKE.gaze, AWAKE.turn]).toEqual(['upright', 0, 0, 0, [0, 0], [0, 0, 0]]);
     // The look a lid follows all the way is the one its faces were built for.
     const build = readFileSync(join(import.meta.dirname, '../../tools/assets/src/remulator_assets/expressions.py'), 'utf8');
     expect(Number(/^LOOK = ([\d.]+)$/m.exec(build)?.[1])).toBe(LOOK);
@@ -77,6 +77,11 @@ describe('what a sleeper is told for what the body is doing', () => {
     // Its tilt toward the left shoulder is told as it is.
     expect(shownFor({ ...awake, head: [0, 0, 12] }).turn).toEqual([0, -0, 12]);
     expect(sameShown(shownFor(awake), shownFor({ ...awake, head: [0, 0, 1] }))).toBe(false);
+    // A face flushes as far as the engine has it flushed, and no further than all the way.
+    expect([shownFor(awake).flush, shownFor({ ...awake, skinFlush: 0.4 }).flush, shownFor({ ...awake, skinFlush: 3 }).flush]).toEqual([
+      0, 0.4, 1
+    ]);
+    expect(sameShown(shownFor(awake), shownFor({ ...awake, skinFlush: 0.1 }))).toBe(false);
     // What the stage of sleep is called asks nothing of the sleeper.
     expect(sameShown(shownFor(awake), shownFor({ ...awake, stage: 'N2' }))).toBe(true);
     expect(sameShown(shownFor(awake), shownFor({ ...awake, eyesOpen: 0.99 }))).toBe(false);

@@ -29,6 +29,8 @@ export interface Shown {
   belly: number;
   /** How far each face is made, from 0 to 1, by the names the head's file gives them. */
   faces: Record<string, number>;
+  /** How far the face is flushed, from 0 to 1. */
+  flush: number;
   /** Where the eyes look, in degrees: to the sleeper's left, and up. */
   gaze: [left: number, up: number];
   /** How the head is turned on the neck, in degrees: to the sleeper's left, up, and tilted toward the left shoulder. */
@@ -38,7 +40,15 @@ export interface Shown {
 const within = (value: number): number => Math.min(1, Math.max(0, value));
 
 /** What a sleeper is told when the engine has nothing to say: one who sits awake and still, and looks straight ahead. */
-export const AWAKE: Shown = { pose: 'upright', breath: 0, belly: 0, faces: { lids_up: OPEN_LIDS }, gaze: [0, 0], turn: [0, 0, 0] };
+export const AWAKE: Shown = {
+  pose: 'upright',
+  breath: 0,
+  belly: 0,
+  faces: { lids_up: OPEN_LIDS },
+  flush: 0,
+  gaze: [0, 0],
+  turn: [0, 0, 0]
+};
 
 /** How full the chest is at a point of a breath, from 0 to 1 and back: drawn in quickly, let out slowly. */
 export function swell(phase: number): number {
@@ -69,6 +79,7 @@ export function shownFor(body: BodyState): Shown {
       jaw_clench: within(body.jawClench),
       twitch: within(body.facialTwitch)
     },
+    flush: within(body.skinFlush),
     gaze: [-right, up],
     // The engine has the head's turn to the sleeper's left, its nod downward, and its tilt toward the left shoulder.
     turn: [body.head[0], -body.head[1], body.head[2]]
@@ -81,6 +92,7 @@ export function sameShown(one: Shown, other: Shown): boolean {
     one.pose === other.pose &&
     one.breath === other.breath &&
     one.belly === other.belly &&
+    one.flush === other.flush &&
     one.gaze[0] === other.gaze[0] &&
     one.gaze[1] === other.gaze[1] &&
     one.turn[0] === other.turn[0] &&
