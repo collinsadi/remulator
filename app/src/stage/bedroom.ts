@@ -19,8 +19,11 @@ import {
   fwidth,
   hash,
   luminance,
+  materialColor,
+  min,
   mix,
   mx_noise_float,
+  normalWorld,
   positionWorld,
   smoothstep,
   uniform,
@@ -51,6 +54,16 @@ const LAMP_STRENGTH = 2.6;
 const RETURNED = { far: 0.07, near: 0.12, round: 0.05 };
 /** The sky seen through the window: how bright it is overhead and at the horizon, against its mean, and how far toward grey it pales at the horizon. */
 const SKY_SEEN = { overhead: 0.72, horizon: 1.4, pales: 0.35 };
+/**
+ * The dark where things meet. Where two of the room's surfaces meet, each keeps some of the light
+ * from all round off the other: `dark` of the half a black one would keep off, right at the
+ * corner, less with distance and half as much `reach` metres out. Where the bed or the table
+ * stands, the floor under it and the wall behind it lose `under` of their light, and less out to
+ * `about` metres round it. `lit` is how much of all that is taken from a lamp's light as well.
+ */
+const MEETS = { dark: 0.6, reach: 0.5, under: 0.7, about: 0.3, lit: 0.6 };
+/** The bedside table: how wide and deep its top is, and how high above the mattress's top. Metres. */
+const TABLE = { wide: 0.42, deep: 0.4, top: 0.02 };
 /** How thick a wall is, in metres, to the light: what a shadow takes it for. */
 const THICK = 0.06;
 /** How bright a night sky with a moon in it is to look at, against the sky by day. */
@@ -169,6 +182,53 @@ export function buildBedroom(): Bedroom {
   const boards = kept(wood([0.075, 0.045, 0.026], [0.24, 0.155, 0.09], 0.14, 1.6, 0.5));
   const wall = kept(painted([0.33, 0.325, 0.31]));
   wall.shadowSide = THREE.DoubleSide;
+  // How open each point of the walls, the floor and the ceiling is to the room's light, from 0 to
+  // 1: less where another of them is near, and where the bed or the table stands.
+  const bedMiddle = uniform(new THREE.Vector3(0, -100, 0));
+  const bedHalf = uniform(new THREE.Vector3());
+  const facing = normalWorld.abs();
+  /** A surface across the way, so far off. `own` is 1 where the point is on that surface itself. */
+  const across = (far: THREE.Node<'float'>, own: THREE.Node<'float'>): THREE.Node<'float'> =>
+    float(1).sub(
+      float(1)
+        .sub(
+          far.div(
+            far
+              .mul(far)
+              .add(MEETS.reach ** 2)
+              .sqrt()
+          )
+        )
+        .mul(0.5 * MEETS.dark)
+        .mul(float(1).sub(own))
+    );
+  /** A thing that stands in the room: its middle, and half its size each way. */
+  const stood = (middle: THREE.Node<'vec3'>, half: THREE.Node<'vec3'>): THREE.Node<'float'> => {
+    const far = positionWorld.sub(middle).abs().sub(half).max(0).length();
+    return float(1).sub(
+      float(1)
+        .sub(
+          far.div(
+            far
+              .mul(far)
+              .add(MEETS.about ** 2)
+              .sqrt()
+          )
+        )
+        .mul(MEETS.under)
+    );
+  };
+  const within = (at: THREE.Node<'float'>, low: number, high: number): THREE.Node<'float'> => min(at.sub(low), float(high).sub(at)).max(0);
+  const open = across(within(positionWorld.x, WALLS.right, WALLS.left), facing.x)
+    .mul(across(within(positionWorld.y, floorAt, ceilingAt), facing.y))
+    .mul(across(within(positionWorld.z, WALLS.head, WALLS.foot), facing.z))
+    .mul(stood(bedMiddle, bedHalf))
+    .mul(stood(vec3(BULB[0], (TABLE.top + floorAt) / 2, BULB[2]), vec3(TABLE.wide / 2, (TABLE.top - floorAt) / 2, TABLE.deep / 2)));
+  const shaded = mix(float(1), open, MEETS.lit);
+  wall.colorNode = materialColor.mul(shaded);
+  wall.aoNode = open;
+  boards.colorNode = (boards.colorNode as THREE.Node<'vec3'>).mul(shaded);
+  boards.aoNode = open;
   const white = kept(painted([0.62, 0.61, 0.58], 0.6));
   const wide = WALLS.left - WALLS.right;
   const long = WALLS.foot - WALLS.head;
@@ -255,7 +315,7 @@ export function buildBedroom(): Bedroom {
 
   // The bedside table, between the bed and the window's wall, by the pillow: a top, a drawer, four legs.
   const oak = kept(wood([0.2, 0.13, 0.075], [0.42, 0.3, 0.19], 0.09, 0.9, 0.42));
-  const table = { x: BULB[0], z: BULB[2], wide: 0.42, deep: 0.4, top: 0.02 };
+  const table = { x: BULB[0], z: BULB[2], ...TABLE };
   block([table.wide, 0.024, table.deep], [table.x, table.top - 0.012, table.z], oak, 0.004);
   block([table.wide - 0.03, 0.15, table.deep - 0.03], [table.x, table.top - 0.1, table.z], oak, 0.004);
   block([0.012, 0.012, 0.11], [table.x + table.wide / 2 - 0.012, table.top - 0.1, table.z], kept(painted([0.05, 0.05, 0.05], 0.4)), 0.004);
@@ -392,6 +452,9 @@ export function buildBedroom(): Bedroom {
       const dark = kept(wood([0.06, 0.04, 0.026], [0.15, 0.1, 0.06], 0.07, 1.2, 0.5));
       // A base no wider than the mattress, so that the duvet hangs clear of it, on four feet, and a board at the head.
       const base = 0.15;
+      // The bed keeps the room's light off the floor under it and off the wall behind it.
+      bedMiddle.value.set(middle.x, (mattress.max.y + floorAt) / 2, middle.z - 0.04);
+      bedHalf.value.set(size.x / 2, (mattress.max.y - floorAt) / 2, size.z / 2 + 0.04);
       frame = [
         block([size.x - 0.03, base, size.z - 0.02], [middle.x, under - base / 2, middle.z], felt, 0.012),
         block([size.x + 0.1, 0.95, 0.06], [middle.x, floorAt + 0.475, mattress.min.z - 0.045], felt, 0.02)
