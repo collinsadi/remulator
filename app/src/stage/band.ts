@@ -62,9 +62,10 @@ export const BAND = {
    * A tab: how wide and how thick, how many places along and across, how far it goes on past its
    * electrode, as a share of its length, and how many degrees further round toward the back of
    * the head it leaves the strip than its electrode lies: it comes down behind the ear, and not
-   * through it.
+   * through it. And the most hair it lies on: it does not press hair as the strip does, and
+   * deeper hair than this closes over it.
    */
-  tab: { wide: 0.018, thick: 0.0024, along: 16, across: 5, beyond: 0.32, behind: 10 }
+  tab: { wide: 0.018, thick: 0.0024, along: 16, across: 5, beyond: 0.32, behind: 10, most: 0.016 }
 };
 
 const unit = ([x, y, z]: Vec3): Vec3 => {
@@ -310,10 +311,11 @@ export function bandOn({ head, place, landed, electrodes, hair }: BandOn): WornB
       seats.push({ place: electrode.place, ...onStrip(unit(place(electrode.at)), round) });
       continue;
     }
-    if (designed[1] > 0) continue;
-    // One below the ring is at the end of a tab that hangs from the strip, and lies on the head itself: behind an ear, and not on it.
+    // One off the ring is at the end of a tab that lies on the head itself. Below the ring the tab
+    // hangs from the strip, behind an ear and not on it. Above the ring it goes up from the strip,
+    // straight toward its electrode: a device that listens over the top of the head has an arm to each place.
     const { along: count, across: places, beyond, wide, thick, behind } = BAND.tab;
-    const from = Math.atan2(designed[0], designed[2]) + (Math.sign(designed[0]) * behind * Math.PI) / 180;
+    const from = Math.atan2(designed[0], designed[2]) + (designed[1] < 0 ? (Math.sign(designed[0]) * behind * Math.PI) / 180 : 0);
     const top: Vec3 = [Math.sin(from), 0, Math.cos(from)];
     const reach = angle(top, designed);
     const lean = dot(top, designed);
@@ -325,8 +327,8 @@ export function bandOn({ head, place, landed, electrodes, hair }: BandOn): WornB
       const cosine = Math.cos(turned);
       middle.push(unit(place(landed(plus([top[0] * cosine, top[1] * cosine, top[2] * cosine], down, Math.sin(turned))))));
     }
-    // Hair is not pressed under a tab: it lies over whatever hair is there, as far as a band can lie on hair at all.
-    const rests = (way: Vec3): number => head.inner(way) + Math.min(hair(head.uvAt(way)), BAND.most) + BAND.lift;
+    // Hair is not pressed under a tab: it lies over whatever hair is there, unless the hair is deeper than a tab can lie on.
+    const rests = (way: Vec3): number => head.inner(way) + Math.min(hair(head.uvAt(way)), BAND.tab.most) + BAND.lift;
     const points = middle.map((way) => plus([0, 0, 0], way, rests(way)));
     const lines = points.map((_, at) => unit(minus(points[Math.min(count, at + 1)]!, points[Math.max(0, at - 1)]!)));
     const tabToward = points.map((point, at) => {

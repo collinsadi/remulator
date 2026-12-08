@@ -208,6 +208,37 @@ describe('a band on a head', () => {
     }
   });
 
+  it('has an arm up from the strip to every electrode that lies above it, so that none is left out', () => {
+    // A headset that listens over the top of the head as well as round it.
+    const headset = deviceById('saline-14');
+    const all = landings(headset, AS_DESIGNED, RADIUS);
+    const over = bandOn({ head, place, landed: (way) => landing(way, AS_DESIGNED, RADIUS), electrodes: all, hair: () => 0 });
+    // Every electrode the engine listens at has a seat: a mark can be drawn for each.
+    expect(over.electrodes.map((seat) => seat.place).sort()).toEqual(all.map((electrode) => electrode.place).sort());
+    const above = all.filter((electrode) => unit(electrode.designed)[1] >= 0.05);
+    expect(above.length).toBeGreaterThanOrEqual(6);
+    for (const electrode of above) {
+      const seat = over.electrodes.find((one) => one.place === electrode.place)!;
+      const from: Vec3 = [seat.at[0] - CENTRE[0], seat.at[1] - CENTRE[1], seat.at[2] - CENTRE[2]];
+      // The seat is where the engine has the electrode, just off the skin.
+      const way = unit(place(electrode.at));
+      expect(unit(from)[0] * way[0] + unit(from)[1] * way[1] + unit(from)[2] * way[2]).toBeGreaterThan(0.999);
+      const out = long(from) - head.inner(way);
+      expect(out).toBeGreaterThan(BAND.tab.thick);
+      expect(out).toBeLessThan(BAND.thick + 0.004);
+      // And above the strip.
+      expect(from[1]).toBeGreaterThan(BAND.wide[0] / 2);
+    }
+    // One arm or tab for each electrode that is off the ring, and none of them inside the skin.
+    expect(over.tabs).toHaveLength(all.filter((electrode) => Math.abs(unit(electrode.designed)[1]) >= 0.05).length);
+    expect(over.clearance).toBeGreaterThanOrEqual(BAND.lift - 1e-9);
+    for (const tab of over.tabs)
+      for (let at = 0; at < tab.positions.length; at += 3) {
+        const from: Vec3 = [tab.positions[at]! - CENTRE[0], tab.positions[at + 1]! - CENTRE[1], tab.positions[at + 2]! - CENTRE[2]];
+        expect(long(from)).toBeGreaterThan(skinAlong(unit(from)));
+      }
+  });
+
   it('goes where the fit carries it, with its electrodes, and still lies outside the skin', () => {
     const fit: FitState = { ...AS_DESIGNED, heightMm: 12, tiltDeg: 6, turnDeg: 9 };
     const moved = worn(fit);
