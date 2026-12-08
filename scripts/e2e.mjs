@@ -1103,6 +1103,40 @@ try {
     await slow.context().close();
   });
 
+  await step('A scene whose GPU is taken from the page is made again, with the still shown meanwhile', async () => {
+    const taken = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const said = [];
+    // The browser itself says that the context was lost: that is what this step does to it.
+    taken.on('console', (message) => {
+      if (['error', 'warning'].includes(message.type()) && !/CONTEXT_LOST_WEBGL/.test(message.text())) said.push(message.text());
+    });
+    // Drawn with WebGL 2, whose context a page can be made to lose.
+    await taken.addInitScript(() => delete Navigator.prototype.gpu);
+    await taken.goto(origin);
+    await taken.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+    assert.equal(await taken.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.backend), 'webgl2');
+    await taken.evaluate(() => {
+      const canvas = document.querySelector('[data-stage] canvas[data-own-context]');
+      window.first = canvas;
+      canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
+    });
+    // Another scene, on a canvas of its own, comes in over the still, with the sleeper seated in it.
+    await taken.waitForFunction(
+      () => {
+        const canvas = document.querySelector('[data-stage] canvas[data-own-context]');
+        return (
+          canvas !== window.first &&
+          canvas?.stage?.showing.pose === 'upright' &&
+          document.querySelector('[data-stage]').dataset.stage === 'live'
+        );
+      },
+      null,
+      { timeout: 30_000 }
+    );
+    assert.deepEqual(said, []);
+    await taken.context().close();
+  });
+
   await step('Every style block in the page is one the policy allows by its hash', async () => {
     const blocks = await page.evaluate(() => [...document.querySelectorAll('style')].map((style) => style.textContent));
     const allowed = contentSecurityPolicy('header');

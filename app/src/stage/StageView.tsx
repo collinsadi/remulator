@@ -29,6 +29,8 @@ export type StageCanvas = HTMLCanvasElement & { stage?: Stage };
 const FADE_MS = 700;
 /** How long the still waits for the sleeper to be seated before the live scene comes in without them. */
 const SEATED_WITHIN_MS = 8000;
+/** How many times the scene is made again after the GPU was taken from the page. After that the still stays. */
+const MADE_AGAIN = 2;
 
 interface StageViewProps {
   /** Keeps the scene moving. At rest nothing is drawn. */
@@ -50,6 +52,9 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
   const [showing, setShowing] = useState<Showing>('poster');
   // Once the live scene has fully come in, the still beneath it is no longer needed.
   const [settled, setSettled] = useState(false);
+  // The scene is made again, on a canvas of its own, each time the GPU is taken from the page.
+  const [life, setLife] = useState(0);
+  const lives = useRef(0);
 
   useEffect(() => {
     const element = canvas.current!;
@@ -78,7 +83,20 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     Promise.all([import('./stage'), import('./scene-copy')])
       .then(async ([{ createStage }, { keepSceneCopy }]) => {
         // An address that asks for it has the GPU's time for each frame kept, for the command that measures it.
-        const made = await createStage({ canvas: element, populate, measure: new URLSearchParams(location.search).has('measure') });
+        const made = await createStage({
+          canvas: element,
+          populate,
+          measure: new URLSearchParams(location.search).has('measure'),
+          // The GPU was taken from the page: the still is shown again, and the scene made again under it.
+          onLost: () => {
+            if (left) return;
+            setShowing('still');
+            setSettled(false);
+            if (lives.current >= MADE_AGAIN) return;
+            lives.current += 1;
+            setLife(lives.current);
+          }
+        });
         if (left) return made.dispose();
         stage = made;
         element.stage = made;
@@ -193,7 +211,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       element.stage = undefined;
       stage?.dispose();
     };
-  }, [motion, populate, seated]);
+  }, [motion, populate, seated, life]);
 
   return (
     <div
@@ -211,6 +229,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       {/* What the glass reads: a copy of each finished frame. It lies under the scene, never seen. */}
       <canvas ref={copy} aria-hidden className={`absolute inset-0 size-full ${settled ? '' : 'opacity-0'}`} />
       <canvas
+        key={life}
         ref={canvas}
         aria-hidden
         data-own-context=""

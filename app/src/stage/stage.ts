@@ -80,6 +80,8 @@ export interface StageOptions {
   populate?: (scene: THREE.Scene) => (seconds: number) => void;
   /** Keeps the time the GPU itself takes over each frame, where the browser will tell it: for the command that measures what a frame costs. */
   measure?: boolean;
+  /** Called once if the GPU is taken from the page. The stage draws nothing after that: it is to be let go, and another made. */
+  onLost?: () => void;
 }
 
 /** A sleeper as the stage is given one: where its file is, and its hair as it now is. */
@@ -219,7 +221,8 @@ export async function createStage({
   forceWebGL = false,
   maxPixelRatio = 2,
   populate,
-  measure = false
+  measure = false,
+  onLost
 }: StageOptions): Promise<Stage> {
   const renderer = new THREE.WebGPURenderer({
     canvas,
@@ -264,6 +267,15 @@ export async function createStage({
   const listeners = new Set<() => void>();
   let frames = 0;
   let request = 0;
+  // The GPU can be taken from a page: a driver is started again, a laptop wakes, too many pages
+  // ask for it. The stage then draws nothing more and says so, once. Whoever made it makes another.
+  let lost = false;
+  renderer.onDeviceLost = () => {
+    if (lost || disposed) return;
+    lost = true;
+    cancelAnimationFrame(request);
+    onLost?.();
+  };
   let moving = false;
   let disposed = false;
   let clock = 0;
@@ -673,7 +685,7 @@ export async function createStage({
   }
 
   function schedule() {
-    if (!request && !disposed) request = requestAnimationFrame(tick);
+    if (!request && !disposed && !lost) request = requestAnimationFrame(tick);
   }
 
   const watch = new ResizeObserver(() => {
