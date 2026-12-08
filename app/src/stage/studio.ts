@@ -78,7 +78,8 @@ export function buildStudio(): Studio {
   // more finely: a cell of their picture is under two millimetres at the head.
   key.shadow.focus = 0.62;
   // The lamp is a soft one: the edge of a nose's shadow on a cheek is some millimetres wide.
-  softEdged(key, 4);
+  // And wider the further its shadow falls: tight under the stool and the feet, loose where the head's shadow lies.
+  softEdged(key, 4, { about: [0, 0.2], clear: 0.45, by: 1.5 });
   key.shadow.camera.near = 1;
   key.shadow.camera.far = 12;
 
