@@ -1668,3 +1668,82 @@ showed among those on the near side.
 
 **What is not right yet.** A pull cannot tilt the band or tighten it. Nothing on the page says the band can be taken
 hold of. The sites' names are drawn in the scene and are small from far off; they are not read out.
+
+## What a reviewer who had not seen the work said of six pictures, and what was changed for it
+
+8 December 2026
+
+**Decided.** Six pictures are the standard a sleeper is judged by: the fitting room at three-quarter view, close on
+the band and an ear, the eyes open, the bed at night, the sleeping face, and the same face at dawn. Each is an address
+of the look page (`shot=fitting-room` and so on), so that the same picture can be taken again. Each has a list of what
+a photograph of the same thing would show. A reviewer who has seen neither the code nor an earlier picture reads the
+lists and the pictures, and says what gives each picture away as drawn.
+
+The first such review said that none of the six read as a photograph. What it put first, and what was done:
+
+- _Light with no source._ The bedroom at night was an even blue wash, its window the darkest thing in it. Of the
+  moon's beam through the window, three quarters was being given back from the walls as light from everywhere: a
+  quarter is now, the moon is about twice as strong, and the sky seen through the window is as bright as a sky with a
+  moon in it. The room is a patch of moonlight, with the window's bars across it, and dark elsewhere. The night
+  pictures are taken in the small hours, when that patch has reached the pillow.
+- _A world that ends at a line._ The fitting room's floor stopped against black. Its wall now comes up off the floor
+  in a curve and is of the floor's own colour; a lamp behind the sitter is strong enough to be seen on the hair and
+  the far shoulder.
+- _Eyes that were stuck on, and bruises under them._ The socket keeps a third of the light off the ball, where it
+  kept a sixth. A hollow of the skin is darkened only where it is deep: the rule that keeps a lamp out of a nostril
+  had been reaching the skin under the eyes.
+- _Two skins on one body._ The body's picture is paler and yellower than the head's. Where a sleeper is loaded, the
+  two are compared and the body's skin is toned to the head's.
+- _Detail that breaks up._ The band's ribs are left out before they are fine enough to break into bars. The mat of
+  hair ends in a bevel and not a wall. The tips of hairs are finer, and their sheen is broad and dull.
+- _A band on the brows._ The band is narrower in front and its electrodes are along its lower edge.
+
+**What it said that is not done.** Cloth has no folds, anywhere: the top, the trousers, the pillow, the sheet. The
+duvet rises to a point over the chest. The sitter is posed as a mannequin is, the same on both sides. Lips are too
+red. Lashes are a line. Nothing darkens where two things touch, outside the bed. A shadow is as sharp far from what
+throws it as near. Each of these is in what is built when a sleeper is built, or needs a picture baked for it, and
+none was to be had in a night.
+
+**A second review,** by another reviewer, of the pictures as they then were, put three of the six a class higher
+(the fitting room, the band and the sleeping face: good real-time graphics, where they had been dated) and none a
+photograph. It named light with no softness and nothing dark where things touch, hair and brows and a band that
+broke up, and cloth as a shell. After it:
+
+- The sky's light comes in by the window alone and throws wide, soft shadows: at dawn there had been none.
+- A wall has a thickness to the light. A line of moonlight had run up one corner of the bedroom, where the edge of
+  one wall's shadow met the next wall.
+- The sky seen through the window pales toward the horizon.
+- The fitting room's shadow is wider the further it falls from the sitter.
+- The brows are five millimetres lower on the head, where a brow is, and clear of the band.
+- A band's ribs and the grain and joints of wood are left out, by degrees, before they are fine enough to break up
+  into bars and dots.
+- Pores are finer and lower, and the skin's sheen duller. Hairs are finer at their tips and where the hair is coming in.
+
+**Why this way.** Whoever made a picture knows what it is meant to show and sees that. Someone who does not, sees
+what is there.
+
+## The stage draws fewer pixels when its frames come late, where fewer help
+
+8 December 2026
+
+**Decided.** While frames come one after another, the stage counts how far apart they come, thirty at a time. If they
+come late (further apart than 19.5 ms on the average: one in six has missed its turn), it draws fifteen parts in a
+hundred fewer pixels each way, and looks again. That step is a trial: if the frames that follow it come no sooner, the
+pixels are given back and no fewer are tried for a minute of drawing. If they do come sooner and are still late, it
+steps again, down to the least a room is drawn with (one and a quarter device pixels for the fitting room, one for the
+bedroom). When frames have come on time for ten seconds of drawing, some of the pixels are tried again. Each room begins
+with all of its own.
+
+**Why.** The same tree was measured twice in one night with `npm run cost`. Just after midnight no frame came late in
+either room. Three hours of building and testing later, on the same laptop, the eyes from close took 24.6 ms where
+they had taken 15.2, and frames in the bedroom came 22 ms apart: the tree as it was at midnight, built again beside the
+new one, measured the same as the new one. A laptop with no fan slows as it warms, and a picture it drew in time an
+hour ago it draws late now. Frames that come late are seen; a picture a little less fine is not.
+
+And not all lateness is the stage's. In the bedroom, at the least pixels it is allowed, the GPU took 7 to 9 ms over
+the stage's picture and frames still came 18 ms apart: the page over the scene, or something else on the machine, was
+what was late. Fewer pixels buy nothing then, which is why a step that does not help is undone.
+
+**What is not right yet.** The rule judges by how far apart frames come, which is all a page can know of them without
+asking the GPU: it cannot tell a picture that is nearly late. The quality tiers the page is to have, chosen by a short
+benchmark, are not there yet: this is one tier that bends.
