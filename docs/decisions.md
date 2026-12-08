@@ -1953,6 +1953,45 @@ too small and too dark for the eyes to be seen moving under their lids.
 **Also considered.** Shapes for a breath made in the asset build, one for each body and each garment: more to build
 and to send, and two shapes that have to agree where one rule cannot disagree with itself.
 
+## Inside the head is the cortex as the engine models it, made by rule
+
+8 December 2026
+
+**Decided.** On request the head is looked into. The hair is thinned away and the band's cloth drawn faint, as when
+the head is looked through; the skin over the skull gives way to a faint shell of the same shape, plainest at its
+outline; and the cortex is there, in its place, with the band's electrodes still where they sit. The face is left as
+it is. For as long as the head is looked into, a line on the page says what is seen: a model of fifteen patches of
+cortex, each tinted by what it is making, and not a picture of single cells.
+
+The cortex is the engine's own: its fifteen patches, each under the standard site it is named for on the head that
+is there. Each patch is one flat tint of what the engine says it is making at the moment the traces show, from the
+same score: dark in a slow wave's down state and pale in its up state, green for a spindle, amber for the alpha
+rhythm, sand for a sharp wave. A point of the surface belongs to the patches it lies nearest, in shares, so that a
+tint passes from one patch into the next and a slow wave is seen to cross the head. Nothing glows, and nothing moves
+but the tints.
+
+The surface is made by rule from the head it lies in: under the scalp by the thickness of scalp and skull, in every
+direction above the brow and the ears; flat underneath, lower at the sides; cleft along the middle; and furrowed by
+lines that wind as a cortex's do, worked out where they are drawn.
+
+**Why.** What is shown inside the head has to be what the electrodes are hearing, or it teaches something false: so
+it is drawn from the engine's record of the cortex and from nothing else, as the body is drawn from the engine's
+record of the body. A surface made by rule fits every head that is built, needs no file from anywhere, and claims no
+more than the model has: fifteen patches, and furrows that are plainly a drawing of furrows.
+
+The skin is left out over the skull and not made see-through as a whole. Drawn see-through, the whole head went
+through another pass of the renderer, which left small marks on the face even when it was not looked into; and a
+face that fades shows teeth and eyes hanging in the air.
+
+**What is not right yet.** The skull is not a thing of its own: the shell stands for skin and bone together. In REM
+the eyes' own sources are not shown turning with the gaze. An electrode cannot yet be pressed to show which patches
+it hears well and which it is nearly deaf to. The furrows are the same on every head, and the surface has no lobes:
+it is a dome with a flat floor. The tints have no key on the page beyond the line that names them.
+
+**Also considered.** A brain surface from an open atlas: the right shape, and a file to fetch, to license, to fit to
+each head and to keep. A glow where a patch is active: brighter than anything in the room, and the rule here is that
+light is physical. A hash or a dither to fade the skin: grain over the face.
+
 ## The stage draws fewer pixels when its frames come late, where fewer help
 
 8 December 2026
