@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { lookAgain } from '@/glass/SceneGlass';
+import { lookAgain } from '@/glass/look';
 import { drawsAgainBy, onLook, sceneDrew } from './activity';
 import {
   fileOf,

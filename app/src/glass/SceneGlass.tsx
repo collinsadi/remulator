@@ -27,20 +27,6 @@ interface SurfaceProps extends HTMLAttributes<HTMLDivElement> {
   live?: boolean;
 }
 
-/**
- * Asks every piece of glass over the scene to look at it again: each takes one new picture of
- * what is behind it on its next frame, if the one it has is old enough, and draws once.
- *
- * The kit reads what is behind still glass again when something under the glass has scrolled:
- * that is how it is told that what it bends has changed and the glass itself has not. The scene
- * is such a thing, so the scene's copy says it has scrolled. (Telling each piece of glass to
- * measure itself again does more than is wanted: the glass then goes on drawing, and takes a
- * new picture eight times a second for as long as it does.)
- */
-export function lookAgain(): void {
-  document.querySelector('[data-scene-copy]')?.dispatchEvent(new Event('scroll'));
-}
-
 /** One body of glass that holds a cluster of controls. It stays still under the pointer. */
 export function SceneGlass({ children, tint = GLASS_TINT.symbols, blur = 4, live = false, className = '', ...rest }: SurfaceProps) {
   // A tier that cannot afford the scene behind its glass has tinted glass, which looks at nothing.
