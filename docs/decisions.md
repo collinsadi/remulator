@@ -2293,8 +2293,8 @@ that it is a model is one press away. Forgetting what the page keeps opens it ag
 that stands over the scene for as long as a view is on show; this is the only one today. In a window as narrow as
 a phone the note stands over the traces and not beside the buttons, where it would lie over the head it is about.
 
-This changes "A view inside the head, of patches of cortex": there the line was on screen for as long as the head
-was looked into. What is kept from it is that the view is never shown without the means to learn what it is.
+This changes "Inside the head is the cortex as the engine models it, made by rule": there the line was on screen
+for as long as the head was looked into. What is kept from it is that the view is never shown without the means to learn what it is.
 
 **Why.** A note that cannot be closed is read once and is in the way after that, and over a small window it covers
 what it describes.
