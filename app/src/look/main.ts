@@ -182,7 +182,7 @@ if (shot.clock !== null && sleeper.inBed && sleeper.mattress) {
 } else if (posed?.seat && shot.light === 'room') {
   // One who sits, in the fitting room as the site has it: its lamps go round with the camera.
   const room = buildStudio();
-  room.setSeat(posed.seat);
+  room.setSeat(posed.seat, sleeper.stands());
   room.setRound(carried);
   scene.remove(...plainLight);
   scene.add(room.group);

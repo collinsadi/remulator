@@ -3,6 +3,7 @@
 // with the camera, as a photographer walks round a sitter with the lamp: from whichever side the
 // head is looked at, it is lit as it is from in front.
 import * as THREE from 'three/webgpu';
+import { float, materialColor, mix, positionWorld, smoothstep, uniform, vec2 } from 'three/tsl';
 import { softEdged } from './shade';
 import { buildStool } from './stool';
 
@@ -13,6 +14,13 @@ const EXPOSURE = 1;
  * sitter's head: at this strength a face is lit as a portrait is, and a navy cloth stays navy.
  */
 const LAMPS = { key: 84, board: 7.5, edge: 110, wash: 150 };
+/**
+ * The dark about what stands on the floor: how near a foot it is at its darkest (half a foot's
+ * width), how far beyond that it fades out, how much of the floor's light is kept off it at its
+ * darkest, and the stool's foot: its radius and how far in front of the middle of the room it
+ * stands. Metres, but the share of the light.
+ */
+const CONTACT = { foot: 0.042, soft: 0.05, dark: 0.55, stool: 0.225, forward: 0.08 };
 /** The colour of the floor, and of the wall that comes up off it. */
 const FLOOR = 0x3a3a3e;
 /** The wall: how far it is from the middle of its curve, how high, and how wide the curve is in which it comes up off the floor. Metres. */
@@ -26,8 +34,12 @@ export interface Studio {
   readonly exposure: number;
   /** Moves what moves to where it is at `seconds`. */
   advance(seconds: number): void;
-  /** Sets a stool in the middle of the room, its top so high above the floor, or takes it away. */
-  setSeat(height: number | null): void;
+  /**
+   * Sets a stool in the middle of the room, its top so high above the floor, or takes it away.
+   * `feet` is where the sitter's feet are on the floor, each from heel to toes as X and Z: the
+   * floor is darker close about them, and about the stool's foot, as a floor is about what stands on it.
+   */
+  setSeat(height: number | null, feet?: readonly (readonly [number, number, number, number])[]): void;
   /** Carries the lamps so many degrees round the middle of the room, toward the right of a camera that stands in front of the sitter. */
   setRound(degrees: number): void;
   dispose(): void;
@@ -37,11 +49,31 @@ export function buildStudio(): Studio {
   const group = new THREE.Group();
   group.name = 'studio';
 
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(40, 40),
-    // Dark, as a studio's floor is, and not black: the lamp's pool of light on it is what gives the room a floor.
-    new THREE.MeshStandardNodeMaterial({ color: FLOOR, roughness: 0.92, metalness: 0 })
-  );
+  // The floor is darker close about what stands on it: little of the room's light gets in under a
+  // foot or beside the foot of a stool. Two feet, each from its heel to its toes, and the stool.
+  const feet = [uniform(new THREE.Vector4(99, 99, 99, 99)), uniform(new THREE.Vector4(99, 99, 99, 99))];
+  const seated = uniform(0);
+  const beside = (from: THREE.Node<'vec2'>, to: THREE.Node<'vec2'>, wide: number): THREE.Node<'float'> => {
+    const along = to.sub(from);
+    const part = positionWorld.xz.sub(from).dot(along).div(along.dot(along).max(1e-6)).clamp(0, 1);
+    return smoothstep(wide, wide + CONTACT.soft, positionWorld.xz.sub(from.add(along.mul(part))).length());
+  };
+  const open = feet
+    .map((foot) => beside(foot.xy, foot.zw, CONTACT.foot))
+    .reduce((all, one) => all.mul(one.mul(CONTACT.dark).add(1 - CONTACT.dark)), float(1))
+    .mul(
+      mix(
+        float(1),
+        smoothstep(CONTACT.stool, CONTACT.stool + CONTACT.soft * 1.5, positionWorld.xz.sub(vec2(0, CONTACT.forward)).length())
+          .mul(CONTACT.dark)
+          .add(1 - CONTACT.dark),
+        seated
+      )
+    );
+  const ground = new THREE.MeshStandardNodeMaterial({ color: FLOOR, roughness: 0.92, metalness: 0 });
+  ground.colorNode = materialColor.mul(open);
+  // Dark, as a studio's floor is, and not black: the lamp's pool of light on it is what gives the room a floor.
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), ground);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
 
@@ -118,8 +150,13 @@ export function buildStudio(): Studio {
       key.position.x = -2.4 + Math.sin(seconds * 0.5) * 0.9;
       key.position.z = 2.8 + Math.cos(seconds * 0.37) * 0.5;
     },
-    setSeat(height) {
+    setSeat(height, stands = []) {
       stool.group.visible = height !== null && stool.setHeight(height);
+      seated.value = stool.group.visible ? 1 : 0;
+      feet.forEach((foot, which) => {
+        const [heelX, heelZ, toeX, toeZ] = stands[which] ?? [99, 99, 99, 99];
+        foot.value.set(heelX, heelZ, toeX, toeZ);
+      });
     },
     setRound(degrees) {
       rig.rotation.y = (degrees * Math.PI) / 180;

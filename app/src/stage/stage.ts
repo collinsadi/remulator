@@ -476,7 +476,7 @@ export async function createStage({
     }
     studio.group.visible = room === 'studio';
     if (bedroom) bedroom.group.visible = room === 'bedroom';
-    studio.setSeat(room === 'studio' ? (told?.seat ?? null) : null);
+    studio.setSeat(room === 'studio' ? (told?.seat ?? null) : null, room === 'studio' ? sleeper?.stands() : undefined);
     scene.background = room === 'bedroom' && bedroom ? bedroom.background : studio.background;
     breath = breathTo;
     sleeper?.setBreath(breath);
