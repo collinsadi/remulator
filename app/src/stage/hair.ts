@@ -173,7 +173,9 @@ const SPRINGS_BACK = 0.006;
  * `skin` is the mesh that draws the head's skin, `grows` the picture of where hair grows and
  * `channel` which of its colours to read (0 the scalp, 1 the brows), `colour` what a hair
  * reflects, and `crop` how the hair is. The layers share the skin's joints and its faces, so a
- * brow rises with the forehead under it. `pressed` is what lies on the hair, where anything can.
+ * brow rises with the forehead under it. `pressed` is what lies on the hair, where anything can,
+ * and `solid` how much of each hair is drawn, from all of it (1) to none: a head that is looked
+ * through has its hair thinned away.
  */
 export function cropOn(
   skin: THREE.SkinnedMesh,
@@ -181,7 +183,8 @@ export function cropOn(
   channel: 0 | 1,
   colour: THREE.Color,
   crop: Crop,
-  pressed?: Pressed
+  pressed?: Pressed,
+  solid?: THREE.Node<'float'>
 ): THREE.Group {
   const from = skin.geometry;
   const read = reader(grows.image as CanvasImageSource & { width: number; height: number }, channel);
@@ -282,7 +285,8 @@ export function cropOn(
     // Where the hair is only coming in there is no mat: single hairs, and skin between them.
     return step(patch.mul(1 - MAT.thins).add(MAT.thins), grown.mul(crop.density * MAT.covers)).mul(step(up, MAT.deep));
   };
-  material.opacityNode = channel === 1 ? Fn(() => lying(0).max(lying(0.5)))() : Fn(() => strand(0).max(strand(0.5)).max(matted()))();
+  const hairs = channel === 1 ? Fn(() => lying(0).max(lying(0.5)))() : Fn(() => strand(0).max(strand(0.5)).max(matted()))();
+  material.opacityNode = solid ? hairs.mul(solid) : hairs;
   material.alphaTest = 0.5;
   // The edge of each hair is smoothed by the samples the renderer takes within a pixel: a hair too
   // fine for a pixel is then a faint one, and not a row of dots.
