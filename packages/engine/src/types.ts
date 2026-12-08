@@ -210,7 +210,7 @@ export interface BodyState {
   limbMovement: number;
   skinFlush: number;
   position: BodyPosition;
-  /** Head rotation in degrees: turn, nod, tilt. */
+  /** Head rotation in degrees: its turn to the sleeper's left, its nod downward, its tilt toward the left shoulder. */
   head: [number, number, number];
 }
 
