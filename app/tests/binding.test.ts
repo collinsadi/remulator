@@ -1,15 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { breathFullness } from '@remulator/engine';
 import type { BodyState } from '@remulator/engine';
-import { AWAKE, DRAWN_IN, LOOK, OPEN_LIDS, sameShown, shownFor, swell } from '../src/stage/binding.ts';
+import { AWAKE, LOOK, OPEN_LIDS, sameShown, shownFor } from '../src/stage/binding.ts';
 
 const awake: BodyState = {
   stage: 'W',
   eyesOpen: 1,
   gaze: { left: [0, 0], right: [0, 0] },
-  chest: { phase: 0, depth: 0.5 },
-  abdomen: { phase: 0, depth: 0.5 },
+  chest: { phase: 0, depth: 0.5, full: 0 },
+  abdomen: { phase: 0, depth: 0.5, full: 0 },
   mouthOpen: 0,
   snoring: 0,
   jawClench: 0,
@@ -101,43 +102,52 @@ describe('what a sleeper is told for what the body is doing', () => {
     }
   });
 
-  it('fills the chest as the breath is drawn in, and empties it as the breath is let out', () => {
+  it('has the chest as full as the engine says it is, and never more than full or less than empty', () => {
     const lying = { ...awake, position: 'back' } as const;
-    const at = (phase: number, depth = 1): number => shownFor({ ...lying, chest: { phase, depth } }).breath;
+    const at = (full: number): number => shownFor({ ...lying, chest: { phase: 0.3, depth: 1, full } }).breath;
     expect(at(0)).toBe(0);
-    expect(at(DRAWN_IN)).toBeCloseTo(1);
-    expect(at(1)).toBeCloseTo(0);
-    // Drawn in faster than it is let out: half full sooner on the way in than it is half empty on the way out.
-    expect(at(DRAWN_IN / 2)).toBeCloseTo(0.5);
-    expect(at((1 + DRAWN_IN) / 2)).toBeCloseTo(0.5);
-    expect(DRAWN_IN).toBeLessThan(0.5);
-    const rising = Array.from({ length: 9 }, (_, step) => swell((step / 8) * DRAWN_IN));
-    const falling = Array.from({ length: 9 }, (_, step) => swell(DRAWN_IN + (step / 8) * (1 - DRAWN_IN)));
-    expect(rising.every((full, step) => step === 0 || full > rising[step - 1]!)).toBe(true);
-    expect(falling.every((full, step) => step === 0 || full < falling[step - 1]!)).toBe(true);
-    // A shallow breath fills it less, and it is never more than full.
-    expect(at(DRAWN_IN, 0.4)).toBeCloseTo(0.4);
-    expect(at(DRAWN_IN, 3)).toBeCloseTo(1);
-    expect(sameShown(shownFor(lying), shownFor({ ...lying, chest: { phase: 0.2, depth: 1 } }))).toBe(false);
+    expect(at(0.4)).toBe(0.4);
+    expect(at(1)).toBe(1);
+    expect(at(3)).toBe(1);
+    expect(at(-0.2)).toBe(0);
+    // It is the fullness that is drawn, whatever the phase and the depth beside it say.
+    expect(shownFor({ ...lying, chest: { phase: 0.9, depth: 0.2, full: 0.7 } }).breath).toBe(0.7);
+    expect(sameShown(shownFor(lying), shownFor({ ...lying, chest: { phase: 0.2, depth: 1, full: 0.6 } }))).toBe(false);
     // One who sits breathes as one who lies does: it is seen under what they wear.
-    expect(shownFor({ ...awake, chest: { phase: DRAWN_IN, depth: 1 } }).breath).toBeCloseTo(1);
-    expect(sameShown(shownFor(awake), shownFor({ ...awake, chest: { phase: 0.7, depth: 1 } }))).toBe(false);
+    expect(shownFor({ ...awake, chest: { phase: 0.4, depth: 1, full: 1 } }).breath).toBe(1);
+    expect(sameShown(shownFor(awake), shownFor({ ...awake, chest: { phase: 0.7, depth: 1, full: 0.3 } }))).toBe(false);
   });
 
-  it('fills the abdomen from its own part of the breath, with the chest or against it', () => {
+  it('draws a breath as the engine shapes it: a night’s chest is as full as its belt reads', () => {
+    // Drawn in as a smooth swell over the breath's own share, and let out quickly at first: at the
+    // middle of breathing out, most of the breath has gone.
+    expect(breathFullness(0, 0.4)).toBe(0);
+    expect(breathFullness(0.4, 0.4)).toBeCloseTo(1);
+    expect(breathFullness(1, 0.4)).toBeCloseTo(0);
+    expect(breathFullness(0.2, 0.4)).toBeCloseTo(0.5);
+    expect(breathFullness(0.7, 0.4)).toBeLessThan(0.3);
+    // A breath with a shorter share of breathing in is full sooner.
+    expect(breathFullness(0.3, 0.3)).toBeCloseTo(1);
+    expect(breathFullness(0.3, 0.5)).toBeLessThan(0.7);
+    const rising = Array.from({ length: 9 }, (_, step) => breathFullness((step / 8) * 0.4, 0.4));
+    const falling = Array.from({ length: 9 }, (_, step) => breathFullness(0.4 + (step / 8) * 0.6, 0.4));
+    expect(rising.every((full, step) => step === 0 || full > rising[step - 1]!)).toBe(true);
+    expect(falling.every((full, step) => step === 0 || full < falling[step - 1]!)).toBe(true);
+  });
+
+  it('fills the abdomen from its own part of the record, with the chest or against it', () => {
     const lying = { ...awake, position: 'back' } as const;
     // A quiet breath: the two rise together.
-    const quiet = shownFor({ ...lying, chest: { phase: DRAWN_IN, depth: 0.5 }, abdomen: { phase: DRAWN_IN, depth: 0.5 } });
+    const quiet = shownFor({ ...lying, chest: { phase: 0.4, depth: 0.5, full: 0.5 }, abdomen: { phase: 0.4, depth: 0.5, full: 0.5 } });
     expect([quiet.breath, quiet.belly]).toEqual([0.5, 0.5]);
-    // A struggle for one: the abdomen is drawn in as the chest is pushed out, and the other way about.
-    const struggle = shownFor({ ...lying, chest: { phase: 0, depth: 1 }, abdomen: { phase: DRAWN_IN, depth: 1 } });
-    expect(struggle.breath).toBe(0);
-    expect(struggle.belly).toBeCloseTo(1);
-    // A pause: neither moves, whatever the phase says.
-    const pause = shownFor({ ...lying, chest: { phase: DRAWN_IN, depth: 0 }, abdomen: { phase: DRAWN_IN, depth: 0 } });
+    // A struggle for one: the abdomen is full as the chest is empty, and the other way about.
+    const struggle = shownFor({ ...lying, chest: { phase: 0, depth: 1, full: 0 }, abdomen: { phase: 0.4, depth: 1, full: 1 } });
+    expect([struggle.breath, struggle.belly]).toEqual([0, 1]);
+    // A pause: neither moves.
+    const pause = shownFor({ ...lying, chest: { phase: 0.4, depth: 0, full: 0 }, abdomen: { phase: 0.4, depth: 0, full: 0 } });
     expect([pause.breath, pause.belly]).toEqual([0, 0]);
-    expect(sameShown(quiet, shownFor({ ...lying, chest: { phase: DRAWN_IN, depth: 0.5 }, abdomen: { phase: DRAWN_IN, depth: 0.6 } }))).toBe(
-      false
-    );
+    expect(
+      sameShown(quiet, shownFor({ ...lying, chest: { phase: 0.4, depth: 0.5, full: 0.5 }, abdomen: { phase: 0.4, depth: 0.6, full: 0.6 } }))
+    ).toBe(false);
   });
 });

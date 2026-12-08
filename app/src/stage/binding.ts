@@ -13,9 +13,6 @@ export const LOOK = 30;
  */
 export const OPEN_LIDS = 0.4;
 
-/** The share of a breath that is spent drawing it in. The rest lets it out. */
-export const DRAWN_IN = 0.4;
-
 /** What a sleeper on the stage is told for one moment of the night. */
 export interface Shown {
   /** How the sleeper lies, or that they sit: the pose they are put in, and with it the room they are in. */
@@ -53,14 +50,6 @@ export const AWAKE: Shown = {
   turn: [0, 0, 0]
 };
 
-/** How full the chest is at a point of a breath, from 0 to 1 and back: drawn in quickly, let out slowly. */
-export function swell(phase: number): number {
-  const at = within(phase);
-  return at < DRAWN_IN
-    ? 0.5 - 0.5 * Math.cos((Math.PI * at) / DRAWN_IN)
-    : 0.5 + 0.5 * Math.cos((Math.PI * (at - DRAWN_IN)) / (1 - DRAWN_IN));
-}
-
 /** What the sleeper is to do, for what the engine says the body is doing. */
 export function shownFor(body: BodyState): Shown {
   // The engine has an eye's gaze to the sleeper's right. The two eyes are told as one: they move together.
@@ -70,8 +59,9 @@ export function shownFor(body: BodyState): Shown {
   return {
     pose: body.position,
     // Whoever is seen breathes: one who sits, under their top, and one who lies, under the duvet, which is lifted.
-    breath: within(body.chest.depth) * swell(body.chest.phase),
-    belly: within(body.abdomen.depth) * swell(body.abdomen.phase),
+    // Each is as full as the engine says it is: the engine has the shape of a breath, and the belts read the same.
+    breath: within(body.chest.full),
+    belly: within(body.abdomen.full),
     faces: {
       eyes_closed: 1 - open,
       // An open lid is lifted clear of the iris, and follows the eye up and down from there. A closed one has nothing to follow.
