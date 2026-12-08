@@ -1770,6 +1770,36 @@ too, at a build step for each garment and pose, and may yet be done. A picture o
 pictures as poses, and nothing between two poses. Folds from how far the cloth's own triangles are squeezed: every
 point would need its neighbours each frame.
 
+## A sleeper's files are listed by the pack, fetched by the page itself, and counted as they come
+
+8 December 2026
+
+**Decided.** The pack step (`npm run pack`) writes, beside each built sleeper, a list of the files the stage asks for
+and the size of each. A lock in the repository names the same files with their hashes, and the site's build puts them
+into the built site, so that a copy of it on any static host is whole. The stage reads the list first, fetches every
+file itself and counts the bytes as they arrive, then hands them to the loaders that read them, under addresses of
+the page's own making. The workbench says how much has come ("5.8 of 9.2 MB") beside a button that stops it. Stopped,
+the still stays, and a button fetches the files after all. While files are on their way the still is kept, however
+long they take: the still is of the sleeper, and the room without them is not.
+
+The page's policy now lets the page fetch what it holds itself (`blob:` among the places it may ask). It is the
+widening that the entry on a head's pictures foresaw, and it names no place outside the page.
+
+**Why.** A sleeper is nine megabytes. On a slow line that is a long wait with nothing said, and on a metered one it
+is a cost the visitor did not choose. Bytes can be counted only by whoever reads them as they come, and the loaders
+do not say; and only a list made beforehand gives the whole before any of it is here.
+
+**What is not right yet.** Nothing is packed smaller: the files are sent as they were built, 6.8 MB of them once a
+host has compressed what compresses, against 30 MB allowed for the first sleeper. Meshes are to be packed with
+meshopt and pictures as KTX2. The first needs a decoder that is WebAssembly, which the page's policy does not yet
+allow; the second needs an encoder that is not on the machine. One picture in the list, of where a face flushes, is
+not drawn yet.
+
+**Also considered.** Counting files and not bytes, which the loaders can tell: the largest file is a third of the
+whole, and the count would stand still for most of the wait. Letting the browser's own cache hold what was fetched
+ahead while the loaders ask again: where nothing is cached, everything comes twice. Handing the loaders the bytes
+and no address: the model's loader takes addresses only.
+
 ## The stage draws fewer pixels when its frames come late, where fewer help
 
 8 December 2026
