@@ -29,8 +29,8 @@ const RIBS = { across: 30, high: 0.00005, least: 9 };
 /**
  * How an electrode touches the head is told by the shape of the mark over it, as it is beside a
  * trace: a ring that is filled for a good contact, half filled for a fair one and empty for a
- * poor one, and a cross for an electrode that is off the head. One of which nothing is known is
- * drawn as good.
+ * poor one, and a cross for an electrode that is off the head. One of which nothing is known has
+ * no mark.
  */
 export type Touching = Readonly<Record<string, ContactState>>;
 /** The ring of thread over an electrode: its radius and the thread's, in metres. */
