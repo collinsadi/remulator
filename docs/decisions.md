@@ -2472,3 +2472,54 @@ whole nights on the packed files.
 **Also considered.** Rounding positions to sixteen bits and normals to eight, as the packer's own tool does by
 default: several times smaller, and every vertex moves. Leaving the meshes as built: the page would need no
 WebAssembly for them, and the pictures still would. Draco: smaller still, always rounds.
+
+## A sleeper's pictures stay as they were built: packed, each one changes what is seen
+
+8 December 2026
+
+**Decided.** No picture of a sleeper is sent as KTX2. The pack step can send one that way (as UASTC, which loses
+nearly nothing, or as ETC1S, which is smaller and loses more), by a table kept beside the asset tools
+(`tools/assets/packing.json`), and the stage can read one. The table names none. The rule it was held to: a file
+whose packing changes a shot stays as it is.
+
+Each kind of picture was packed on trial, and the first sleeper was set beside himself in the six standard
+shots. Two drawings of the same files differ in a hundred pixels or so of a picture's 1.3 million, in one or two
+places. Every trial moved at least one shot further than that:
+
+| What was packed                                 | How   | The shot it moved most | Pixels that differed | By at most, of 255           |
+| ----------------------------------------------- | ----- | ---------------------- | -------------------- | ---------------------------- |
+| The skin's colour                               | UASTC | the face at dawn       | 30 %                 | 3 (7 in the fitting room)    |
+| The skin's colour                               | ETC1S | the eyes               | 47 %                 | 21                           |
+| How dull the skin is, and how open to the light | UASTC | the eyes               | 4.2 %                | 14 (16 on the sleeping face) |
+| The same                                        | ETC1S | the eyes               | 17 %                 | 61 (69 with the band)        |
+| The eyes                                        | UASTC | the eyes               | 0.5 %                | 9 (29 with the band)         |
+| The hands and feet                              | UASTC | the fitting room       | 1.1 %                | 17                           |
+| Where the face flushes, how thick the flesh is  | UASTC | the eyes               | 0.2 %                | 5 (12 in the fitting room)   |
+
+Nor is a packed picture smaller where it loses nearly nothing. With every level of detail below it, as a packed
+picture must carry them, the skin's colour is 1.30 MB as UASTC and 1.14 MB as the PNG; the dullness picture
+2.34 against 1.86; the eyes 0.29 against 0.22. As ETC1S they are 0.15, 0.35 and 0.07 MB. What UASTC would give
+is on the graphics card and not on the wire: a quarter of the memory, and no unpacking on the page's own thread.
+
+**The worker that would unpack them.** The 3D library's reader of KTX2 pictures makes its worker in the page,
+from text, and the transcoder's glue inside it writes small functions out as text and has them run. The page's
+policy allows neither, in a worker as on the page. So the worker is written out as a file of the site's own when
+the site is built, and the two makers in the glue are replaced there by ordinary functions that do the same
+work: the form the glue's own maker, Emscripten, gives when it is told that text may not be run. The build
+stops if the glue has changed and a maker is not found. The site is sent these files only where the table names
+a picture.
+
+**How it is held.** Tests: the reader of PNGs gives back what was written, whichever way a row was packed; the
+tone of a skin's picture is read as the stage reads it; the worker's glue runs no text, and the build stops
+where it would. `npm run pack -- --trial name --table file` packs by another table into a folder of its own,
+and `npm run pack:proof -- --trial name` sets it beside what is built.
+
+**What is not right yet.** "Changes what is seen" is here "differs by more than the same files do from
+themselves, give or take two levels and thirty-two pixels". The skin's colour as UASTC differs in many pixels
+and by very little; whether that is seen is a judgement to be made with the pairs in front of the eye, and
+with another measure the table would name it. The levels of detail of a trial were made by the tool's own
+filter and not as the graphics card makes them from a PNG: part of what was measured may be that.
+
+**Also considered.** Sending the pictures as UASTC regardless, for the memory: it is what the rule was written
+against. Letting the page run text as script, so that the library's own worker could be used: the policy says
+no, and its test says so. A transcoder built without that glue: a download, and no need of one.
