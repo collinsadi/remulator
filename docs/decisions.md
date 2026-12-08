@@ -2166,3 +2166,29 @@ None of the six reads as a photograph.
 **Also considered.** Hair that gives back more of the light at its tips, so that a head of black hair has a lit
 side: tried, and it read as felt. What a crop of hair needs is the small glints of single hairs, which layers cannot
 carry as they are.
+
+## A head wears a skin that can be cut only while it is looked into
+
+8 December 2026
+
+**Decided.** The skin of the head is left out over the skull when the head is looked into. A skin that can be
+left out in part is a second material, the same skin in every other way, made the first time a head is looked into
+and worn only for as long as it is. A head that is not looked into wears its whole skin.
+
+**Why.** It was measured. For some hours every head wore the skin that can be cut, cut nowhere. With a face
+filling the picture, the GPU then took nearly twice as long over a frame as it had that morning: 30 thousandths of
+a second against 16, on the same machine in the same quarter of an hour, the earlier commit checked out beside the
+later one. A skin that may be left out anywhere has to be worked out in full before it is known whether anything
+hides it. Nobody looks into a head most of the time, and nobody should pay for it then.
+
+It was found only because the cost of a frame is measured for every place the camera stands, and because the
+earlier commit was measured beside the new one: the machine was warm that day and every number was high, so the
+numbers alone said nothing.
+
+**What is not right yet.** The second skin is made when the head is first looked into, and the frame it is made in
+comes late: once, for a moment, as the view opens. While a head is looked into, a face that fills the picture
+costs what it did.
+
+**Also considered.** Taking the triangles of the skull out of the skin's own list while the head is looked into:
+no skin to work out at all there, and an edge that follows the triangles, where the cut is a line drawn at a
+height.
