@@ -105,9 +105,9 @@ Node 24 (22.18 or newer works) and npm.
 
 ```sh
 npm install
-npm run dev        # http://localhost:5200
+npm run dev        # http://localhost:5200 is the first page; the Studio is at /studio/
 npm run check      # types, lint, formatting, unit tests
-npm run build
+npm run build      # both pages, each weighed against its budget: the first page 10 kB, the Studio's shell 250 kB
 npm run e2e        # the built site, driven in Chrome
 npm run a11y       # every screen before an accessibility checker, and a keyboard-only run
 npm run night -- --seed 7 --device psg --out night.edf    # a whole night, as a sleep laboratory records it

@@ -2396,3 +2396,44 @@ fair skin than an ear does. These ride with the look round the other sleepers sh
 **Also considered.** Lines as part of the head's shape: the head model has no directions for them, and a
 furrow is finer than its mesh. A photograph of old skin: no photograph of anyone is in a sleeper. One set of
 lines drawn once and laid on every old head: every head would wear the same face of lines.
+
+## The site opens on a page of words, and the workbench is the Studio at its own address
+
+8 December 2026
+
+**Decided.** The site is two pages. At its root is a first page of words: what Remulator is, who it is for, what
+it does and what it does not claim, a night drawn as a line, and one action, twice: "Open the Studio". The
+workbench is called the Studio, and stands at `/studio/`.
+
+- The first page loads nothing of the Studio's: no 3D, no engine, no glass, no picture of a sleeper. With its
+  stylesheet and its script it weighs under ten kilobytes as a host sends it, and the build says what it weighs
+  against that. It is whole with no script at all: its script only lets what is below the first screen arrive
+  as it is scrolled to, and does nothing where less motion is asked for. Its two drawings are made by rule, not
+  by the engine, and the one of a night says so beside it.
+- Its foot names who makes it, with a link, and says that everything shown is simulated and none of it is
+  medical advice. It also says that a classifier can still tell a simulated night from a real one: the page
+  that invites is held to what the validation reports say.
+- A link to a night that was given out while the workbench stood at the root still opens that night. The root
+  sends an address that carries a night on to the Studio, by a small script that runs before anything is drawn.
+- The still, the tab's mark and the sleepers' files stay at the root, and the Studio asks for them from one
+  folder up: every address in the site is relative, so it works at a domain's root and in a folder of one.
+  The host sends `/studio` on to `/studio/`.
+
+**Why.** A visitor who arrives cold was put straight in front of a sleeper and a deck of traces, with thirty
+megabytes on their way. A page that says what the thing is, in ten kilobytes, can be read on any line and by
+anyone, and leaves the Studio one press away for whoever came for it.
+
+**How it is held.** End to end: the first page asks its own origin for at most seven things and for none of the
+Studio's; it weighs ten kilobytes or less; it has the one action twice and the name in its foot; nothing spills
+sideways from 390 px to 3440 px; with scripts off nothing is hidden; the action opens the Studio. An address of
+the root with a night in it lands in the Studio on that night, with that sleeper, that seed and that device, and
+the first page's words are never drawn on the way. The accessibility checker visits the first page at each of
+its sizes. The Studio's own shell is still weighed apart.
+
+**What is not right yet.** The first page has not been looked at in Safari or Firefox, or on a real phone. It has
+no picture for link previews and no canonical address. Between its first drawing and its last it is type alone.
+
+**Also considered.** The Studio left at the root and the words at `/about/`: every link already given out would
+keep working with nothing done, and the visitor who arrives cold would still be put in front of the sleeper.
+A picture of the sleeper on the first screen: the still is four times the page's whole budget. Sending old links
+on from the host: a host is not told the part of an address after the `#`.
