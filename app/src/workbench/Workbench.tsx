@@ -62,6 +62,7 @@ import {
   wearBand
 } from '@/stage/asked';
 import { VIEWS, roomOf, type Room, type View } from '@/stage/framing';
+import { WaitingFor, WaitingPlace } from '@/stage/WaitingLine';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
 import { Dock, type DockItem } from '@/ui/Dock';
@@ -435,6 +436,12 @@ export default function Workbench() {
         data-phase={phase}
         data-nights={state.status === 'ready' ? state.made : 0}
       >
+        {/* What the page is waiting for is said here: over the scene, above whatever this column holds. */}
+        <WaitingPlace />
+        {/* A night that is made again after a change is on show, dimmed, until the new one is here. */}
+        {state.status === 'ready' && !state.settled && phase !== 'sleeper' && phase !== 'band' && (
+          <WaitingFor id="night" what="Making the night" />
+        )}
         {inside && phase !== 'sleeper' && narrow && <InsideNote className="self-start" />}
         {phase === 'sleeper' ? (
           <WhoSleeps
@@ -489,7 +496,11 @@ export default function Workbench() {
             }
           />
         ) : state.status === 'loading' ? (
-          <DeckSkeleton height={`${deck * 100}dvh`} rows={deviceById(deviceId).channels.length > 8 ? 8 : 5} label="Making the night." />
+          <>
+            {/* The outline says it to a reader that speaks; the line over the scene says it to the eye. */}
+            <WaitingFor id="night" what="Making the night" quiet />
+            <DeckSkeleton height={`${deck * 100}dvh`} rows={deviceById(deviceId).channels.length > 8 ? 8 : 5} label="Making the night." />
+          </>
         ) : (
           <ErrorBox
             title="The night could not be made."

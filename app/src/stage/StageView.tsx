@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { lookAgain } from '@/glass/look';
+import { arrivalWords } from '@/workbench/arrival';
 import { drawsAgainBy, onLook, sceneDrew } from './activity';
+import type { Arriving } from './arriving';
 import {
   fileOf,
   onAsked,
@@ -11,6 +13,7 @@ import {
   onContact,
   onFree,
   onInside,
+  letArrive,
   onLetArrive,
   onThrough,
   onView,
@@ -22,6 +25,7 @@ import { keepTier, keptTier, onTier } from '@/lib/tier';
 import { handOn } from './hand';
 import { labelBand } from './labels';
 import type { Stage, StageOptions } from './stage';
+import { waiting } from './waiting';
 
 /** What the page shows behind everything: a still at once, then the live scene over it. */
 type Showing = 'poster' | 'live' | 'still';
@@ -103,6 +107,34 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     let held = false;
     let coming = false;
     let resume: (() => void) | undefined;
+    // What the scene is waiting for is said on the stage from the first: that it is starting, how
+    // much of the sleeper's files has come, that it is being built. Each is said at once: the work
+    // that follows holds the page's own thread, and nothing can be put on the screen meanwhile.
+    let [live, files, here] = [false, null as Arriving | null, false];
+    const say = (): void => {
+      if (left) return;
+      // Stopped by the visitor: the line beside the buttons says that what is seen is a still.
+      if (held) return waiting('scene', null);
+      if (files && files.come < files.all) {
+        const words = arrivalWords(files.come, files.all);
+        return waiting(
+          'scene',
+          {
+            what: 'The 3D scene',
+            named: 'Loading the 3D scene',
+            share: files.come / files.all,
+            seen: words.seen,
+            said: words.said,
+            stop: { name: 'Stop loading the 3D scene', run: () => letArrive(false) }
+          },
+          true
+        );
+      }
+      // The files are here, or none were needed: what is left is to build what they hold, and to draw it.
+      if (files || !live) return waiting('scene', { what: files || here ? 'Building the 3D scene' : 'Starting the 3D scene' }, true);
+      waiting('scene', null);
+    };
+    say();
 
     // The 3D loads apart from the page, which is usable without it.
     Promise.all([import('./stage'), import('./scene-copy')])
@@ -146,6 +178,9 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         stopArriving = made.onArriving((now) => {
           coming = now !== null;
           tellArrival(now ? { state: 'coming', ...now } : held ? { state: 'stopped' } : null);
+          files = now;
+          here ||= now !== null && now.come >= now.all;
+          say();
         });
         // Whoever the workbench asks for is seated in the room, now and whenever it asks again.
         let last: AskedSleeper | null = null;
@@ -169,6 +204,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
             void made.setSleeper(null);
             tellArrival({ state: 'stopped' });
           }
+          say();
         });
         if (seated) {
           await Promise.race([first, new Promise((done) => setTimeout(done, SEATED_WITHIN_MS))]);
@@ -197,6 +233,8 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         const stop = made.onFrame(() => {
           stop();
           setShowing('live');
+          live = true;
+          say();
           // From the first frame that is seen, the camera can be turned by hand.
           // And the band on the sleeper's head can be taken hold of and moved: what a pull asks is told to whoever keeps how it is worn.
           if (scene.current)
@@ -228,7 +266,11 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         made.invalidate();
       })
       // No WebGPU and no WebGL 2, or the 3D did not arrive: the still stays, and nothing is broken.
-      .catch(() => !left && setShowing('still'));
+      .catch(() => {
+        if (left) return;
+        setShowing('still');
+        waiting('scene', null);
+      });
 
     return () => {
       left = true;
@@ -249,6 +291,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       stopLetArrive?.();
       resume?.();
       tellArrival(null);
+      waiting('scene', null);
       stopCopy?.();
       stopLooks?.();
       drawsAgainBy(null);
