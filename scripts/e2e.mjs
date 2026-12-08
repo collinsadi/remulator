@@ -295,6 +295,66 @@ try {
       await page.waitForTimeout(900);
       await page.screenshot({ path: `${shots}/fitting-contact.png` });
     }
+    // The band can be taken hold of where it is seen, and moved: up the head, and round it. The camera stays where it was.
+    const worn = async () => Object.fromEntries((await stageInfo()).showing.band.electrodes.map((one) => [one.place, one.at]));
+    const mark = (place) =>
+      page.evaluate((place) => {
+        const one = document
+          .querySelector('[data-stage] canvas[data-own-context]')
+          .stage.marks()
+          .find((mark) => mark.place === place);
+        return [one.x, one.y];
+      }, place);
+    /** Waits until the band is drawn somewhere else than it was: what a pull asks goes by way of the engine. */
+    const moved = async (was) => {
+      await page.waitForFunction(
+        (was) => {
+          const now = document
+            .querySelector('[data-stage] canvas[data-own-context]')
+            .stage.showing.band.electrodes.find((one) => one.place === 'Fpz').at;
+          return now.some((value, axis) => Math.abs(value - was[axis]) > 1e-6);
+        },
+        was.Fpz,
+        { timeout: 5_000 }
+      );
+      return worn();
+    };
+    // (The camera has to have come to rest in its new place first: the band is taken hold of where it is seen.)
+    await page.waitForTimeout(1500);
+    const [before, turnedBefore] = [await worn(), (await stageInfo()).showing.turned];
+    await dragScene(0, -40, await mark('AF7'));
+    const raised = await moved(before);
+    assert.ok(raised.AF7[1] > before.AF7[1] + 0.002 && raised.TP9[1] > before.TP9[1] + 0.002, `${before.AF7} became ${raised.AF7}`);
+    assert.deepEqual((await stageInfo()).showing.turned, turnedBefore);
+    assert.ok((await stageInfo()).showing.band.clearance > 0);
+    // Pulled to the right of the picture, its front goes toward the sleeper's left.
+    await dragScene(45, 0, await mark('AF7'));
+    const round = await moved(raised);
+    assert.ok(round.Fpz[0] > raised.Fpz[0] + 0.003, `${raised.Fpz} became ${round.Fpz}`);
+    // Pulled back by as much each way, it is about where it was. A double press on it puts it back as it was designed to sit.
+    await dragScene(-45, 40, await mark('AF7'));
+    const back = await moved(round);
+    assert.ok(Math.hypot(...back.AF7.map((value, axis) => value - before.AF7[axis])) < 0.004, `${before.AF7} became ${back.AF7}`);
+    await dragScene(0, -30, await mark('AF7'));
+    await moved(back);
+    await page.mouse.dblclick(...(await mark('AF7')));
+    await page.waitForFunction(
+      (was) => {
+        const now = document
+          .querySelector('[data-stage] canvas[data-own-context]')
+          .stage.showing.band.electrodes.find((one) => one.place === 'AF7').at;
+        return now.every((value, axis) => value === was[axis]);
+      },
+      before.AF7,
+      { timeout: 5_000 }
+    );
+    assert.deepEqual(await worn(), before);
+    // A press that is not on the band is still the camera's.
+    await dragScene(-30, 0, [200, 150]);
+    assert.notDeepEqual((await stageInfo()).showing.turned, turnedBefore);
+    await page.mouse.dblclick(200, 150);
+    assert.deepEqual((await stageInfo()).showing.turned, turnedBefore);
+
     // The head can be looked through: the hair gives way, the band is drawn faint, and the standard sites are on the scalp.
     const sites = page.locator('[data-action="sites"]');
     assert.equal(await sites.getAttribute('aria-pressed'), 'false');
