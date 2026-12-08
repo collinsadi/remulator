@@ -83,9 +83,14 @@ export function Checks({ name, onAsk, onGoodNight }: ChecksProps) {
       data-sheet=""
       data-first-night="checks"
     >
-      <div role="group" aria-labelledby={said} className="flex flex-wrap items-center gap-2">
+      {/* In a window as narrow as a phone the things to say are one row, moved along by a finger: three rows of them would take the sleeper's room. */}
+      <div
+        role="group"
+        aria-labelledby={said}
+        className="flex items-center gap-2 max-sm:-m-1 max-sm:w-[calc(100%+0.5rem)] max-sm:overflow-x-auto max-sm:p-1 max-sm:[scrollbar-width:none] sm:flex-wrap"
+      >
         {/* The words on the buttons are spoken to the sleeper, not to the visitor: this says so. */}
-        <span id={said} className="px-2 text-small text-fg-2">
+        <span id={said} className="shrink-0 px-2 text-small text-fg-2">
           Say to {name}:
         </span>
         {CHECKS.map((check) => (
@@ -93,7 +98,7 @@ export function Checks({ name, onAsk, onGoodNight }: ChecksProps) {
             key={check.kind}
             type="button"
             onClick={() => onAsk(check.kind)}
-            className="h-11 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised"
+            className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium whitespace-nowrap text-fg hover:bg-track-raised"
           >
             {check.label}
           </button>
