@@ -2138,3 +2138,31 @@ is already near the least that any of the real paired nights shows. Leaving the 
 what the body's drawing is judged by, and they were judging it by the wrong thing. Having the stage tint alpha by
 where it is known to be strongest, whatever the engine said: the stage draws the record, and a record that is wrong
 is put right in the engine.
+
+## A fifth look found a fault at the hairline, and what else was changed for it
+
+8 December 2026
+
+**Decided.** A fifth reader who had not seen the work looked at the six pictures and called every one of them
+dated, and two of them broken: for a white, ragged line down the temple, at the edge of the hair, and white specks
+in the brows.
+
+That line was a fault, and a new one. The skin of the head is cut away over the skull when the head is looked into,
+and for that it had been given a wholeness that can be less than whole. Its colour is shaded under hair and under
+the brows, and the shade had been taken into its wholeness with its colour: so the skin under hair was cut away as
+well, and wherever the hair over it was thin, whatever lay behind the head showed through. On a moonlit pillow that
+is white. Only the colour is shaded now, and the skin is whole wherever it is not looked into. No test had caught
+it: the pictures did.
+
+Two smaller things the readers have named each time were changed with it. A brow has more hairs, finer, that
+overlap and stray: it was a few long scratches. The hands of one who sits lie on the thighs with the fingers
+following the thigh down, the little finger most: they lay flat, with every finger straight.
+
+**What is not right yet,** by that reading and the four before it: the hair is a hard dark cap that takes no light
+and ends at a stencilled edge; at night the sleeper is not lit as the room is; what is worn has no folds, seams or
+weave of its own, and the pillow and the sheet none either; the lower lashes are ticks; the window is a flat card.
+None of the six reads as a photograph.
+
+**Also considered.** Hair that gives back more of the light at its tips, so that a head of black hair has a lit
+side: tried, and it read as felt. What a crop of hair needs is the small glints of single hairs, which layers cannot
+carry as they are.
