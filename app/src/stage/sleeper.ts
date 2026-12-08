@@ -651,6 +651,7 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
   // The name of the pose, and how far a leg is drawn up in it, from 0 to 1.
   let lying: string | null = null;
   let limb = 0;
+  let limbSide: '_L' | '_R' = '_L';
   // A second pose, and how far the sleeper is on the way to it.
   let other: Pose | null = null;
   let share = 0;
@@ -692,7 +693,7 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       const sits = poses[SITS];
       if (limb > 0 && sits && pose !== sits)
         for (const [part, times] of LEG) {
-          const name = part.replace('_S', lying === ON_THE_LEFT ? '_R' : '_L');
+          const name = part.replace('_S', limbSide);
           joints.get(name)?.quaternion.slerp(turnOf(sits, name, further), Math.min(1, times * DRAWN_UP * limb));
         }
     }
@@ -731,7 +732,7 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     const turning = other ? Math.max(0, Math.min(1, share / TAKES_UP, (1 - share) / TAKES_UP)) : 0;
     // And where a leg is drawn up under it, the duvet lies over that leg as it now is, and keeps its shape everywhere else.
     const stirring = Math.min(1, 2 * limb);
-    const leg = lying === ON_THE_LEFT ? '_R' : '_L';
+    const leg = limbSide;
     const over = turning > 0 ? pieces : stirring > 0 ? pieces.filter((piece) => /leg|foot/.test(piece.of) && piece.of.endsWith(leg)) : [];
     for (const piece of over) {
       bed.scene.worldToLocal(piece.ends[0].getWorldPosition(piece.from));
@@ -846,7 +847,10 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       flushFull.value = Math.min(1, Math.max(0, full));
     },
     setLimb(moved) {
-      limb = Math.min(1, Math.max(0, moved));
+      const now = Math.min(1, Math.max(0, moved));
+      // The leg that moves is the uppermost as the movement begins, and the same leg until it is over, however the sleeper turns meanwhile.
+      if (limb === 0 && now > 0) limbSide = lying === ON_THE_LEFT ? '_R' : '_L';
+      limb = now;
       stand();
     },
     setInside(share) {

@@ -57,8 +57,12 @@ const TURNS_IN = 1.5;
 const DIP = { out: 0.7, dark: 0.1, back: 0.9 };
 /** How closely the chest that is drawn follows the breath it is told, in seconds. */
 const BREATHES_IN = 0.12;
-/** How closely a leg that is drawn up follows what it is told, in seconds: a limb moves over a moment. */
-const STIRS_IN = 0.3;
+/**
+ * How closely a leg that is drawn up follows what it is told, in seconds: a limb moves all at
+ * once, and is let go slowly. The engine says only that the limbs move or do not: this is the
+ * whole of the movement's shape.
+ */
+const STIRS = { up: 0.08, down: 0.35 };
 /**
  * How closely the bedroom's light follows the clock, in seconds: a lamp put out, or a playhead
  * dragged to dawn, is seen to change and not to cut. Nineteen parts in twenty of a change are
@@ -741,7 +745,8 @@ export async function createStage({
     const stirring = limb !== limbTo;
     if (stirring) {
       const passed = drawn ? Math.min(0.1, (now - drawn) / 1000) : 1 / 60;
-      limb += (limbTo - limb) * (1 - Math.exp(-passed / STIRS_IN));
+      // A limb moves all at once and is let go slowly.
+      limb += (limbTo - limb) * (1 - Math.exp(-passed / (limbTo > limb ? STIRS.up : STIRS.down)));
       if (Math.abs(limbTo - limb) < 0.004) limb = limbTo;
       drawn = limb === limbTo ? 0 : now;
       sleeper?.setLimb(limb);
