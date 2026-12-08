@@ -47,25 +47,34 @@ empty, lit studio.
   clenches the jaw when asked.
 - **Files.** A night is written as EDF+ or BDF+ with its hypnogram, and beside it the truth: every stage with the rule that decided
   it, and every event.
-- **The site.** A first visit takes three steps: one of six sleepers, a band on their head (with a fitting room, where they do what
-  is asked and the traces answer), and good night. The first night is guided: it stops at a few moments found in that night (sleep
-  beginning, a K-complex, a spindle, deep sleep, REM) and says what each is, in the night's own numbers. Then the night is the
-  visitor's: its hypnogram as a ribbon, a page of traces of thirty or ten seconds (minutes when it plays fast) with the time of
-  night along it, the laboratory's channels beside the band's on request (the front, the centre and the back of the head, the eyes
-  and the chin), marks for what happened, the contact of every electrode, and sheets for the sleeper, the band, how it is worn, and
-  the night. Every action is also reached by typing (Cmd-K) and the common ones by a key, which can be turned off. A link carries
-  a night to someone else, who sees the same one. The controls are glass over the scene. Anyone who asks their system for less
-  transparency or more contrast, and any browser that cannot draw the glass, gets a plain look with controls of its own.
-- **A sleeper on a stage.** One of the six is built so far. `tools/assets` makes the head from a published model of the human
-  head (GNM Head, from Google) and the body from MakeHuman's figure: the mesh, the faces it can make, the joints, the skin, and 77
-  electrode sites measured over the head's own scalp from the nasion, the inion and the ears, as a technician measures them with
-  a tape. The site shows the sleeper in two rooms: sitting in a fitting room while a band is fitted, and in bed for the night, in
-  a room lit by the clock. The body is drawn from the engine's record of it at the moment the traces show: the eyes under their
-  lids, the breath in the chest and the abdomen, the face, a turn in bed. A band is laid on the head by rule, where the engine
-  listens, and each electrode is marked by how it touches. On request the head is looked through, to the standard sites, or into,
-  to the cortex as the engine models it: fifteen patches, each tinted by what it is making at that moment. Hair is a crop that
-  stands, or hair that hangs (locs, braids, hair worn loose), worked out afresh as the head is held. None of it is a photograph
-  yet: `docs/decisions.md` says of each part what is not right.
+- **The site.** A first visit is asked one thing: how comfortable the visitor is with sleep recordings. Someone new to them takes
+  three steps: one of six sleepers, a band on their head (with a fitting room, where they do what is asked and the traces answer),
+  and good night. Their first night is guided: it stops at a few moments found in that night (sleep beginning, a K-complex, a
+  spindle, deep sleep, REM) and says what each is, in the night's own numbers. Someone who reads them is shown the workbench at
+  once. Then the night is the visitor's: its hypnogram as a ribbon, a page of traces of thirty or ten seconds (minutes when it
+  plays fast) with the time of night along it, the laboratory's channels beside the band's on request (the front, the centre and
+  the back of the head, the eyes and the chin), marks for what happened, the contact of every electrode, and sheets for the
+  sleeper, the band, how it is worn, and the night. The fitting room can be gone back to from any night.
+- **Beginner or Expert.** The answer to that first question is a setting, changed at any time in Settings or by typing. It says
+  what is shown first and nothing else: the engine makes the same night at either level, and a link opens the same night for
+  whoever opens it. A beginner is given a stage in plain words with its letter after ("Deep sleep (N3)"), what is happening on
+  the page where an expert is given the scoring rule, two of the four tools over the traces, four of the seven buttons along
+  the top, a band's fit as three choices in words, and single keys that are off. Nothing is locked: whatever an expert is shown
+  first is one press further for a beginner, behind a "More" or in the search, and the plain words are a press away for an expert.
+- **Reached every way.** Every action is also reached by typing (Cmd-K) and the common ones by a key. A link carries a night to
+  someone else, who sees the same one. The controls are glass over the scene. Anyone who asks their system for less transparency
+  or more contrast, and any browser that cannot draw the glass, gets a plain look with controls of its own.
+- **A sleeper on a stage.** Two of the six are built so far: one of 31 and one of 74, whose skin shows its years. `tools/assets`
+  makes the head from a published model of the human head (GNM Head, from Google) and the body from MakeHuman's figure: the
+  mesh, the faces it can make, the joints, the skin, and 77 electrode sites measured over the head's own scalp from the nasion,
+  the inion and the ears, as a technician measures them with a tape. The site shows the sleeper in two rooms: sitting in a
+  fitting room while a band is fitted, and in bed for the night, in a room lit by the clock. The body is drawn from the engine's
+  record of it at the moment the traces show: the eyes under their lids, the breath in the chest and the abdomen, the face, a
+  turn in bed. A band is laid on the head by rule, where the engine listens, and each electrode is marked by how it touches. On
+  request the head is looked through, to the standard sites, or into, to the cortex as the engine models it: fifteen patches,
+  each tinted by what it is making at that moment. Hair is a crop that stands, or hair that hangs (locs, braids, hair worn
+  loose), worked out afresh as the head is held. None of it is a photograph yet: `docs/decisions.md` says of each part what is
+  not right.
 
 ### Is it sleep?
 
