@@ -70,6 +70,8 @@ async function dragScene(right, down, from = [300, 230]) {
   await page.mouse.up();
 }
 const UNTURNED = { round: 0, high: 0, near: 1 };
+/** Where the stage has the sleeper and the camera, without what the sleeper wears. */
+const placed = ({ room, pose, view, turned }) => ({ room, pose, view, turned });
 
 /** How far apart two pictures of the same size are: the mean difference per channel, and the share of pixels that differ plainly. */
 async function difference(first, second) {
@@ -159,7 +161,10 @@ try {
     await page.locator('button[data-sleeper="sam"]').click();
     await page.locator('[data-workbench][data-phase="band"]').waitFor();
     if (shots) await page.screenshot({ path: `${shots}/first-band.png` });
-    assert.deepEqual((await stageInfo()).showing, { room: 'studio', pose: 'upright', view: 'seated', turned: UNTURNED });
+    const { showing } = await stageInfo();
+    assert.deepEqual(placed(showing), { room: 'studio', pose: 'upright', view: 'seated', turned: UNTURNED });
+    // Nothing is worn until a band is fitted.
+    assert.equal(showing.band, null);
   });
 
   await step('In the fitting room the camera goes to its places, and round the sitter in a hand', async () => {
@@ -224,7 +229,7 @@ try {
     await dragScene(90, -40);
     assert.notDeepEqual((await showing()).turned, UNTURNED);
     await look.click();
-    assert.deepEqual(await showing(), { room: 'studio', pose: 'upright', view: 'eyes', turned: UNTURNED });
+    assert.deepEqual(placed(await showing()), { room: 'studio', pose: 'upright', view: 'eyes', turned: UNTURNED });
     await look.click();
     await look.click();
     assert.equal((await showing()).view, 'seated');
@@ -245,7 +250,20 @@ try {
 
     // In the fitting room the sleeper sits awake with the band on, and does what is asked.
     assert.equal(await page.locator('[data-workbench]').getAttribute('data-phase'), 'fitting');
-    assert.deepEqual((await stageInfo()).showing, { room: 'studio', pose: 'upright', view: 'seated', turned: UNTURNED });
+    const { showing } = await stageInfo();
+    assert.deepEqual(placed(showing), { room: 'studio', pose: 'upright', view: 'seated', turned: UNTURNED });
+    // The band is on the sitter's head: an electrode drawn for each place the engine listens at, and no part of it inside the skin.
+    assert.deepEqual(showing.band.electrodes.map((one) => one.place).sort(), ['AF7', 'AF8', 'Fpz', 'TP10', 'TP9']);
+    assert.ok(showing.band.clearance > 0 && showing.band.clearance < 0.003, `clear by ${showing.band.clearance}`);
+    // The two on the forehead are level with each other and as far to either side; the two behind the ears are lower and further back.
+    const at = Object.fromEntries(showing.band.electrodes.map((one) => [one.place, one.at]));
+    assert.ok(Math.abs(at.AF7[1] - at.AF8[1]) < 0.004 && Math.abs(at.AF7[0] + at.AF8[0] - 2 * at.Fpz[0]) < 0.004, JSON.stringify(at));
+    assert.ok(at.AF7[0] > at.Fpz[0] + 0.03 && at.TP9[0] > at.AF7[0], JSON.stringify(at));
+    assert.ok(at.TP9[1] < at.AF7[1] - 0.015 && at.TP9[2] < at.AF7[2] - 0.08, JSON.stringify(at));
+    if (shots) {
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${shots}/first-fitted.png` });
+    }
     await page.getByRole('button', { name: 'Close your eyes' }).click();
     const said = page.locator('[data-last-asked]');
     await said.waitFor();
@@ -360,7 +378,9 @@ try {
     }
     // Then the sleeper has settled, the camera is at rest and the clock is not running.
     const { frames, showing } = await stageInfo();
-    assert.deepEqual(showing, { room: 'bedroom', pose: 'back', view: 'bed', turned: UNTURNED });
+    assert.deepEqual(placed(showing), { room: 'bedroom', pose: 'back', view: 'bed', turned: UNTURNED });
+    // The sleeper has gone to bed with the band on.
+    assert.equal(showing.band.electrodes.length, 5);
     await page.waitForTimeout(1500);
     assert.equal((await stageInfo()).frames, frames);
   });
@@ -415,6 +435,42 @@ try {
     assert.deepEqual((await showing()).turned, UNTURNED);
     await page.locator('[data-transport] [role="slider"]').focus();
     await page.keyboard.press('Home');
+    await atRest();
+  });
+
+  await step('The band is drawn where it is worn, and not at all for a laboratory', async () => {
+    const sheet = page.getByRole('dialog');
+    const drawn = async () => Object.fromEntries((await stageInfo()).showing.band.electrodes.map((one) => [one.place, one.at]));
+    const designed = await drawn();
+    await page.getByRole('button', { name: 'Band', exact: true }).click();
+    await sheet.getByRole('radio', { name: 'How it is worn' }).click();
+    // Moved up the head, the band is drawn higher: its electrodes are where the engine now listens.
+    const higher = sheet.getByRole('slider', { name: 'Higher on the head' });
+    await higher.focus();
+    for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowRight');
+    const raised = await drawn();
+    assert.ok(raised.AF7[1] > designed.AF7[1] + 0.003 && raised.TP9[1] > designed.TP9[1] + 0.003, `${designed.AF7} became ${raised.AF7}`);
+    assert.ok((await stageInfo()).showing.band.clearance > 0);
+    if (shots) {
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+      await atRest();
+      await page.screenshot({ path: `${shots}/band-raised.png` });
+      await page.getByRole('button', { name: 'Band', exact: true }).click();
+      await higher.focus();
+    }
+    for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowLeft');
+    assert.deepEqual(await drawn(), designed);
+    // A laboratory's cups are glued on: no band is drawn for it.
+    await sheet.getByRole('radio', { name: 'Which band' }).click();
+    await page.locator('[data-device="psg"]').click();
+    assert.equal((await stageInfo()).showing.band, null);
+    await page.locator('[data-device="forehead-4"]').click();
+    assert.deepEqual(await drawn(), designed);
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'detached' });
+    await page.locator('[data-deck][aria-busy="false"]').waitFor();
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
     await atRest();
   });
 
