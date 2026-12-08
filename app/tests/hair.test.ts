@@ -2,7 +2,19 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CAST } from '@remulator/engine';
-import { BROWS, FULLEST, LASHES, LAYER, LONGEST, MOST_LAYERS, cropOf, grownTriangles, shadeUnder, type Hair } from '../src/stage/hair.ts';
+import {
+  BENDS,
+  BROWS,
+  FULLEST,
+  LASHES,
+  LAYER,
+  LONGEST,
+  MOST_LAYERS,
+  cropOf,
+  grownTriangles,
+  shadeUnder,
+  type Hair
+} from '../src/stage/hair.ts';
 
 const coily: Hair = { type: 'coily', style: 'short-crop', density: 0.8, lengthCm: 2 };
 
@@ -27,10 +39,12 @@ describe('a crop of hair', () => {
   });
 
   it('stands as far off the head as the hair is long, less what it loses by winding', () => {
-    const straight = cropOf({ ...coily, type: 'straight' })!;
-    const wound = cropOf(coily)!;
-    expect(straight.length).toBeGreaterThan(0.018);
-    expect(straight.length).toBeLessThanOrEqual(0.02);
+    // Hair of a few millimetres: too short to bend over, whatever its kind.
+    const short = { ...coily, lengthCm: 0.8 };
+    const straight = cropOf({ ...short, type: 'straight' })!;
+    const wound = cropOf(short)!;
+    expect(straight.length).toBeGreaterThan(0.0072);
+    expect(straight.length).toBeLessThanOrEqual(0.008);
     expect(wound.length).toBeLessThan(0.75 * straight.length);
     expect(wound.wind).toBeGreaterThan(4 * straight.wind);
     expect(wound.turns).toBeGreaterThan(4 * straight.turns);
@@ -43,9 +57,24 @@ describe('a crop of hair', () => {
     }
   });
 
+  it('bends over where it is straight or wavy and long enough to, and stands little higher for being longer', () => {
+    const [two, three] = [cropOf({ ...coily, type: 'straight', lengthCm: 2 })!, cropOf({ ...coily, type: 'straight', lengthCm: 3 })!];
+    // Two centimetres of straight hair lie over: what stands of them is under one.
+    expect(two.length).toBeGreaterThan(0.9 * BENDS.from);
+    expect(two.length).toBeLessThan(0.011);
+    expect(three.length).toBeGreaterThan(two.length);
+    expect(three.length - two.length).toBeLessThan(0.002);
+    expect(cropOf({ ...coily, type: 'wavy', lengthCm: 3 })!.length).toBeLessThan(0.012);
+    // Curly and coily hair holds itself up: it stands by its length.
+    expect(cropOf({ ...coily, type: 'curly', lengthCm: 3 })!.length).toBeGreaterThan(0.015);
+    // Stubble does not bend, and a hair that lies over still winds as one of its whole length does.
+    expect(cropOf({ ...coily, type: 'straight', style: 'shaved', lengthCm: 0.2 })!.length).toBeLessThanOrEqual(0.002);
+    expect(three.turns).toBeCloseTo(1.5 * two.turns);
+  });
+
   it('has a layer for every millimetre or so of its length, and no more than can be afforded', () => {
     expect(cropOf(coily)!.layers).toBe(Math.round(cropOf(coily)!.length / LAYER));
-    expect(cropOf({ ...coily, type: 'straight', lengthCm: 4 })!.layers).toBe(MOST_LAYERS);
+    expect(cropOf({ ...coily, style: 'loose', lengthCm: 12 })!.layers).toBe(MOST_LAYERS);
     // Hair longer than shells can stand for is drawn at their limit.
     const longest = cropOf({ ...coily, type: 'straight', lengthCm: 30 })!.length;
     expect(longest).toBeLessThanOrEqual(LONGEST);

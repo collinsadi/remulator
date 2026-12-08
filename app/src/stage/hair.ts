@@ -63,6 +63,8 @@ export interface Crop {
 
 /** The longest hair that shells can stand for, in metres: longer hair lies down, and is another kind of thing. */
 export const LONGEST = 0.045;
+/** Straight and wavy hair stands as far as this, in metres, and bends over past it: of each further length, only this share stands. */
+export const BENDS = { from: 0.008, stands: 0.12 };
 /** The longest coily hair, worn loose, that shells stand for: as a crop it stands about half as far off the head as it is long. Metres. */
 export const FULLEST = 0.16;
 /** How far apart the layers of a crop are, in metres, and the most of them that are drawn. */
@@ -110,8 +112,11 @@ export function cropOf(hair: Hair, most = MOST_LAYERS): Crop | null {
   // A shaved head with any length to its hair is stubble: a millimetre or two.
   const length = Math.min(full ? FULLEST : LONGEST, hair.style === 'shaved' ? Math.min(0.002, hair.lengthCm / 100) : hair.lengthCm / 100);
   const kind = KINDS[hair.type];
+  // Straight and wavy hair bends over under its own weight once it is long enough to: it lies, and stands little higher for being longer.
+  const bends = hair.style !== 'shaved' && (hair.type === 'straight' || hair.type === 'wavy') && length > BENDS.from;
+  const upright = bends ? BENDS.from + BENDS.stands * (length - BENDS.from) : length;
   // Hair that winds stands shorter than it is long.
-  const stands = length * (1 - 0.45 * Math.min(1, kind.wind / 0.3));
+  const stands = upright * (1 - 0.45 * Math.min(1, kind.wind / 0.3));
   return {
     length: stands,
     // No more layers than a tier draws: the same hair, with more room between two layers of it.
