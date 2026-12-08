@@ -65,9 +65,11 @@ const PACK_TYPES: Readonly<Record<string, string>> = {
 
 /**
  * Serves what the asset build has made, from the folder it made it in, at `/pack/`, while
- * developing and previewing. And puts into the built site, for each sleeper, the files the pack
- * step has listed beside it: a copy of the site on any static host is then whole. A sleeper with
- * no list is left out.
+ * developing and previewing. A sleeper's files are served as the pack step has packed them, where
+ * it has: those are what the site is sent. The files as they were built are at `/pack/built/`,
+ * for whoever wants to set the one beside the other. And puts into the built site, for each
+ * sleeper that is packed, the files the pack step has listed: a copy of the site on any static
+ * host is then whole. A sleeper that is not packed is left out.
  */
 function builtAssets(): Plugin {
   const root = here('../tools/assets/out');
@@ -75,7 +77,11 @@ function builtAssets(): Plugin {
   const serve = (request: IncomingMessage, response: ServerResponse, next: () => void): void => {
     const url = (request.url ?? '').split('?')[0]!;
     if (!url.startsWith('/pack/')) return next();
-    const path = normalize(join(root, decodeURIComponent(url.slice('/pack/'.length))));
+    const asked = decodeURIComponent(url.slice('/pack/'.length));
+    // A sleeper's packed files stand in for the built ones, file for file, where there are any.
+    const sent = asked.startsWith('sleepers/') ? normalize(join(root, 'packed', asked.slice('sleepers/'.length))) : null;
+    const path =
+      sent && sent.startsWith(join(root, 'packed') + sep) && existsSync(sent) ? sent : normalize(join(root, asked.replace(/^built\//, '')));
     const type = PACK_TYPES[extname(path)];
     // Only files of the kinds the build writes, and only from inside its folder.
     if (!type || !path.startsWith(root + sep)) {
@@ -101,7 +107,7 @@ function builtAssets(): Plugin {
     configureServer: (server) => void server.middlewares.use(serve),
     configurePreviewServer: (server) => void server.middlewares.use(serve),
     closeBundle() {
-      const sleepers = join(root, 'sleepers');
+      const sleepers = join(root, 'packed');
       if (!into || !existsSync(sleepers)) return;
       for (const name of readdirSync(sleepers)) {
         const list = join(sleepers, name, 'contents.json');
