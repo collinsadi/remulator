@@ -34,7 +34,7 @@ import type { Sleeper } from './sleeper';
 import { buildStudio } from './studio';
 import type { WornBand } from './band';
 import { wearerOf } from './worn';
-import type { AskedBand, Wearer } from './worn';
+import type { AskedBand, Touching, Wearer } from './worn';
 
 /** The poster is this wide for its height. The camera is framed so a still of it fits any window. */
 export const POSTER_ASPECT = 2.4;
@@ -114,6 +114,13 @@ export interface Stage {
    * are drawn where the engine has them. One that was not there before settles onto the head.
    */
   setBand(band: AskedBand | null): void;
+  /** Says how each electrode of the band touches the head just now, by the place it listens at: the mark over it shows it by its shape. */
+  setContact(touching: Touching | null): void;
+  /**
+   * Where each electrode of the band is in the window just now, in CSS pixels from its top left,
+   * and whether it can be seen: on the side of the head that faces the camera, and in the picture.
+   */
+  marks(): { place: string; x: number; y: number; seen: boolean }[];
   /**
    * Where the camera stands in the room the place is in: in the fitting room for the sitter's head
    * and shoulders, for the eyes or for the side of the head; in the bedroom for the whole bed, for
@@ -138,7 +145,7 @@ export interface Stage {
     pose: BodyPosition;
     view: View;
     turned: Orbit;
-    band: { clearance: number; electrodes: { place: string; at: readonly [number, number, number] }[] } | null;
+    band: { clearance: number; electrodes: { place: string; at: readonly [number, number, number]; contact: string | null }[] } | null;
   };
   /**
    * Tells the stage which part of the window nothing covers: the sleeper is put in that part.
@@ -213,6 +220,7 @@ export async function createStage({
   let carried = 0;
   const head = new THREE.Vector3();
   const eye = new THREE.Vector3();
+  const [mark, outward, toward] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
 
   const listeners = new Set<() => void>();
   let frames = 0;
@@ -292,6 +300,8 @@ export async function createStage({
   let wearer: { of: Sleeper; with: Wearer } | null = null;
   let laid: WornBand | null = null;
   let settling = 0;
+  // How each electrode touches the head, as it was last said.
+  let touching: Touching | null = null;
 
   /** Puts the band that is asked for on the sleeper who is here, or takes off the one that is on. `fresh` for a band that was not there before: it settles. */
   function dress(fresh: boolean) {
@@ -307,6 +317,7 @@ export async function createStage({
       wearer = { of: sleeper, with: made };
     }
     laid = wearer.with.put(band);
+    wearer.with.worn.touch(touching);
     settling = fresh && !still() ? performance.now() : 0;
     wearer.with.worn.settle(settling ? 0 : 1);
   }
@@ -614,6 +625,27 @@ export async function createStage({
       dress(fresh);
       schedule();
     },
+    setContact(next) {
+      touching = next;
+      wearer?.with.worn.touch(next);
+      schedule();
+    },
+    marks() {
+      if (!laid || !wearer) return [];
+      const [width, height] = [Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight)];
+      const group = wearer.with.worn.group;
+      group.updateWorldMatrix(true, false);
+      return laid.electrodes.map(({ place, at, out }) => {
+        const where = mark.set(...at).applyMatrix4(group.matrixWorld);
+        const facing = outward
+          .set(...out)
+          .transformDirection(group.matrixWorld)
+          .dot(toward.copy(camera.position).sub(where).normalize());
+        const seen = where.clone().project(camera);
+        const [x, y] = [(seen.x * 0.5 + 0.5) * width, (0.5 - seen.y * 0.5) * height];
+        return { place, x, y, seen: facing > 0.25 && seen.z < 1 && x >= 0 && x <= width && y >= 0 && y <= height };
+      });
+    },
     setView(next) {
       const of = roomOf(next);
       if (next === views[of]) return;
@@ -643,7 +675,12 @@ export async function createStage({
         pose: dip?.to ?? (roll ? (roll.then[roll.then.length - 1] ?? roll.to) : lies),
         view: views[room],
         turned: orbit,
-        band: laid ? { clearance: laid.clearance, electrodes: laid.electrodes.map(({ place, at }) => ({ place, at })) } : null
+        band: laid
+          ? {
+              clearance: laid.clearance,
+              electrodes: laid.electrodes.map(({ place, at }) => ({ place, at, contact: touching?.[place] ?? null }))
+            }
+          : null
       };
     },
     setFree(next) {

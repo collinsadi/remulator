@@ -5,7 +5,7 @@ import { VIEWS, roomOf } from './framing';
 import type { Free, Room, View } from './framing';
 import type { Hair } from './hair';
 import type { StageClock } from './stage';
-import type { AskedBand } from './worn';
+import type { AskedBand, Touching } from './worn';
 
 /** A sleeper as the stage is asked for one: who, by the name the cast knows them by, and their hair as it now is. */
 export interface AskedSleeper {
@@ -119,4 +119,20 @@ export function onBand(wearer: (band: AskedBand | null) => void): () => void {
   wearers.add(wearer);
   wearer(band);
   return () => wearers.delete(wearer);
+}
+
+let touching: Touching | null = null;
+const touchers = new Set<(touching: Touching | null) => void>();
+
+/** Tells the stage how each electrode of the band touches the head at the moment the traces show, by the place it listens at. */
+export function tellContact(next: Touching | null): void {
+  touching = next;
+  for (const toucher of touchers) toucher(next);
+}
+
+/** Hears how the electrodes touch the head, beginning with what was said last. Gives back how to stop hearing. */
+export function onContact(toucher: (touching: Touching | null) => void): () => void {
+  touchers.add(toucher);
+  toucher(touching);
+  return () => touchers.delete(toucher);
 }
