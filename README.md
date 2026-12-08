@@ -133,6 +133,7 @@ npm run assets -- fetch gnm-head genome   # the head model and its sampler's wei
 npm run assets -- head                    # a head as glTF, with its electrode sites, read back and checked
 npm run assets -- head sam                # a sleeper's head, from its recipe
 npm run look -- --out pictures            # pictures of what was built, taken in Chrome
+npm run pack                              # lists each built sleeper's files for the site, and weighs them
 ```
 
 ## Checks
@@ -144,6 +145,7 @@ npm run look -- --out pictures            # pictures of what was built, taken in
 | `npm run a11y`        | An accessibility checker finds nothing on any screen, wide or narrow, with glass or plain; a night can be reached, moved in and set up with a keyboard alone                    |
 | `npm run bench:glass` | How long frames take with no controls, with plain controls, and with glass that repaints with the scene                                                                         |
 | `npm run cost`        | What the GPU takes over a frame in each room, from each of the camera's places, and whether any frame came late                                                                 |
+| `npm run pack`        | What each built sleeper's files weigh, as built and as a host would send them, against the budget for a sleeper; with `-- --check`, whether they are the files the lock names   |
 | `npm run validate`    | One table per suite: metric, value, target, PASS or FAIL                                                                                                                        |
 
 ## Licence
