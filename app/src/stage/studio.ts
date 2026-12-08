@@ -124,7 +124,7 @@ export function buildStudio(): Studio {
   // A lamp behind the sitter, on the far side from the first: it draws an edge of light on dark
   // hair and a dark shoulder, which would be lost against the dark wall.
   const edge = new THREE.SpotLight(0xfff3e8, LAMPS.edge, 0, 0.36, 1, 2);
-  edge.position.set(1.5, 3.0, -3.2);
+  edge.position.set(0.6, 3.1, -3.4);
   edge.target.position.set(0, 1.2, 0);
 
   // A wide, weak wash on the wall, so the room has a far side. It is as warm as the lamp, and
