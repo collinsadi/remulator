@@ -64,6 +64,19 @@ const BREATHES_IN = 0.12;
  * whole of the movement's shape.
  */
 const STIRS = { up: 0.08, down: 0.35 };
+/** The joints the shoulders turn at, and how far the flesh of a shoulder reaches from one, in metres. */
+const SHOULDERS = ['upperarm01_L', 'upperarm01_R'] as const;
+const SHOULDER = 0.07;
+/** The chin, from the root of the nose: down by this share of the height of the dome above the ears, and back by so many metres. */
+const CHIN = { down: 0.8, back: 0.015 };
+/** A point by itself, and the four ways the flesh about a point reaches: across the picture and up it. */
+const HERE = [[0, 0]] as const;
+const ABOUT = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1]
+] as const;
 /**
  * How closely the bedroom's light follows the clock, in seconds: a lamp put out, or a playhead
  * dragged to dawn, is seen to change and not to cut. Nineteen parts in twenty of a change are
@@ -173,6 +186,13 @@ export interface Stage {
    * and whether it can be seen: on the side of the head that faces the camera, and in the picture.
    */
   marks(): { place: string; x: number; y: number; seen: boolean }[];
+  /**
+   * Where the sleeper's head and shoulders are in the window just now, in CSS pixels from its top
+   * left: the box about the scalp, the chin, the two shoulders, and the electrodes of a band that
+   * is worn. Nothing while no sleeper with a head is on the stage, or while part of that is
+   * behind the camera.
+   */
+  subject(): { left: number; top: number; right: number; bottom: number } | null;
   /**
    * Where the camera stands in the room the place is in: in the fitting room for the sitter's head
    * and shoulders, for the eyes or for the side of the head; in the bedroom for the whole bed, for
@@ -305,6 +325,7 @@ export async function createStage({
   const head = new THREE.Vector3();
   const eye = new THREE.Vector3();
   const [mark, outward, toward] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const headIn = new THREE.Matrix4();
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
 
@@ -960,6 +981,49 @@ export async function createStage({
         const [x, y] = [(seen.x * 0.5 + 0.5) * width, (0.5 - seen.y * 0.5) * height];
         return { place, x, y, seen: facing > 0.25 && seen.z < 1 && x >= 0 && x <= width && y >= 0 && y <= height };
       });
+    },
+    subject() {
+      const head = sleeper?.head;
+      if (!sleeper || !head) return null;
+      const [width, height] = [Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight)];
+      const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+      let behind = false;
+      // A point of the head or the shoulders, and how far the flesh about it reaches: across the picture, and up it.
+      const take = (point: THREE.Vector3, about = 0): void => {
+        for (const [right, up] of about ? ABOUT : HERE) {
+          const seen = toward
+            .copy(point)
+            .addScaledVector(outward.setFromMatrixColumn(camera.matrixWorld, 0), right * about)
+            .addScaledVector(outward.setFromMatrixColumn(camera.matrixWorld, 1), up * about)
+            .project(camera);
+          if (seen.z > 1 || seen.z < -1) behind = true;
+          const [x, y] = [(seen.x * 0.5 + 0.5) * width, (0.5 - seen.y * 0.5) * height];
+          [box.left, box.right, box.top, box.bottom] = [
+            Math.min(box.left, x),
+            Math.max(box.right, x),
+            Math.min(box.top, y),
+            Math.max(box.bottom, y)
+          ];
+        }
+      };
+      camera.updateMatrixWorld();
+      head.joint.updateWorldMatrix(true, false);
+      const onHead = headIn.multiplyMatrices(head.joint.matrixWorld, head.toJoint);
+      for (const at of Object.values(head.sites)) take(mark.set(...at).applyMatrix4(onHead));
+      // The chin is on no list of sites. It is below the root of the nose by most of the height of the dome above the ears.
+      const [root, crown, ear] = [head.sites.Nz, head.sites.Cz, head.sites.M1];
+      if (root && crown && ear)
+        take(mark.set(root[0], root[1] - CHIN.down * (crown[1] - ear[1]), root[2] - CHIN.back).applyMatrix4(onHead));
+      for (const name of SHOULDERS) {
+        const joint = sleeper.joints.get(name);
+        if (joint) take(joint.getWorldPosition(mark), SHOULDER);
+      }
+      if (laid && wearer) {
+        const group = wearer.with.worn.group;
+        group.updateWorldMatrix(true, false);
+        for (const { at } of laid.electrodes) take(mark.set(...at).applyMatrix4(group.matrixWorld));
+      }
+      return behind || box.left > box.right ? null : box;
     },
     setView(next) {
       const of = roomOf(next);
