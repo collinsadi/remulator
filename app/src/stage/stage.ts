@@ -31,6 +31,7 @@ import type { Framing, Free, Limits, Orbit, Room, View } from './framing';
 import type { Hair } from './hair';
 import { AT_FIRST, paced } from './pace';
 import { marksOf } from './sites';
+import type { Arriving } from './arriving';
 import { loadSleeper } from './sleeper';
 import type { Sleeper } from './sleeper';
 import { buildStudio } from './studio';
@@ -105,6 +106,12 @@ export interface Stage {
    * the hair now asked for. What it gives back is done when the sleeper is seated, or has not come.
    */
   setSleeper(sleeper: StageSleeper | null): Promise<void>;
+  /**
+   * Hears how much of a sleeper's files has come, while they come, and that none are coming
+   * (nothing) once they are all here or have been given up. Asking for no sleeper, or for another,
+   * gives up what is still coming. Gives back how to stop hearing.
+   */
+  onArriving(hearer: (now: Arriving | null) => void): () => void;
   /**
    * Tells the sleeper what its body is doing at this moment of the night: the lids, the eyes, the
    * mouth, the brow, the jaw and the head are put as the engine has them, and the sleeper sits or
@@ -327,6 +334,12 @@ export async function createStage({
   // Who sits in the room, if anyone, and whose file was asked for last: a file that arrives late is not seated.
   let sleeper: Sleeper | null = null;
   let wanted: string | null = null;
+  // What is still coming for the sleeper that is wanted, and who hears how much of it has come.
+  let coming: AbortController | null = null;
+  const arriving = new Set<(now: Arriving | null) => void>();
+  const arrives = (now: Arriving | null): void => {
+    for (const hearer of arriving) hearer(now);
+  };
   // The band that is asked for, what puts it on the head of whoever is here, how it is laid there, and when it began to settle.
   let band: AskedBand | null = null;
   let wearer: { of: Sleeper; with: Wearer } | null = null;
@@ -683,9 +696,15 @@ export async function createStage({
         compose(true);
         schedule();
       }
+      // What was still coming for the sleeper before is given up.
+      coming?.abort();
+      coming = null;
+      arrives(null);
       if (!next) return Promise.resolve();
+      const mine = new AbortController();
+      coming = mine;
       return (
-        loadSleeper(next.address)
+        loadSleeper(next.address, { arriving: (now) => coming === mine && arrives(now), signal: mine.signal })
           .then((made) => {
             if (disposed || wanted !== next.address) return;
             made.setHair(next.hair);
@@ -704,7 +723,16 @@ export async function createStage({
           })
           // No file for this sleeper: the room stays empty, and nothing is broken.
           .catch(() => undefined)
+          .finally(() => {
+            if (coming !== mine) return;
+            coming = null;
+            arrives(null);
+          })
       );
+    },
+    onArriving(hearer) {
+      arriving.add(hearer);
+      return () => arriving.delete(hearer);
     },
     setBody(body) {
       const next = body ? shownFor(body) : null;
@@ -850,6 +878,8 @@ export async function createStage({
     },
     dispose() {
       disposed = true;
+      coming?.abort();
+      arriving.clear();
       cancelAnimationFrame(request);
       watch.disconnect();
       listeners.clear();

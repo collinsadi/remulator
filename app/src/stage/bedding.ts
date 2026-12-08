@@ -72,9 +72,12 @@ function linen(plain: THREE.Material): THREE.MeshPhysicalNodeMaterial {
   return material;
 }
 
-/** Loads a sleeper's bed from the file at an address, with the pictures of shade from beside it. */
-export async function loadBed(address: string): Promise<Bed> {
-  const file = await new GLTFLoader().loadAsync(address);
+/**
+ * Loads a sleeper's bed from the file at an address, with the pictures of shade from beside it.
+ * `manager` is for files that are here already: it knows where the bytes of each are kept.
+ */
+export async function loadBed(address: string, manager?: THREE.LoadingManager): Promise<Bed> {
+  const file = await new GLTFLoader(manager).loadAsync(address);
   const beside = (name: string): string => address.replace(/[^/]+$/, name);
   // Which two tiles the shade is read from, and how far it is from the first to the second.
   const tiles = uniform(new THREE.Vector2(0, 0));
@@ -113,7 +116,7 @@ export async function loadBed(address: string): Promise<Bed> {
     const shade = (mesh.userData as { shade?: string }).shade;
     if (shade)
       pending.push(
-        new THREE.TextureLoader()
+        new THREE.TextureLoader(manager)
           .loadAsync(beside(shade))
           .then((picture) => {
             // Numbers and not colours, laid out as the file's own pictures are.

@@ -10,6 +10,8 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { float, materialClearcoat, materialRoughness, mix, texture, uniform, uv } from 'three/tsl';
+import { arrive } from './arriving';
+import type { Arrived, Arriving } from './arriving';
 import { loadBed } from './bedding';
 import type { Bed, Piece } from './bedding';
 import { clothOf } from './cloth';
@@ -74,6 +76,10 @@ interface Grown {
 export interface SleeperOptions {
   /** False to leave the lids as the faces alone put them, without the swell of the cornea under them. */
   lids?: boolean;
+  /** Told how much of the sleeper's files has come, while they come, where the pack lists them. */
+  arriving?: (now: Arriving) => void;
+  /** Gives up the files that have not yet come: the sleeper then does not come either. */
+  signal?: AbortSignal;
 }
 
 /** How dark the scalp is where its hair is looked through, against bare skin. */
@@ -195,9 +201,21 @@ function toneOf(image: CanvasImageSource | undefined): [number, number, number] 
  * Loads a sleeper, or a head alone, from the file at an address, with its picture of where hair
  * grows and its poses from beside it. A file that holds neither is given back as it is, to be looked at.
  */
-export async function loadSleeper(address: string, { lids = true }: SleeperOptions = {}): Promise<Sleeper> {
+export async function loadSleeper(address: string, { lids = true, arriving, signal }: SleeperOptions = {}): Promise<Sleeper> {
+  const files = await arrive(address, arriving ?? (() => undefined), signal);
+  try {
+    return await read(address, lids, files);
+  } finally {
+    // What has been read is kept by what read it: the bytes it was read from are let go.
+    files?.dispose();
+  }
+}
+
+/** Reads a sleeper from the file at an address. `files` is what of it has arrived already, if it was fetched ahead. */
+async function read(address: string, lids: boolean, files: Arrived | null): Promise<Sleeper> {
   const beside = (name: string): string => address.replace(/[^/]+$/, name);
-  const file = await new GLTFLoader().loadAsync(address);
+  const manager = files?.manager;
+  const file = await new GLTFLoader(manager).loadAsync(address);
   const scene = file.scene;
 
   scene.traverse((node) => {
@@ -338,19 +356,21 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
       const plain = mesh.material as THREE.Material | undefined;
       if (!mesh.isMesh || plain?.name !== 'skin') return;
       pending.push(
-        (thickness ? new THREE.TextureLoader().loadAsync(beside(thickness)).catch(() => null) : Promise.resolve(null)).then((thin) => {
-          if (thin) {
-            thin.colorSpace = THREE.NoColorSpace;
-            thin.flipY = false;
+        (thickness ? new THREE.TextureLoader(manager).loadAsync(beside(thickness)).catch(() => null) : Promise.resolve(null)).then(
+          (thin) => {
+            if (thin) {
+              thin.colorSpace = THREE.NoColorSpace;
+              thin.flipY = false;
+            }
+            const material = skinOf(plain, thin);
+            if (lids && told.length) material.positionNode = lidsOverCorneas(told);
+            mesh.material = material;
+            if (mesh.isSkinnedMesh) heads.push({ node, skin: mesh, material });
+            const picture = (plain as THREE.MeshStandardMaterial).map?.image as CanvasImageSource | undefined;
+            headTone ??= toneOf(picture);
+            light ??= headTone && 0.2126 * headTone[0] + 0.7152 * headTone[1] + 0.0722 * headTone[2];
           }
-          const material = skinOf(plain, thin);
-          if (lids && told.length) material.positionNode = lidsOverCorneas(told);
-          mesh.material = material;
-          if (mesh.isSkinnedMesh) heads.push({ node, skin: mesh, material });
-          const picture = (plain as THREE.MeshStandardMaterial).map?.image as CanvasImageSource | undefined;
-          headTone ??= toneOf(picture);
-          light ??= headTone && 0.2126 * headTone[0] + 0.7152 * headTone[1] + 0.0722 * headTone[2];
-        })
+        )
       );
     });
   });
@@ -389,7 +409,7 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
   for (const { node, skin, material } of heads) {
     const grown = (node.userData as { hair?: Grown }).hair;
     if (!grown) continue;
-    const grows = await new THREE.TextureLoader().loadAsync(beside(grown.grows));
+    const grows = await new THREE.TextureLoader(manager).loadAsync(beside(grown.grows));
     // Numbers and not colours, laid out as the file's own pictures are.
     grows.colorSpace = THREE.NoColorSpace;
     grows.flipY = false;
@@ -457,7 +477,7 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
   let poses: Record<string, Pose> = {};
   if (joints.has('root')) {
     try {
-      const answer = await fetch(beside('poses.json'));
+      const answer = await fetch(files?.kept(beside('poses.json')) ?? beside('poses.json'));
       if (answer.ok) poses = (await answer.json()) as Record<string, Pose>;
     } catch {
       // No poses: the sleeper stays as it stands at rest.
@@ -467,7 +487,7 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
   // And with its bed, in the axes a lying pose sets the sleeper down in.
   let bed: Bed | null = null;
   if (joints.has('root')) {
-    bed = await loadBed(beside('bed.gltf')).catch(() => null);
+    bed = await loadBed(beside('bed.gltf'), manager).catch(() => null);
     if (bed) {
       bed.scene.visible = false;
       scene.add(bed.scene);
