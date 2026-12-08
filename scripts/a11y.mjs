@@ -98,6 +98,16 @@ async function everyScreen(page, label) {
     const sheet = page.getByRole('dialog', { name });
     await sheet.waitFor();
     await page.waitForTimeout(350);
+    // A sheet comes in by degrees, and on a busy machine it may begin late: it is looked at once
+    // nothing on the page is still on its way. Half faded in, its words would be found too faint.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((moving) => Number.isFinite(moving.effect?.getComputedTiming().endTime))
+          .map((moving) => moving.finished.catch(() => undefined))
+      )
+    );
     return sheet;
   };
   const shut = async () => {
