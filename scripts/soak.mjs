@@ -1,8 +1,9 @@
 // A night, played: the built site in Chrome on this machine's own GPU, in a window of 1440 × 900
 // at two device pixels for each CSS pixel, with the traces open. For a minute, or for ten with
 // --long, it counts how far apart the page's frames come, how long the longest piece of work on
-// the page's own thread took, and how few pixels the stage came down to. Then the night is
-// paused, and it counts what the stage draws while nothing moves: nothing.
+// the page's own thread took, how few pixels the stage came down to, and how often a piece of
+// glass over the scene was taken down and put up again: glass that is taken down is seen to
+// blink. Then the night is paused, and it counts what the stage draws while nothing moves: nothing.
 //
 // A laptop that has been working is slower than one that has not. A run that is to be believed
 // is made on a machine that has been left alone for a while, with nothing else running.
@@ -11,6 +12,9 @@
 //   npm run soak -- --long    ten minutes of one
 //   npm run soak -- --plain   with plain controls, and no glass: what the glass costs is the difference
 //   npm run soak -- --fitting the fitting room in place of a night: the sitter awake, breathing, the traces running
+//   npm run soak -- --speed 30   the night played at thirty times the speed of a clock
+//   npm run soak -- --size 2560x1440   in a window of another size. The frame's budget is for 1440 × 900:
+//                             in a window of another size the rows about frames are told and not judged
 //   HEADLESS=1 npm run soak
 //
 // It prints a table of PASS and FAIL, and exits with 1 on any FAIL.
@@ -38,10 +42,19 @@ const { values } = parseArgs({
   options: {
     long: { type: 'boolean', default: false },
     plain: { type: 'boolean', default: false },
-    fitting: { type: 'boolean', default: false }
+    fitting: { type: 'boolean', default: false },
+    speed: { type: 'string', default: '1' },
+    size: { type: 'string', default: '1440x900' }
   }
 });
 const seconds = values.long ? 600 : 60;
+const [width, height] = values.size.split('x').map(Number);
+if (!(width >= 320 && height >= 320)) {
+  console.error('A size is written as 2560x1440.');
+  process.exit(2);
+}
+/** The window the frame's budget is for. In another, how frames come is told and not judged. */
+const judged = width === 1440 && height === 900;
 const FLOOR = values.fitting ? FLOORS.studio : FLOORS.bedroom;
 
 const server = await preview({ root: 'app', preview: { port: 0, strictPort: false }, logLevel: 'silent' });
@@ -53,7 +66,8 @@ const browser = await chromium.launch({
 
 let failed = false;
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  // Two device pixels for each CSS pixel, as on a laptop's own screen; one in a window wider than a laptop has, as on a desk monitor.
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: width > 1920 ? 1 : 2 });
   // Plain controls are a visitor's choice in Settings, kept by the page: here it is made for them.
   if (values.plain) await page.addInitScript(() => localStorage.setItem('remulator:plain-controls', 'on'));
   await page.goto(origin);
@@ -80,13 +94,20 @@ try {
     await guide.getByRole('button', { name: 'Skip the guide' }).click();
     await guide.waitFor({ state: 'detached' });
     await page.getByRole('button', { name: 'Pause' }).waitFor();
+    const speed = page.getByRole('button', { name: /^Speed/ });
+    for (let turn = 0; turn < 8 && !new RegExp(`^Speed: ${values.speed} times`).test(await speed.getAttribute('aria-label')); turn += 1)
+      await speed.click();
+    if (!new RegExp(`^Speed: ${values.speed} times`).test(await speed.getAttribute('aria-label'))) {
+      console.error(`The night cannot be played at ${values.speed} times: the transport has no such speed.`);
+      process.exit(2);
+    }
   }
   // The room has come up out of the dark and the lamp has gone out; or the band has settled on the sitter's head.
   await page.waitForTimeout(4000);
 
   const backend = await page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.backend);
   console.log(
-    `Drawn with ${backend}. ${seconds} seconds of ${values.fitting ? 'the fitting room, the sitter awake,' : 'a night, played'} with the traces open${values.plain ? ', and plain controls' : ''}.`
+    `Drawn with ${backend}. ${seconds} seconds of ${values.fitting ? 'the fitting room, the sitter awake,' : `a night, played${values.speed === '1' ? '' : ` at ${values.speed} times`}`} with the traces open${values.plain ? ', and plain controls' : ''}, in a window of ${width} × ${height}.`
   );
   // What the page's own thread spends, by the browser's count of it: on everything, and on script alone.
   const browserCounts = await page.context().newCDPSession(page);
@@ -106,6 +127,13 @@ try {
           for (const entry of list.getEntries()) tasks.push(entry.duration);
         });
         watch.observe({ type: 'longtask' });
+        // Glass that is ready says so on its host, and takes the word away when it is taken down.
+        let downs = 0;
+        const glass = new MutationObserver((records) => {
+          for (const record of records)
+            if (record.target.hasAttribute('data-glass-host') && !record.target.hasAttribute('data-glass-ready')) downs += 1;
+        });
+        glass.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-glass-ready'] });
         const from = stage.framesDrawn;
         let [last, fewest] = [0, Infinity];
         const start = performance.now();
@@ -115,7 +143,15 @@ try {
           fewest = Math.min(fewest, stage.showing.pixels);
           if (now - start < seconds * 1000) return requestAnimationFrame(tick);
           watch.disconnect();
-          done({ gaps, tasks, fewest, drew: stage.framesDrawn - from });
+          glass.disconnect();
+          done({
+            gaps,
+            tasks,
+            fewest,
+            downs,
+            pieces: document.querySelectorAll('[data-glass-host]').length,
+            drew: stage.framesDrawn - from
+          });
         };
         requestAnimationFrame(tick);
       }),
@@ -139,32 +175,41 @@ try {
   const dropped = played.gaps.filter((gap) => gap >= DROPPED).length / frames;
   const longest = played.tasks.length ? Math.max(...played.tasks) : 0;
   const sorted = [...played.gaps].sort((a, b) => a - b);
+  // A row that is told and not judged has nothing for its pass: how frames come in a window the budget is not for.
+  const told = (pass) => (judged ? pass : null);
   const rows = [
     [
       'Frames in time (at the next refresh: no more than 20 ms apart)',
       `${(100 * inTime).toFixed(1)} %`,
       `at least ${100 * TARGET.inTime} %`,
-      inTime >= TARGET.inTime
+      told(inTime >= TARGET.inTime)
     ],
     [
       'Frames dropped (25 ms apart or more)',
       `${(100 * dropped).toFixed(2)} %`,
       `under ${100 * TARGET.dropped} %`,
-      dropped < TARGET.dropped
+      told(dropped < TARGET.dropped)
     ],
     [
       'Longest piece of work on the page’s thread',
       longest ? `${longest.toFixed(0)} ms, ${played.tasks.length} over 50 ms` : 'none over 50 ms',
       `none over ${TARGET.longest} ms`,
-      longest <= TARGET.longest
+      told(longest <= TARGET.longest)
     ],
-    ['Fewest device pixels drawn for one CSS pixel', played.fewest.toFixed(2), `at least ${FLOOR}`, played.fewest >= FLOOR - 1e-6],
+    ['Fewest device pixels drawn for one CSS pixel', played.fewest.toFixed(2), `at least ${FLOOR}`, told(played.fewest >= FLOOR - 1e-6)],
+    // Glass that is taken down shows its plain stand-in for a frame or two: a blink. Nothing about a night that plays takes glass down.
+    [
+      'Glass over the scene taken down while it played',
+      `${played.downs} times, of ${played.pieces} pieces`,
+      '0',
+      values.plain ? null : played.downs === 0
+    ],
     ...(still === null ? [] : [['Frames drawn in three seconds, paused and still', String(still), '0', still === 0]])
   ];
   const wide = Math.max(...rows.map((row) => row[0].length));
   for (const [what, value, target, pass] of rows) {
-    console.log(`  ${pass ? 'PASS' : 'FAIL'}  ${what.padEnd(wide)}  ${value.padEnd(24)} ${target}`);
-    failed ||= !pass;
+    console.log(`  ${pass === null ? 'told' : pass ? 'PASS' : 'FAIL'}  ${what.padEnd(wide)}  ${value.padEnd(24)} ${target}`);
+    failed ||= pass === false;
   }
   console.log(
     `  ${frames} frames of the page, ${played.drew} of them drawn by the stage; the middle one came ${sorted[Math.floor(frames / 2)].toFixed(1)} ms after the one before, and one in a hundred ${sorted[Math.floor(frames * 0.99)].toFixed(1)} ms or more.`
