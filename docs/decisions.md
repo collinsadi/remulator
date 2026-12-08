@@ -1953,6 +1953,54 @@ too small and too dark for the eyes to be seen moving under their lids.
 **Also considered.** Shapes for a breath made in the asset build, one for each body and each garment: more to build
 and to send, and two shapes that have to agree where one rule cannot disagree with itself.
 
+## Hair worn long hangs by rule, and is drawn along the lines it hangs in
+
+8 December 2026
+
+**Decided.** Hair that is too long to stand is worked out as locks. Each is rooted on the scalp where the head's
+own picture says hair grows, no nearer the next than the style allows. It sets out along the scalp, combed aside
+and back where it is rooted over the front of the head, and from there goes the way things fall, a step at a
+time, except where something is in its way: the head, the neck and shoulders, the pillow and the mattress. It
+slides along whatever that is. A lock rooted higher lies over the locks rooted below it. Under a band the hair
+is held to the head.
+
+Nothing is remembered from one moment to the next. The same head, held the same way, has the same hair; when
+the sleeper turns over, or sits up, or a band is put on, the locks are hung again as the head now is. Hanging
+a full head of loose hair takes about six thousandths of a second, and a head of locs under two.
+
+What is drawn goes along the locks. Locs and braids are ropes: a loc matted, lumpy and blunt, a braid plaited,
+each with a wide flat foot where the hair of its own patch of scalp is gathered into it. Loose hair is a sheaf
+of fine ribbons beside each lock, every ribbon a few hairs wide and turned to face the eye, over one broad dark
+ribbon that is the hair underneath; it waves or curls by its kind. It is lit as hairs are: by the angle between
+the hair and the light, with a highlight from the outside of the hair and a broader, coloured one from within.
+Coily hair worn loose does not hang at any length: it stands out from the head all round, and is drawn as a crop
+is, only deeper. Under long hair the scalp has short hair on it where any would be seen.
+
+A band lies on hair no deeper than eight millimetres: deeper hair is pressed down to that under it.
+
+When the way hair is worn is changed in the Sleeper sheet, its length is changed with it where it has to be: a
+crop of two centimetres is not worn as locs to the shoulder, so it is given the usual length of hair worn that
+way, and the sleeper's own length again when it is worn as they came.
+
+**Why.** A visitor can change how a sleeper's hair is worn, and the contact model answers to it, so every way
+of wearing it has to be something on the head, in bed as well as sitting up. Hair made by rule in the browser
+costs no download, fits any head that is built and any length, and lies where the pillow is in each way of
+lying, which a groom made once in a modelling program would not. Working it out afresh from how the head is
+held, with no memory, keeps a night the same every time it is played.
+
+**What is not right yet.** Hair has no weight on other hair: locks cross one another, and loose hair has no
+body of its own beyond the order it is laid in. It does not swing; it is where it would come to rest. A lock
+can jump from one side of a shoulder to the other as the sleeper turns. The head's own small turns in sleep
+carry the hair with them only once they are large enough to notice. Loose hair is ribbons, and close to, a
+ribbon is seen to be one; its ends are cut off, not fine. Curly hair is a scribble close to. Braids have no
+beads, ends or parts, and their outline is smooth. Cornrows are not drawn. The neck and shoulders the hair lies
+on are a few round rods of fixed size, not the body. Hair does not go under the duvet, or over a hand.
+
+**Also considered.** Hair cards with a painted picture of strands: the usual way, and it needs a groom and its
+pictures for every style, length and head. A simulation that carries the hair from one moment to the next:
+right for a film, and a night that is played twice would not be the same twice. Hanging every fine hair by
+itself: forty thousand steps for each turn of the head, where a hundred and seventy locks say as much.
+
 ## Inside the head is the cortex as the engine models it, made by rule
 
 8 December 2026
