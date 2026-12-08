@@ -20,20 +20,25 @@ export const DRAWN_IN = 0.4;
 export interface Shown {
   /** How the sleeper lies, or that they sit: the pose they are put in, and with it the room they are in. */
   pose: BodyPosition;
-  /** How full the chest is, from 0 (let out) to 1 (the deepest breath drawn in). It is drawn where it lifts the duvet. */
+  /**
+   * How full the chest is, from 0 (let out) to 1 (the deepest breath drawn in). It swells the
+   * chest of whoever is seen, and lifts the duvet over one who lies under it.
+   */
   breath: number;
+  /** How full the abdomen is, likewise. In a quiet breath it goes with the chest. In a struggle for one, against it. */
+  belly: number;
   /** How far each face is made, from 0 to 1, by the names the head's file gives them. */
   faces: Record<string, number>;
   /** Where the eyes look, in degrees: to the sleeper's left, and up. */
   gaze: [left: number, up: number];
-  /** How the head is turned on the neck, in degrees: to the sleeper's left, and up. */
-  turn: [left: number, up: number];
+  /** How the head is turned on the neck, in degrees: to the sleeper's left, up, and tilted toward the left shoulder. */
+  turn: [left: number, up: number, tilt: number];
 }
 
 const within = (value: number): number => Math.min(1, Math.max(0, value));
 
 /** What a sleeper is told when the engine has nothing to say: one who sits awake and still, and looks straight ahead. */
-export const AWAKE: Shown = { pose: 'upright', breath: 0, faces: { lids_up: OPEN_LIDS }, gaze: [0, 0], turn: [0, 0] };
+export const AWAKE: Shown = { pose: 'upright', breath: 0, belly: 0, faces: { lids_up: OPEN_LIDS }, gaze: [0, 0], turn: [0, 0, 0] };
 
 /** How full the chest is at a point of a breath, from 0 to 1 and back: drawn in quickly, let out slowly. */
 export function swell(phase: number): number {
@@ -51,8 +56,9 @@ export function shownFor(body: BodyState): Shown {
   const open = within(body.eyesOpen);
   return {
     pose: body.position,
-    // One who sits is dressed, and their breathing is not drawn. One who lies breathes under the duvet, and lifts it.
-    breath: body.position === 'upright' ? 0 : within(body.chest.depth) * swell(body.chest.phase),
+    // Whoever is seen breathes: one who sits, under their top, and one who lies, under the duvet, which is lifted.
+    breath: within(body.chest.depth) * swell(body.chest.phase),
+    belly: within(body.abdomen.depth) * swell(body.abdomen.phase),
     faces: {
       eyes_closed: 1 - open,
       // An open lid is lifted clear of the iris, and follows the eye up and down from there. A closed one has nothing to follow.
@@ -64,8 +70,8 @@ export function shownFor(body: BodyState): Shown {
       twitch: within(body.facialTwitch)
     },
     gaze: [-right, up],
-    // The engine has the head's turn to the sleeper's left and its nod downward.
-    turn: [body.head[0], -body.head[1]]
+    // The engine has the head's turn to the sleeper's left, its nod downward, and its tilt toward the left shoulder.
+    turn: [body.head[0], -body.head[1], body.head[2]]
   };
 }
 
@@ -74,10 +80,12 @@ export function sameShown(one: Shown, other: Shown): boolean {
   return (
     one.pose === other.pose &&
     one.breath === other.breath &&
+    one.belly === other.belly &&
     one.gaze[0] === other.gaze[0] &&
     one.gaze[1] === other.gaze[1] &&
     one.turn[0] === other.turn[0] &&
     one.turn[1] === other.turn[1] &&
+    one.turn[2] === other.turn[2] &&
     Object.keys(one.faces).every((face) => one.faces[face] === other.faces[face])
   );
 }

@@ -9,10 +9,11 @@
 // Nothing here decides what is shown. It is told, and draws that.
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { float, materialClearcoat, materialRoughness, mix, texture, uniform, uv } from 'three/tsl';
+import { float, materialClearcoat, materialRoughness, mix, normalLocal, positionLocal, texture, uniform, uv } from 'three/tsl';
 import { arrive } from './arriving';
 import type { Arrived, Arriving } from './arriving';
 import { loadBed } from './bedding';
+import { letOut, swelling } from './breathing';
 import type { Bed, Piece } from './bedding';
 import { clothOf } from './cloth';
 import { CREASED_AT, RESTS, WAIST, creased, creasedBy, unbent } from './creases';
@@ -136,8 +137,11 @@ export interface Sleeper {
    * the first to it: `by` is how far, from 0 to 1.
    */
   setPose(name: string | null, toward?: string, by?: number): Pose | null;
-  /** How full the chest is, from 0 to 1: it lifts the duvet over one who lies under it. */
-  setBreath(full: number): void;
+  /**
+   * How full the chest is, and the abdomen, each from 0 to 1. Both swell the body and what it
+   * wears, and the chest lifts the duvet over one who lies under it.
+   */
+  setBreath(full: number, belly?: number): void;
   /** True while the sleeper is in a pose the bed is shown for. */
   readonly inBed: boolean;
   /** The room the mattress of the sleeper's bed takes up, in the axes a lying sleeper is set down in. Nothing for a sleeper with no bed. */
@@ -151,8 +155,8 @@ export interface Sleeper {
   setThrough(share: number): void;
   /** The head, for what is worn on it. Nothing for a sleeper whose file does not say where its head's sites are. */
   readonly head: WornOn | null;
-  /** Turns the head on top of the pose, in degrees: to the sleeper's left, and up. */
-  setTurn(left: number, up: number): void;
+  /** Turns the head on top of the pose, in degrees: to the sleeper's left, up, and tilted toward the left shoulder. */
+  setTurn(left: number, up: number, tilt?: number): void;
   /** Turns both eyes, in degrees: to the sleeper's left, and up. */
   setGaze(left: number, up: number): void;
   /** Gives the head its hair, or none. Brows and lashes stay. */
@@ -269,16 +273,28 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     bent.set(name, told);
     return told;
   };
+  /** Where a joint is at rest, in the measure the points of a mesh that is skinned to it are kept in. Nothing, for a joint the mesh is not skinned to. */
+  const restIn = (skinned: THREE.SkinnedMesh, name: string): THREE.Vector3 | null => {
+    const index = skinned.skeleton.bones.findIndex((bone) => bone.name === name);
+    if (index < 0) return null;
+    return new THREE.Vector3()
+      .setFromMatrixPosition(new THREE.Matrix4().copy(skinned.skeleton.boneInverses[index]!).invert())
+      .applyMatrix4(skinned.bindMatrixInverse);
+  };
+  // How full the chest and the abdomen are, from 0 to 1: told again with every breath.
+  const [chestFull, bellyFull] = [letOut(), letOut()];
+  /** A body, or what is worn over it, rises with the breath where the chest and the abdomen are under it. */
+  const breathes = (skinned: THREE.SkinnedMesh): void => {
+    if (!skinned.isSkinnedMesh) return;
+    const [upper, lower, belly] = [restIn(skinned, 'spine01'), restIn(skinned, 'spine02'), restIn(skinned, 'spine04')];
+    if (!upper || !lower || !belly) return;
+    const trunk = { chest: [upper.toArray(), lower.toArray()] as const, belly: belly.toArray() };
+    (skinned.material as THREE.NodeMaterial).positionNode = positionLocal.add(normalLocal.mul(swelling(trunk, chestFull, bellyFull)));
+  };
   /** Where a garment creases: at each joint of the list that it is skinned to, in the measure its own points are kept in. */
   const bendsOf = (garment: THREE.SkinnedMesh): Bend[] => {
     if (!garment.isSkinnedMesh) return [];
-    const at = (name: string): THREE.Vector3 | null => {
-      const index = garment.skeleton.bones.findIndex((bone) => bone.name === name);
-      if (index < 0) return null;
-      return new THREE.Vector3()
-        .setFromMatrixPosition(new THREE.Matrix4().copy(garment.skeleton.boneInverses[index]!).invert())
-        .applyMatrix4(garment.bindMatrixInverse);
-    };
+    const at = (name: string): THREE.Vector3 | null => restIn(garment, name);
     /** A way across a limb: `toward`, with what of it lies along the limb taken out. */
     const acrossLimb = (toward: readonly [number, number, number], along: THREE.Vector3): THREE.Vector3 => {
       const way = new THREE.Vector3(...toward);
@@ -398,10 +414,13 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
             ])
           : undefined;
       mesh.material = skinOf(mesh.material as THREE.Material, null, tone, tier);
+      breathes(mesh as THREE.SkinnedMesh);
     }
     // And what the sleeper wears is cloth, creased where the joints under it bend.
-    if (mesh.isMesh && CLOTHES.includes((mesh.material as THREE.Material).name))
+    if (mesh.isMesh && CLOTHES.includes((mesh.material as THREE.Material).name)) {
       mesh.material = clothOf(mesh.material as THREE.Material, creased(bendsOf(mesh as THREE.SkinnedMesh)), tier.relief);
+      breathes(mesh as THREE.SkinnedMesh);
+    }
   });
 
   // Where hair grows is a picture beside the file. Under hair the skin is in the hair's shade,
@@ -506,7 +525,7 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
   let other: Pose | null = null;
   let share = 0;
   let breath = 0;
-  let turn: readonly [number, number] = [0, 0];
+  let turn: readonly [number, number, number] = [0, 0, 0];
   let gaze: readonly [number, number] = [0, 0];
   const axis = new THREE.Vector3();
   const further = new THREE.Quaternion();
@@ -520,8 +539,9 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
   const names = new Map<THREE.Object3D, string>();
   for (const [name, joint] of joints) names.set(joint, name);
   // A turn asked of the head or of an eye: about Y to the sleeper's left, about X downward, in the axes the joint is left in.
-  const onTop = (name: string, [left, up]: readonly [number, number]): void => {
-    joints.get(name)?.quaternion.multiply(further.setFromEuler(new THREE.Euler(-up * RADIANS, left * RADIANS, 0, 'YXZ')));
+  const onTop = (name: string, [left, up, tilt = 0]: readonly [number, number, number?]): void => {
+    // About the way the face looks, a turn that lifts the left side tilts the head to the right: a tilt to the left is the other way.
+    joints.get(name)?.quaternion.multiply(further.setFromEuler(new THREE.Euler(-up * RADIANS, left * RADIANS, -tilt * RADIANS, 'YXZ')));
   };
   // A joint at rest has no turn of its own in the file, so what a pose says of it is its whole turn.
   const stand = (): void => {
@@ -597,8 +617,10 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       stand();
       return pose;
     },
-    setBreath(full) {
+    setBreath(full, belly = 0) {
       breath = Math.min(1, Math.max(0, full));
+      chestFull.value = breath;
+      bellyFull.value = Math.min(1, Math.max(0, belly));
       lift();
     },
     get inBed() {
@@ -612,8 +634,8 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       // Hair of which nothing is left is not drawn at all.
       for (const head of haired) if (head.crop) head.crop.visible = through.value < 0.99;
     },
-    setTurn(left, up) {
-      turn = [left, up];
+    setTurn(left, up, tilt = 0) {
+      turn = [left, up, tilt];
       stand();
     },
     setGaze(left, up) {

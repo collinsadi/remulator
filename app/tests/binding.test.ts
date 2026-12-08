@@ -66,15 +66,19 @@ describe('what a sleeper is told for what the body is doing', () => {
     expect(shownFor({ ...awake, eyesOpen: 0.5 }).faces.lids_up).toBeCloseTo(OPEN_LIDS / 2);
     // With nothing said of the body the sleeper sits awake, with the eyes as open as the engine's own awake sitter has them.
     expect(AWAKE.faces).toEqual({ lids_up: shownFor(awake).faces.lids_up });
-    expect([AWAKE.pose, AWAKE.breath, AWAKE.gaze, AWAKE.turn]).toEqual(['upright', 0, [0, 0], [0, 0]]);
+    expect([AWAKE.pose, AWAKE.breath, AWAKE.belly, AWAKE.gaze, AWAKE.turn]).toEqual(['upright', 0, 0, [0, 0], [0, 0, 0]]);
     // The look a lid follows all the way is the one its faces were built for.
     const build = readFileSync(join(import.meta.dirname, '../../tools/assets/src/remulator_assets/expressions.py'), 'utf8');
     expect(Number(/^LOOK = ([\d.]+)$/m.exec(build)?.[1])).toBe(LOOK);
   });
 
   it('turns the head as the engine has it, and knows when two moments ask the same', () => {
-    expect(shownFor({ ...awake, head: [25, 10, 0] }).turn).toEqual([25, -10]);
-    expect(sameShown(shownFor(awake), shownFor({ ...awake, chest: { phase: 0.7, depth: 1 }, stage: 'N2' }))).toBe(true);
+    expect(shownFor({ ...awake, head: [25, 10, 0] }).turn).toEqual([25, -10, 0]);
+    // Its tilt toward the left shoulder is told as it is.
+    expect(shownFor({ ...awake, head: [0, 0, 12] }).turn).toEqual([0, -0, 12]);
+    expect(sameShown(shownFor(awake), shownFor({ ...awake, head: [0, 0, 1] }))).toBe(false);
+    // What the stage of sleep is called asks nothing of the sleeper.
+    expect(sameShown(shownFor(awake), shownFor({ ...awake, stage: 'N2' }))).toBe(true);
     expect(sameShown(shownFor(awake), shownFor({ ...awake, eyesOpen: 0.99 }))).toBe(false);
     expect(sameShown(shownFor(awake), shownFor({ ...awake, gaze: { left: [0.5, 0], right: [0.5, 0] } }))).toBe(false);
     expect(sameShown(shownFor(awake), shownFor({ ...awake, head: [1, 0, 0] }))).toBe(false);
@@ -89,7 +93,7 @@ describe('what a sleeper is told for what the body is doing', () => {
     }
   });
 
-  it('fills the chest of one who lies as the breath is drawn in, and empties it as the breath is let out', () => {
+  it('fills the chest as the breath is drawn in, and empties it as the breath is let out', () => {
     const lying = { ...awake, position: 'back' } as const;
     const at = (phase: number, depth = 1): number => shownFor({ ...lying, chest: { phase, depth } }).breath;
     expect(at(0)).toBe(0);
@@ -107,7 +111,25 @@ describe('what a sleeper is told for what the body is doing', () => {
     expect(at(DRAWN_IN, 0.4)).toBeCloseTo(0.4);
     expect(at(DRAWN_IN, 3)).toBeCloseTo(1);
     expect(sameShown(shownFor(lying), shownFor({ ...lying, chest: { phase: 0.2, depth: 1 } }))).toBe(false);
-    // One who sits is dressed: their breathing asks nothing of the stage.
-    expect(shownFor({ ...awake, chest: { phase: DRAWN_IN, depth: 1 } }).breath).toBe(0);
+    // One who sits breathes as one who lies does: it is seen under what they wear.
+    expect(shownFor({ ...awake, chest: { phase: DRAWN_IN, depth: 1 } }).breath).toBeCloseTo(1);
+    expect(sameShown(shownFor(awake), shownFor({ ...awake, chest: { phase: 0.7, depth: 1 } }))).toBe(false);
+  });
+
+  it('fills the abdomen from its own part of the breath, with the chest or against it', () => {
+    const lying = { ...awake, position: 'back' } as const;
+    // A quiet breath: the two rise together.
+    const quiet = shownFor({ ...lying, chest: { phase: DRAWN_IN, depth: 0.5 }, abdomen: { phase: DRAWN_IN, depth: 0.5 } });
+    expect([quiet.breath, quiet.belly]).toEqual([0.5, 0.5]);
+    // A struggle for one: the abdomen is drawn in as the chest is pushed out, and the other way about.
+    const struggle = shownFor({ ...lying, chest: { phase: 0, depth: 1 }, abdomen: { phase: DRAWN_IN, depth: 1 } });
+    expect(struggle.breath).toBe(0);
+    expect(struggle.belly).toBeCloseTo(1);
+    // A pause: neither moves, whatever the phase says.
+    const pause = shownFor({ ...lying, chest: { phase: DRAWN_IN, depth: 0 }, abdomen: { phase: DRAWN_IN, depth: 0 } });
+    expect([pause.breath, pause.belly]).toEqual([0, 0]);
+    expect(sameShown(quiet, shownFor({ ...lying, chest: { phase: DRAWN_IN, depth: 0.5 }, abdomen: { phase: DRAWN_IN, depth: 0.6 } }))).toBe(
+      false
+    );
   });
 });

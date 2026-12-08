@@ -455,7 +455,7 @@ export async function createStage({
     // With nothing said of the body, the sleeper is awake and still: the eyes are open.
     to.setFaces(shown?.faces ?? AWAKE.faces);
     to.setGaze(...(shown?.gaze ?? [0, 0]));
-    to.setTurn(...(shown?.turn ?? [0, 0]));
+    to.setTurn(...(shown?.turn ?? [0, 0, 0]));
   };
 
   // The room that is shown, the pose the sleeper is in or on the way to, and where the camera stands in each room.
@@ -476,9 +476,11 @@ export async function createStage({
   // Going from one room to the other: the picture goes dark, the room is changed, and it comes back.
   let dip: { to: BodyPosition; began: number; from: number; turned: boolean } | null = null;
   let dim = 1;
-  // How full the chest is drawn, and how full it is to be: the one follows the other closely, and not in jumps.
+  // How full the chest and the abdomen are drawn, and how full they are to be: the one follows the other closely, and not in jumps.
   let breath = 0;
   let breathTo = 0;
+  let belly = 0;
+  let bellyTo = 0;
   let eased = 0;
 
   /** How far the hour the room is lit for is from the hour it is told, the short way round the day, and its lamp from where it is to be. */
@@ -539,7 +541,8 @@ export async function createStage({
     studio.setSeat(room === 'studio' ? (told?.seat ?? null) : null, room === 'studio' ? sleeper?.stands() : undefined);
     scene.background = room === 'bedroom' && bedroom ? bedroom.background : studio.background;
     breath = breathTo;
-    sleeper?.setBreath(breath);
+    belly = bellyTo;
+    sleeper?.setBreath(breath, belly);
     // The bedroom is drawn with fewer device pixels than the fitting room: see the tiers.
     resize();
     light();
@@ -669,12 +672,15 @@ export async function createStage({
       faded = through === sought ? 0 : now;
     }
     // The chest follows the breath it is told, closely.
-    if (breath !== breathTo) {
+    if (breath !== breathTo || belly !== bellyTo) {
       const passed = eased ? Math.min(0.1, (now - eased) / 1000) : 1 / 60;
-      breath += (breathTo - breath) * (1 - Math.exp(-passed / BREATHES_IN));
+      const by = 1 - Math.exp(-passed / BREATHES_IN);
+      breath += (breathTo - breath) * by;
+      belly += (bellyTo - belly) * by;
       if (Math.abs(breathTo - breath) < 0.004) breath = breathTo;
-      eased = breath === breathTo ? 0 : now;
-      sleeper?.setBreath(breath);
+      if (Math.abs(bellyTo - belly) < 0.004) belly = bellyTo;
+      eased = breath === breathTo && belly === bellyTo ? 0 : now;
+      sleeper?.setBreath(breath, belly);
     }
     // The camera on its way: it closes most of what is left of the distance in each fraction of a second, and so comes to rest.
     const travelling = framed !== framing || carried !== orbit.round;
@@ -698,7 +704,7 @@ export async function createStage({
     rough = false;
     draw(quick);
     if (framed !== framing || carried !== orbit.round || dip || roll || settling || through !== (seeThrough ? 1 : 0)) schedule();
-    else if (moving || breath !== breathTo || lighting()) schedule(true);
+    else if (moving || breath !== breathTo || belly !== bellyTo || lighting()) schedule(true);
   }
 
   /** Asks for a frame. `gently` says that it is asked for the sleeper's breath or body, or the hour: for nothing that is seen to move from one frame to the next. */
@@ -785,6 +791,7 @@ export async function createStage({
       if (next === shown || (next && shown && sameShown(next, shown))) return;
       shown = next;
       breathTo = next?.breath ?? 0;
+      bellyTo = next?.belly ?? 0;
       want(next?.pose ?? 'upright');
       if (!sleeper) return;
       tell(sleeper);
