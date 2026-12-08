@@ -127,8 +127,8 @@ describe('the lens, for a face looked at from close', () => {
     const night = daylightAt(1).exposure;
     // A face of which nothing is known is taken for a pale one.
     expect(openedFor(day, 0.4)).toBe(openedFor(day));
-    expect(openedFor(day, 0.06)).toBeCloseTo(1.55);
-    expect(openedFor(night, 0.06)).toBeCloseTo(2);
+    expect(openedFor(day, 0.06)).toBeCloseTo(1.65);
+    expect(openedFor(night, 0.06)).toBeCloseTo(2.1);
     // Between the palest and the darkest it goes by degrees, and no further than either.
     expect(openedFor(day, 0.2)).toBeGreaterThan(openedFor(day, 0.3));
     expect(openedFor(day, 0.2)).toBeLessThan(openedFor(day, 0.1));

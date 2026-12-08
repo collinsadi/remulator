@@ -99,7 +99,7 @@ export function daylightAt(hour: number): Daylight {
  * white pillow is lost at the opening that suits the pillow, at any hour: the lens opens up to
  * so much further again for the darkest skin, and not at all for the palest.
  */
-const FACE_OPENS = { night: 0.45, dark: 0.55 };
+const FACE_OPENS = { night: 0.45, dark: 0.65 };
 const NIGHT_LENS = 1.7;
 const DAY_LENS = 1;
 /** What the palest skin and the darkest give back of the light that falls on them, as a share: between these a face is so dark. */
