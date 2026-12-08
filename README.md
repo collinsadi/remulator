@@ -138,15 +138,16 @@ npm run pack                              # lists each built sleeper's files for
 
 ## Checks
 
-| Command               | What it shows                                                                                                                                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run check`       | Types, lint, formatting and unit tests pass                                                                                                                                     |
-| `npm run e2e`         | The built site opens in Chrome; the still matches the first live frame; nothing is drawn while nothing moves; the page carries its policy and asks no other origin for anything |
-| `npm run a11y`        | An accessibility checker finds nothing on any screen, wide or narrow, with glass or plain; a night can be reached, moved in and set up with a keyboard alone                    |
-| `npm run bench:glass` | How long frames take with no controls, with plain controls, and with glass that repaints with the scene                                                                         |
-| `npm run cost`        | What the GPU takes over a frame in each room, from each of the camera's places, and whether any frame came late                                                                 |
-| `npm run pack`        | What each built sleeper's files weigh, as built and as a host would send them, against the budget for a sleeper; with `-- --check`, whether they are the files the lock names   |
-| `npm run validate`    | One table per suite: metric, value, target, PASS or FAIL                                                                                                                        |
+| Command               | What it shows                                                                                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run check`       | Types, lint, formatting and unit tests pass                                                                                                                                                                                    |
+| `npm run e2e`         | The built site opens in Chrome; the still matches the first live frame; nothing is drawn while nothing moves; the page carries its policy and asks no other origin for anything                                                |
+| `npm run a11y`        | An accessibility checker finds nothing on any screen, wide or narrow, with glass or plain; a night can be reached, moved in and set up with a keyboard alone                                                                   |
+| `npm run bench:glass` | How long frames take with no controls, with plain controls, and with glass that repaints with the scene                                                                                                                        |
+| `npm run cost`        | What the GPU takes over a frame in each room, from each of the camera's places, and whether any frame came late                                                                                                                |
+| `npm run soak`        | A night played for a minute, or for ten with `-- --long`: how many of the page's frames came in time, the longest piece of work on its thread, the fewest pixels the stage drew, and that nothing is drawn while nothing moves |
+| `npm run pack`        | What each built sleeper's files weigh, as built and as a host would send them, against the budget for a sleeper; with `-- --check`, whether they are the files the lock names                                                  |
+| `npm run validate`    | One table per suite: metric, value, target, PASS or FAIL                                                                                                                                                                       |
 
 ## Licence
 

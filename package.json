@@ -30,6 +30,7 @@
     "bench:glass": "npm run build:bench --workspace @remulator/app && node scripts/glass-bench.mjs",
     "cost": "npm run build && node scripts/cost.mjs",
     "pack": "node scripts/pack.mjs",
+    "soak": "npm run build && node scripts/soak.mjs",
     "policy": "npm run build:bench --workspace @remulator/app && node scripts/policy.mjs && npm run build",
     "validate": "uv run --project tools/validate python -m remulator_validate",
     "test:validate": "uv run --project tools/validate pytest -q tools/validate",
