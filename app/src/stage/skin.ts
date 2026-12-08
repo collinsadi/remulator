@@ -33,14 +33,14 @@ import {
 } from 'three/tsl';
 
 /** How many pores lie side by side across the skin's square of texture, and how many of the fine hills between them. */
-export const PORES = 1900;
+export const PORES = 3200;
 export const HILLS = 260;
 /** How deep a pore is and how high a hill stands, in metres. */
-const PORE = 0.000022;
-const HILL = 0.00003;
+const PORE = 0.000014;
+const HILL = 0.000014;
 /** The oil on the skin: how much of a second highlight it gives, and how tight that is. */
-const OIL = 0.12;
-const OIL_DULL = 0.46;
+const OIL = 0.09;
+const OIL_DULL = 0.5;
 /** How thin flesh has to be, from 0 (thick) to 1 (none), before a lamp behind it begins to show, and where it shows in full. */
 const THIN_FROM = 0.72;
 const THIN_TO = 0.92;
