@@ -19,6 +19,7 @@ import {
   float,
   fwidth,
   luminance,
+  materialRoughness,
   mx_noise_float,
   mx_worley_noise_float,
   normalView,
@@ -36,7 +37,7 @@ import {
 export const PORES = 3200;
 export const HILLS = 260;
 /** How deep a pore is and how high a hill stands, in metres. */
-const PORE = 0.000014;
+const PORE = 0.000007;
 const HILL = 0.000014;
 /** The oil on the skin: how much of a second highlight it gives, and how tight that is. */
 const OIL = 0.09;
@@ -49,7 +50,17 @@ const THIN_TO = 0.92;
  * of that, before a lamp's light is kept out of it too, where it is kept out most, and what share
  * of a lamp's light is left there. A lamp's shadows are too coarse to find the inside of a nostril.
  */
-const HOLLOW = { from: 0.4, to: 0.14, left: 0.25 };
+const HOLLOW = { from: 0.32, to: 0.14, left: 0.25 };
+/**
+ * Skin is not of one colour or of one dullness. It is blotched, a little: how many blotches lie
+ * side by side across the skin's square of texture, broad ones and fine, how much lighter or
+ * darker each kind makes it, and how much duller or less dull the broad ones make it.
+ */
+const UNEVEN = { broad: 34, fine: 150, tone: 0.07, finer: 0.035, dull: 0.07 };
+/** Skin throws back less of a light that falls straight on it than most things do: its index of refraction. */
+const INDEX = 1.4;
+/** How many times duller the skin is drawn than its file's picture says: the picture is of skin under a studio's lamps. */
+const DULLER = 1.12;
 /** What comes through thin flesh from a lamp behind it, in red, green and blue. */
 const THROUGH = [0.85, 0.2, 0.1] as const;
 /** The most of it, seen straight along the lamp's light: an ear with a lamp behind it glows, and is no lamp itself. */
@@ -94,6 +105,23 @@ export function skinOf(
   }
   material.clearcoat = OIL;
   material.clearcoatRoughness = OIL_DULL;
+  material.ior = INDEX;
+  // Blotches, by rule: where each is goes with the skin.
+  const broad = mx_noise_float(uv().mul(UNEVEN.broad));
+  const blotched = broad
+    .mul(UNEVEN.tone)
+    .add(mx_noise_float(uv().mul(UNEVEN.fine)).mul(UNEVEN.finer))
+    .add(1);
+  material.roughnessNode = materialRoughness
+    .mul(DULLER)
+    .add(
+      mx_noise_float(
+        uv()
+          .mul(UNEVEN.broad * 1.7)
+          .add(11.3)
+      ).mul(UNEVEN.dull)
+    )
+    .clamp(0.05, 1);
   // The file's picture of how open each point is to the light from all round also says where the skin is hollow.
   const from = plain as THREE.MeshStandardMaterial;
   if (from.map && from.aoMap) {
@@ -102,6 +130,7 @@ export function skinOf(
       smoothstep(HOLLOW.to, HOLLOW.from, open)
         .mul(1 - HOLLOW.left)
         .add(HOLLOW.left)
+        .mul(blotched)
     );
     if (tone) material.colorNode = material.colorNode.mul(vec4(...tone, 1));
   } else if (tone) {

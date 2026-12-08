@@ -333,7 +333,7 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
     if (bare) material.colorNode = bare.mul(where.r.mul(under.sub(1)).add(1).mul(where.g.mul(-0.6).add(1)));
     // Skin under hair does not shine: what would show between the hairs is a scalp, dull and in shade.
     const covered = where.r.mul(shade.oneMinus());
-    material.roughnessNode = mix(materialRoughness, float(0.95), covered);
+    material.roughnessNode = mix((material.roughnessNode as THREE.Node<'float'> | null) ?? materialRoughness, float(0.95), covered);
     material.clearcoatNode = materialClearcoat.mul(covered.oneMinus());
     skin.parent?.add(cropOn(skin, grows, 1, colour, BROWS));
     // The lashes are of the hair's colour, and are there whatever the hair on the head is.
