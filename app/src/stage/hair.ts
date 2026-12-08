@@ -98,7 +98,7 @@ const ALONG = { from: 0.5, to: 0.2 };
  * How a sleeper's hair is drawn as a crop, or nothing where it is not a crop: a shaved head has
  * none to draw, and hair worn long, in braids or in locs is not short hair.
  */
-export function cropOf(hair: Hair): Crop | null {
+export function cropOf(hair: Hair, most = MOST_LAYERS): Crop | null {
   if (hair.density <= 0 || hair.lengthCm <= 0) return null;
   if (hair.style !== 'short-crop' && hair.style !== 'shaved') return null;
   // A shaved head with any length to its hair is stubble: a millimetre or two.
@@ -108,7 +108,8 @@ export function cropOf(hair: Hair): Crop | null {
   const stands = length * (1 - 0.45 * Math.min(1, kind.wind / 0.3));
   return {
     length: stands,
-    layers: Math.max(3, Math.min(MOST_LAYERS, Math.round(stands / LAYER))),
+    // No more layers than a tier draws: the same hair, with more room between two layers of it.
+    layers: Math.max(3, Math.min(most, MOST_LAYERS, Math.round(stands / LAYER))),
     across: kind.across,
     thick: kind.thick,
     wind: kind.wind,

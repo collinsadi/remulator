@@ -32,6 +32,8 @@ import {
   vec3,
   vec4
 } from 'three/tsl';
+import { TIERS } from './tiers';
+import type { Tier } from './tiers';
 
 /** How many pores lie side by side across the skin's square of texture, and how many of the fine hills between them. */
 export const PORES = 3200;
@@ -96,7 +98,8 @@ export const relieved = (height: THREE.Node<'float'>): THREE.Node<'vec3'> =>
 export function skinOf(
   plain: THREE.Material,
   thin: THREE.Texture | null,
-  tone?: readonly [number, number, number]
+  tone?: readonly [number, number, number],
+  tier: Pick<Tier, 'relief' | 'through'> = TIERS.fine
 ): THREE.MeshSSSNodeMaterial {
   const material = new THREE.MeshSSSNodeMaterial();
   for (const key in plain) {
@@ -145,18 +148,24 @@ export function skinOf(
     .mul(PORE)
     .mul(shown(pores))
     .add(mx_noise_float(hills).mul(HILL).mul(shown(hills)));
-  material.normalNode = relieved(height);
-  // The oil lies on the same relief as the skin under it.
-  material.clearcoatNormalNode = material.normalNode;
+  // A tier that leaves the relief out draws skin as smooth as its file has it.
+  if (tier.relief) {
+    material.normalNode = relieved(height);
+    // The oil lies on the same relief as the skin under it.
+    material.clearcoatNormalNode = material.normalNode;
+  }
 
   // Only flesh as thin as an ear lets a lamp behind it through. The rule that draws it does not
   // know what else stands between the lamp and the skin, so thicker flesh is given none of it.
   const thinness = thin ? smoothstep(THIN_FROM, THIN_TO, float(1).sub(texture(thin, uv()).r)) : float(0);
   // What comes through has passed the skin's pigment twice: dark skin lets less of it through than fair.
   const fair = from.map ? luminance(texture(from.map, uv()).rgb).mul(THROUGH_FAIR).clamp(0.12, 1) : float(1);
-  material.thicknessColorNode = vec3(...THROUGH)
-    .mul(thinness)
-    .mul(fair);
+  // A tier that leaves it out lets nothing through: an ear with a lamp behind it is dark.
+  material.thicknessColorNode = tier.through
+    ? vec3(...THROUGH)
+        .mul(thinness)
+        .mul(fair)
+    : vec3(0);
   material.thicknessDistortionNode = float(0.25);
   material.thicknessAmbientNode = float(0.0);
   material.thicknessAttenuationNode = float(0.6);

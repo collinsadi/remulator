@@ -33,6 +33,9 @@ import type { Hair } from './hair';
 import { AT_FIRST, paced } from './pace';
 import { marksOf } from './sites';
 import type { Arriving } from './arriving';
+import { measured } from './measure';
+import { TIERS, tierFor } from './tiers';
+import type { TierName } from './tiers';
 import { loadSleeper } from './sleeper';
 import type { Sleeper } from './sleeper';
 import { buildStudio } from './studio';
@@ -43,14 +46,6 @@ import type { AskedBand, Touching, Wearer } from './worn';
 /** The poster is this wide for its height. The camera is framed so a still of it fits any window. */
 export const POSTER_ASPECT = 2.4;
 const FIELD_OF_VIEW = 26;
-/**
- * The most device pixels drawn for one CSS pixel in each room. A whole room fills the window and
- * every pixel of it is lit by several lights: on a laptop without a fan the bedroom at two device
- * pixels took 15 ms of the GPU a frame, and at one and a half, 10.
- */
-const PIXELS = { studio: 2, bedroom: 1.5 } as const;
-/** The fewest device pixels for one CSS pixel that each room is drawn with when frames come late: below it the picture is plainly soft. */
-const FEWEST = { studio: 1.25, bedroom: 1 } as const;
 /** The ways of lying, in the order a sleeper passes through them turning over and over the same way. */
 const ROUND: readonly BodyPosition[] = ['back', 'left', 'front', 'right'];
 /** How long a sleeper takes to turn from one way of lying to the next, in seconds. */
@@ -84,6 +79,10 @@ export interface StageOptions {
   measure?: boolean;
   /** Called once if the GPU is taken from the page. The stage draws nothing after that: it is to be let go, and another made. */
   onLost?: () => void;
+  /** The tier to draw at. Left out, the machine is measured and given one. */
+  tier?: TierName;
+  /** Told the tier a machine was given by measuring it, and how long the measurement's piece of drawing took, in milliseconds. */
+  onTier?: (tier: TierName, ms: number) => void;
 }
 
 /** A sleeper as the stage is given one: where its file is, and its hair as it now is. */
@@ -105,6 +104,10 @@ export interface StageClock {
 
 export interface Stage {
   readonly backend: StageBackend;
+  /** The tier it draws at: the one it was given, or the one its machine was measured for. */
+  readonly tier: TierName;
+  /** How long the measurement's piece of drawing took, in milliseconds, where the machine was measured: nothing, where the tier was given. */
+  readonly measured: number | null;
   /**
    * Seats a sleeper in the room, or leaves it empty. The room is shown meanwhile, and stays
    * empty if the sleeper's file does not come. The same sleeper asked for again is only given
@@ -228,7 +231,9 @@ export async function createStage({
   maxPixelRatio = 2,
   populate,
   measure = false,
-  onLost
+  onLost,
+  tier,
+  onTier
 }: StageOptions): Promise<Stage> {
   const renderer = new THREE.WebGPURenderer({
     canvas,
@@ -238,12 +243,21 @@ export async function createStage({
     trackTimestamp: measure
   });
   await renderer.init();
+  // A machine that has no tier yet is measured for one, before anything of the scene is made.
+  let given = tier;
+  let took: number | null = null;
+  if (!given) {
+    took = await measured(renderer);
+    given = tierFor(took);
+    onTier?.(given, took);
+  }
+  const how = TIERS[given];
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
 
   const scene = new THREE.Scene();
-  const studio = buildStudio();
+  const studio = buildStudio(how);
   scene.add(studio.group);
   scene.background = studio.background;
   // The bedroom is built when someone first lies down in it.
@@ -352,8 +366,8 @@ export async function createStage({
   let pace = AT_FIRST;
   let drawnAt = 0;
   /** The most device pixels for one CSS pixel the room on show can have, and the share of that it is never drawn below. */
-  const most = (): number => Math.min(window.devicePixelRatio || 1, maxPixelRatio, PIXELS[room]);
-  const least = (): number => Math.min(1, FEWEST[room] / most());
+  const most = (): number => Math.min(window.devicePixelRatio || 1, maxPixelRatio, how.pixels[room]);
+  const least = (): number => Math.min(1, how.fewest[room] / most());
 
   function resize() {
     const width = Math.max(1, canvas.clientWidth);
@@ -425,7 +439,7 @@ export async function createStage({
     laid = null;
     if (!band || !sleeper?.head) return;
     if (!wearer) {
-      const made = wearerOf(sleeper.head);
+      const made = wearerOf(sleeper.head, how.relief);
       if (!made) return;
       wearer = { of: sleeper, with: made };
     }
@@ -513,7 +527,7 @@ export async function createStage({
     orbit = UNTURNED;
     const told = sleeper?.setPose(pose) ?? null;
     if (room === 'bedroom') {
-      bedroom ??= buildBedroom();
+      bedroom ??= buildBedroom(how);
       if (!bedroom.group.parent) scene.add(bedroom.group);
       if (sleeper?.mattress && bedOf !== sleeper) {
         bedroom.setBed(sleeper.mattress);
@@ -526,7 +540,7 @@ export async function createStage({
     scene.background = room === 'bedroom' && bedroom ? bedroom.background : studio.background;
     breath = breathTo;
     sleeper?.setBreath(breath);
-    // The bedroom is drawn with fewer device pixels than the fitting room: see PIXELS.
+    // The bedroom is drawn with fewer device pixels than the fitting room: see the tiers.
     resize();
     light();
   }
@@ -702,6 +716,8 @@ export async function createStage({
 
   return {
     backend: (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2',
+    tier: given,
+    measured: took,
     get framesDrawn() {
       return frames;
     },
@@ -734,7 +750,7 @@ export async function createStage({
       const mine = new AbortController();
       coming = mine;
       return (
-        loadSleeper(next.address, { arriving: (now) => coming === mine && arrives(now), signal: mine.signal })
+        loadSleeper(next.address, { arriving: (now) => coming === mine && arrives(now), signal: mine.signal, tier: how })
           .then((made) => {
             if (disposed || wanted !== next.address) return;
             made.setHair(next.hair);

@@ -80,7 +80,7 @@ const seated = (thing: THREE.Object3D, seat: Seat, off = 0): void => {
  * A band to be worn on a head whose middle is at `centre`, in the measure the head's skin is kept
  * in. It has no shape until it is given one.
  */
-export function buildWorn(centre: readonly [number, number, number]): Worn {
+export function buildWorn(centre: readonly [number, number, number], relief = true): Worn {
   const group = new THREE.Group();
   group.name = 'band';
   // What settles: the band itself, held over the head and a little large until it is let down.
@@ -90,7 +90,9 @@ export function buildWorn(centre: readonly [number, number, number]): Worn {
   // Knitted cloth the colour of stone: seen on dark hair and on pale skin alike. It is knitted in
   // ribs that run along the band, as a thing is that has to stretch: fine ridges across its width.
   const ribbed = (side: THREE.Side): THREE.MeshPhysicalNodeMaterial => {
-    const cloth = clothOf(new THREE.MeshStandardMaterial({ color: 0x8a857d, roughness: 0.92, side }));
+    const cloth = clothOf(new THREE.MeshStandardMaterial({ color: 0x8a857d, roughness: 0.92, side }), null, relief);
+    // A tier that draws cloth without its grain draws the band without its ribs.
+    if (!relief) return cloth;
     const across = uv().y.mul(RIBS.across);
     // Ribs finer than the picture can show are left out, and not drawn as grain: they come in by
     // degrees as one of them comes to be some pixels across.
@@ -251,7 +253,7 @@ const RING_OF_SITES = ['Fpz', 'Oz', 'T7', 'T8'] as const;
  * its skin is from its middle in every direction, and the way from the engine's directions to it.
  * Nothing, for a head whose file does not say where that ring of sites is.
  */
-export function wearerOf(head: WornOn): Wearer | null {
+export function wearerOf(head: WornOn, relief = true): Wearer | null {
   const ring = RING_OF_SITES.map((name) => head.sites[name]);
   if (ring.some((site) => !site)) return null;
   const middle: [number, number, number] = [0, 1, 2].map((axis) => ring.reduce((sum, site) => sum + site![axis]!, 0) / ring.length) as [
@@ -262,7 +264,7 @@ export function wearerOf(head: WornOn): Wearer | null {
   // A band lies about the level of the head's middle: so much of the head is looked at, and no more.
   const map = headMap(head.positions, head.index, head.uvs, middle, MAPPED);
   const place = placer(head.sites, siteDirections(), middle);
-  const worn = buildWorn(middle);
+  const worn = buildWorn(middle, relief);
   // The band is worked out in the skin's own measure, as the head is at rest, and handed to the skull's joint.
   worn.group.matrixAutoUpdate = false;
   worn.group.matrix.copy(head.toJoint);

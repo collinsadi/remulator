@@ -26,6 +26,8 @@ import type { Hair } from './hair';
 import { lidsOverCorneas } from './lids';
 import type { LidEye } from './lids';
 import { skinOf } from './skin';
+import { TIERS } from './tiers';
+import type { Tier } from './tiers';
 
 const RADIANS = Math.PI / 180;
 /** The materials of what a sleeper wears, by the names a sleeper's file gives them. */
@@ -80,6 +82,8 @@ export interface SleeperOptions {
   arriving?: (now: Arriving) => void;
   /** Gives up the files that have not yet come: the sleeper then does not come either. */
   signal?: AbortSignal;
+  /** How finely the sleeper is drawn: as on a laptop, where nothing is said. */
+  tier?: Tier;
 }
 
 /** How dark the scalp is where its hair is looked through, against bare skin. */
@@ -201,10 +205,13 @@ function toneOf(image: CanvasImageSource | undefined): [number, number, number] 
  * Loads a sleeper, or a head alone, from the file at an address, with its picture of where hair
  * grows and its poses from beside it. A file that holds neither is given back as it is, to be looked at.
  */
-export async function loadSleeper(address: string, { lids = true, arriving, signal }: SleeperOptions = {}): Promise<Sleeper> {
+export async function loadSleeper(
+  address: string,
+  { lids = true, arriving, signal, tier = TIERS.fine }: SleeperOptions = {}
+): Promise<Sleeper> {
   const files = await arrive(address, arriving ?? (() => undefined), signal);
   try {
-    return await read(address, lids, files);
+    return await read(address, lids, files, tier);
   } finally {
     // What has been read is kept by what read it: the bytes it was read from are let go.
     files?.dispose();
@@ -212,7 +219,7 @@ export async function loadSleeper(address: string, { lids = true, arriving, sign
 }
 
 /** Reads a sleeper from the file at an address. `files` is what of it has arrived already, if it was fetched ahead. */
-async function read(address: string, lids: boolean, files: Arrived | null): Promise<Sleeper> {
+async function read(address: string, lids: boolean, files: Arrived | null, tier: Tier): Promise<Sleeper> {
   const beside = (name: string): string => address.replace(/[^/]+$/, name);
   const manager = files?.manager;
   const file = await new GLTFLoader(manager).loadAsync(address);
@@ -362,7 +369,7 @@ async function read(address: string, lids: boolean, files: Arrived | null): Prom
               thin.colorSpace = THREE.NoColorSpace;
               thin.flipY = false;
             }
-            const material = skinOf(plain, thin);
+            const material = skinOf(plain, thin, undefined, tier);
             if (lids && told.length) material.positionNode = lidsOverCorneas(told);
             mesh.material = material;
             if (mesh.isSkinnedMesh) heads.push({ node, skin: mesh, material });
@@ -390,11 +397,11 @@ async function read(address: string, lids: boolean, files: Arrived | null): Prom
               number
             ])
           : undefined;
-      mesh.material = skinOf(mesh.material as THREE.Material, null, tone);
+      mesh.material = skinOf(mesh.material as THREE.Material, null, tone, tier);
     }
     // And what the sleeper wears is cloth, creased where the joints under it bend.
     if (mesh.isMesh && CLOTHES.includes((mesh.material as THREE.Material).name))
-      mesh.material = clothOf(mesh.material as THREE.Material, creased(bendsOf(mesh as THREE.SkinnedMesh)));
+      mesh.material = clothOf(mesh.material as THREE.Material, creased(bendsOf(mesh as THREE.SkinnedMesh)), tier.relief);
   });
 
   // Where hair grows is a picture beside the file. Under hair the skin is in the hair's shade,
@@ -487,7 +494,7 @@ async function read(address: string, lids: boolean, files: Arrived | null): Prom
   // And with its bed, in the axes a lying pose sets the sleeper down in.
   let bed: Bed | null = null;
   if (joints.has('root')) {
-    bed = await loadBed(beside('bed.gltf'), manager).catch(() => null);
+    bed = await loadBed(beside('bed.gltf'), manager, tier.relief).catch(() => null);
     if (bed) {
       bed.scene.visible = false;
       scene.add(bed.scene);
@@ -614,7 +621,7 @@ async function read(address: string, lids: boolean, files: Arrived | null): Prom
       stand();
     },
     setHair(hair) {
-      const crop = hair ? cropOf(hair) : null;
+      const crop = hair ? cropOf(hair, tier.hair) : null;
       worn = crop;
       shade.value = shadeUnder(crop);
       for (const head of haired) {

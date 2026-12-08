@@ -65,8 +65,8 @@ export const TILES = ['back', 'left', 'right', 'front'] as const;
 const BUILT_FOR = TILES[0];
 
 /** The material of bed linen, from the plain one the file gives it. */
-function linen(plain: THREE.Material): THREE.MeshPhysicalNodeMaterial {
-  const material = clothOf(plain);
+function linen(plain: THREE.Material, relief: boolean): THREE.MeshPhysicalNodeMaterial {
+  const material = clothOf(plain, null, relief);
   // A sheet is seen from under where its edge lifts.
   material.side = THREE.DoubleSide;
   return material;
@@ -75,8 +75,9 @@ function linen(plain: THREE.Material): THREE.MeshPhysicalNodeMaterial {
 /**
  * Loads a sleeper's bed from the file at an address, with the pictures of shade from beside it.
  * `manager` is for files that are here already: it knows where the bytes of each are kept.
+ * `relief` is false for a tier that draws cloth without its grain.
  */
-export async function loadBed(address: string, manager?: THREE.LoadingManager): Promise<Bed> {
+export async function loadBed(address: string, manager?: THREE.LoadingManager, relief = true): Promise<Bed> {
   const file = await new GLTFLoader(manager).loadAsync(address);
   const beside = (name: string): string => address.replace(/[^/]+$/, name);
   // Which two tiles the shade is read from, and how far it is from the first to the second.
@@ -110,7 +111,7 @@ export async function loadBed(address: string, manager?: THREE.LoadingManager): 
     if (!mesh.isMesh) return;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    const material = linen(mesh.material as THREE.Material);
+    const material = linen(mesh.material as THREE.Material, relief);
     mesh.material = material;
     if (mesh.name === 'mattress') mattress.setFromObject(mesh);
     const shade = (mesh.userData as { shade?: string }).shade;

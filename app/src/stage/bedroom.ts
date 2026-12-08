@@ -33,6 +33,8 @@ import {
 import { clothOf } from './cloth';
 import type { Colour, Daylight } from './daylight';
 import { softEdged } from './shade';
+import { TIERS } from './tiers';
+import type { Tier } from './tiers';
 
 /** How far below the top of the mattress the floor is, and how high the ceiling is above the floor. Metres. */
 export const BED_HEIGHT = 0.5;
@@ -132,13 +134,14 @@ const painted = (colour: Colour, dull = 0.9): THREE.MeshStandardNodeMaterial =>
   new THREE.MeshStandardNodeMaterial({ color: linear(colour), roughness: dull, metalness: 0 });
 
 /** Cloth of a colour, seen from both its sides. */
-function cloth(colour: Colour): THREE.MeshPhysicalNodeMaterial {
-  const material = clothOf(new THREE.MeshStandardMaterial({ color: linear(colour), roughness: 0.95 }));
+function cloth(colour: Colour, relief: boolean): THREE.MeshPhysicalNodeMaterial {
+  const material = clothOf(new THREE.MeshStandardMaterial({ color: linear(colour), roughness: 0.95 }), null, relief);
   material.side = THREE.DoubleSide;
   return material;
 }
 
-export function buildBedroom(): Bedroom {
+/** `tier` says how fine the pictures of the lamps' shadows are, and whether cloth has its grain: as on a laptop, where nothing is said. */
+export function buildBedroom(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine): Bedroom {
   const group = new THREE.Group();
   group.name = 'bedroom';
   const floorAt = -BED_HEIGHT;
@@ -299,7 +302,7 @@ export function buildBedroom(): Bedroom {
   sky.lookAt(x + 1, windowY, windowZ);
   group.add(sky);
   // A curtain at each side of it, drawn back, hanging in folds from above the window nearly to the floor.
-  const curtain = kept(cloth([0.3, 0.31, 0.33]));
+  const curtain = kept(cloth([0.3, 0.31, 0.33], tier.relief));
   for (const [z, away] of [
     [WINDOW.from - 0.2, -1],
     [WINDOW.to + 0.2, 1]
@@ -382,11 +385,11 @@ export function buildBedroom(): Bedroom {
   // back off the walls.
   const beam = new THREE.DirectionalLight(0xffffff, 0);
   beam.castShadow = true;
-  beam.shadow.mapSize.set(2048, 2048);
+  beam.shadow.mapSize.set(2048 * tier.shadows, 2048 * tier.shadows);
   beam.shadow.bias = -0.0006;
   beam.shadow.normalBias = 0.012;
   // The moon is half a degree across, and a window's edge a few metres off is not sharp on a pillow.
-  softEdged(beam, 5);
+  softEdged(beam, 5 * tier.shadows);
   Object.assign(beam.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 0.5, far: 14 });
   beam.target.position.set(0.2, 0, 1.1);
   const glow = new THREE.SpotLight(0xffffff, 0, 0, 1.25, 1, 1.4);
@@ -395,23 +398,23 @@ export function buildBedroom(): Bedroom {
   // The sky's light comes in by the window and by nothing else, and the sky is wide: what stands
   // in its way throws a shadow with a broad soft edge, away from the window.
   glow.castShadow = true;
-  glow.shadow.mapSize.set(1024, 1024);
+  glow.shadow.mapSize.set(1024 * tier.shadows, 1024 * tier.shadows);
   glow.shadow.bias = -0.0015;
   glow.shadow.normalBias = 0.015;
   glow.shadow.camera.near = 0.3;
   glow.shadow.camera.far = 9;
   // They are worked out for the middle of its light, where the bed is, and so more finely.
   glow.shadow.focus = 0.5;
-  softEdged(glow, 8);
+  softEdged(glow, 8 * tier.shadows);
   const toBed = new THREE.SpotLight(linear(LAMP), 0, 0, 1.1, 0.7, 2);
   toBed.position.set(...BULB);
   toBed.target.position.set(0.1, 0.05, 0.25);
   toBed.castShadow = true;
-  toBed.shadow.mapSize.set(1024, 1024);
+  toBed.shadow.mapSize.set(1024 * tier.shadows, 1024 * tier.shadows);
   toBed.shadow.bias = -0.0008;
   toBed.shadow.normalBias = 0.01;
   // A lampshade is a wide light: what it throws has no hard edge.
-  softEdged(toBed, 4);
+  softEdged(toBed, 4 * tier.shadows);
   toBed.shadow.camera.near = 0.15;
   toBed.shadow.camera.far = 6;
   const about = new THREE.PointLight(linear(LAMP), 0, 0, 2);
@@ -458,7 +461,7 @@ export function buildBedroom(): Bedroom {
       const size = mattress.getSize(new THREE.Vector3());
       const middle = mattress.getCenter(new THREE.Vector3());
       const under = mattress.min.y;
-      const felt = kept(cloth([0.17, 0.165, 0.16]));
+      const felt = kept(cloth([0.17, 0.165, 0.16], tier.relief));
       const dark = kept(wood([0.06, 0.04, 0.026], [0.15, 0.1, 0.06], 0.07, 1.2, 0.5));
       // A base no wider than the mattress, so that the duvet hangs clear of it, on four feet, and a board at the head.
       const base = 0.15;

@@ -36,8 +36,9 @@ const WORN_SHEEN = 0.14;
  * The material of a cloth, from the plain one a file gives it: its colour and how dull it is are
  * kept. A garment is given its `creases`, how far each stands off the cloth, in metres: they are
  * laid on it with its grain, and what is seen of its inside, at a collar or a hem, is dark.
+ * `relief` is false for a tier that leaves the grain and the creases out: the cloth is then smooth.
  */
-export function clothOf(plain: THREE.Material, creases: THREE.Node<'float'> | null = null): THREE.MeshPhysicalNodeMaterial {
+export function clothOf(plain: THREE.Material, creases: THREE.Node<'float'> | null = null, relief = true): THREE.MeshPhysicalNodeMaterial {
   const from = plain as THREE.MeshStandardMaterial;
   const material = new THREE.MeshPhysicalNodeMaterial({ color: from.color, roughness: from.roughness, metalness: 0 });
   material.name = from.name;
@@ -47,7 +48,7 @@ export function clothOf(plain: THREE.Material, creases: THREE.Node<'float'> | nu
   material.sheen = 0.25;
   material.sheenRoughness = 0.7;
   material.sheenColor = new THREE.Color(Math.min(1, 2 * from.color.r), Math.min(1, 2 * from.color.g), Math.min(1, 2 * from.color.b));
-  material.normalNode = creases ? relieved(grainHigh().add(creases)) : grain();
+  if (relief) material.normalNode = creases ? relieved(grainHigh().add(creases)) : grain();
   // A garment is pulled into small sharp folds where a joint closes on it, and fuzz on such a fold
   // shows as a pale streak: what is worn has less of it than what lies flat.
   if (creases) material.sheen = WORN_SHEEN;

@@ -6,6 +6,8 @@ import * as THREE from 'three/webgpu';
 import { float, materialColor, mix, positionWorld, smoothstep, uniform, vec2 } from 'three/tsl';
 import { softEdged } from './shade';
 import { buildStool } from './stool';
+import { TIERS } from './tiers';
+import type { Tier } from './tiers';
 
 /** How long the lens stays open in the fitting room. */
 const EXPOSURE = 1;
@@ -45,7 +47,8 @@ export interface Studio {
   dispose(): void;
 }
 
-export function buildStudio(): Studio {
+/** `tier` says how fine the picture of the lamp's shadow is: the finest, where nothing is said. */
+export function buildStudio(tier: Pick<Tier, 'shadows'> = TIERS.fine): Studio {
   const group = new THREE.Group();
   group.name = 'studio';
 
@@ -103,7 +106,7 @@ export function buildStudio(): Studio {
   key.target.position.set(0.1, 0.3, -1.1);
   // What stands in the lamp's way throws a shadow: a sitter on the floor, a nose on a cheek.
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(2048 * tier.shadows, 2048 * tier.shadows);
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.004;
   // The shadows are worked out for the middle of the lamp's light, where the sitter is, and so
@@ -111,7 +114,8 @@ export function buildStudio(): Studio {
   key.shadow.focus = 0.62;
   // The lamp is a soft one: the edge of a nose's shadow on a cheek is some millimetres wide.
   // And wider the further its shadow falls: tight under the stool and the feet, loose where the head's shadow lies.
-  softEdged(key, 4, { about: [0, 0.2], clear: 0.45, by: 1.5 });
+  // The edge is as wide on the floor whatever the picture's cells are: in a coarser picture it is fewer of them.
+  softEdged(key, 4 * tier.shadows, { about: [0, 0.2], clear: 0.45, by: 1.5 });
   key.shadow.camera.near = 1;
   key.shadow.camera.far = 12;
 
