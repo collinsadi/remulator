@@ -1915,6 +1915,44 @@ stage's drawing of fewer pixels when frames come late is what takes that up.
 sleeper, and cannot be seen to go faster than the screen. Asking the browser what GPU it has: a list of names to
 keep, and a name says nothing of a machine that is hot.
 
+## A breath, a flush and a leg that stirs are drawn from the engine's record, by rule
+
+8 December 2026
+
+**Decided.** What the engine's record of a body says, and can be seen, is drawn:
+
+- **The chest and the abdomen,** each from its own part of the record. Each swells the body and what is worn over
+  it, outward along the surface's own way out, where the spine's joints say the chest and the belly are: by 18 mm
+  and 22 mm at the deepest breath, most where the surface faces forward and not at all at the back. One who sits
+  breathes as one who lies does. In a quiet breath the two go together; where the record has them against each
+  other, they are drawn so.
+- **The head's tilt,** the third of the head's three angles.
+- **A flush:** more of the red comes back from the skin where the file's own picture says a face flushes, as far as
+  the record says it is flushed.
+- **A limb that moves:** the leg that lies uppermost is drawn up, its thigh three tenths of the way to where it is
+  when the sleeper sits and its knee bent twice as far, so that the foot stays on the bed. It follows what it is told
+  over a third of a second. The duvet rises over that leg, and nowhere else.
+- **The duvet over a limb** is lifted near the limb and not far from it: lifted everywhere a limb's ridge reached, the
+  whole cloth came off the bed and its hem hung in the air. This holds while the sleeper turns over as well.
+
+A rehearsal goes with it: forty seconds of a body written out by rule, in the engine's own record. A breath stops, is
+fought for with chest against abdomen, and comes back with a gasp and a flush; the face twitches and the eyes dart
+under their lids; a leg is drawn up; the sleeper turns onto a side; the jaw clenches and the mouth falls open. A test
+plays it through to what the sleeper is told, and `npm run clip` films it on the stage, from the bed and from the face.
+
+**Why.** The body is the signal: what the engine says the body does is what is seen, and nothing else. The engine's
+nights have little of this yet, and the stage is to be ready for all of it. It is drawn by rule from the joints, and
+not from shapes made for each body in the asset build: a sleeper built the same way breathes without anything
+further being made for them, and a top rises with the chest under it because both follow one rule.
+
+**What is not right yet.** A breath moves the front of the trunk and nothing else: not the shoulders, not the back.
+Snoring has nothing to be seen by. While a sleeper turns over, the duvet stands in peaks over the limbs, and a hand
+can come through it. The film of a dream (the night's first REM period, at the face, with the traces) shows the face
+too small and too dark for the eyes to be seen moving under their lids.
+
+**Also considered.** Shapes for a breath made in the asset build, one for each body and each garment: more to build
+and to send, and two shapes that have to agree where one rule cannot disagree with itself.
+
 ## The stage draws fewer pixels when its frames come late, where fewer help
 
 8 December 2026
