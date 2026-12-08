@@ -12,7 +12,11 @@ const EXPOSURE = 1;
  * How strong each lamp is, in candelas. The first is some four and a half metres from the
  * sitter's head: at this strength a face is lit as a portrait is, and a navy cloth stays navy.
  */
-const LAMPS = { key: 84, board: 7.5, edge: 30, wash: 150 };
+const LAMPS = { key: 84, board: 7.5, edge: 110, wash: 150 };
+/** The colour of the floor, and of the wall that comes up off it. */
+const FLOOR = 0x3a3a3e;
+/** The wall: how far it is from the middle of its curve, how high, and how wide the curve is in which it comes up off the floor. Metres. */
+const WALL = { radius: 7, high: 9, cove: 1.1 };
 export interface Studio {
   /** What to add to a scene. */
   readonly group: THREE.Group;
@@ -36,7 +40,7 @@ export function buildStudio(): Studio {
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(40, 40),
     // Dark, as a studio's floor is, and not black: the lamp's pool of light on it is what gives the room a floor.
-    new THREE.MeshStandardNodeMaterial({ color: 0x3a3a3e, roughness: 0.92, metalness: 0 })
+    new THREE.MeshStandardNodeMaterial({ color: FLOOR, roughness: 0.92, metalness: 0 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -44,12 +48,21 @@ export function buildStudio(): Studio {
   const stool = buildStool();
   stool.group.visible = false;
 
-  // A curved wall with no corner, so the light falls away instead of meeting an edge.
+  // A curved wall with no corner, so the light falls away instead of meeting an edge. It comes
+  // up off the floor in a curve as well, and is of the floor's own colour: where the one becomes
+  // the other is not seen, and the room has a far side.
+  const sweep: THREE.Vector2[] = [];
+  for (let step = 0; step <= 16; step += 1) {
+    const turned = (step / 16) * (Math.PI / 2);
+    sweep.push(new THREE.Vector2(WALL.radius - WALL.cove + WALL.cove * Math.sin(turned), WALL.cove - WALL.cove * Math.cos(turned)));
+  }
+  sweep.push(new THREE.Vector2(WALL.radius, WALL.high));
   const wall = new THREE.Mesh(
-    new THREE.CylinderGeometry(7, 7, 9, 96, 1, true, Math.PI * 0.5, Math.PI),
-    new THREE.MeshStandardNodeMaterial({ color: 0x17171a, roughness: 1, metalness: 0, side: THREE.BackSide })
+    new THREE.LatheGeometry(sweep, 96, Math.PI * 0.5, Math.PI),
+    new THREE.MeshStandardNodeMaterial({ color: FLOOR, roughness: 0.95, metalness: 0, side: THREE.BackSide })
   );
-  wall.position.set(0, 4.5, 1.2);
+  wall.position.set(0, 0.001, 1.2);
+  wall.receiveShadow = true;
 
   // One soft lamp from the upper left, where a sitter's face will be turned to it. It is as
   // strong as lights a face, and no stronger: under more, skin burns out and a dark cloth turns pale.
