@@ -49,15 +49,17 @@ export const CREASED_AT: readonly (Crease & { joint: string; next: string; insid
 /** Where a trouser leg comes to rest: so far above the foot's joint, all the way round, whether the leg is bent or not. */
 export const RESTS = { above: 0.06, reach: 0.05, thick: 0.09, round: 1, apart: 0.016, deep: 0.003 };
 /** The waist of one who sits: so far above the hips' joints, mostly in front, as deep as the hips are bent. */
-export const WAIST = { above: 0.1, reach: 0.12, thick: 0.24, round: 0.45, apart: 0.026, deep: 0.004 };
+export const WAIST = { above: 0.1, reach: 0.12, thick: 0.24, round: 0.45, apart: 0.03, deep: 0.003 };
 /** How far a joint is turned from its rest before cloth over it begins to crease, and where it is creased in full. Radians. */
 export const CREASES = { from: 0.14, to: 0.87 };
 /**
  * No two folds are alike. They wander, in long sweeps and in short ones: by how much of the room
  * between two of them, and how many sweeps there are to a metre. One is deeper than the next, down
- * to `least` of the deepest. And there are stretches with none: so many to a metre.
+ * to `least` of the deepest. And there are stretches with none: so many to a metre. Nor are they
+ * evenly spaced: along the limb the room between two folds grows and shrinks, by `uneven` of
+ * itself, `often` times to a metre.
  */
-const WANDER = { far: 1.9, across: 5.5, near: 0.45, fine: 19, least: 0.35, patches: 6 };
+const WANDER = { far: 1.9, across: 5.5, near: 0.45, fine: 19, least: 0.35, patches: 6, uneven: 0.9, often: 13 };
 
 /** How far a joint is bent, as a number that can be told again: not at all, to begin with. */
 export const unbent = () => uniform(0);
@@ -90,7 +92,11 @@ export function creased(bends: readonly Bend[]): THREE.Node<'float'> {
     const facing = smoothstep(-0.35, 0.6, side)
       .mul(1 - bend.round)
       .add(bend.round);
-    const fold = run.div(bend.apart).add(wander);
+    // The room between two folds is not the same all the way along the limb.
+    const fold = run
+      .div(bend.apart)
+      .add(wander)
+      .add(mx_noise_float(vec3(run.mul(WANDER.often), far.mul(3), bend.at[0] * 17.3)).mul(WANDER.uneven));
     // Folds finer than the picture can show are left out by degrees.
     const shown = float(1).sub(fwidth(fold).mul(1.5).sub(0.35).clamp(0, 1));
     const depth = hash(fold.floor().add(bend.at[0] * 91.7))
