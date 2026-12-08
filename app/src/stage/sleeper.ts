@@ -723,7 +723,10 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     scene.updateMatrixWorld(true);
     chest.getWorldPosition(place);
     bed.scene.worldToLocal(place);
-    bed.setBreath(breath, [place.x, place.z]);
+    // And over the abdomen, wherever that is: it has its own part of a breath, and the duvet shows it.
+    const low = joints.get('spine04') ?? chest;
+    bed.scene.worldToLocal(low.getWorldPosition(axis));
+    bed.setBreath(breath, [place.x, place.z], bellyFull.value, [axis.x, axis.z]);
     // Lying still, the duvet has the shape that was made for the pose. On the way between two it has neither.
     const turning = other ? Math.max(0, Math.min(1, share / TAKES_UP, (1 - share) / TAKES_UP)) : 0;
     // And where a leg is drawn up under it, the duvet lies over that leg as it now is, and keeps its shape everywhere else.

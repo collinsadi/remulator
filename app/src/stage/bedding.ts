@@ -20,6 +20,15 @@ import { clothOf } from './cloth';
 export const LIFT = 0.012;
 const REACH = 0.3;
 /**
+ * The duvet rises over the chest and over the abdomen, each as full as it is: in a quiet breath
+ * together, and one against the other in a struggle for breath. The two swells run into each
+ * other, so each is given this much of the whole lift: together they come to about all of it.
+ * The abdomen's is the larger, as its rise is, and reaches less far.
+ */
+const OF_CHEST = 0.6;
+const OF_BELLY = 0.73;
+const REACH_BELLY = 0.24;
+/**
  * How much of the shade in a bed's pictures is taken off the light from all round. The pictures
  * are worked out as if that light came evenly from the whole sky, and a room's does not: some of
  * it comes back up off the bed itself.
@@ -57,8 +66,11 @@ export interface Bed {
    * every way it was asked for.
    */
   setPose(name: string, toward?: string, by?: number): boolean;
-  /** Lifts the duvet over the chest: how full the chest is, from 0 to 1, and where it is on the bed (X and Z). */
-  setBreath(full: number, chest: readonly [x: number, z: number]): void;
+  /**
+   * Lifts the duvet over the chest and over the abdomen: how full each is, from 0 to 1, and where
+   * each is on the bed (X and Z). With nothing said of the abdomen it is as the chest is, and under it.
+   */
+  setBreath(full: number, chest: readonly [x: number, z: number], belly?: number, abdomen?: readonly [x: number, z: number]): void;
   /**
    * Holds the duvet up over the pieces of a sleeper who is moving under it: `by` is how far, from
    * 0 (the duvet keeps the shape it has) to 1 (it lies over every piece). No more than PIECES are heeded.
@@ -110,6 +122,9 @@ export async function loadBed(address: string, manager?: THREE.LoadingManager, r
   const mattress = new THREE.Box3();
   const lift = uniform(0);
   const chest = uniform(new THREE.Vector2());
+  // And over the abdomen, which has its own part of a breath.
+  const liftBelly = uniform(0);
+  const abdomen = uniform(new THREE.Vector2());
   // The pieces the duvet is held up by: for each, its two ends and how thick it is. One that is not there is far below the bed.
   const BELOW = -100;
   const under = Array.from({ length: PIECES }, () => ({
@@ -168,14 +183,26 @@ export async function loadBed(address: string, manager?: THREE.LoadingManager, r
       const high = positionLocal.y.add(rise.mul(held));
       // Most over the chest, and less the further from it: a breath is a low swell, and has no edge.
       const from = positionLocal.xz.sub(chest);
-      const swell = lift.mul(
-        exp(
-          from
-            .dot(from)
-            .div(REACH * REACH)
-            .negate()
+      const fromBelly = positionLocal.xz.sub(abdomen);
+      const swell = lift
+        .mul(
+          exp(
+            from
+              .dot(from)
+              .div(REACH * REACH)
+              .negate()
+          )
         )
-      );
+        .add(
+          liftBelly.mul(
+            exp(
+              fromBelly
+                .dot(fromBelly)
+                .div(REACH_BELLY * REACH_BELLY)
+                .negate()
+            )
+          )
+        );
       material.positionNode = vec3(positionLocal.x, high.add(swell), positionLocal.z);
     }
     if (mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
@@ -269,9 +296,11 @@ export async function loadBed(address: string, manager?: THREE.LoadingManager, r
           mesh.morphTargetInfluences![place] = (pose === name ? 1 - by : 0) + (pose === toward ? by : 0);
       return true;
     },
-    setBreath(full, [x, z]) {
-      lift.value = LIFT * full;
+    setBreath(full, [x, z], belly = full, [bellyX, bellyZ] = [x, z]) {
+      lift.value = LIFT * OF_CHEST * full;
       chest.value.set(x, z);
+      liftBelly.value = LIFT * OF_BELLY * belly;
+      abdomen.value.set(bellyX, bellyZ);
     },
     top(x, z) {
       const first = topIn(lain.name, x, z);
