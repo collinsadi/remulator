@@ -64,7 +64,7 @@ const DULLER = 1.12;
 /** What comes through thin flesh from a lamp behind it, in red, green and blue. */
 const THROUGH = [0.85, 0.2, 0.1] as const;
 /** The most of it, seen straight along the lamp's light: an ear with a lamp behind it glows, and is no lamp itself. */
-const THROUGH_MOST = 0.3;
+const THROUGH_MOST = 0.2;
 /** How many times what skin reflects it lets through, up to all of it: skin that reflects a quarter of the light is fair enough to let all of it through. */
 const THROUGH_FAIR = 4;
 
