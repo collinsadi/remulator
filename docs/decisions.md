@@ -2192,3 +2192,44 @@ costs what it did.
 **Also considered.** Taking the triangles of the skull out of the skin's own list while the head is looked into:
 no skin to work out at all there, and an edge that follows the triangles, where the cut is a line drawn at a
 height.
+
+## Glass over the scene is asked to look, and is never taken down for it
+
+8 December 2026
+
+**Decided.** The glass over the scene keeps a picture of what is behind it, and is asked to take a new one when the
+scene has changed: eight times a second while something in the scene is seen to move, once a second while the
+sleeper only breathes, and once more when a movement has ended on a frame that was not looked at. The asking is
+the glass kit's own lighter way of being told that what lies under still glass has changed. Nothing about a
+piece of glass is changed for it, and no piece of glass is taken down while a night plays.
+
+This replaces the way of "The glass looks at a scene that only breathes once a second", which kept the once a
+second and got it by the wrong means.
+
+**Why.** While a night played, the interface flickered. A night was played in a real window on the machine it was
+seen on, and filmed: the brightness of the transport bar stepped a hundred times in a minute, in pairs a frame or
+two apart, once a second. The glass kit has a setting that makes a layer look on every frame. The once-a-second
+look had been made by turning that setting on for a moment each second, and the kit takes a layer down and puts it
+up again whenever the setting changes: for a frame or two each piece of glass was its plain stand-in. Nine pieces
+of glass, twice a second.
+
+Asked instead, the glass does not blink: the same film shows no step in a minute, at the speed of a clock and at
+thirty times it. It also costs less. Taking nine layers down and up twice a second had been most of what the
+page's own thread did for the glass, and the first way of asking that was tried (telling each piece of glass to
+measure itself again) cost more still: glass told that goes on drawing, and takes eight pictures a second. Told
+that what is under it has scrolled, it takes one.
+
+**How it is held.** `npm run soak` counts how often a piece of glass over the scene is taken down while the night
+plays, and fails on any. On the commit before this one it counts over a thousand in a minute. It can be run at
+speed and in a larger window (`-- --speed 30`, `-- --size 2560x1440`), where the rows about frames are told and not
+judged: the frame's budget is for a window of 1440 by 900.
+
+**What is not right yet.** While something moves, the glass's picture of the scene is up to an eighth of a second
+old: seen through frosted glass during a camera's move, not seen to lag, but it is not every frame. The film was
+made in the largest window this machine's own screen has (1470 by 836 at two device pixels); a window wider than
+the screen can be emulated, and the film of one is not to be trusted: its pictures are not what a screen would show.
+
+**Also considered.** Leaving the glass looking on every frame for as long as a scene is shown: no setting changes,
+and a third of the frames of a playing night were lost to it, which is why it was given up in the first place.
+Never looking at a scene that only breathes: the cheapest, and the glass would show the room as it was before the
+lamp went out for as long as nothing else moved.
