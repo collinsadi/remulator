@@ -4,5 +4,5 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "policy.ts", "tests"]
+  "include": ["vite.config.ts", "policy.ts", "unpacker.ts", "tests"]
 }

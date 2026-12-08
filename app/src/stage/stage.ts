@@ -31,6 +31,7 @@ import {
   turned
 } from './framing';
 import type { Framing, Free, Limits, Orbit, Room, View } from './framing';
+import { picturesFor } from './files';
 import type { Hair } from './hair';
 import { AT_FIRST, paced } from './pace';
 import { marksOf } from './sites';
@@ -287,6 +288,8 @@ export async function createStage({
     trackTimestamp: measure
   });
   await renderer.init();
+  // A sleeper's packed pictures are unpacked to what this renderer's graphics card can keep.
+  picturesFor(renderer);
   // A machine that has no tier yet is measured for one, before anything of the scene is made.
   let given = tier;
   let took: number | null = null;

@@ -8,6 +8,7 @@ import { brainOn } from '../stage/brain';
 import { daylightAt, openedFor } from '../stage/daylight';
 import { LIMITS, TURNED, bedside, eyesOn, faceOn, held, longer, overShoulder, portrait, roomOf, sideOn, turned } from '../stage/framing';
 import type { Framing } from '../stage/framing';
+import { picturesFor } from '../stage/files';
 import { loadSleeper } from '../stage/sleeper';
 import { buildStool } from '../stage/stool';
 import { buildStudio } from '../stage/studio';
@@ -21,6 +22,7 @@ const shot = shotOf(location.search);
 
 const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: shot.webgl || !('gpu' in navigator) });
 await renderer.init();
+picturesFor(renderer);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 

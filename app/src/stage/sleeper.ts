@@ -44,7 +44,7 @@ import type { LidEye } from './lids';
 import { skinOf } from './skin';
 import { TIERS } from './tiers';
 import type { Tier } from './tiers';
-import { descriptionReader } from './files';
+import { descriptionReader, pictureOf } from './files';
 
 const RADIANS = Math.PI / 180;
 /** The materials of what a sleeper wears, by the names a sleeper's file gives them. */
@@ -246,8 +246,12 @@ const TONED = { least: 0.45, most: 1.6 };
  * each as a share, counted over a small copy of it and only where there is skin (a picture's
  * unused corners are black). Nothing where there is no picture.
  */
-function toneOf(image: CanvasImageSource | undefined): [number, number, number] | null {
-  if (!image) return null;
+function toneOf(material: THREE.MeshStandardMaterial): [number, number, number] | null {
+  // A picture that is sent packed cannot be read here: its tone was read when it was packed, and is said with it.
+  const said = (material.userData as { tone?: unknown }).tone;
+  if (Array.isArray(said) && said.length === 3 && said.every((part) => typeof part === 'number')) return said as [number, number, number];
+  const image = material.map?.image as CanvasImageSource | undefined;
+  if (!image || (material.map as THREE.CompressedTexture).isCompressedTexture) return null;
   const size = 64;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -444,12 +448,13 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       (node.userData as { skin?: { thickness?: string; flush?: string; relief?: string; reliefDeep?: number } }).skin ?? {};
     const numbers = (name: string | undefined): Promise<THREE.Texture | null> =>
       name
-        ? new THREE.TextureLoader(manager)
-            .loadAsync(beside(name))
+        ? pictureOf(beside(name), manager)
             .then((picture) => {
-              // Numbers and not colours, laid out as the file's own pictures are.
-              picture.colorSpace = THREE.NoColorSpace;
-              picture.flipY = false;
+              // Numbers and not colours, laid out as the file's own pictures are. A packed picture says so itself.
+              if (!(picture as THREE.CompressedTexture).isCompressedTexture) {
+                picture.colorSpace = THREE.NoColorSpace;
+                picture.flipY = false;
+              }
               return picture;
             })
             .catch(() => null)
@@ -471,8 +476,7 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
           if (lids && told.length) material.positionNode = lidsOverCorneas(told);
           mesh.material = material;
           if (mesh.isSkinnedMesh) heads.push({ node, skin: mesh, material });
-          const picture = (plain as THREE.MeshStandardMaterial).map?.image as CanvasImageSource | undefined;
-          headTone ??= toneOf(picture);
+          headTone ??= toneOf(plain as THREE.MeshStandardMaterial);
           light ??= headTone && 0.2126 * headTone[0] + 0.7152 * headTone[1] + 0.0722 * headTone[2];
         })
       );
@@ -485,7 +489,7 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
   scene.traverse((node) => {
     const mesh = node as THREE.Mesh;
     if (mesh.isMesh && (mesh.material as THREE.Material).name === 'body') {
-      const own = toneOf((mesh.material as THREE.MeshStandardMaterial).map?.image as CanvasImageSource | undefined);
+      const own = toneOf(mesh.material as THREE.MeshStandardMaterial);
       const tone =
         headTone && own
           ? ([0, 1, 2].map((part) => Math.min(TONED.most, Math.max(TONED.least, headTone![part]! / own[part]!))) as [

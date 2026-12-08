@@ -1,4 +1,4 @@
-import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { contentSecurityPolicy, securityHeaders } from './policy.ts';
+import { basisFile, workerText } from './unpacker.ts';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -121,12 +122,63 @@ function builtAssets(): Plugin {
   };
 }
 
+/**
+ * What unpacks a sleeper's KTX2 pictures in the browser, as files of the site's own at `/ktx2/`:
+ * the worker that the 3D library makes for it, and the transcoder that worker runs. The library
+ * would put the worker together in the page, from text, and start it from there; the page's
+ * policy allows no worker but one of the site's own files, so the text is written out here, when
+ * the site is built, and served while developing. `unpacker.ts` says what the text is.
+ */
+function picturesWorker(mode: string): Plugin {
+  let text: string | null = null;
+  const worker = async (): Promise<string> => {
+    const { KTX2Loader } = (await import('three/addons/loaders/KTX2Loader.js')) as unknown as {
+      KTX2Loader: Parameters<typeof workerText>[0];
+    };
+    return (text ??= workerText(KTX2Loader));
+  };
+  let into: string | null = null;
+  return {
+    name: 'remulator:pictures-worker',
+    configResolved(config) {
+      into = config.command === 'build' ? join(config.root, config.build.outDir, 'ktx2') : null;
+    },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const url = (request.url ?? '').split('?')[0];
+        if (url === '/ktx2/worker.js')
+          void worker().then((made) => {
+            response.setHeader('Content-Type', 'text/javascript');
+            response.end(made);
+          });
+        else if (url === '/ktx2/basis_transcoder.wasm') {
+          response.setHeader('Content-Type', 'application/wasm');
+          createReadStream(basisFile('basis_transcoder.wasm')).pipe(response);
+        } else next();
+      });
+    },
+    async closeBundle() {
+      // The site is sent them only where a sleeper's pictures are packed that way: the pack step's table says whether any is.
+      const table = here('../tools/assets/packing.json');
+      const any =
+        existsSync(table) &&
+        Object.values((JSON.parse(readFileSync(table, 'utf8')) as { pictures?: Record<string, string> }).pictures ?? {}).some(
+          (how) => how !== 'png'
+        );
+      if (!into || (!any && mode !== 'bench')) return;
+      mkdirSync(into, { recursive: true });
+      writeFileSync(join(into, 'worker.js'), await worker());
+      copyFileSync(basisFile('basis_transcoder.wasm'), join(into, 'basis_transcoder.wasm'));
+    }
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   // Relative paths, so the build works at a domain root and in a sub-folder alike.
   base: './',
   // Pages, and not one application: an address with no page behind it is not found, as on a static host.
   appType: 'mpa',
-  plugins: [react(), tailwindcss(), studioAddress(), pagePolicy(), typefaceAhead(), builtAssets()],
+  plugins: [react(), tailwindcss(), studioAddress(), pagePolicy(), typefaceAhead(), builtAssets(), picturesWorker(mode)],
   resolve: {
     alias: { '@': here('./src') }
   },
