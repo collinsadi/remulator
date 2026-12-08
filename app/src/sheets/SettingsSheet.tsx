@@ -2,8 +2,10 @@
 import { MODEL_VERSION } from '@remulator/engine';
 import { useEffect, useState } from 'react';
 import { choosePlainControls, glassCannotBeDrawn } from '@/lib/plain-look';
+import { keepTier, useKeptTier } from '@/lib/tier';
 import { canRemember, forgetEverything, setSingleKeys, singleKeysOn } from '@/lib/visited';
-import { Row, SwitchRow } from '@/ui/controls';
+import { TIER_NAMES, TIER_WORDS } from '@/stage/tiers';
+import { ChoiceRow, Row, SwitchRow } from '@/ui/controls';
 import { Sheet } from '@/ui/Sheet';
 
 interface SettingsSheetProps {
@@ -24,6 +26,8 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide }: SettingsS
   const [forgotten, setForgotten] = useState(false);
   // Whether the moving scene could be drawn here: asked of the page each time the sheet is shown.
   const still = open && document.querySelector('[data-stage]')?.getAttribute('data-stage') === 'still';
+  // How finely the scene is drawn: what this computer was measured for, until a visitor chooses.
+  const tier = useKeptTier();
   // The engine checks itself when the sheet is first opened: it takes a moment, and is the same ever after.
   const [print, setPrint] = useState<string | null>(null);
   useEffect(() => {
@@ -68,6 +72,19 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide }: SettingsS
             Load it again
           </button>
         </p>
+      )}
+      {tier && !still && (
+        <ChoiceRow
+          label="The scene’s detail"
+          does={
+            tier.by === 'measured'
+              ? `How finely the sleeper and the room are drawn. ${TIER_WORDS[tier.tier]} was chosen for this computer by measuring it.`
+              : 'How finely the sleeper and the room are drawn. Less detail is easier on a computer that runs hot or slow.'
+          }
+          value={tier.tier}
+          options={TIER_NAMES.map((name) => ({ value: name, label: TIER_WORDS[name] }))}
+          onChange={(next) => keepTier({ tier: next, by: 'chosen' })}
+        />
       )}
       <SwitchRow
         label="Single keys"

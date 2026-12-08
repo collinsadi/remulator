@@ -15,6 +15,7 @@ import {
   tellArrival
 } from './asked';
 import type { AskedSleeper } from './asked';
+import { keepTier, keptTier, onTier } from '@/lib/tier';
 import { handOn } from './hand';
 import { labelBand } from './labels';
 import type { Stage, StageOptions } from './stage';
@@ -55,6 +56,24 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
   // The scene is made again, on a canvas of its own, each time the GPU is taken from the page.
   const [life, setLife] = useState(0);
   const lives = useRef(0);
+  // And whenever a visitor chooses another tier to draw it at. A machine with none is measured for one, once.
+  const [tier, setTier] = useState(() => keptTier()?.tier ?? null);
+  // The tier the scene on show is drawn at, whoever gave it.
+  const drawnAt = useRef(tier);
+  useEffect(
+    () =>
+      onTier(() => {
+        const kept = keptTier();
+        // What the measurement gives is drawn at already: only a visitor's choice of another makes the scene again.
+        if (kept?.by !== 'chosen' || kept.tier === drawnAt.current) return;
+        drawnAt.current = kept.tier;
+        // The still is shown while it is made, as it is when a page opens.
+        setShowing('poster');
+        setSettled(false);
+        setTier(kept.tier);
+      }),
+    []
+  );
 
   useEffect(() => {
     const element = canvas.current!;
@@ -83,16 +102,25 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     Promise.all([import('./stage'), import('./scene-copy')])
       .then(async ([{ createStage }, { keepSceneCopy }]) => {
         // An address that asks for it has the GPU's time for each frame kept, for the command that measures it.
+        // The tier a visitor chose, or the one this machine was given before: with neither, the stage measures.
+        const drawAt = tier ?? keptTier()?.tier;
         const made = await createStage({
           canvas: element,
           populate,
           measure: new URLSearchParams(location.search).has('measure'),
+          ...(drawAt ? { tier: drawAt } : {}),
+          // A machine that was measured keeps what it was given: the next visit does not measure again.
+          onTier: (given) => {
+            drawnAt.current = given;
+            keepTier({ tier: given, by: 'measured' });
+          },
           // The GPU was taken from the page: the still is shown again, and the scene made again under it.
           onLost: () => {
             if (left) return;
-            setShowing('still');
             setSettled(false);
-            if (lives.current >= MADE_AGAIN) return;
+            // The still stands in for good once the scene has been made again as often as it will be.
+            if (lives.current >= MADE_AGAIN) return setShowing('still');
+            setShowing('poster');
             lives.current += 1;
             setLife(lives.current);
           }
@@ -211,7 +239,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       element.stage = undefined;
       stage?.dispose();
     };
-  }, [motion, populate, seated, life]);
+  }, [motion, populate, seated, life, tier]);
 
   return (
     <div
@@ -229,7 +257,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       {/* What the glass reads: a copy of each finished frame. It lies under the scene, never seen. */}
       <canvas ref={copy} aria-hidden className={`absolute inset-0 size-full ${settled ? '' : 'opacity-0'}`} />
       <canvas
-        key={life}
+        key={`${life} ${tier ?? ''}`}
         ref={canvas}
         aria-hidden
         data-own-context=""

@@ -7,6 +7,7 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 import { GlassLayer } from '@/components/liquid-glass';
 import { GLASS_TINT } from '@/lib/surfaces';
+import { useTintedGlass } from '@/lib/tier';
 import { useSceneMoving } from '@/stage/activity';
 
 // What a host looks like before the glass draws, and for good when the plain look is on.
@@ -25,9 +26,11 @@ interface SurfaceProps extends HTMLAttributes<HTMLDivElement> {
 /** One body of glass that holds a cluster of controls. It stays still under the pointer. */
 export function SceneGlass({ children, tint = GLASS_TINT.symbols, blur = 4, live, className = '', ...rest }: SurfaceProps) {
   const moving = useSceneMoving();
+  // A tier that cannot afford the scene behind its glass has tinted glass, which looks at nothing.
+  const tinted = useTintedGlass();
   return (
     <div data-glass-host="" className={`relative isolate ${PLAIN} ${className}`} {...rest}>
-      <GlassLayer material="clear" tint={tint} blur={blur} live={live ?? moving} swell={false} />
+      <GlassLayer material={tinted ? 'tinted' : 'clear'} tint={tint} blur={blur} live={!tinted && (live ?? moving)} swell={false} />
       {children}
     </div>
   );
@@ -46,6 +49,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  */
 export function SceneGlassButton({ children, tint = GLASS_TINT.symbols, live, className = '', type = 'button', ...rest }: ButtonProps) {
   const moving = useSceneMoving();
+  const tinted = useTintedGlass();
   return (
     <button
       type={type}
@@ -53,7 +57,7 @@ export function SceneGlassButton({ children, tint = GLASS_TINT.symbols, live, cl
       className={`relative isolate inline-grid size-12 shrink-0 place-items-center rounded-full text-fg aria-pressed:text-accent ${PLAIN} ${className}`}
       {...rest}
     >
-      <GlassLayer material="clear" tint={tint} live={live ?? moving} pull={false} />
+      <GlassLayer material={tinted ? 'tinted' : 'clear'} tint={tint} live={!tinted && (live ?? moving)} pull={false} />
       {children}
     </button>
   );
