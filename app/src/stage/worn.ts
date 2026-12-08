@@ -8,7 +8,7 @@ import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { float, fwidth, sin, uv } from 'three/tsl';
 import { landing, siteDirections } from '@remulator/engine';
-import type { FitState } from '@remulator/engine';
+import type { ContactState, FitState } from '@remulator/engine';
 import { BAND, bandOn, placer } from './band';
 import type { Electrode, Seat, Shape, WornBand } from './band';
 import { clothOf } from './cloth';
@@ -22,6 +22,13 @@ const UNDER_BOX = 'Fpz';
 const BOX = { long: 0.04, tall: 0.016, deep: 0.0075, round: 0.0036 };
 /** The ribs of the knit: how many lie across the whole way round the strip's section, outside and in, and how high one stands, in metres. */
 const RIBS = { across: 44, high: 0.00016 };
+/**
+ * How an electrode touches the head is told by the shape of the mark over it, as it is beside a
+ * trace: a ring that is filled for a good contact, half filled for a fair one and empty for a
+ * poor one, and a cross for an electrode that is off the head. One of which nothing is known is
+ * drawn as good.
+ */
+export type Touching = Readonly<Record<string, ContactState>>;
 /** The ring of thread over an electrode: its radius and the thread's, in metres. */
 const RING = { radius: 0.005, thread: 0.0007 };
 /** Held over the head before it settles: so much higher, in metres, and so much larger. */
@@ -34,6 +41,8 @@ export interface Worn {
   set(band: WornBand): void;
   /** How far the band has settled onto the head: from 0, held over it, to 1, on it. */
   settle(share: number): void;
+  /** Says how each electrode touches the head, by the place it listens at: the mark over it takes that shape. */
+  touch(touching: Touching | null): void;
   dispose(): void;
 }
 
@@ -97,8 +106,22 @@ export function buildWorn(centre: readonly [number, number, number]): Worn {
   const strip = new THREE.Mesh(new THREE.BufferGeometry(), knit);
   const box = new THREE.Mesh(new RoundedBoxGeometry(BOX.long, BOX.tall, BOX.deep, 4, BOX.round), shell);
   const ring = new THREE.TorusGeometry(RING.radius, RING.thread, 8, 40);
+  // What fills a ring: all of it, or the half toward the back of the band. And the two bars of a cross.
+  const whole = new THREE.CircleGeometry(RING.radius * 0.62, 28);
+  const half = new THREE.CircleGeometry(RING.radius * 0.62, 16, Math.PI / 2, Math.PI);
+  const bar = new THREE.BoxGeometry(RING.radius * 2.3, RING.thread * 1.9, RING.thread);
   let tabs: THREE.Mesh[] = [];
-  let rings: THREE.Mesh[] = [];
+  let marks: { place: string; mark: THREE.Group; parts: Record<'ring' | 'whole' | 'half' | 'cross', THREE.Object3D> }[] = [];
+  let touching: Touching | null = null;
+  const shape = (): void => {
+    for (const { place, parts } of marks) {
+      const state = touching?.[place] ?? 'good';
+      parts.ring.visible = state !== 'off';
+      parts.whole.visible = state === 'good';
+      parts.half.visible = state === 'fair';
+      parts.cross.visible = state === 'off';
+    }
+  };
   lying.add(strip, box);
   for (const part of [strip, box]) {
     part.castShadow = true;
@@ -122,20 +145,40 @@ export function buildWorn(centre: readonly [number, number, number]): Worn {
         tab.frustumCulled = false;
         return tab;
       });
-      for (const old of rings) old.removeFromParent();
-      rings = [];
+      for (const old of marks) old.mark.removeFromParent();
+      marks = [];
       // The box stands on the band: half its depth out from the band's face.
       seated(box, band.box, BOX.deep / 2 - 0.0006);
       for (const electrode of band.electrodes) {
         // The electrode the others are measured against is under the box, and has no ring of its own.
         if (electrode.place === UNDER_BOX) continue;
-        const mark = new THREE.Mesh(ring, thread);
+        const mark = new THREE.Group();
         mark.name = `electrode ${electrode.place}`;
-        mark.frustumCulled = false;
+        const cross = new THREE.Group();
+        for (const lean of [Math.PI / 4, -Math.PI / 4]) {
+          const one = new THREE.Mesh(bar, thread);
+          one.rotation.z = lean;
+          cross.add(one);
+        }
+        const parts = {
+          ring: new THREE.Mesh(ring, thread),
+          whole: new THREE.Mesh(whole, thread),
+          half: new THREE.Mesh(half, thread),
+          cross
+        };
+        // What fills the ring lies just off the cloth, so that it is not drawn in the cloth's own place.
+        parts.whole.position.z = parts.half.position.z = 0.00015;
+        mark.add(parts.ring, parts.whole, parts.half, parts.cross);
+        mark.traverse((part) => (part.frustumCulled = false));
         seated(mark, electrode, RING.thread * 0.4);
-        rings.push(mark);
+        marks.push({ place: electrode.place, mark, parts });
       }
-      lying.add(...tabs, ...rings);
+      lying.add(...tabs, ...marks.map((one) => one.mark));
+      shape();
+    },
+    touch(next) {
+      touching = next;
+      shape();
     },
     settle(share) {
       const left = 1 - Math.min(1, Math.max(0, share));
@@ -148,7 +191,7 @@ export function buildWorn(centre: readonly [number, number, number]): Worn {
     dispose() {
       strip.geometry.dispose();
       box.geometry.dispose();
-      ring.dispose();
+      for (const made of [ring, whole, half, bar]) made.dispose();
       for (const tab of tabs) tab.geometry.dispose();
       for (const material of materials) material.dispose();
     }
