@@ -38,7 +38,7 @@ export interface Daylight {
 const MOON: Colour = [0.56, 0.7, 1];
 const SUN_LOW: Colour = [1, 0.5, 0.26];
 const SUN_HIGH: Colour = [1, 0.93, 0.84];
-const MOON_STRENGTH = 1.5;
+const MOON_STRENGTH = 3.2;
 const SUN_STRENGTH = 9;
 
 /** The sky by how high the sun is, in degrees: its colour, how strong its light is, and how long the lens stays open for it. */
