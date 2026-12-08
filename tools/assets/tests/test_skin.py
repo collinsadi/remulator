@@ -52,7 +52,7 @@ def test_each_part_of_the_face_has_its_own_blood_and_pigment(head):
     assert lips[2] < nose[2] < 0 and cheek[3] > 0.8 > ear[3] > nose[3] > lips[3]
     assert ear[4] == pytest.approx(parts[:, 4].min())
     # The lips are laid over the region of the mouth they lie in, and are not lost under it.
-    assert lips[0] > 0.9
+    assert lips[0] == pytest.approx(skin.PARTS["upper_lip"][0]) and lips[0] > 5 * skin.PARTS["upper_lip_region"][0]
     # A vertex that is in no part is plain skin: the back of the head.
     behind = head.vertices[:, 2] < -0.05
     assert np.array_equal(np.unique(parts[behind], axis=0), [[0.0, 0.0, 0.0, 0.0, 1.0]])
@@ -71,10 +71,11 @@ def test_the_skin_is_its_tone_with_the_face_showing_through(head, layout, made):
         return float(light[0] / light[1])
 
     lips, cheeks = where(head, layout, "upper_lip", "lower_lip"), where(head, layout, "left_cheek_region", "right_cheek_region")
-    assert redness(lips) > 1.25 * redness(cheeks) and redness(cheeks) > 1.1 * redness(plain)
-    # Round the eyes the skin is darker than on the cheeks.
+    assert redness(lips) > 1.1 * redness(cheeks) and redness(cheeks) > 1.1 * redness(plain)
+    # Round the eyes the skin is a little darker than on the cheeks: more, and it is a bruise.
     eyes = where(head, layout, "left_orbital_region", "right_orbital_region")
-    assert made.colour[eyes].sum(axis=1).mean() < 0.95 * made.colour[cheeks].sum(axis=1).mean()
+    cheek_light, eye_light = made.colour[cheeks].sum(axis=1).mean(), made.colour[eyes].sum(axis=1).mean()
+    assert 0.96 * cheek_light < eye_light < 0.99 * cheek_light
     # The lining of the mouth is not skin: it is the same wet red on any sleeper.
     lining = where(head, layout, "mouth_sock")
     assert np.abs(made.colour[lining].mean(axis=0) - skin.for_a_screen(skin.LINING)).max() < 2

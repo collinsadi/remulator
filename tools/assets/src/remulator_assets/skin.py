@@ -46,17 +46,17 @@ PARTS: dict[str, tuple[float, float, float, float, float]] = {
     "right_cheek_region": (0.30, 0.00, 0.00, 1.0, 1.0),
     "left_zygomatic_region": (0.22, 0.00, -0.04, 0.9, 1.0),
     "right_zygomatic_region": (0.22, 0.00, -0.04, 0.9, 1.0),
-    "left_infraorbital_region": (0.10, 0.12, 0.00, 0.5, 0.8),
-    "right_infraorbital_region": (0.10, 0.12, 0.00, 0.5, 0.8),
+    "left_infraorbital_region": (0.10, 0.05, 0.00, 0.5, 0.8),
+    "right_infraorbital_region": (0.10, 0.05, 0.00, 0.5, 0.8),
     "chin_region": (0.14, 0.03, -0.03, 0.3, 1.0),
     "upper_lip_region": (0.08, 0.07, 0.00, 0.3, 0.8),
     "lower_lip_region": (0.08, 0.05, 0.00, 0.3, 0.8),
     "nose_region": (0.26, 0.04, -0.12, 0.6, 0.45),
-    "left_orbital_region": (0.16, 0.26, -0.04, 0.1, 0.35),
-    "right_orbital_region": (0.16, 0.26, -0.04, 0.1, 0.35),
+    "left_orbital_region": (0.16, 0.12, -0.04, 0.1, 0.35),
+    "right_orbital_region": (0.16, 0.12, -0.04, 0.1, 0.35),
     "ears": (0.34, 0.08, 0.04, 0.7, 0.12),
-    "upper_lip": (1.00, -0.50, -0.14, 0.5, 0.5),
-    "lower_lip": (1.00, -0.50, -0.14, 0.5, 0.5),
+    "upper_lip": (0.60, -0.20, -0.14, 0.5, 0.5),
+    "lower_lip": (0.60, -0.20, -0.14, 0.5, 0.5),
 }
 # How dull skin is where nothing is said of it, from 0 (a mirror) to 1 (chalk).
 DULL = 0.56
