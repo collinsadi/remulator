@@ -26,6 +26,7 @@ import {
   overShoulder,
   portrait,
   roomOf,
+  sameFree,
   sideOn,
   turned
 } from './framing';
@@ -356,17 +357,17 @@ export async function createStage({
       if (room === 'bedroom' && mattress) {
         composed =
           view === 'face'
-            ? faceOn(at, TURNED[lies] ?? 0, free, lens)
+            ? faceOn(at, TURNED[lies] ?? 0, free, lens, camera.aspect)
             : view === 'shoulder'
               ? overShoulder(at, free)
-              : bedside({ min: mattress.min.toArray(), max: mattress.max.toArray() }, free, lens, camera.aspect);
+              : bedside({ min: mattress.min.toArray(), max: mattress.max.toArray() }, free, lens, camera.aspect, at);
       } else if (view === 'eyes') {
         // Midway between the two eyes, wherever the head has them just now.
         const [left, right] = [sleeper.joints.get('left_eye'), sleeper.joints.get('right_eye')];
         if (left && right) head.copy(left.getWorldPosition(head)).add(right.getWorldPosition(eye)).multiplyScalar(0.5);
         composed = eyesOn([head.x, head.y, head.z], free, lens);
       } else {
-        composed = view === 'side' ? sideOn(at, free, lens) : portrait(at, free, lens);
+        composed = view === 'side' ? sideOn(at, free, lens) : portrait(at, free, lens, camera.aspect);
       }
       limits = LIMITS[view];
       orbit = held(orbit, composed, limits);
@@ -1003,7 +1004,7 @@ export async function createStage({
     },
     setFree(next) {
       const now = next ?? STILL;
-      if (now.top === free.top && now.bottom === free.bottom) return;
+      if (sameFree(now, free)) return;
       free = now;
       closes = CLOSES_IN;
       compose(false);

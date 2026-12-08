@@ -12,10 +12,66 @@
 // the head's joint over the origin, the feet toward +Z, the sleeper's left toward +X. The window
 // and the lamp are at -X, so the bed is looked at from +X, with the light beyond it.
 
+/**
+ * What stands along the top of the window, over the scene, without covering it from side to
+ * side: the page's name at the left, and a row of buttons at the right.
+ */
+export interface Bar {
+  /** How far down it reaches, as a share of the window's height. */
+  bottom: number;
+  /** How far in from the left the name reaches, and where the buttons begin, as shares of the window's width. */
+  left: number;
+  right: number;
+}
+
 /** The part of the window that nothing covers, as shares of its height: where it begins and where it ends, from the top. */
 export interface Free {
   top: number;
   bottom: number;
+  /** What stands along the top of that part, if anything does: what is looked at is kept from under it. */
+  bar?: Bar | null;
+}
+
+/** True of two free parts that are the same part, with the same things along its top. */
+export const sameFree = (one: Free, other: Free): boolean =>
+  one.top === other.top &&
+  one.bottom === other.bottom &&
+  one.bar?.bottom === other.bar?.bottom &&
+  one.bar?.left === other.bar?.left &&
+  one.bar?.right === other.bar?.right;
+
+/**
+ * Where the free part begins for something that lies from `from` to `to` of the window's width:
+ * below what stands along the top of the window, where that is over it.
+ */
+export function topFor(free: Free, from: number, to: number): number {
+  const bar = free.bar;
+  return bar && (from < bar.left || to > bar.right) ? Math.max(free.top, Math.min(bar.bottom, free.bottom)) : free.top;
+}
+
+/**
+ * Where a point is seen by a camera that stands at `from` and looks at `aim`, before its picture
+ * is moved: across the window from its left, and down it from its top, as shares of each. `fov`
+ * is the angle of view from top to bottom, in degrees; `aspect` the window's width for its height.
+ */
+export function seenAt(
+  point: readonly [number, number, number],
+  from: readonly [number, number, number],
+  aim: readonly [number, number, number],
+  fov: number,
+  aspect: number
+): [across: number, down: number] {
+  const toward = [aim[0] - from[0], aim[1] - from[1], aim[2] - from[2]];
+  const far = Math.hypot(toward[0]!, toward[1]!, toward[2]!) || 1;
+  const [fx, fy, fz] = [toward[0]! / far, toward[1]! / far, toward[2]! / far];
+  // The camera's right is level, and its up is square to both.
+  const level = Math.hypot(fz, fx) || 1;
+  const [rx, rz] = [-fz / level, fx / level];
+  const [ux, uy, uz] = [-rz * fy, rz * fx - rx * fz, rx * fy];
+  const [dx, dy, dz] = [point[0] - from[0], point[1] - from[1], point[2] - from[2]];
+  const deep = dx * fx + dy * fy + dz * fz;
+  const half = Math.tan((fov * RADIANS) / 2) * deep;
+  return [0.5 + (dx * rx + dz * rz) / (2 * half * aspect), 0.5 - (dx * ux + dy * uy + dz * uz) / (2 * half)];
 }
 
 /** A place for the camera: where it stands, what it looks at, and how far down the window the middle of its picture is put. */
@@ -42,6 +98,8 @@ export const ROOM: Framing = { from: [0, 1.3, 5.2], aim: [0, 0.85, 0], shift: 0 
 /** From the crown of a head to the shoulders under it, in metres, and how far above the head's joint the middle of that is. */
 const SUBJECT = 0.58;
 const ABOVE = 0.065;
+/** How wide the head and shoulders are, for how tall. */
+const ACROSS = 0.95;
 /** The share of the free part's height the head and shoulders are given. */
 const FILL = 0.8;
 /** Where the camera stands from the sleeper: so many degrees round to the sleeper's left, and above. */
@@ -56,10 +114,14 @@ const RADIANS = Math.PI / 180;
  * The camera's place for a seated sleeper whose head's joint is at `head`: looking at the head
  * and shoulders, so far off that they take most of the free part of the window, with the middle
  * of the picture moved to the middle of that part. `fov` is the camera's angle of view from top
- * to bottom, in degrees.
+ * to bottom, in degrees; `aspect` is the window's width for its height. In a window so narrow
+ * that the head and shoulders would reach under what stands along its top, they are put below it.
  */
-export function portrait(head: readonly [number, number, number], free: Free, fov: number): Framing {
-  const room = Math.min(1, Math.max(0.05, free.bottom - free.top));
+export function portrait(head: readonly [number, number, number], free: Free, fov: number, aspect = 1.6): Framing {
+  const most = Math.min(1, Math.max(0.05, free.bottom - free.top));
+  const half = (ACROSS * FILL * most) / (2 * aspect);
+  const top = topFor(free, 0.5 - half, 0.5 + half);
+  const room = Math.min(1, Math.max(0.05, free.bottom - top));
   // How tall the picture is where the sleeper sits, for the head and shoulders to fill their share of the free part.
   const tall = SUBJECT / (FILL * room);
   const away = Math.min(FARTHEST, Math.max(NEAREST, tall / (2 * Math.tan((fov * RADIANS) / 2))));
@@ -71,7 +133,7 @@ export function portrait(head: readonly [number, number, number], free: Free, fo
       aim[2] + away * Math.cos(ROUND * RADIANS) * Math.cos(HIGH * RADIANS)
     ],
     aim,
-    shift: (free.top + free.bottom) / 2 - 0.5
+    shift: (top + free.bottom) / 2 - 0.5
   };
 }
 
@@ -145,6 +207,8 @@ export const TURNED: Readonly<Record<string, -1 | 0 | 1>> = { back: 0, left: 1, 
 
 /** The bed: seen from so many degrees round from the sleeper's left toward the feet, and above; how much room is left about it; how near and how far. */
 const BED = { round: 28, high: 9, about: 1.08, nearest: 3.2, farthest: 5.4, above: 0.2 };
+/** A head that lies on a pillow: how far its highest part is above its joint and toward the head of the bed, and how far the head and shoulders reach to each side of that, in metres. */
+const LAID = { above: 0.17, back: 0.04, about: 0.3 };
 /** The face: seen from the side it is turned to, a little from the feet's end and well above the bed. */
 const FACE = { round: 22, high: 30, subject: 0.46, nearest: 0.9, farthest: 2.2, above: 0.04, down: 0.03 };
 /** On the window's side the camera stays in the room, between the bed and the wall. */
@@ -162,8 +226,10 @@ const off = (aim: readonly [number, number, number], away: number, round: number
  * The camera's place for the whole bed: from the sleeper's left and a little from the foot, low,
  * so far off that the bed fills the window from side to side. `aspect` is the window's width for
  * its height. In a narrow window the camera stops short of that, and keeps the head of the bed.
+ * Told where the sleeper's head's joint is, it keeps the head from under what stands along the
+ * top of the window: the picture is moved down until the head is clear of it.
  */
-export function bedside(mattress: Box, free: Free, fov: number, aspect: number): Framing {
+export function bedside(mattress: Box, free: Free, fov: number, aspect: number, head?: readonly [number, number, number]): Framing {
   const long = mattress.max[2] - mattress.min[2];
   const wide = mattress.max[0] - mattress.min[0];
   // How wide the bed is as the camera sees it, and how wide the picture is a metre away.
@@ -178,7 +244,18 @@ export function bedside(mattress: Box, free: Free, fov: number, aspect: number):
     mattress.max[1] + BED.above,
     Math.min(middle, mattress.min[2] + 0.45 * seen)
   ];
-  return { from: off(aim, away, BED.round, BED.high), aim, shift: (free.top + free.bottom) / 2 - 0.5 };
+  const from = off(aim, away, BED.round, BED.high);
+  let shift = (free.top + free.bottom) / 2 - 0.5;
+  const bar = free.bar;
+  if (head && bar) {
+    // The head lies at the far end of the bed, high in the picture and to one side of it: under the buttons, in a window that is not tall.
+    const crown: [number, number, number] = [head[0], head[1] + LAID.above, head[2] - LAID.back];
+    const [across, down] = seenAt(crown, from, aim, fov, aspect);
+    const reach =
+      LAID.about / (2 * Math.tan((fov * RADIANS) / 2) * Math.hypot(crown[0] - from[0], crown[1] - from[1], crown[2] - from[2]) * aspect);
+    if (across - reach < bar.left || across + reach > bar.right) shift = Math.max(shift, Math.min(bar.bottom, free.bottom) - down);
+  }
+  return { from, aim, shift };
 }
 
 /**
@@ -186,13 +263,16 @@ export function bedside(mattress: Box, free: Free, fov: number, aspect: number):
  * face is turned to (`turned`: 1 for +X, -1 for -X, 0 for a face turned up, which is seen from
  * +X), so far off that the head fills most of the free part of the window.
  */
-export function faceOn(head: readonly [number, number, number], turned: -1 | 0 | 1, free: Free, fov: number): Framing {
-  const room = Math.min(1, Math.max(0.05, free.bottom - free.top));
+export function faceOn(head: readonly [number, number, number], turned: -1 | 0 | 1, free: Free, fov: number, aspect = 1.6): Framing {
+  const most = Math.min(1, Math.max(0.05, free.bottom - free.top));
+  const half = (ACROSS * FILL * most) / (2 * aspect);
+  const top = topFor(free, 0.5 - half, 0.5 + half);
+  const room = Math.min(1, Math.max(0.05, free.bottom - top));
   const tall = FACE.subject / (FILL * room);
   const side = turned < 0 ? -1 : 1;
   const away = Math.min(side < 0 ? INSIDE : FACE.farthest, Math.max(FACE.nearest, tall / (2 * Math.tan((fov * RADIANS) / 2))));
   const aim: [number, number, number] = [head[0], head[1] + FACE.above, head[2] - FACE.down];
-  return { from: off(aim, away, side < 0 ? 180 - FACE.round : FACE.round, FACE.high), aim, shift: (free.top + free.bottom) / 2 - 0.5 };
+  return { from: off(aim, away, side < 0 ? 180 - FACE.round : FACE.round, FACE.high), aim, shift: (top + free.bottom) / 2 - 0.5 };
 }
 
 /**

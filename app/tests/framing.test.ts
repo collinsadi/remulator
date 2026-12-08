@@ -16,7 +16,10 @@ import {
   overShoulder,
   portrait,
   roomOf,
+  sameFree,
+  seenAt,
   sideOn,
+  topFor,
   turned
 } from '../src/stage/framing.ts';
 import type { Framing } from '../src/stage/framing.ts';
@@ -371,5 +374,79 @@ describe('a camera turned by hand', () => {
     // On the other side of the bed there is no wall in the way.
     const left = faceOn(LYING, 1, HALF, FOV);
     expect(turned(left, { round: 0, high: -20, near: 0.7 }, limits).from[0]).toBeGreaterThan(1.5);
+  });
+});
+
+describe('what stands along the top of the window', () => {
+  // A name that reaches a seventh of the way in from the left, and buttons over the right-hand third, a tenth of the way down.
+  const BAR = { bottom: 0.1, left: 0.14, right: 0.68 };
+
+  it('is not in the way of something in the middle of a wide window, and is in the way of something at its side', () => {
+    const free = { top: 0, bottom: 0.5, bar: BAR };
+    expect(topFor(free, 0.4, 0.6)).toBe(0);
+    expect(topFor(free, 0.6, 0.8)).toBe(0.1);
+    expect(topFor(free, 0.1, 0.3)).toBe(0.1);
+    // With nothing along the top, nothing is in the way.
+    expect(topFor({ top: 0.05, bottom: 0.5 }, 0, 1)).toBe(0.05);
+    // What reaches lower than the free part itself leaves none of it.
+    expect(topFor({ top: 0, bottom: 0.08, bar: BAR }, 0, 1)).toBe(0.08);
+  });
+
+  it('knows one free part from another by what stands along its top as well', () => {
+    const half = { top: 0, bottom: 0.5 };
+    expect(sameFree(half, { ...half })).toBe(true);
+    expect(sameFree({ ...half, bar: BAR }, { ...half, bar: { ...BAR } })).toBe(true);
+    expect(sameFree({ ...half, bar: null }, half)).toBe(true);
+    expect(sameFree({ ...half, bar: BAR }, half)).toBe(false);
+    expect(sameFree({ ...half, bar: BAR }, { ...half, bar: { ...BAR, right: 0.7 } })).toBe(false);
+    expect(sameFree(half, { top: 0, bottom: 0.4 })).toBe(false);
+  });
+
+  it('says where a point is seen: what is looked at in the middle, what is above it higher, what is to the right further across', () => {
+    const [from, aim] = [[0, 1, 4] as const, [0, 1, 0] as const];
+    expect(seenAt(aim, from, aim, FOV, 1.6)).toEqual([0.5, 0.5]);
+    const [across, down] = seenAt([0.5, 1.3, 0], from, aim, FOV, 1.6);
+    expect(across).toBeGreaterThan(0.5);
+    expect(down).toBeLessThan(0.5);
+    // The top edge of the picture is half its height above its middle, and its right edge half its width to the right.
+    const half = 4 * Math.tan((FOV * Math.PI) / 360);
+    expect(seenAt([0, 1 + half, 0], from, aim, FOV, 1.6)[1]).toBeCloseTo(0);
+    expect(seenAt([half * 1.6, 1, 0], from, aim, FOV, 1.6)[0]).toBeCloseTo(1);
+  });
+
+  it('keeps one who sits below it in a window as narrow as a phone, and leaves a wide window as it was', () => {
+    const phone = { top: 0, bottom: 0.37, bar: { bottom: 0.09, left: 0.13, right: 0.23 } };
+    const [plain, under] = [portrait(HEAD, { top: 0, bottom: 0.37 }, FOV, 0.46), portrait(HEAD, phone, FOV, 0.46)];
+    // The head and shoulders are smaller, and lower: in the middle of what is left under the buttons.
+    expect(drawn(under).away).toBeGreaterThan(drawn(plain).away);
+    expect(under.shift).toBeCloseTo((0.09 + 0.37) / 2 - 0.5);
+    // In a wide window the buttons are well to one side of the sleeper, and the name to the other.
+    const wide = { top: 0, bottom: 0.44, bar: { bottom: 0.08, left: 0.13, right: 0.79 } };
+    expect(portrait(HEAD, wide, FOV, 1.6)).toEqual(portrait(HEAD, { top: 0, bottom: 0.44 }, FOV, 1.6));
+    // A face that is looked at closely is kept under them in the same way.
+    const [face, lower] = [faceOn(LYING, 1, { top: 0, bottom: 0.7 }, FOV, 0.46), faceOn(LYING, 1, { ...phone, bottom: 0.7 }, FOV, 0.46)];
+    expect(far(lower)).toBeGreaterThan(far(face));
+    expect(lower.shift).toBeCloseTo((0.09 + 0.7) / 2 - 0.5);
+  });
+
+  it('moves the picture of the bed down until the head is clear of the buttons, and no further than that', () => {
+    const head = [0, 0.12, 0.02] as const;
+    const short = { top: 0, bottom: 0.354 };
+    const bar = { bottom: 0.106, left: 0.15, right: 0.675 };
+    const [plain, kept] = [bedside(MATTRESS, short, FOV, 1.78, head), bedside(MATTRESS, { ...short, bar }, FOV, 1.78, head)];
+    // The camera stands where it stood: only the picture is moved.
+    expect(kept.from).toEqual(plain.from);
+    expect(kept.aim).toEqual(plain.aim);
+    expect(kept.shift).toBeGreaterThan(plain.shift);
+    // The highest part of the head comes just under the buttons.
+    const crown = [head[0], head[1] + 0.17, head[2] - 0.04] as const;
+    expect(seenAt(crown, kept.from, kept.aim, FOV, 1.78)[1] + kept.shift).toBeCloseTo(0.106);
+    // In a window tall enough that the head is under nothing, nothing is moved.
+    const tall = { top: 0, bottom: 0.56 };
+    expect(bedside(MATTRESS, { ...tall, bar: { bottom: 0.047, left: 0.07, right: 0.84 } }, FOV, 1.78, head)).toEqual(
+      bedside(MATTRESS, tall, FOV, 1.78, head)
+    );
+    // Nor where the camera is not told where the head is.
+    expect(bedside(MATTRESS, { ...short, bar }, FOV, 1.78)).toEqual(bedside(MATTRESS, short, FOV, 1.78));
   });
 });
