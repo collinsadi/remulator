@@ -37,9 +37,10 @@ export interface WornBand {
   /**
    * Where the strip lies, for whatever is under it: the strip is flat, and a point of the head
    * is under it that is no further than `half` from the flat through the head whose way up is
-   * `normal`, at `height` along that from the middle of the head.
+   * `normal`, at `height` along that from the middle of the head. `keeps` is how much of its depth
+   * the hair under it keeps.
    */
-  under: { normal: Vec3; height: number; half: number };
+  under: { normal: Vec3; height: number; half: number; keeps: number };
 }
 
 /** The band's measures, in metres but where said. */
@@ -51,8 +52,9 @@ export const BAND = {
   thick: 0.0032,
   /** How far off the skin, or the hair, its inside lies. */
   lift: 0.0007,
-  /** How much of its depth hair keeps under a band. */
+  /** How much of its depth hair keeps under a band, and the most hair a band lies on: deeper hair than that is pressed down to it. */
   pressed: 0.6,
+  most: 0.008,
   /** How many places round the head it is worked out at, and how many across its width. */
   round: 120,
   across: 7,
@@ -238,7 +240,13 @@ export function bandOn({ head, place, landed, electrodes, hair }: BandOn): WornB
     }
     return way;
   });
-  const covered = (way: Vec3, skin: number): number => skin + hair(head.uvAt(way)) * BAND.pressed + BAND.lift;
+  // The deepest hair the strip lies on: it is pressed the most.
+  let deepest = 0;
+  const covered = (way: Vec3, skin: number): number => {
+    const deep = hair(head.uvAt(way));
+    deepest = Math.max(deepest, deep);
+    return skin + Math.min(deep * BAND.pressed, BAND.most) + BAND.lift;
+  };
   const middles = ways.map((way) => plus([0, 0, 0], way, covered(way, head.outer(way))));
 
   // Across the strip at each place: the ways to its points, how far the skin is under each, and how far the band is.
@@ -317,8 +325,8 @@ export function bandOn({ head, place, landed, electrodes, hair }: BandOn): WornB
       const cosine = Math.cos(turned);
       middle.push(unit(place(landed(plus([top[0] * cosine, top[1] * cosine, top[2] * cosine], down, Math.sin(turned))))));
     }
-    // Hair is not pressed under a tab: it lies over whatever hair is there.
-    const rests = (way: Vec3): number => head.inner(way) + hair(head.uvAt(way)) + BAND.lift;
+    // Hair is not pressed under a tab: it lies over whatever hair is there, as far as a band can lie on hair at all.
+    const rests = (way: Vec3): number => head.inner(way) + Math.min(hair(head.uvAt(way)), BAND.most) + BAND.lift;
     const points = middle.map((way) => plus([0, 0, 0], way, rests(way)));
     const lines = points.map((_, at) => unit(minus(points[Math.min(count, at + 1)]!, points[Math.max(0, at - 1)]!)));
     const tabToward = points.map((point, at) => {
@@ -352,5 +360,7 @@ export function bandOn({ head, place, landed, electrodes, hair }: BandOn): WornB
   }
 
   const box = onStrip(ways[0]!, 0);
-  return { strip, tabs, electrodes: seats, box, clearance, under: { normal, height, half: BAND.wide[0] / 2 } };
+  // How much of its depth the hair under the strip keeps: what a band leaves any hair, or less where the hair is deeper than a band lies on.
+  const keeps = deepest > 0 ? Math.min(BAND.pressed, BAND.most / deepest) : BAND.pressed;
+  return { strip, tabs, electrodes: seats, box, clearance, under: { normal, height, half: BAND.wide[0] / 2, keeps } };
 }

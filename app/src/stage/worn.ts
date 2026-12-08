@@ -9,7 +9,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { float, fwidth, sin, uv } from 'three/tsl';
 import { landing, siteDirections } from '@remulator/engine';
 import type { ContactState, FitState } from '@remulator/engine';
-import { BAND, bandOn, placer } from './band';
+import { bandOn, placer } from './band';
 import type { Electrode, Seat, Shape, WornBand } from './band';
 import { clothOf } from './cloth';
 import { headMap } from './headmap';
@@ -248,6 +248,9 @@ const MAPPED = [-58, 50] as const;
 /** The four sites the middle of a head is told from: the middle of the ring that runs round it. */
 const RING_OF_SITES = ['Fpz', 'Oz', 'T7', 'T8'] as const;
 
+/** Hair under the strip is drawn pressed to a little under where the strip lies: to this share of what the strip leaves it. */
+const UNDER = 0.917;
+
 /**
  * Something to put a band on a head with. The head is looked at once, when this is made: how far
  * its skin is from its middle in every direction, and the way from the engine's directions to it.
@@ -276,7 +279,7 @@ export function wearerOf(head: WornOn, relief = true): Wearer | null {
       const lies = bandOn({ head: map, place, landed: (direction) => landing(direction, fit, scalpRadius), electrodes, hair: head.hair });
       worn.set(lies);
       // The hair under the strip is pressed down, to a little under where the strip lies.
-      head.press({ centre: middle, ...lies.under, half: lies.under.half + 0.002, keeps: BAND.pressed - 0.05 });
+      head.press({ centre: middle, ...lies.under, half: lies.under.half + 0.002, keeps: lies.under.keeps * UNDER });
       return lies;
     },
     dispose() {
