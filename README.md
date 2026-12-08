@@ -56,10 +56,16 @@ empty, lit studio.
   the night. Every action is also reached by typing (Cmd-K) and the common ones by a key, which can be turned off. A link carries
   a night to someone else, who sees the same one. The controls are glass over the scene. Anyone who asks their system for less
   transparency or more contrast, and any browser that cannot draw the glass, gets a plain look with controls of its own.
-- **A head, built and not yet shown.** `tools/assets` makes a head from a published model of the human head (GNM Head, from
-  Google): its mesh, the faces it can make, the joints of the neck and the eyes, and 77 electrode sites measured over its own
-  scalp from the nasion, the inion and the ears, as a technician measures them with a tape. It is written as glTF and read back
-  against the model, vertex by vertex. Skin, hair and a body are still to come.
+- **A sleeper on a stage.** One of the six is built so far. `tools/assets` makes the head from a published model of the human
+  head (GNM Head, from Google) and the body from MakeHuman's figure: the mesh, the faces it can make, the joints, the skin, and 77
+  electrode sites measured over the head's own scalp from the nasion, the inion and the ears, as a technician measures them with
+  a tape. The site shows the sleeper in two rooms: sitting in a fitting room while a band is fitted, and in bed for the night, in
+  a room lit by the clock. The body is drawn from the engine's record of it at the moment the traces show: the eyes under their
+  lids, the breath in the chest and the abdomen, the face, a turn in bed. A band is laid on the head by rule, where the engine
+  listens, and each electrode is marked by how it touches. On request the head is looked through, to the standard sites, or into,
+  to the cortex as the engine models it: fifteen patches, each tinted by what it is making at that moment. Hair is a crop that
+  stands, or hair that hangs (locs, braids, hair worn loose), worked out afresh as the head is held. None of it is a photograph
+  yet: `docs/decisions.md` says of each part what is not right.
 
 ### Is it sleep?
 
