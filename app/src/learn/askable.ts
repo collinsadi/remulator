@@ -292,6 +292,7 @@ const WHY: Readonly<Record<ActionId, string>> = {
     'Six sleepers, each with an age, a head and a way of sleeping. Age changes a night more than anything else here: deep sleep thins with the years.',
   band: 'What the night is recorded with. The night stays the same; a device changes only what is picked up of it.',
   night: 'When the sleeper goes to bed and gets up, what came before, and the number that makes this night.',
+  learn: 'Short lessons, each taken over a night: a lesson goes to the thing, in the night on show, and says what to look at.',
   'fitting-room':
     'The sleeper sits up, awake, with the band on, and does what a laboratory asks before every study. It is where a band is seen on the head, and where closing the eyes shows at the back of the head.',
   play: 'The night runs like a recording: the sleeper, the traces and the clock move together.',

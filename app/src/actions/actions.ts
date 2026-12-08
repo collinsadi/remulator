@@ -19,6 +19,7 @@ export const ACTIONS = [
   { id: 'sleeper', title: 'Choose the sleeper', words: 'who person age hair', where: 'dock' },
   { id: 'band', title: 'Choose the band, and how it is worn', words: 'device headband fit electrodes contact', where: 'dock' },
   { id: 'night', title: 'Set up the night', words: 'bedtime alarm another seed', where: 'dock' },
+  { id: 'learn', title: 'Take a lesson', words: 'learn lessons teach course study explain', where: 'dock' },
   {
     id: 'fitting-room',
     title: 'Go to the fitting room',

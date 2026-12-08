@@ -8,6 +8,7 @@ import {
   isWorn,
   landings,
   scalpRadiusOf,
+  sizeFor,
   type ContactState,
   type Lens,
   type Place,
@@ -19,6 +20,7 @@ import {
   Brain,
   Camera,
   Ellipsis,
+  GraduationCap,
   Headphones,
   Layers2,
   Link2,
@@ -40,9 +42,10 @@ import { ACTIONS } from '@/actions/actions';
 import { act, useActions } from '@/actions/handlers';
 import { pageSummary } from '@/explain/notes';
 import { plainReason, stageInWords } from '@/explain/plain';
+import { lessonLink, lessonLinked } from '@/learn/address';
 import { AskLayer } from '@/learn/AskLayer';
 import type { Asked, AskedAt } from '@/learn/askable';
-import { guidedMoments } from '@/explain/tour';
+import { lacking, lessonById, type Lesson, type StepSetting } from '@/learn/lessons';
 import {
   hasBeenGuided,
   hasVisited,
@@ -50,6 +53,7 @@ import {
   keepSingleKeysAsTheyWere,
   lastNight,
   markGuided,
+  markLearned,
   markVisited,
   singleKeysOn
 } from '@/lib/visited';
@@ -57,8 +61,9 @@ import { createClock } from '@/session/clock';
 import { first as shownFirst, keptLevel, setLevel, useFirst, type Level } from '@/session/levels';
 import { linkOf, openLink } from '@/session/link';
 import { SPEEDS } from '@/session/clock';
-import { configOf, firstSetup, withEvent, withFit, withSleeper, type Setup } from '@/session/setup';
+import { configOf, firstSetup, withEvent, withFit, withSleeper, WORN_AS, type Setup } from '@/session/setup';
 import { BandSheet } from '@/sheets/BandSheet';
+import { LearnSheet } from '@/sheets/LearnSheet';
 import { NightSheet } from '@/sheets/NightSheet';
 import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
@@ -99,7 +104,7 @@ const PAGES = [30, 10] as const;
 /** How many times taller than usual the head's channels can be drawn. */
 const GAINS = [0.5, 1, 2, 4] as const;
 
-type SheetId = 'sleeper' | 'band' | 'night' | 'settings';
+type SheetId = 'sleeper' | 'band' | 'night' | 'learn' | 'settings';
 /** What the button that moves the camera says it will do, by where the camera will then stand. */
 const LOOKS: Record<View, string> = {
   seated: 'Look at the head and shoulders',
@@ -112,8 +117,18 @@ const LOOKS: Record<View, string> = {
 const DOCK: readonly DockItem<SheetId>[] = [
   { id: 'sleeper', label: 'Sleeper', icon: UserRound },
   { id: 'band', label: 'Band', icon: Headphones },
-  { id: 'night', label: 'Night', icon: Moon }
+  { id: 'night', label: 'Night', icon: Moon },
+  { id: 'learn', label: 'Learn', icon: GraduationCap }
 ];
+const NONE: readonly SheetId[] = [];
+/** The lesson that is the guide of a first night. */
+const GUIDE = 'a-night';
+
+/** A setup on the lesson's own night: the first sleeper's ordinary night, which a test holds to have all that every lesson shows. The band and how it is worn stay the visitor's. */
+function onLessonNight(own: Setup): Setup {
+  const { sleeperId, profile, night, seed, events } = firstSetup();
+  return { ...own, sleeperId, profile, night, seed, events };
+}
 
 /**
  * The laboratory's channels that a band is compared with: the front, the centre and the back of
@@ -140,7 +155,21 @@ export default function Workbench() {
   // A link to a night opens that night, and skips the steps of a first visit. Without one, a
   // visitor who has been here before finds the night as they left it.
   const [opened] = useState(() => openLink(location.hash) ?? (hasVisited() ? openLink(lastNight() ?? '') : null));
-  const [setup, setSetup] = useState<Setup>(() => opened?.setup ?? firstSetup());
+  const [own, setSetup] = useState<Setup>(() => opened?.setup ?? firstSetup());
+  // A lesson that is being taken. Its steps are found in the night on show or, where that night lacks what the
+  // lesson shows, in a night of the lesson's own. A link to a lesson opens it in that night. The visitor's own
+  // night is kept, and is back when the lesson is left.
+  const [linked] = useState(() => lessonLinked(location.hash));
+  const [lesson, setLesson] = useState<Lesson | null>(linked);
+  const [lessonNight, setLessonNight] = useState(linked !== null);
+  // What the step on show sets the page to: another band, another way of wearing it, the laboratory beside it.
+  const [lessonWith, setLessonWith] = useState<StepSetting | null>(null);
+  // Told by the deck as each step comes on show. A step that sets what the last one did changes nothing.
+  const applyStep = useCallback(
+    (setting: StepSetting | null): void => setLessonWith((now) => (JSON.stringify(now) === JSON.stringify(setting) ? now : setting)),
+    []
+  );
+  const setup = useMemo(() => (lessonNight ? onLessonNight(own) : own), [lessonNight, own]);
   // The stage is asked for whoever sleeps tonight, with their hair as it now is.
   const { type: hairType, style: hairStyle, density: hairDensity, lengthCm: hairLength } = setup.profile.hair;
   useEffect(() => {
@@ -149,7 +178,7 @@ export default function Workbench() {
   const [phase, setPhase] = useState<Phase>(() => {
     const level = keptLevel();
     if (level === null) return 'level';
-    if (opened || hasVisited()) return 'night';
+    if (opened || linked || hasVisited()) return 'night';
     if (shownFirst(level, 'steps')) return 'sleeper';
     // The three steps are a beginner's: whoever reads sleep recordings is shown the workbench at once.
     markVisited();
@@ -172,7 +201,7 @@ export default function Workbench() {
   const answer = (level: Level): void => {
     if (hasVisited()) keepSingleKeysAsTheyWere();
     setLevel(level);
-    if (opened || hasVisited()) return setPhase('night');
+    if (opened || linked || hasVisited()) return setPhase('night');
     if (shownFirst(level, 'steps')) return setPhase('sleeper');
     markVisited();
     setPhase('night');
@@ -184,8 +213,8 @@ export default function Workbench() {
   // What the awake sleeper has been asked to do in the fitting room, and whether this is the night that followed it.
   const [asked, setAsked] = useState<readonly UserEvent[]>([]);
   const [first, setFirst] = useState(false);
-  // Whether the night on show is being guided: a first night is, once, and any night can be from Settings.
-  const [guided, setGuided] = useState(false);
+  // A first night is guided, once: the guide is the first of the lessons. Any night can be, from Settings.
+  const guided = lesson !== null;
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [palette, setPalette] = useState(false);
   // The moment the night was at when a sheet was opened: the Band sheet tells how the band touched the head then.
@@ -201,7 +230,15 @@ export default function Workbench() {
   // The moment the fitting room is at: its clock is its own.
   const sat = useRef(0);
   // The night's configuration stays the same object until the night itself changes: a device only listens.
-  const { profile, night, seed, events, deviceId, fit } = setup;
+  const { profile, night, seed, events } = setup;
+  // While a lesson's step asks for a band, or for it to be worn some way, that is what the night is listened to
+  // with. The visitor's own band, and how they wear it, are as they left them.
+  const deviceId = lessonWith?.device ?? setup.deviceId;
+  const wornAs = lessonWith?.worn;
+  const fit = useMemo(
+    () => (wornAs ? { size: sizeFor(profile.headCircumferenceCm), ...WORN_AS[wornAs] } : setup.fit),
+    [wornAs, profile.headCircumferenceCm, setup.fit]
+  );
   const fitting = phase === 'fitting';
   const config = useMemo(
     () =>
@@ -226,7 +263,7 @@ export default function Workbench() {
   // Either can be said otherwise there, and what is said holds for the room.
   const besideInFitting = useFirst('beside');
   const [besideFit, setBesideFit] = useState<boolean | null>(null);
-  const beside = fitting ? (besideFit ?? (besideInFitting || compare)) : compare;
+  const beside = fitting ? (besideFit ?? (besideInFitting || compare)) : (lessonWith?.compare ?? compare);
   const setBeside = (on: boolean): void => (fitting ? setBesideFit(on) : setCompare(on));
   // The buttons along the top that the level shows first: the rest are a search away.
   const bar: readonly string[] = useFirst('bar');
@@ -251,10 +288,11 @@ export default function Workbench() {
   const kept = useRef(() => undefined as void);
   useEffect(() => {
     kept.current = () => {
-      if (phase === 'night') keepNight(linkOf(setup, { time: moment.current, compare: compare && comparable }));
+      // A lesson's night is not the visitor's: theirs is kept as it was when the lesson began.
+      if (phase === 'night' && !lesson) keepNight(linkOf(own, { time: moment.current, compare: compare && comparable }));
     };
     kept.current();
-  }, [setup, compare, comparable, phase]);
+  }, [own, lesson, compare, comparable, phase]);
   useEffect(() => {
     const keep = (): void => kept.current();
     window.addEventListener('pagehide', keep);
@@ -301,13 +339,24 @@ export default function Workbench() {
           setPhase('fitting');
         }
       : undefined;
-  const guide =
-    atNight && state.status === 'ready' && !guided
-      ? () => {
-          setSheet(null);
-          setGuided(true);
-        }
-      : undefined;
+  /** Begins a lesson over the night on show. One that is begun from the list has its address in the address bar, to be linked to. */
+  const take = (next: Lesson, linkable = true): void => {
+    setSheet(null);
+    setLesson(next);
+    setLessonNight(false);
+    setLessonWith(null);
+    if (linkable) history.replaceState(null, '', lessonLink(next));
+  };
+  /** Leaves the lesson: the visitor's own night, band and way of wearing it are back. One taken to its end is remembered as taken. */
+  const leave = (taken: boolean): void => {
+    if (lesson?.id === GUIDE) markGuided();
+    if (lesson && taken) markLearned(lesson.id);
+    setLesson(null);
+    setLessonNight(false);
+    setLessonWith(null);
+    if (lessonLinked(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  };
+  const guide = atNight && state.status === 'ready' && !guided ? () => take(lessonById(GUIDE)!, false) : undefined;
   // Where the camera stands in each room, and where it goes next in the room on show when it is asked to move.
   const [places, setPlaces] = useState<Record<Room, View>>({ studio: VIEWS.studio[0], bedroom: VIEWS.bedroom[0] });
   const setPlace = useCallback((view: View): void => setPlaces((now) => ({ ...now, [roomOf(view)]: view })), []);
@@ -350,7 +399,8 @@ export default function Workbench() {
   }, []);
   // Whether the sleeper's head is looked through, to see the standard sites and where the band's electrodes fall among them.
   const [through, setThrough] = useState(false);
-  useEffect(() => seeThrough(through && chosen), [through, chosen]);
+  const lookedThrough = lessonWith?.through ?? through;
+  useEffect(() => seeThrough(lookedThrough && chosen), [lookedThrough, chosen]);
   // Whether the head is looked into: the cortex is there, each of its patches tinted by what it is making.
   const [inside, setInside] = useState(false);
   useEffect(() => seeInside(inside && chosen), [inside, chosen]);
@@ -363,10 +413,12 @@ export default function Workbench() {
         }
       : undefined,
     inside: chosen ? () => setInside(!inside) : undefined,
-    sleeper: atNight ? () => openSheet('sleeper') : undefined,
+    // While a lesson is taken the night is the lesson's to set: who sleeps, what with and when are for before and after.
+    sleeper: atNight && !lesson ? () => openSheet('sleeper') : undefined,
     // In the fitting room the band can be changed too: it is where a band is tried on.
-    band: atNight || phase === 'fitting' ? () => openSheet('band') : undefined,
-    night: atNight ? () => openSheet('night') : undefined,
+    band: (atNight && !lesson) || phase === 'fitting' ? () => openSheet('band') : undefined,
+    night: atNight && !lesson ? () => openSheet('night') : undefined,
+    learn: atNight ? () => openSheet('learn') : undefined,
     compare:
       (atNight || fitting) && comparable
         ? () => {
@@ -376,7 +428,7 @@ export default function Workbench() {
         : undefined,
     'fitting-room': fittingRoom,
     look: chosen ? () => setPlace(nextPlace) : undefined,
-    link: atNight ? share : undefined,
+    link: atNight && !lesson ? share : undefined,
     settings: () => openSheet('settings'),
     guide,
     // Before the first question has been answered there is no level to change.
@@ -472,8 +524,8 @@ export default function Workbench() {
             aria-label="See the standard sites through the head"
             title="See the standard sites through the head"
             data-action="sites"
-            aria-pressed={through}
-            onClick={() => setThrough(!through)}
+            aria-pressed={lookedThrough}
+            onClick={() => setThrough(!lookedThrough)}
             className={phase === 'night' ? 'max-sm:hidden' : undefined}
           >
             <Icon as={ScanFace} />
@@ -490,7 +542,7 @@ export default function Workbench() {
             <Icon as={Brain} />
           </SceneGlassButton>
         )}
-        {phase === 'night' && bar.includes('link') && (
+        {phase === 'night' && !lesson && bar.includes('link') && (
           <SceneGlassButton aria-label="Copy a link to this night" title="Copy a link to this night" data-action="link" onClick={share}>
             <Icon as={Link2} />
           </SceneGlassButton>
@@ -557,14 +609,13 @@ export default function Workbench() {
             onResize={setDeck}
             onSound={(at, loudnessDb) => setSetup((now) => withEvent(now, { kind: 'sound', at, loudnessDb }))}
             autoplay={fitting ? 1 : first ? FIRST_SPEED : undefined}
-            // The guide waits for the night it is to go through: until then the fitting room's is still on show.
-            guided={!fitting && guided && state.settled}
+            // A lesson waits for the night it is to go through: until then the one from before is still on show.
+            lesson={!fitting && state.settled ? lesson : null}
+            onLessonEnd={leave}
+            onStep={applyStep}
+            onOwnNight={lessonNight ? undefined : () => setLessonNight(true)}
             onLook={setPlace}
             inside={inside}
-            onGuideEnd={() => {
-              markGuided();
-              setGuided(false);
-            }}
             startAt={fitting ? 0 : startAt}
             onTime={(time) => {
               if (fitting) sat.current = time;
@@ -585,11 +636,10 @@ export default function Workbench() {
                         // The night is where it was left, and at rest.
                         setStartAt(left);
                         setLeft(null);
-                        setGuided(false);
                         setFirst(false);
                       } else {
                         // A first night is guided, once, for whoever a guide is for. After that a first night runs by itself, fast.
-                        setGuided(guideFirst && !hasBeenGuided());
+                        if (guideFirst && !hasBeenGuided()) setLesson(lessonById(GUIDE)!);
                         setFirst(hasBeenGuided());
                       }
                       setPhase('night');
@@ -617,16 +667,23 @@ export default function Workbench() {
         )}
         {phase === 'night' && (
           <div className="flex justify-center">
-            <Dock<SheetId> items={DOCK} open={sheet === 'settings' ? null : sheet} onOpen={openSheet} />
+            {/* While a lesson is taken, who sleeps, what with and when are not to be changed: the lesson has set them. */}
+            <Dock<SheetId>
+              items={DOCK}
+              open={sheet === 'settings' ? null : sheet}
+              onOpen={openSheet}
+              held={lesson ? ['sleeper', 'band', 'night'] : NONE}
+              why="Leave the lesson to set up the night"
+            />
           </div>
         )}
       </section>
 
-      <SleeperSheet open={sheet === 'sleeper'} onClose={() => setSheet(null)} setup={setup} onChange={change} />
+      <SleeperSheet open={sheet === 'sleeper'} onClose={() => setSheet(null)} setup={own} onChange={change} />
       <BandSheet
         open={sheet === 'band'}
         onClose={() => setSheet(null)}
-        setup={setup}
+        setup={own}
         onChange={change}
         onFittingRoom={fittingRoom}
         contact={
@@ -635,7 +692,8 @@ export default function Workbench() {
             : null
         }
       />
-      <NightSheet open={sheet === 'night'} onClose={() => setSheet(null)} setup={setup} onChange={change} freshSeed={freshSeed} />
+      <NightSheet open={sheet === 'night'} onClose={() => setSheet(null)} setup={own} onChange={change} freshSeed={freshSeed} />
+      <LearnSheet open={sheet === 'learn'} onClose={() => setSheet(null)} onTake={take} taking={lesson?.id ?? null} />
       <SettingsSheet
         open={sheet === 'settings'}
         onClose={() => setSheet(null)}
@@ -688,9 +746,14 @@ interface NightDeckProps {
   /** The moment the deck opens on, and where it is told of every moment it moves to. */
   startAt: number;
   onTime(time: number): void;
-  /** True while the night is guided: the deck stops at a few moments of it, each with a caption. */
-  guided: boolean;
-  onGuideEnd(): void;
+  /** The lesson that is being taken over the night: the deck stops at its moments, each with a caption. */
+  lesson: Lesson | null;
+  /** Leaves the lesson. `taken` says that it was taken to its end. */
+  onLessonEnd(taken: boolean): void;
+  /** Tells what the step on show sets the page to, and that there is no step on show. */
+  onStep(setting: StepSetting | null): void;
+  /** Takes the lesson to a night that has all it shows. Left out where the night on show is that night. */
+  onOwnNight?: (() => void) | undefined;
   /** Asks for the camera to stand at one of its places in the bedroom: the guide puts it where each moment is best seen. */
   onLook(view: View): void;
   /** True while the head is looked into: the cortex is told what it is making at each moment. */
@@ -718,8 +781,10 @@ function NightDeck({
   autoplay,
   startAt,
   onTime,
-  guided,
-  onGuideEnd,
+  lesson,
+  onLessonEnd,
+  onStep,
+  onOwnNight,
   onLook,
   inside,
   fitting
@@ -778,32 +843,42 @@ function NightDeck({
     return () => cancelAnimationFrame(frame);
   }, [playing]);
 
-  // The guided night: its moments, the one on show, and the playhead as the ribbon shows it while
-  // the night is carried from one moment to the next.
-  const moments = useMemo(() => (guided ? guidedMoments(view) : []), [guided, view]);
+  // A lesson: its steps as they are found in this night, the one on show, and the playhead as the ribbon shows it
+  // while the night is carried from one moment to the next.
+  const steps = useMemo(() => (lesson ? lesson.steps(view, lens) : []), [lesson, view, lens]);
+  const found = useRef(steps);
+  useEffect(() => {
+    found.current = steps;
+  }, [steps]);
   const [step, setStep] = useState(0);
+  // Whether the last step has been left: what to try, the words to know and the questions are then on show.
+  const [ending, setEnding] = useState(false);
   const [carry, setCarry] = useState<{ from: number; to: number } | null>(null);
   const [carried, setCarried] = useState<number | null>(null);
-  const goTo = useCallback(
-    (index: number): void => {
-      const target = moments[index];
-      if (!target) return;
-      const from = clock.current.time;
-      clock.current.pause();
-      clock.current.setSpeed(1);
-      clock.current.seek(target.time);
-      setSpeed(1);
-      setPlaying(false);
-      setTime(clock.current.time);
-      setStep(index);
-      setCarry({ from, to: clock.current.time });
-    },
-    [moments]
-  );
-  // A guide begins at its first moment.
+  const goTo = useCallback((index: number): void => {
+    const target = found.current[index];
+    if (!target) return;
+    const from = clock.current.time;
+    clock.current.pause();
+    clock.current.setSpeed(1);
+    clock.current.seek(target.time);
+    setSpeed(1);
+    setPlaying(false);
+    setTime(clock.current.time);
+    setStep(index);
+    setEnding(false);
+    setCarry({ from, to: clock.current.time });
+  }, []);
+  // A lesson begins at its first step, in the night it is taken over. (Its steps are found again when the band
+  // is changed for one of them, and it stays where it is.)
+  const taking = lesson?.id ?? null;
   useEffect(() => {
-    if (moments.length > 0) goTo(0);
-  }, [moments, goTo]);
+    if (taking === null) return;
+    found.current = lesson!.steps(view, lens);
+    goTo(0);
+    // The lesson and the night are what it begins for: not the band, which a step may change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taking, view, goTo]);
   // The playhead sweeps along the ribbon to the moment, and the night plays on from there.
   useEffect(() => {
     if (!carry) return;
@@ -828,18 +903,27 @@ function NightDeck({
     setCarry(null);
     setCarried(null);
   };
-  const leaveGuide = (): void => {
+  const leaveGuide = (taken = false): void => {
     settle();
-    onGuideEnd();
+    setEnding(false);
+    onLessonEnd(taken);
   };
-  /** The guide's own way out: the night plays on from where it stands. */
-  const skipGuide = (): void => {
-    leaveGuide();
+  /** The lesson's own way out: the night plays on from where it stands. */
+  const skipGuide = (taken: boolean): void => {
+    leaveGuide(taken);
     clock.current.play();
     setPlaying(true);
   };
-  // The guide waits at each moment until it is told to go on: nothing leaves the page by itself.
-  const shown = moments[step];
+  // The lesson waits at each moment until it is told to go on: nothing leaves the page by itself.
+  const shown = lesson ? steps[step] : undefined;
+  // What the step sets the page to is told to whoever keeps the band and the laboratory's rows; none, once it is left.
+  const setting = JSON.stringify(shown?.with ?? null);
+  useEffect(() => {
+    onStep(JSON.parse(setting) as StepSetting | null);
+  }, [setting, onStep]);
+  useEffect(() => () => onStep(null), [onStep]);
+  // The lesson's questions are answered from the night as it is when the last step is left.
+  const questions = useMemo(() => (lesson && ending ? lesson.check(view, lens) : []), [lesson, ending, view, lens]);
   // At each moment the camera stands where what the caption speaks of can be seen, and the guide
   // gives it back as it leaves.
   const looking = shown?.view;
@@ -852,7 +936,9 @@ function NightDeck({
   const timeline = useMemo(() => view.timeline(), [view]);
   // Played fast, a page of thirty seconds would flick past: the page then holds minutes, drawn
   // close, and goes back to its own length as soon as the night is paused.
-  const shownSeconds = !playing || speed < 30 ? pageSeconds : speed < 120 ? 120 : speed < 600 ? 600 : 1800;
+  // A step of a lesson may ask for a page of its own length: ten seconds, to see the shape of a wave.
+  const pageLength = shown?.with?.pageSeconds ?? pageSeconds;
+  const shownSeconds = !playing || speed < 30 ? pageLength : speed < 120 ? 120 : speed < 600 ? 600 : 1800;
   const from = pageStart(Math.min(time, view.duration - 1e-3), shownSeconds);
   const device = deviceById(lens.device);
   // Each channel with the contact of the worse of its two electrodes, as the page begins.
@@ -994,8 +1080,8 @@ function NightDeck({
     speed: fitting ? undefined : () => faster(SPEEDS[(SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]!),
     'next-rem': fitting || nextRem === null ? undefined : () => seek(nextRem),
     sound: fitting ? undefined : () => onSound(time, SOUND_DB),
-    back: fitting ? undefined : () => seek(Math.max(0, from - pageSeconds)),
-    forward: fitting ? undefined : () => seek(Math.min(view.duration - 1, from + pageSeconds)),
+    back: fitting ? undefined : () => seek(Math.max(0, from - pageLength)),
+    forward: fitting ? undefined : () => seek(Math.min(view.duration - 1, from + pageLength)),
     page: () => setPageSeconds(pageSeconds === 30 ? 10 : 30),
     why: () => setOtherWords(!otherWords),
     // Where the level shows every tool, there are no more to show.
@@ -1013,7 +1099,23 @@ function NightDeck({
 
   return (
     <>
-      {shown && <Guide moments={moments} index={step} onGo={goTo} onEnd={skipGuide} />}
+      {lesson && (
+        <Guide
+          lesson={lesson}
+          steps={steps}
+          index={step}
+          onGo={goTo}
+          onEnd={skipGuide}
+          ending={ending}
+          onEnding={(next) => {
+            // The night stands still while what follows the last step is read.
+            if (next) pause();
+            setEnding(next);
+          }}
+          questions={questions}
+          onOwnNight={onOwnNight && lacking(lesson, steps).length > 0 ? onOwnNight : undefined}
+        />
+      )}
       {/* What the page is, in words, and the page itself: both on the deck's own opaque ground. */}
       <div
         className={`flex flex-col overflow-hidden rounded-[22px] border border-line bg-night transition-opacity duration-200 ${settled ? '' : 'opacity-60'}`}
@@ -1078,7 +1180,7 @@ function NightDeck({
                 {CHECKS.find((check) => check.kind === fitting.last!.kind)?.done}.
               </span>
             )}
-            {shownSeconds !== pageSeconds && (
+            {shownSeconds !== pageLength && (
               <span data-page-note=""> · {shownSeconds / 60} minutes to a page while the night plays this fast.</span>
             )}
             {time >= batteryEnds && (
@@ -1109,10 +1211,10 @@ function NightDeck({
                   key={seconds}
                   type="button"
                   role="radio"
-                  aria-checked={pageSeconds === seconds}
-                  tabIndex={pageSeconds === seconds ? 0 : -1}
+                  aria-checked={pageLength === seconds}
+                  tabIndex={pageLength === seconds ? 0 : -1}
                   onClick={() => setPageSeconds(seconds)}
-                  className={`h-11 rounded-full px-3 font-medium tabular-nums sm:h-10 ${pageSeconds === seconds ? 'bg-tab-active text-fg' : 'text-fg-2 hover:text-fg'}`}
+                  className={`h-11 rounded-full px-3 font-medium tabular-nums sm:h-10 ${pageLength === seconds ? 'bg-tab-active text-fg' : 'text-fg-2 hover:text-fg'}`}
                 >
                   {seconds} s
                 </button>
