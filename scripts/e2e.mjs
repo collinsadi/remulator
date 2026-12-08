@@ -2392,6 +2392,223 @@ try {
     await theirs.context().close();
   });
 
+  await step('Learn: a link opens a lesson, the sheet lists them by part, and each is taken over the night on show', async () => {
+    const learner = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
+    learner.on(
+      'console',
+      (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+    );
+    learner.on('pageerror', (error) => problems.push(String(error)));
+    const bench = learner.locator('[data-workbench]');
+    const guide = learner.locator('[data-guide]');
+    const slider = learner.locator('[data-transport] [role="slider"]');
+    const ready = () => learner.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    const said = () => slider.getAttribute('aria-valuetext');
+
+    // A link to a lesson opens the Studio on a night that has all the lesson shows, with the lesson at its first step.
+    await learner.goto(`${studio}#learn=rem-sleep`);
+    await guide.waitFor({ timeout: 30_000 });
+    await ready();
+    assert.equal(await guide.getAttribute('data-lesson'), 'rem-sleep');
+    assert.equal(await guide.getAttribute('data-guide'), 'first');
+    assert.match(await guide.textContent(), /^REM sleep · 1 of 4REM sleepThe trace is low and mixed/);
+    assert.equal(await bench.getAttribute('data-sleeper'), 'sam');
+    // The night is where the lesson's first step is: in REM sleep, with the laboratory's rows under the band's for the chin.
+    await learner.waitForFunction(() =>
+      /, R$/.test(document.querySelector('[data-transport] [role="slider"]').getAttribute('aria-valuetext'))
+    );
+    await learner.waitForFunction(() =>
+      /for comparison/.test(document.querySelector('[data-trace-deck] canvas')?.getAttribute('aria-label') ?? '')
+    );
+    // While a lesson is taken, who sleeps, what with and when are held; Learn is not.
+    assert.deepEqual(
+      await learner
+        .locator('[data-dock] button')
+        .evaluateAll((buttons) => buttons.map((button) => `${button.dataset.action}${button.disabled ? ' held' : ''}`)),
+      ['sleeper held', 'band held', 'night held', 'learn']
+    );
+    if (shots) {
+      await learner.waitForTimeout(1500);
+      await learner.screenshot({ path: `${shots}/lesson-step.png` });
+    }
+    // The next step is the eyes: the page is ten seconds long for it, and what is said of the dart is its own numbers.
+    await guide.getByRole('button', { name: 'Next' }).click();
+    await learner.locator('[data-guide="dart"]').waitFor();
+    assert.equal(await learner.locator('[role="radiogroup"][aria-label="Length of a page"] [aria-checked="true"]').textContent(), '10 s');
+    assert.match(await guide.textContent(), /A quick turn: \d+° (to the (left|right)|up|down)/);
+    assert.match(await said(), /, R$/);
+    // What the caption speaks of can be asked about, as anywhere.
+    await guide.getByRole('button', { name: 'Why do the eyes show in the traces?' }).click();
+    await learner.locator('[data-answer-to="event:eye-movement"]').waitFor();
+    await learner.keyboard.press('Escape');
+    await learner.locator('[data-answer-to]').waitFor({ state: 'detached' });
+    // Back is a step back; the steps end in "Done".
+    await guide.getByRole('button', { name: 'Back' }).click();
+    await learner.locator('[data-guide="first"]').waitFor();
+    for (let steps = 0; steps < 6 && (await guide.getByRole('button', { name: 'Next' }).count()) > 0; steps += 1)
+      await guide.getByRole('button', { name: 'Next' }).click();
+    assert.equal(await guide.getAttribute('data-guide'), 'longest');
+    assert.match(await guide.textContent(), /REM sleep · 4 of 4/);
+
+    // After the last step: what can now be done, one thing to try, the words to know, and two questions.
+    await guide.getByRole('button', { name: 'Done' }).click();
+    const end = learner.getByRole('dialog', { name: 'REM sleep' });
+    await end.waitFor();
+    await learner.getByRole('button', { name: 'Play' }).waitFor();
+    assert.match(await end.textContent(), /You can nowTell REM sleep from wake\..*TryPress “Next REM” in the transport/s);
+    // Each word to know is said there, in the words it is said in anywhere.
+    const words = end.locator('[data-lesson-words] details');
+    assert.equal(await words.count(), 3);
+    await words.first().locator('summary').click();
+    assert.match(await words.first().textContent(), /^REM sleep \(R\)The sleep most vivid dreams come from/);
+    // A question is answered as soon as a choice is made, with its reason in this night's own numbers.
+    const questions = end.locator('[data-lesson-check] > li');
+    assert.equal(await questions.count(), 2);
+    await questions.nth(0).getByRole('button', { name: 'The heart is slow' }).click();
+    assert.match(
+      await questions.nth(0).locator('[data-lesson-answer]').textContent(),
+      /^Not quite: The chin is slack\. In REM sleep the muscles are held slack/
+    );
+    await questions.nth(0).getByRole('button', { name: 'The chin is slack' }).click();
+    assert.match(await questions.nth(0).locator('[data-lesson-answer]').textContent(), /^Yes\. In REM sleep/);
+    await questions.nth(1).getByRole('button').first().click();
+    assert.match(
+      await questions.nth(1).locator('[data-lesson-answer]').textContent(),
+      /^(Yes\.|Not quite: [\d h min]+\.) \d+ (h \d+ )?min after sleep began\. This night has \d+ stretches of it\.$/
+    );
+    if (shots) {
+      await learner.waitForTimeout(500);
+      await learner.screenshot({ path: `${shots}/lesson-end.png` });
+    }
+    // "Back to the night" goes back to the last step; "Finish" ends the lesson, which is remembered as taken.
+    await end.getByRole('button', { name: 'Back to the night' }).click();
+    await end.waitFor({ state: 'detached' });
+    assert.equal(await guide.getAttribute('data-guide'), 'longest');
+    await guide.getByRole('button', { name: 'Done' }).click();
+    await end.locator('[data-lesson-finish]').click();
+    await guide.waitFor({ state: 'detached' });
+    assert.equal(await learner.evaluate(() => localStorage.getItem('remulator:learned')), '["rem-sleep"]');
+    // The address no longer names the lesson, and the dock is the visitor's again.
+    assert.equal(new URL(learner.url()).hash, '');
+    assert.equal(await learner.locator('[data-dock] button:disabled').count(), 0);
+
+    // The Learn sheet lists the lessons by part, and says which have been taken.
+    const open = async () => {
+      await learner.getByRole('button', { name: 'Learn', exact: true }).click();
+      const sheet = learner.getByRole('dialog', { name: 'Learn' });
+      await sheet.waitFor();
+      return sheet;
+    };
+    let sheet = await open();
+    assert.deepEqual(
+      await sheet
+        .locator('[data-part]')
+        .evaluateAll((parts) =>
+          parts.map((part) => `${part.querySelector('h3').textContent}: ${part.querySelectorAll('button[data-lesson]').length}`)
+        ),
+      ['A night: 8', 'A band is a lens: 6']
+    );
+    assert.equal(await sheet.locator('[data-lesson-done]').count(), 1);
+    assert.match(await sheet.locator('button[data-lesson="rem-sleep"]').textContent(), /Taken$/);
+    if (shots) {
+      await learner.waitForTimeout(600);
+      await learner.screenshot({ path: `${shots}/learn-sheet.png` });
+    }
+    const lessons = await sheet.locator('button[data-lesson]').evaluateAll((buttons) => buttons.map((button) => button.dataset.lesson));
+    assert.equal(lessons.length, 14);
+    await learner.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'detached' });
+
+    // Every lesson opens over the night on show, at its first step, with nothing lacking; and has its own address while it is taken.
+    for (const id of lessons) {
+      sheet = await open();
+      await sheet.locator(`button[data-lesson="${id}"]`).click();
+      await sheet.waitFor({ state: 'detached' });
+      await learner.locator(`[data-guide][data-lesson="${id}"]`).waitFor({ timeout: 15_000 });
+      await ready();
+      assert.match(await guide.textContent(), / · 1 of [3-8]/, id);
+      assert.equal(await guide.locator('[data-lesson-lacks]').count(), 0, `${id} lacks something in the first night`);
+      assert.equal(new URL(learner.url()).hash, `#learn=${id}`);
+      await guide.getByRole('button', { name: id === 'a-night' ? 'Skip the guide' : 'Leave the lesson' }).click();
+      await guide.waitFor({ state: 'detached' });
+    }
+    await learner.getByRole('button', { name: 'Pause' }).click();
+
+    // A lesson may set the band for a step: each band in turn listens to the same moment, and the visitor's own is back afterwards.
+    assert.equal(await bench.getAttribute('data-device'), 'forehead-4');
+    sheet = await open();
+    await sheet.locator('button[data-lesson="what-a-band-covers"]').click();
+    await learner.locator('[data-guide="device-psg"]').waitFor({ timeout: 15_000 });
+    const heard = [];
+    for (let steps = 0; steps < 5; steps += 1) {
+      await ready();
+      heard.push(`${await bench.getAttribute('data-device')} ${await slider.getAttribute('aria-valuenow')}`);
+      // The head is looked through for it, to where that band's electrodes sit among the standard sites.
+      assert.equal(
+        await learner.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.through),
+        true
+      );
+      if (steps < 4) await guide.getByRole('button', { name: 'Next' }).click();
+      await learner.waitForTimeout(250);
+    }
+    assert.deepEqual(
+      heard.map((one) => one.split(' ')[0]),
+      ['psg', 'forehead-4', 'frontal-2', 'dry-headband', 'saline-14']
+    );
+    await guide.getByRole('button', { name: 'Leave the lesson' }).click();
+    await guide.waitFor({ state: 'detached' });
+    assert.equal(await bench.getAttribute('data-device'), 'forehead-4');
+    assert.equal(
+      await learner.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.through),
+      false
+    );
+
+    // A night that has nothing of what a lesson shows says so, and a night that has it is a press away.
+    await learner
+      .getByRole('button', { name: 'Pause' })
+      .click()
+      .catch(() => undefined);
+    await learner.getByRole('button', { name: 'Night', exact: true }).click();
+    const night = learner.getByRole('dialog', { name: 'Night' });
+    await night.getByLabel('Alarm').fill('23:40');
+    await learner.keyboard.press('Escape');
+    await night.waitFor({ state: 'detached' });
+    await learner.locator('[data-deck][aria-busy="false"]').waitFor();
+    await ready();
+    assert.equal(await slider.getAttribute('aria-valuemax'), '2400');
+    sheet = await open();
+    await sheet.locator('button[data-lesson="rem-sleep"]').click();
+    await learner.locator('[data-guide="none"]').waitFor({ timeout: 15_000 });
+    assert.match(await guide.textContent(), /Not in this nightThis night holds nothing of what the lesson shows\./);
+    await guide.getByRole('button', { name: 'Take it in a night that does' }).click();
+    await learner.locator('[data-guide="first"]').waitFor({ timeout: 30_000 });
+    await ready();
+    assert.equal(await slider.getAttribute('aria-valuemax'), '28800');
+    assert.equal(await guide.locator('[data-lesson-lacks]').count(), 0);
+    // Left, the visitor's own short night is back.
+    await guide.getByRole('button', { name: 'Leave the lesson' }).click();
+    await guide.waitFor({ state: 'detached' });
+    await learner.locator('[data-deck][aria-busy="false"]').waitFor();
+    await ready();
+    assert.equal(await slider.getAttribute('aria-valuemax'), '2400');
+    await learner.context().close();
+
+    // Someone who has never been here follows the first page's link to the first lesson: the one question, then the lesson.
+    const newcomer = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    newcomer.on(
+      'console',
+      (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+    );
+    newcomer.on('pageerror', (error) => problems.push(String(error)));
+    await newcomer.goto(`${studio}#learn=a-night`);
+    await newcomer.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
+    await newcomer.locator('button[data-level="beginner"]').click();
+    await newcomer.locator('[data-guide="lights-out"][data-lesson="a-night"]').waitFor({ timeout: 30_000 });
+    assert.equal(await newcomer.locator('[data-first-night]').count(), 0);
+    assert.match(await newcomer.locator('[data-guide]').textContent(), /^A night at a glance · 1 of [5-8]Lights out/);
+    await newcomer.context().close();
+  });
+
   await step('The page holds at three sizes', async () => {
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height });
@@ -2432,6 +2649,11 @@ try {
     const actions = first.getByRole('link', { name: 'Open the Studio' });
     assert.equal(await actions.count(), 2);
     assert.equal(await first.getByRole('link', { name: 'Collins Adi · Duet Dreaming' }).getAttribute('href'), 'https://duetdreaming.com');
+    // Under the one action, said quietly: the first of the lessons, by its own address in the Studio.
+    assert.equal(
+      await first.getByRole('link', { name: 'Or begin with a lesson: a night at a glance' }).getAttribute('href'),
+      './studio/#learn=a-night'
+    );
     // Nothing spills sideways, from a phone to a wide monitor.
     for (const [width, height] of [
       [390, 844],
