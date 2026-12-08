@@ -16,9 +16,12 @@ interface DockProps<Id extends string> {
   /** The item whose sheet is open, if any. */
   open: Id | null;
   onOpen(id: Id): void;
+  /** The items that are not to be opened for now, and why, as each of them says it. */
+  held?: readonly Id[];
+  why?: string;
 }
 
-export function Dock<Id extends string>({ items, open, onOpen }: DockProps<Id>) {
+export function Dock<Id extends string>({ items, open, onOpen, held = [], why }: DockProps<Id>) {
   return (
     <SceneGlass
       tint={GLASS_TINT.words}
@@ -34,8 +37,12 @@ export function Dock<Id extends string>({ items, open, onOpen }: DockProps<Id>) 
           aria-haspopup="dialog"
           aria-expanded={open === item.id}
           data-action={item.id}
+          // One that is held says why, and is still there to be found: it is not taken out of the row.
+          disabled={held.includes(item.id)}
+          title={held.includes(item.id) ? why : undefined}
           onClick={() => onOpen(item.id)}
-          className="flex h-12 items-center gap-2 rounded-full px-4 text-small font-medium text-fg hover:bg-track aria-expanded:bg-track-raised"
+          // In a window as narrow as a phone four of them have room only with less about each.
+          className="flex h-12 items-center gap-2 rounded-full px-4 text-small font-medium text-fg hover:bg-track disabled:opacity-40 disabled:hover:bg-transparent aria-expanded:bg-track-raised max-sm:gap-1.5 max-sm:px-2.5"
         >
           <Icon as={item.icon} />
           {item.label}
