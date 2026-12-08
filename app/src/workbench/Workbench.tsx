@@ -324,7 +324,7 @@ export default function Workbench() {
             className="order-last max-w-[430px] rounded-tile bg-night px-3.5 py-2 text-label text-fg-soft sm:order-none"
           >
             A model of fifteen patches of cortex, each tinted by what it is making: a slow wave dark and then pale, a spindle green, the
-            alpha rhythm amber. It is not a picture of single cells.
+            alpha rhythm amber, a sharp wave sand. It is not a picture of single cells.
           </p>
         )}
         {/* On a narrow screen the word goes under the buttons, where it does not cover the name of the page. */}
