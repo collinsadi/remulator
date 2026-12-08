@@ -462,7 +462,23 @@ try {
     await sites.click();
     assert.equal(await sites.getAttribute('aria-pressed'), 'false');
     assert.equal((await stageInfo()).showing.through, false);
-    assert.deepEqual(await barOf(), ['look', 'sites', 'inside', 'search', 'settings']);
+    // So are the laboratory's rows, under the band's: the back of the head is where closing the eyes shows.
+    const beside = () => page.locator('[data-trace-deck] canvas').getAttribute('aria-label');
+    await search('Compare with the sleep laboratory');
+    const compare = page.locator('[data-bar] [data-action="compare"]');
+    await compare.waitFor();
+    assert.equal(await compare.getAttribute('aria-pressed'), 'true');
+    await page.waitForFunction(() =>
+      /for comparison, 6 channels/.test(document.querySelector('[data-trace-deck] canvas')?.getAttribute('aria-label') ?? '')
+    );
+    await compare.click();
+    assert.equal(await compare.getAttribute('aria-pressed'), 'false');
+    await page.waitForFunction(
+      () => !/for comparison/.test(document.querySelector('[data-trace-deck] canvas')?.getAttribute('aria-label') ?? '')
+    );
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
+    assert.doesNotMatch(await beside(), /for comparison/);
+    assert.deepEqual(await barOf(), ['compare', 'look', 'sites', 'inside', 'search', 'settings']);
     await look.click();
     await look.click();
     await page.locator('[data-action="look"][data-looking="seated"]').waitFor();
@@ -590,6 +606,8 @@ try {
     assert.match(await line.textContent(), /^Epoch 1 · W: /);
     await line.getByRole('button', { name: 'In plain words' }).click();
     assert.equal(await line.getAttribute('data-said'), 'plain');
+    // So does the page in words, for anyone who cannot see it.
+    assert.match(await page.locator('[data-trace-deck] canvas').getAttribute('aria-label'), /On this page: Awake \(W\)\. /);
     if (shots) await page.screenshot({ path: `${shots}/beginner-night.png` });
 
     // Over the traces: how tall they are and whether what happened is marked. The length of a page and which way
@@ -608,19 +626,11 @@ try {
     await more.click();
     assert.equal(await tool('page').isVisible(), false);
 
-    // Along the top: the four a beginner is shown, and the standard sites, which were asked for in the fitting room.
-    assert.deepEqual(await barOf(), ['look', 'sites', 'inside', 'search', 'settings']);
-    // Comparing with the laboratory is a search away, and its button joins the row once it has been asked for.
-    await search('Compare with the sleep laboratory');
-    const compare = page.locator('[data-bar] [data-action="compare"]');
-    await compare.waitFor();
-    assert.equal(await compare.getAttribute('aria-pressed'), 'true');
-    await page.waitForFunction(() =>
-      /for comparison/.test(document.querySelector('[data-trace-deck] canvas')?.getAttribute('aria-label') ?? '')
-    );
-    await compare.click();
-    assert.equal(await compare.getAttribute('aria-pressed'), 'false');
-    await page.locator('[data-trace-deck][data-ready]').waitFor();
+    // Along the top: the four a beginner is shown, and the two that were asked for in the fitting room. What was
+    // looked at there is not carried into the night: the laboratory's rows are off until they are asked for here.
+    assert.deepEqual(await barOf(), ['compare', 'look', 'sites', 'inside', 'search', 'settings']);
+    assert.equal(await page.locator('[data-bar] [data-action="compare"]').getAttribute('aria-pressed'), 'false');
+    assert.doesNotMatch(await page.locator('[data-trace-deck] canvas').getAttribute('aria-label'), /for comparison/);
     // A link to the night is a search away too.
     await search('Copy a link to this night');
     await page.locator('[data-word]').waitFor();
@@ -831,7 +841,8 @@ try {
     process.stdout.write(`(${(inked * 100).toFixed(1)}% of the plot is trace) `);
     assert.ok(inked > 0.01 && inked < 0.5, `the plot holds traces: ${inked}`);
     const label = await page.locator('[data-trace-deck] canvas').getAttribute('aria-label');
-    assert.match(label, /the 4 channels of the device \(Forehead band, 4 channels\).*Epoch 1: Wake\./);
+    // (By now the visitor reads sleep recordings: the stage is given by its letter.)
+    assert.match(label, /the 4 channels of the device \(Forehead band, 4 channels\).*Epoch 1: W\./);
   });
 
   await step('Playing moves through the night, and pausing stops it', async () => {
@@ -1829,6 +1840,10 @@ try {
     await forgetful.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
     await forgetful.locator('button[data-level="beginner"]').click();
     await forgetful.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
+    // The steps are a beginner's: whoever says, before anyone is chosen, that they read sleep recordings after all is shown the workbench.
+    await search('Level: Expert', forgetful);
+    await forgetful.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 30_000 });
+    assert.equal(await forgetful.locator('[data-first-night]').count(), 0);
     await forgetful.getByRole('button', { name: 'Settings' }).click();
     await forgetful.locator('[data-note="storage"]').waitFor();
     await picture(forgetful, 'nothing-kept');
@@ -2031,8 +2046,10 @@ try {
           `${where}: ${(100 * now.tall).toFixed(0)} % of the free height, ${(100 * now.wide).toFixed(0)} % of the width; the traces ${now.traces.toFixed(0)} px`
         );
         if (shots)
-          await sized.screenshot({ path: `${shots}/size-${width}x${height}-${room === 'the fitting room' ? 'fitting' : 'night'}.png` });
-        if (room === 'the night' && height >= 1080)
+          await sized.screenshot({
+            path: `${shots}/size-${width}x${height}-${room.includes('fitting') ? 'fitting' : 'night'}${room.includes('expert') ? '-expert' : ''}.png`
+          });
+        if (room.startsWith('the night') && height >= 1080)
           assert.ok(Math.abs(now.traces - 396) <= 2, `${where}: four rows are ${now.traces.toFixed(0)} px tall`);
       }
     };
@@ -2047,6 +2064,29 @@ try {
     await sized.getByRole('button', { name: 'Pause' }).click();
     // One who lies is seen with the whole bed, or as much of it as a narrow window holds: the head and shoulders are a part of that picture.
     await at('the night', { tall: 0.2, wide: 0.1 });
+    // An expert's row along the top is longer, and their fitting room has the laboratory's rows under the band's: the sleeper is seen as well.
+    await sized.setViewportSize({ width: 1440, height: 900 });
+    await search('Level: Expert', sized);
+    await sized.locator('[data-bar] [data-action="link"]').waitFor();
+    await at('the night, as an expert', { tall: 0.2, wide: 0.1 });
+    await sized.setViewportSize({ width: 1440, height: 900 });
+    await search('Go to the fitting room', sized);
+    await sized.locator('[data-workbench][data-phase="fitting"]').waitFor();
+    await sized.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await sized.waitForFunction(() =>
+      /for comparison/.test(document.querySelector('[data-trace-deck] canvas')?.getAttribute('aria-label') ?? '')
+    );
+    // The bedroom gives way to the fitting room, and the camera goes to the one who sits: only then is there anything to measure.
+    await sized.waitForFunction(
+      () => {
+        const { room, pose, view } = document.querySelector('[data-stage] canvas[data-own-context]').stage.showing;
+        return room === 'studio' && pose === 'upright' && view === 'seated';
+      },
+      null,
+      { timeout: 15_000 }
+    );
+    await sized.waitForTimeout(1500);
+    await at('the fitting room, as an expert', { tall: 0.5, wide: 0.12 });
     if (shots) console.log(`\n    ${said.join('\n    ')}`);
     await sized.context().close();
   });
@@ -2112,6 +2152,20 @@ try {
     );
     // An expert's fitting room has the laboratory's rows beside the band's: the back of the head is where closing the eyes shows.
     assert.match(await rows(), /Under them for comparison, 6 channels of a sleep laborator/);
+    assert.deepEqual(await barOf(theirs), ['compare', 'look', 'sites', 'inside', 'search', 'settings']);
+    // They can be put away there, and brought back: the button says which.
+    const beside = theirs.locator('[data-bar] [data-action="compare"]');
+    assert.equal(await beside.getAttribute('aria-pressed'), 'true');
+    await beside.click();
+    assert.equal(await beside.getAttribute('aria-pressed'), 'false');
+    await theirs.waitForFunction(
+      () => !/for comparison/.test(document.querySelector('[data-trace-deck] canvas')?.getAttribute('aria-label') ?? '')
+    );
+    await beside.click();
+    await theirs.waitForFunction(() =>
+      /for comparison/.test(document.querySelector('[data-trace-deck] canvas')?.getAttribute('aria-label') ?? '')
+    );
+    await theirs.locator('[data-trace-deck][data-ready]').waitFor();
     // The head can be looked through: the hair gives way, the band is drawn faint, and the standard sites are on the scalp.
     const sites = theirs.locator('[data-action="sites"]');
     assert.equal(await sites.getAttribute('aria-pressed'), 'false');
