@@ -55,6 +55,8 @@ async function clip(name, play) {
   const page = await context.newPage();
   await page.goto(studio);
   await page.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+  // A first visit is asked one question before anything else: it is answered as someone new to sleep recordings would.
+  await page.locator('[data-first-night="level"] button[data-level="beginner"]').click();
   await page.locator('button[data-sleeper="sam"]').click();
   await page.getByRole('button', { name: 'Fit the band' }).click();
   await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });

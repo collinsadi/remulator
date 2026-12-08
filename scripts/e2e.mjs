@@ -41,6 +41,23 @@ const browser = await chromium.launch({
   headless: !process.env.HEADED
 });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+/**
+ * A visitor who has already answered the one question of a first visit, as someone new to sleep
+ * recordings, and has turned single keys on: every page but the first is opened as theirs, so
+ * that each step begins where it began before there was a question.
+ */
+async function visitor(options) {
+  const theirs = await browser.newContext(options);
+  await theirs.addInitScript(() => {
+    try {
+      localStorage.setItem('remulator:level', 'beginner');
+      localStorage.setItem('remulator:single-keys', 'on');
+    } catch {
+      // A page that keeps nothing asks its question: no step opens one.
+    }
+  });
+  return theirs;
+}
 const page = await context.newPage();
 
 // Everything the page says and asks for is kept, to be checked at the end.
@@ -147,9 +164,9 @@ try {
     await still.route('**/assets/stage-*.js', (route) => route.abort());
     await still.goto(studio);
     await still.locator('[data-stage="still"]').waitFor({ timeout: 30_000 });
-    // Both pages open on the same first step, once the workbench has loaded.
-    await still.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
-    await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
+    // Both pages open on the same card, the one question of a first visit, once the workbench has loaded.
+    await still.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
+    await page.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
     await still.waitForTimeout(300);
     const before = await still.screenshot();
     await still.close();
@@ -166,6 +183,39 @@ try {
     const { frames } = await stageInfo();
     await page.waitForTimeout(1500);
     assert.equal((await stageInfo()).frames, frames);
+  });
+
+  await step('A first visit is asked one question, and nothing else, before anyone is chosen', async () => {
+    const card = page.locator('[data-first-night="level"]');
+    assert.match(await card.textContent(), /How comfortable are you with sleep recordings\?/);
+    assert.match(await card.textContent(), /You can change this at any time in Settings\./);
+    // Two answers, and no first step behind the card: nobody is chosen, and there is no head to fit or look into.
+    assert.deepEqual(await card.locator('button').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('data-level'))), [
+      'beginner',
+      'expert'
+    ]);
+    assert.equal(await page.locator('[data-first-night="sleeper"], [data-deck]').count(), 0);
+    assert.equal(
+      await page.locator('[data-bar] [data-action="inside"], [data-bar] [data-action="sites"], [data-bar] [data-action="look"]').count(),
+      0
+    );
+    assert.equal(await page.evaluate(() => localStorage.getItem('remulator:level')), null);
+    // Someone new to sleep recordings: the first step follows, and the answer is kept.
+    await card.getByRole('button', { name: /New to them/ }).click();
+    await page.locator('[data-first-night="sleeper"]').waitFor();
+    assert.equal(await card.count(), 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem('remulator:level')), 'beginner');
+    // A beginner's single keys are off until they are turned on: Settings says so, with the level it goes with.
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    assert.equal(await settings.getByRole('radio', { name: 'Beginner' }).getAttribute('aria-checked'), 'true');
+    const keys = settings.getByRole('switch', { name: 'Single keys' });
+    assert.equal(await keys.getAttribute('aria-checked'), 'false');
+    // They are turned on there, for the steps that press them.
+    await keys.click();
+    assert.equal(await keys.getAttribute('aria-checked'), 'true');
+    await page.keyboard.press('Escape');
+    await settings.waitFor({ state: 'detached' });
   });
 
   await step('A first visit picks a sleeper, who sits in the fitting room', async () => {
@@ -993,7 +1043,7 @@ try {
     };
 
     // Someone else opens the link: no first visit to go through, and the same night to the pixel.
-    const other = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const other = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     await other.goto(page.url());
     await other.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
     const theirs = other.locator('[data-workbench]');
@@ -1075,7 +1125,7 @@ try {
   });
 
   await step('A sleeper’s 3D says how much of it has come, can be stopped, and can be asked for after all', async () => {
-    const slow = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const slow = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     const said = [];
     slow.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
     // The largest of the files is held back.
@@ -1119,7 +1169,7 @@ try {
   });
 
   await step('With the network and the processor slowed, the stage says what is waited for, and is never long without it', async () => {
-    const waited = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const waited = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     waited.on(
       'console',
       (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
@@ -1224,7 +1274,7 @@ try {
   });
 
   await step('The head can be looked into: the cortex is there, and the page says that it is a model', async () => {
-    const looked = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const looked = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     const said = [];
     looked.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
     looked.on('pageerror', (error) => said.push(String(error)));
@@ -1318,7 +1368,7 @@ try {
   });
 
   await step('Hair worn another way is drawn that way: long hair hangs, and lies on the pillow', async () => {
-    const worn = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const worn = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     const said = [];
     worn.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
     worn.on('pageerror', (error) => said.push(String(error)));
@@ -1371,7 +1421,7 @@ try {
   });
 
   await step('The sleeper’s body of a moment is drawn in the frame the page’s own change for it is painted in', async () => {
-    const framed = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const framed = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     // Before the page's own code: every animation frame is counted, and it is known whether a frame's callbacks are running.
     await framed.addInitScript(() => {
       const probe = { phase: 0, inFrame: false, stamp: -1 };
@@ -1432,7 +1482,7 @@ try {
   await step('A machine is measured for its tier once, and is given the same one each time it is measured', async () => {
     const given = [];
     for (let run = 0; run < 3; run += 1) {
-      const fresh = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();
+      const fresh = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();
       await fresh.goto(studio);
       await fresh.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
       const told = await fresh.evaluate(() => {
@@ -1464,7 +1514,7 @@ try {
   });
 
   await step('A visitor who chooses another tier has the scene made again at it', async () => {
-    const chosen = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();
+    const chosen = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();
     const said = [];
     chosen.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
     await chosen.goto(studio);
@@ -1477,6 +1527,8 @@ try {
       });
     const before = await drawn();
     await chosen.getByRole('button', { name: 'Settings' }).click();
+    // It is set once and left: among what Settings keeps folded for a beginner.
+    await chosen.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'More' }).click();
     const detail = chosen.getByRole('radiogroup', { name: 'The scene’s detail' });
     await detail.waitFor();
     // The sheet says what this computer was measured for, and shows it chosen.
@@ -1514,7 +1566,7 @@ try {
   });
 
   await step('A scene whose GPU is taken from the page is made again, with the still shown meanwhile', async () => {
-    const taken = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const taken = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     const said = [];
     // The browser itself says that the context was lost: that is what this step does to it.
     taken.on('console', (message) => {
@@ -1565,7 +1617,7 @@ try {
     };
 
     // The engine's program is slow to arrive: the deck is there in outline while the night is made.
-    const slow = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const slow = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     await slow.addInitScript(visited);
     await slow.route(/\/assets\/worker-[^/]*\.js$/, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 2500));
@@ -1579,7 +1631,7 @@ try {
     await slow.context().close();
 
     // It never arrives: the page says so in plain words, and starting it again works once it can.
-    const stopped = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const stopped = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     await stopped.addInitScript(visited);
     let blocked = true;
     await stopped.route(/\/assets\/worker-[^/]*\.js$/, (route) => (blocked ? route.abort() : route.continue()));
@@ -1594,7 +1646,7 @@ try {
     await stopped.context().close();
 
     // A browser that lets the page keep nothing: every visit is a first one, and Settings says why.
-    const forgetful = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const forgetful = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     await forgetful.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', {
         get() {
@@ -1603,6 +1655,13 @@ try {
       });
     });
     await forgetful.goto(studio);
+    // Nothing is kept, the answer to the first question among it: it is asked, and the answer holds for the visit.
+    await forgetful.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
+    await forgetful.locator('button[data-level="expert"]').click();
+    await forgetful.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 30_000 });
+    await forgetful.reload();
+    await forgetful.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
+    await forgetful.locator('button[data-level="beginner"]').click();
     await forgetful.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
     await forgetful.getByRole('button', { name: 'Settings' }).click();
     await forgetful.locator('[data-note="storage"]').waitFor();
@@ -1610,7 +1669,7 @@ try {
     await forgetful.context().close();
 
     // A browser that cannot draw the moving scene: the still stands in, and the night works as anywhere.
-    const flat = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const flat = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     await flat.addInitScript(() => {
       localStorage.setItem('remulator:visited', 'yes');
       Object.defineProperty(navigator, 'gpu', { value: undefined });
@@ -1632,7 +1691,7 @@ try {
   });
 
   await step('The plain look draws every control, with no glass and nothing missing', async () => {
-    const plain = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })).newPage();
+    const plain = await (await visitor({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })).newPage();
     const said = [];
     plain.on('console', (message) => {
       if (message.type() === 'error' || message.type() === 'warning') said.push(message.text());
@@ -1709,7 +1768,7 @@ try {
   });
 
   await step('The sleeper is seen at every size, from a phone to a wide monitor', async () => {
-    const sized = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const sized = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     sized.on(
       'console',
       (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
@@ -1822,7 +1881,7 @@ try {
   });
 
   await step('The site opens on a page of words: small, whole without its script, and one press from the Studio', async () => {
-    const first = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const first = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     const [said, asked] = [[], []];
     first.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
     first.on('pageerror', (error) => said.push(String(error)));
@@ -1878,7 +1937,7 @@ try {
 
     // With no script at all the page is whole: nothing waits to be shown.
     const plain = await (
-      await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, javaScriptEnabled: false })
+      await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, javaScriptEnabled: false })
     ).newPage();
     await plain.goto(`${origin}/`);
     const hidden = await plain
@@ -1892,7 +1951,7 @@ try {
   await step('A link to a night that was given out when the Studio stood at the root still opens that night', async () => {
     const packed = { m: 0, s: 'kai', k: 3, d: 'forehead-4', t: 1800 };
     const link = `#night=1.${Buffer.from(JSON.stringify(packed)).toString('base64url')}`;
-    const old = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const old = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     // The first page is not drawn on the way: its words are never on the screen.
     await old.addInitScript(() => {
       window.drawn = [];

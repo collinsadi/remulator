@@ -122,6 +122,10 @@ async function everyScreen(page, label) {
   await page.getByRole('heading', { level: 1 }).waitFor();
   await check(page, at('the first page'));
   await page.goto(studio);
+  // The one question of a first visit, answered as someone new to sleep recordings would.
+  await page.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
+  await check(page, at('the first question'));
+  await page.locator('[data-first-night="level"] button[data-level="beginner"]').click();
   await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
   await check(page, at('who sleeps'));
   await page.locator('button[data-sleeper="sam"]').click();
@@ -208,7 +212,11 @@ try {
   {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
-    await page.addInitScript(() => localStorage.setItem('remulator:visited', 'yes'));
+    // Someone who has been here before, and has answered the first question.
+    await page.addInitScript(() => {
+      localStorage.setItem('remulator:visited', 'yes');
+      localStorage.setItem('remulator:level', 'beginner');
+    });
     await page.route(/\/assets\/worker-[^/]*\.js$/, (route) => route.abort());
     await page.goto(studio);
     await page.locator('[data-error]').waitFor({ timeout: 30_000 });
@@ -222,7 +230,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   await page.goto(studio);
-  await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
+  await page.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
   /** Presses Tab until what has the focus answers to `selector` and, if a name is given, is called that. */
   const tabTo = async (selector, name, most = 40) => {
     for (let presses = 1; presses <= most; presses += 1) {
@@ -244,6 +252,12 @@ try {
       const style = getComputedStyle(document.activeElement);
       return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
     });
+
+  // The one question of a first visit is reached and answered with the keys.
+  await tabTo('button[data-level="beginner"]');
+  assert.ok(await focusShows(), 'what has the focus is outlined');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
 
   // The six sleepers are one stop for the Tab key, and the arrows go from one to the next.
   await tabTo('button[data-sleeper]');
