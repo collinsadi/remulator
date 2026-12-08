@@ -22,12 +22,12 @@ const SHUT = -0.44;
 /** How far a lid goes with an eye that looks all the way up or down, and how far the lower one comes up as the eye closes. */
 const FOLLOWS = { up: 0.2, down: 0.16, rises: 0.06 };
 /** How far below the upper lid's edge its shade reaches, how far above the lower lid's, and how much of the light each keeps off at the edge. */
-const UPPER = { reach: 0.34, keeps: 0.8 };
+const UPPER = { reach: 0.5, keeps: 0.82 };
 const LOWER = { reach: 0.12, keeps: 0.3 };
 /** How far to either side of straight ahead the corners begin to be deep, and how much of the light they keep off. */
 const CORNERS = { from: 0.5, to: 0.9, keeps: 0.45 };
 /** What the socket as a whole keeps off the eye, wherever on it: an eye lies back from the face. */
-const SOCKET = 0.16;
+const SOCKET = 0.34;
 
 /** Where the lids' edges are on an eye, for how far it is closed and how far its lids have gone up or down with it: each from 0 to 1. */
 export function lidEdges(closed: number, up: number, down: number): { upper: number; lower: number } {
