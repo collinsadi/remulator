@@ -31,6 +31,8 @@ const RIBS = { across: 44, high: 0.00016 };
 export type Touching = Readonly<Record<string, ContactState>>;
 /** The ring of thread over an electrode: its radius and the thread's, in metres. */
 const RING = { radius: 0.005, thread: 0.0007 };
+/** How much of the band's cloth is taken away while it is looked through. */
+const FAINT = 0.72;
 /** Held over the head before it settles: so much higher, in metres, and so much larger. */
 const HELD = { above: 0.035, larger: 0.09 };
 
@@ -43,6 +45,12 @@ export interface Worn {
   settle(share: number): void;
   /** Says how each electrode touches the head, by the place it listens at: the mark over it takes that shape. */
   touch(touching: Touching | null): void;
+  /**
+   * Has the band looked through, from not at all (0) to as far as it goes (1): its cloth and its
+   * box are drawn faint, and the marks over its electrodes stay as they are, so that where they
+   * lie on the head is seen.
+   */
+  fade(share: number): void;
   dispose(): void;
 }
 
@@ -113,6 +121,12 @@ export function buildWorn(centre: readonly [number, number, number]): Worn {
   let tabs: THREE.Mesh[] = [];
   let marks: { place: string; mark: THREE.Group; parts: Record<'ring' | 'whole' | 'half' | 'cross', THREE.Object3D> }[] = [];
   let touching: Touching | null = null;
+  // How plainly each part is drawn: all of it as it comes onto the head, and its cloth and box fainter while it is looked through.
+  let [settled, faded] = [1, 0];
+  const show = (): void => {
+    for (const material of [knit, tabKnit, shell]) material.opacity = settled * (1 - FAINT * faded);
+    thread.opacity = settled;
+  };
   const shape = (): void => {
     for (const { place, parts } of marks) {
       const state = touching?.[place] ?? 'good';
@@ -180,13 +194,18 @@ export function buildWorn(centre: readonly [number, number, number]): Worn {
       touching = next;
       shape();
     },
+    fade(share) {
+      faded = Math.min(1, Math.max(0, share));
+      show();
+    },
     settle(share) {
       const left = 1 - Math.min(1, Math.max(0, share));
       const size = 1 + HELD.larger * left;
       // Larger about the middle of the head, and higher.
       lying.scale.setScalar(size);
       lying.position.set(centre[0] * (1 - size), centre[1] * (1 - size) + HELD.above * left, centre[2] * (1 - size));
-      for (const material of materials) material.opacity = Math.min(1, share * 4);
+      settled = Math.min(1, share * 4);
+      show();
     },
     dispose() {
       strip.geometry.dispose();
