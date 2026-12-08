@@ -20,6 +20,7 @@ import {
   mix,
   mx_noise_float,
   normalLocal,
+  normalView,
   positionGeometry,
   positionLocal,
   sign,
@@ -84,7 +85,14 @@ const MAT = { deep: 0.45, covers: 1.25, patches: 1.3, thins: 0.45, bevel: 0.35 }
  * hair is seen to have a shape. Layers cannot carry a highlight, so the tips, which are what the
  * light reaches, are given this much of it as if it were their colour.
  */
-const GLOSS = 0.03;
+const GLOSS = 0.02;
+/**
+ * A layer seen nearly along itself, at the head's outline, shows its hairs as dots with nothing
+ * between them: pepper on whatever is behind the head. Single hairs are left out there, by
+ * degrees, from where a layer is turned so far from the eye to where it is turned further: the
+ * mat under them is the outline.
+ */
+const ALONG = { from: 0.5, to: 0.2 };
 
 /**
  * How a sleeper's hair is drawn as a crop, or nothing where it is not a crop: a shaved head has
@@ -293,7 +301,8 @@ export function cropOn(
       .add(up.mul(MAT.bevel));
     return smoothstep(edge.sub(0.05), edge.add(0.05), grown.mul(crop.density * MAT.covers)).mul(step(up, MAT.deep));
   };
-  const hairs = channel === 1 ? Fn(() => lying(0).max(lying(0.5)))() : Fn(() => strand(0).max(strand(0.5)).max(matted()))();
+  const facing = smoothstep(ALONG.to, ALONG.from, normalView.z.abs());
+  const hairs = channel === 1 ? Fn(() => lying(0).max(lying(0.5)))() : Fn(() => strand(0).max(strand(0.5)).mul(facing).max(matted()))();
   material.opacityNode = solid ? hairs.mul(solid) : hairs;
   material.alphaTest = 0.5;
   // The edge of each hair is smoothed by the samples the renderer takes within a pixel: a hair too
