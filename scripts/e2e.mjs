@@ -295,6 +295,20 @@ try {
       await page.waitForTimeout(900);
       await page.screenshot({ path: `${shots}/fitting-contact.png` });
     }
+    // The head can be looked through: the hair gives way, the band is drawn faint, and the standard sites are on the scalp.
+    const sites = page.locator('[data-action="sites"]');
+    assert.equal(await sites.getAttribute('aria-pressed'), 'false');
+    await sites.click();
+    assert.equal(await sites.getAttribute('aria-pressed'), 'true');
+    assert.equal((await stageInfo()).showing.through, true);
+    if (shots) {
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${shots}/fitting-sites.png` });
+    }
+    // The key does what the button does.
+    await page.keyboard.press('x');
+    assert.equal(await sites.getAttribute('aria-pressed'), 'false');
+    assert.equal((await stageInfo()).showing.through, false);
     await look.click();
     await look.click();
     await page.locator('[data-action="look"][data-looking="seated"]').waitFor();
