@@ -90,7 +90,7 @@ export function buildWorn(centre: readonly [number, number, number]): Worn {
   // Knitted cloth the colour of stone: seen on dark hair and on pale skin alike. It is knitted in
   // ribs that run along the band, as a thing is that has to stretch: fine ridges across its width.
   const ribbed = (side: THREE.Side): THREE.MeshPhysicalNodeMaterial => {
-    const cloth = clothOf(new THREE.MeshStandardMaterial({ color: 0x9a948b, roughness: 0.92, side }));
+    const cloth = clothOf(new THREE.MeshStandardMaterial({ color: 0x8a857d, roughness: 0.92, side }));
     const across = uv().y.mul(RIBS.across);
     // Ribs finer than the picture can show are left out, and not drawn as grain: they come in by
     // degrees as one of them comes to be some pixels across.
