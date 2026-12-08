@@ -110,6 +110,8 @@ const hairOf = (text: string | null): Shot['hair'] => {
   return { type: kind, style: worn, density: full, lengthCm: long };
 };
 
+/** The hour of the night shots: in the small hours, when the moon's light through the window has reached the pillow. */
+const SMALL_HOURS = 3.2;
 /** The band the sleeper of a standard shot wears: the first of the catalogue. */
 const BAND = 'forehead-4';
 
@@ -124,8 +126,8 @@ export const SHOTS: Readonly<Record<string, string>> = {
   'fitting-room': `pose=upright&light=room&place=seated&orbit=-38,6,0.45&face=lids_up:${OPEN_LIDS}&band=${BAND}`,
   band: `pose=upright&light=room&place=side&face=lids_up:${OPEN_LIDS}&band=${BAND}`,
   eyes: `pose=upright&light=room&place=eyes&orbit=0,0,1.2&face=lids_up:${OPEN_LIDS}&band=${BAND}`,
-  'bed-at-night': `pose=back&clock=1&place=bed&face=eyes_closed:1&band=${BAND}`,
-  'sleeping-face': `pose=back&clock=1&place=face&face=eyes_closed:1&band=${BAND}`,
+  'bed-at-night': `pose=back&clock=${SMALL_HOURS}&place=bed&face=eyes_closed:1&band=${BAND}`,
+  'sleeping-face': `pose=back&clock=${SMALL_HOURS}&place=face&face=eyes_closed:1&band=${BAND}`,
   'face-at-dawn': `pose=back&clock=6.3&place=face&face=eyes_closed:1&band=${BAND}`
 };
 /** Whose shots they are until an address says otherwise: the sleeper who is built first. */
