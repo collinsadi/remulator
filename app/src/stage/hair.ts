@@ -78,13 +78,13 @@ const KINDS: Record<Hair['type'], { wind: number; turnsPerCm: number; across: nu
  * much of the hair's height, from the root up, is a mat. Above it the hairs stand apart. How
  * much of the mat's ground is covered goes with how full the head of hair is: this many times it.
  */
-const MAT = { deep: 0.45, covers: 1.25, patches: 1.3, thins: 0.45 };
+const MAT = { deep: 0.45, covers: 1.25, patches: 1.3, thins: 0.45, bevel: 0.35 };
 /**
  * What the outside of a hair gives back of any light, whatever colour the hair is: it is why black
  * hair is seen to have a shape. Layers cannot carry a highlight, so the tips, which are what the
  * light reaches, are given this much of it as if it were their colour.
  */
-const GLOSS = 0.035;
+const GLOSS = 0.02;
 
 /**
  * How a sleeper's hair is drawn as a crop, or nothing where it is not a crop: a shaved head has
@@ -231,7 +231,7 @@ export function cropOn(
     const strayed = vec2(cos(about), sin(about)).mul(up.mul(0.75).add(0.25).mul(crop.wind));
     const off = length(fract(place).sub(0.5).sub(root).sub(strayed));
     // A hair tapers a little toward its tip, and fewer of them reach the full length.
-    const wide = float(crop.thick).mul(float(1).sub(up.mul(0.35)));
+    const wide = float(crop.thick).mul(float(1).sub(up.mul(0.5)));
     const reaches = step(up.mul(0.5), hash(which.add(1.13)));
     const there = step(hash(which.add(2.9)), grown.mul(crop.density));
     return float(1)
@@ -282,8 +282,13 @@ export function cropOn(
     const patch = mx_noise_float(vec3(uv().mul(crop.across * MAT.patches), 0.5))
       .mul(0.5)
       .add(0.5);
-    // Where the hair is only coming in there is no mat: single hairs, and skin between them.
-    return step(patch.mul(1 - MAT.thins).add(MAT.thins), grown.mul(crop.density * MAT.covers)).mul(step(up, MAT.deep));
+    // Where the hair is only coming in there is no mat: single hairs, and skin between them. And the
+    // mat's edge is not a wall: each layer of it stops a little short of the one below.
+    const edge = patch
+      .mul(1 - MAT.thins)
+      .add(MAT.thins)
+      .add(up.mul(MAT.bevel));
+    return smoothstep(edge.sub(0.05), edge.add(0.05), grown.mul(crop.density * MAT.covers)).mul(step(up, MAT.deep));
   };
   const hairs = channel === 1 ? Fn(() => lying(0).max(lying(0.5)))() : Fn(() => strand(0).max(strand(0.5)).max(matted()))();
   material.opacityNode = solid ? hairs.mul(solid) : hairs;
@@ -295,7 +300,7 @@ export function cropOn(
   // where the light is given back from the outside of each hair.
   material.colorNode = vec3(colour.r, colour.g, colour.b)
     .mul(mix(float(0.35), float(1), up))
-    .add(up.mul(up).mul(GLOSS));
+    .add(up.mul(GLOSS));
 
   const layers = new THREE.Group();
   layers.name = material.name;
