@@ -514,11 +514,19 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
   const domeAt = uniform(new THREE.Vector3());
   const domeUp = uniform(new THREE.Vector3());
   const shells: THREE.SkinnedMesh[] = [];
+  // The skin of a head that is looked into is the same skin with a part left out. It is a second
+  // material, made the first time the head is looked into and worn only while it is: a skin that
+  // can be left out in part costs the GPU nearly twice what a whole one does, where a face fills
+  // the picture, and a head that is not looked into is not to pay for it.
+  const opened: {
+    skin: THREE.SkinnedMesh;
+    whole: THREE.MeshSSSNodeMaterial;
+    open: THREE.MeshSSSNodeMaterial | null;
+    over: THREE.Node<'float'>;
+  }[] = [];
   for (const { skin, material } of heads) {
-    const over = smoothstep(GHOST.from, GHOST.to, positionGeometry.sub(domeAt).dot(domeUp));
-    material.opacityNode = float(1).sub(insideFull.mul(over));
-    material.alphaTest = 0.5;
-    material.alphaToCoverage = true;
+    const over = smoothstep(GHOST.from, GHOST.to, positionGeometry.sub(domeAt).dot(domeUp)) as THREE.Node<'float'>;
+    opened.push({ skin, whole: material, open: null, over });
     const glass = new THREE.MeshStandardNodeMaterial({
       color: GHOST.colour,
       roughness: 0.4,
@@ -860,6 +868,23 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     setInside(share) {
       insideFull.value = Math.min(1, Math.max(0, share));
       for (const shell of shells) shell.visible = insideFull.value > 0.01;
+      for (const head of opened) {
+        if (insideFull.value > 0 && !head.open) {
+          // As the skin is by now, with all that was done to it since it was made: and left out over the skull.
+          // Every part of it is taken over as it stands: a copy made by the material itself leaves out how light goes through flesh.
+          const open = new THREE.MeshSSSNodeMaterial();
+          for (const key in head.whole) {
+            if (key !== 'type' && key !== 'uuid' && key !== 'id')
+              (open as unknown as Record<string, unknown>)[key] = (head.whole as unknown as Record<string, unknown>)[key];
+          }
+          head.open = open;
+          head.open.opacityNode = float(1).sub(insideFull.mul(head.over));
+          head.open.alphaTest = 0.5;
+          head.open.alphaToCoverage = true;
+        }
+        const worn = insideFull.value > 0 && head.open ? head.open : head.whole;
+        if (head.skin.material !== worn) head.skin.material = worn;
+      }
     },
     setGaze(left, up) {
       gaze = [left, up];
