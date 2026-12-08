@@ -2065,3 +2065,76 @@ what was late. Fewer pixels buy nothing then, which is why a step that does not 
 **What is not right yet.** The rule judges by how far apart frames come, which is all a page can know of them without
 asking the GPU: it cannot tell a picture that is nearly late. The quality tiers the page is to have, chosen by a short
 benchmark, are not there yet: this is one tier that bends.
+
+## The body that is drawn keeps to what a sleep laboratory sees
+
+8 December 2026
+
+**Decided.** The stage was read against the engine and against sleep science by a reader who had not built it. What
+that reading found wrong was put right, and what it found and was left is listed here.
+
+- **A breath has one shape.** The engine's rule for how full the chest is through a breath (drawn in as a smooth
+  swell over that breath's own share of it, let out quickly at first and then tailing off) is what its belts read.
+  The record of the body now says how full the chest and the abdomen are at the moment, by that rule, and the stage
+  draws that number. Before, the stage had a shape of its own: close to the engine's, and not the same.
+- **The duvet shows the abdomen.** It rises over the chest and over the abdomen, each from its own part of the
+  record. When the two go against each other, as they do against a closed airway, that is now seen on the bed, where
+  before the duvet rose with the chest alone and an effort to breathe looked like a breath.
+- **A limb moves all at once and is let go slowly,** and the leg that moves is the same leg until the movement is
+  over, however the sleeper turns meanwhile. The engine says only that the limbs move or do not: the stage gives the
+  movement its shape.
+- **Every electrode has a seat and a mark.** A device that listens over the top of the head has an arm up from its
+  strip to each place: before, an electrode above the strip was not drawn at all, which left a headset of fifteen
+  with eight. The electrode the others are measured against has its mark on the face of the box that sits over it.
+  An electrode of which nothing is said has no mark: before, it was drawn as touching well.
+- **Alpha is made less at the front of the head, as far as real nights allow.** The engine made it three
+  quarters as strong at the front as at the back, and the cortex inside the head was amber all over when the eyes
+  closed. It is now made a little under two thirds as strong at the front. It cannot be made much less: a band on
+  the forehead, measured against a mastoid, records a good deal of alpha on real nights (from 0.37 of what the
+  back of the head shows, upward), and in this model most of what such a band records has to be made under it. On
+  the traces the rhythm's power at the back over the front, against a mastoid, is now 1.31, where real nights
+  have from a half to two and a half; through the paired band over the back it is 0.41, where they have 0.37 to 4.06.
+- **One who lies on the front has the head turned,** and the engine now takes it so. It took the face to be
+  straight down and pressed the forehead's electrodes; the pose that is seen has the head turned well to the right,
+  with the left ear in the pillow. The engine now has that turn as a number of its own, the same as the pose's, and
+  by it the electrodes of the left of the head are the ones that are lain on. A test holds the two numbers together.
+- **Inside the head a slow wave is tinted by the square root of its size.** It is several times larger at the very
+  front of the head than at the back; tinted by its size it was two patches blinking, where a wave crosses the head.
+- **The rehearsal was written again.** The stage is tried with a minute of a body written out by rule. Its apnoea
+  was not an obstructive one: the effort stopped and began again, came twice as often as the breaths, died away
+  before the airway opened, lasted ten seconds and ended in a flush. Now the effort never stops, comes at about the
+  rate of the breaths before it and grows, the last the largest, chest against abdomen, for twenty-two seconds; the
+  airway opens in the middle of an effort, with one deep breath, the mouth open, the brow drawn and the head
+  lifted, and then quick deep breaths that settle; nothing shows in the skin. The eyes of its dream jump and drift
+  back, where they swung like a pendulum; its twitches last a tenth of a second or three, where they took more than
+  half a second; and the stage it is in is REM.
+
+**Why.** The body is the signal. What is drawn has to be what the record says, and the record has to be what a
+body does, or the picture teaches something false with all the authority a picture has. A rehearsal that is not
+physiology tries the stage with what no night will ever send it.
+
+**Left as it is, and known.**
+
+- Alpha is still made at the front of the head, two thirds as strong as at the back. In a head it is made at the
+  back, and reaches a forehead band through the bone and through the mastoid the band is measured against. The
+  model's mastoid carries too little of it, so the front has to make its own for the traces to come out as real
+  ones do. The picture inside the head is of what the model makes, and shows it so.
+- The record cannot say that a chest is drawn in below where it rests, which is what the chest does against a
+  closed airway: it says only that the chest is empty while the abdomen is full.
+- One leg is drawn for a movement of all the limbs. The two eyes are told as one.
+- The band slips a little up or down the head each time the sleeper turns, in the engine. It is not drawn slipping.
+- The marks on the band are for the moment a page of traces begins, as the marks beside the traces are.
+- The size of the head can be changed in the Sleeper sheet: the engine's head changes, and the head that is drawn
+  does not.
+- The bedroom is lit by a moon and by the dawn. The engine's room is dark all night. Nothing in the engine answers
+  to light yet; when something does, the two have to be one.
+- The moon's patch is on the pillow from about a quarter to two until half past three: before the long REM
+  periods of the morning, which is when it was meant to be there.
+- A movement of the limbs is the same for a jerk of a foot and for turning over: the engine has one channel for both.
+
+**Also considered.** Alpha made a third as strong at the front, or half: the picture inside the head is plainer
+and the night's own rows all pass, but what a forehead band records of it falls with it, and as it now stands that
+is already near the least that any of the real paired nights shows. Leaving the rehearsal and saying it was only a test of the stage: the clips made from it are
+what the body's drawing is judged by, and they were judging it by the wrong thing. Having the stage tint alpha by
+where it is known to be strongest, whatever the engine said: the stage draws the record, and a record that is wrong
+is put right in the engine.
