@@ -11,7 +11,22 @@
 // so the camera can stand back further than the room is wide.
 import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { abs, float, floor, fract, hash, mix, mx_noise_float, positionWorld, smoothstep, uniform, vec3 } from 'three/tsl';
+import {
+  abs,
+  float,
+  floor,
+  fract,
+  fwidth,
+  hash,
+  luminance,
+  mix,
+  mx_noise_float,
+  positionWorld,
+  smoothstep,
+  uniform,
+  uv,
+  vec3
+} from 'three/tsl';
 import { clothOf } from './cloth';
 import type { Colour, Daylight } from './daylight';
 import { softEdged } from './shade';
@@ -34,6 +49,10 @@ const LAMP_STRENGTH = 2.6;
  * the moon is a bright patch and a dark room, and not a room lit evenly.
  */
 const RETURNED = { far: 0.07, near: 0.12, round: 0.05 };
+/** The sky seen through the window: how bright it is overhead and at the horizon, against its mean, and how far toward grey it pales at the horizon. */
+const SKY_SEEN = { overhead: 0.72, horizon: 1.4, pales: 0.35 };
+/** How thick a wall is, in metres, to the light: what a shadow takes it for. */
+const THICK = 0.06;
 /** How bright a night sky with a moon in it is to look at, against the sky by day. */
 const MOONLIT_SKY = 0.2;
 /** How long the lens stays open for the lamp. */
@@ -55,23 +74,35 @@ export interface Bedroom {
   dispose(): void;
 }
 
-/** Wood, by rule: boards of one width running along Z, each of its own shade, with a grain along it. */
+/**
+ * Wood, by rule: boards of one width running along Z, each of its own shade, with a grain along
+ * it. On an upright face the boards lie one above the other. What is finer than the picture can
+ * show (the grain, and the lines between boards seen from across the room) is left out by
+ * degrees: drawn as it is, it breaks up into dashes and dots.
+ */
 function wood(dark: Colour, light: Colour, board: number, long: number, dull: number): THREE.MeshStandardNodeMaterial {
   const material = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
-  const across = positionWorld.x.div(board);
+  const across = positionWorld.x.add(positionWorld.y.mul(0.83)).div(board);
   const which = floor(across);
   // Each board is in pieces, and no two boards are joined at the same place.
   const along = positionWorld.z.add(hash(which).mul(long));
   const piece = which.add(floor(along.div(long)).mul(57.31));
   const shade = hash(piece);
-  const grain = mx_noise_float(vec3(across.mul(34), along.mul(2.2), shade.mul(9)));
+  const fine = fwidth(across);
+  const grain = mx_noise_float(vec3(across.mul(34), along.mul(2.2), shade.mul(9))).mul(
+    float(1)
+      .sub(fine.mul(34 * 0.9))
+      .clamp(0, 1)
+  );
   const tone = shade.mul(0.55).add(grain.mul(0.25)).add(0.2);
   // Between two boards, and where two pieces meet, there is a dark line.
   const beside = abs(fract(across).sub(0.5)).mul(2);
   const ends = abs(fract(along.div(long)).sub(0.5)).mul(2);
+  // A line is drawn at least a pixel and a half wide, and fainter by as much as it has been widened.
+  const [lineAcross, lineAlong] = [fine.mul(1.5).max(0.025), fwidth(along.div(long)).mul(1.5).max(0.0015)];
   const joint = float(1)
-    .sub(smoothstep(0.975, 1, beside).mul(0.75))
-    .mul(float(1).sub(smoothstep(0.9985, 1, ends).mul(0.6)));
+    .sub(smoothstep(float(1).sub(lineAcross), float(1), beside).mul(0.75).mul(float(0.025).div(lineAcross)))
+    .mul(float(1).sub(smoothstep(float(1).sub(lineAlong), float(1), ends).mul(0.6).mul(float(0.0015).div(lineAlong))));
   material.colorNode = mix(vec3(...dark), vec3(...light), tone).mul(joint);
   material.roughnessNode = float(dull).add(grain.mul(0.12));
   return material;
@@ -124,6 +155,13 @@ export function buildBedroom(): Bedroom {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
+    // A wall has a thickness, and a shadow knows it: a second piece a little behind the first, never
+    // seen, stops the light that would otherwise find its way round the edge where two walls meet.
+    const behind = new THREE.Mesh(mesh.geometry, material);
+    behind.position.set(at[0] - facing[0] * THICK, at[1] - facing[1] * THICK, at[2] - facing[2] * THICK);
+    behind.quaternion.copy(mesh.quaternion);
+    behind.castShadow = true;
+    group.add(behind);
     return mesh;
   };
 
@@ -137,26 +175,29 @@ export function buildBedroom(): Bedroom {
   const midX = (WALLS.left + WALLS.right) / 2;
   const midZ = (WALLS.foot + WALLS.head) / 2;
   const midY = (floorAt + ceilingAt) / 2;
-  flat(wide, long, [midX, floorAt, midZ], [0, 1, 0], boards);
-  flat(wide, long, [midX, ceilingAt, midZ], [0, -1, 0], wall);
-  flat(wide, CEILING, [midX, midY, WALLS.head], [0, 0, 1], wall);
-  flat(wide, CEILING, [midX, midY, WALLS.foot], [0, 0, -1], wall);
-  flat(long, CEILING, [WALLS.left, midY, midZ], [-1, 0, 0], wall);
+  // Each wall, the floor and the ceiling run a little past the corners they meet at, behind what
+  // they meet: no light finds a way in between two of them.
+  const past = 0.04;
+  flat(wide + past, long + past, [midX, floorAt, midZ], [0, 1, 0], boards);
+  flat(wide + past, long + past, [midX, ceilingAt, midZ], [0, -1, 0], wall);
+  flat(wide + past, CEILING + past, [midX, midY, WALLS.head], [0, 0, 1], wall);
+  flat(wide + past, CEILING + past, [midX, midY, WALLS.foot], [0, 0, -1], wall);
+  flat(long + past, CEILING + past, [WALLS.left, midY, midZ], [-1, 0, 0], wall);
   // The wall with the window in it, in four pieces about the opening.
   const x = WALLS.right;
-  flat(long, WINDOW.sill - floorAt, [x, (WINDOW.sill + floorAt) / 2, midZ], [1, 0, 0], wall);
-  flat(long, ceilingAt - WINDOW.top, [x, (WINDOW.top + ceilingAt) / 2, midZ], [1, 0, 0], wall);
+  flat(long + past, WINDOW.sill - floorAt + past / 2, [x, (WINDOW.sill + floorAt) / 2 - past / 4, midZ], [1, 0, 0], wall);
+  flat(long + past, ceilingAt - WINDOW.top + past / 2, [x, (WINDOW.top + ceilingAt) / 2 + past / 4, midZ], [1, 0, 0], wall);
   flat(
-    WINDOW.from - WALLS.head,
+    WINDOW.from - WALLS.head + past / 2,
     WINDOW.top - WINDOW.sill,
-    [x, (WINDOW.sill + WINDOW.top) / 2, (WALLS.head + WINDOW.from) / 2],
+    [x, (WINDOW.sill + WINDOW.top) / 2, (WALLS.head + WINDOW.from) / 2 - past / 4],
     [1, 0, 0],
     wall
   );
   flat(
-    WALLS.foot - WINDOW.to,
+    WALLS.foot - WINDOW.to + past / 2,
     WINDOW.top - WINDOW.sill,
-    [x, (WINDOW.sill + WINDOW.top) / 2, (WINDOW.to + WALLS.foot) / 2],
+    [x, (WINDOW.sill + WINDOW.top) / 2, (WINDOW.to + WALLS.foot) / 2 + past / 4],
     [1, 0, 0],
     wall
   );
@@ -180,7 +221,11 @@ export function buildBedroom(): Bedroom {
   // Outside there is only sky: a plane as bright as the sky is, which gives no light of its own to the room.
   const outside = uniform(new THREE.Color(0, 0, 0));
   const skyMaterial = kept(new THREE.MeshBasicNodeMaterial());
-  skyMaterial.colorNode = outside;
+  // A sky is not one colour: it is paler and brighter toward the horizon, and deeper overhead.
+  const low = float(1).sub(uv().y);
+  skyMaterial.colorNode = mix(outside, vec3(luminance(outside)), low.mul(SKY_SEEN.pales)).mul(
+    mix(float(SKY_SEEN.overhead), float(SKY_SEEN.horizon), low)
+  );
   const sky = new THREE.Mesh(kept(new THREE.PlaneGeometry(opening[0] + 1.2, opening[1] + 1.2)), skyMaterial);
   sky.position.set(x - 0.5, windowY, windowZ);
   sky.lookAt(x + 1, windowY, windowZ);
@@ -279,6 +324,15 @@ export function buildBedroom(): Bedroom {
   const glow = new THREE.SpotLight(0xffffff, 0, 0, 1.25, 1, 1.4);
   glow.position.set(x - 0.6, windowY + 0.3, windowZ);
   glow.target.position.set(0.6, -0.1, 0.5);
+  // The sky's light comes in by the window and by nothing else, and the sky is wide: what stands
+  // in its way throws a shadow with a broad soft edge, away from the window.
+  glow.castShadow = true;
+  glow.shadow.mapSize.set(1024, 1024);
+  glow.shadow.bias = -0.0015;
+  glow.shadow.normalBias = 0.03;
+  glow.shadow.camera.near = 0.3;
+  glow.shadow.camera.far = 9;
+  softEdged(glow, 5);
   const toBed = new THREE.SpotLight(linear(LAMP), 0, 0, 1.1, 0.7, 2);
   toBed.position.set(...BULB);
   toBed.target.position.set(0.1, 0.05, 0.25);
