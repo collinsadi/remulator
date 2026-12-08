@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   forgetEverything,
   hasAsked,
+  learned,
+  markLearned,
   keepNoteClosed,
   keepSingleKeysAsTheyWere,
   markAsked,
@@ -148,5 +150,33 @@ describe('that the visitor has asked what something is', () => {
     });
     expect(() => markAsked()).not.toThrow();
     expect(hasAsked()).toBe(false);
+  });
+});
+
+describe('the lessons a visitor has taken', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', new Kept());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('are kept by name, each once, in the order they were taken, and forgotten with everything else', () => {
+    expect(learned()).toEqual([]);
+    markLearned('rem-sleep');
+    markLearned('awake');
+    markLearned('rem-sleep');
+    expect(learned()).toEqual(['rem-sleep', 'awake']);
+    forgetEverything();
+    expect(learned()).toEqual([]);
+  });
+
+  it('are none where what was kept cannot be read', () => {
+    localStorage.setItem('remulator:learned', 'not a list');
+    expect(learned()).toEqual([]);
+    localStorage.setItem('remulator:learned', '{"a":1}');
+    expect(learned()).toEqual([]);
+    localStorage.setItem('remulator:learned', '["awake", 3]');
+    expect(learned()).toEqual(['awake']);
   });
 });

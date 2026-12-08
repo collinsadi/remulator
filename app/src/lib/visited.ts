@@ -10,6 +10,7 @@ const NIGHT_KEY = 'remulator:night';
 const KEYS_KEY = 'remulator:single-keys';
 const NOTE_KEY = 'remulator:note:';
 const ASKED_KEY = 'remulator:asked';
+const LEARNED_KEY = 'remulator:learned';
 
 export function hasVisited(): boolean {
   try {
@@ -143,6 +144,25 @@ export function markAsked(): void {
     localStorage.setItem(ASKED_KEY, 'yes');
   } catch {
     // Nothing to remember it in: the hint is shown again on the next visit.
+  }
+}
+
+/** The lessons that have been taken to their end, by name, in the order they were. */
+export function learned(): string[] {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(LEARNED_KEY) ?? '[]');
+    return Array.isArray(kept) ? kept.filter((one): one is string => typeof one === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markLearned(lesson: string): void {
+  try {
+    const all = learned();
+    if (!all.includes(lesson)) localStorage.setItem(LEARNED_KEY, JSON.stringify([...all, lesson]));
+  } catch {
+    // Nothing to remember it in: the lesson is as good as new on the next visit.
   }
 }
 

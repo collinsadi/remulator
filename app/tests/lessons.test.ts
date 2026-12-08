@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAST, createNight, deviceById, sizeFor, AS_DESIGNED, type Lens, type NightView } from '@remulator/engine';
 import { askedOf } from '../src/learn/askable.ts';
+import { lessonLink, lessonLinked } from '../src/learn/address.ts';
 import { LESSONS, PARTS, lacking, lessonById } from '../src/learn/lessons.ts';
 import { configOf, firstSetup, lensOf, withSeed, withSleeper } from '../src/session/setup.ts';
 
@@ -36,6 +37,16 @@ describe('the lessons', () => {
       for (const word of lesson.words) expect(askedOf(word), `${lesson.id}: ${word}`).not.toBeNull();
     }
     expect(lessonById('nothing')).toBeUndefined();
+  });
+
+  it('each have an address of their own, which names that lesson and no other', () => {
+    for (const lesson of LESSONS) {
+      expect(lessonLink(lesson)).toBe(`#learn=${lesson.id}`);
+      expect(lessonLinked(lessonLink(lesson))).toBe(lesson);
+    }
+    // An address that names a night, or nothing, or a lesson there is not, names no lesson.
+    for (const fragment of ['', '#', '#night=1.abc', '#learn=', '#learn=nothing', 'learn=awake'])
+      expect(lessonLinked(fragment), fragment).toBeNull();
   });
 
   it('each land on every one of the first sleeper’s nights: no step that is needed is missing', () => {
