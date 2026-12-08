@@ -1152,6 +1152,58 @@ try {
     await looked.context().close();
   });
 
+  await step('Hair worn another way is drawn that way: long hair hangs, and lies on the pillow', async () => {
+    const worn = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const said = [];
+    worn.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+    worn.on('pageerror', (error) => said.push(String(error)));
+    const hair = () => worn.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.hair);
+    await worn.goto(origin);
+    await worn.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+    await worn.locator('button[data-sleeper="sam"]').click();
+    await worn.getByRole('button', { name: 'Fit the band' }).click();
+    await worn.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    // As the sleeper comes, their hair is a crop.
+    assert.equal(await hair(), 'crop');
+    await worn.getByRole('slider', { name: 'Slide to say good night' }).focus();
+    await worn.keyboard.press('End');
+    await worn.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 15_000 });
+    await worn.locator('[data-guide]').getByRole('button', { name: 'Skip the guide' }).click();
+    await worn.locator('[data-guide]').waitFor({ state: 'detached' });
+    await worn.getByRole('button', { name: 'Pause' }).click();
+    const wear = async (way) => {
+      await worn.getByRole('button', { name: 'Sleeper', exact: true }).click();
+      const sheet = worn.getByRole('dialog', { name: 'Sleeper' });
+      await sheet.waitFor();
+      const ways = sheet.getByRole('radiogroup', { name: 'Hair' });
+      if (!(await ways.isVisible().catch(() => false))) await sheet.getByRole('button', { name: 'More' }).click();
+      await ways.getByRole('radio', { name: way, exact: true }).click();
+      await worn.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+      await worn.locator('[data-deck][aria-busy="false"]').waitFor();
+    };
+    for (const [way, drawn] of [
+      ['Locs', 'long'],
+      ['Loose', 'long'],
+      ['Braids', 'long'],
+      ['Shaved', 'crop'],
+      ['Cropped', 'crop']
+    ]) {
+      await wear(way);
+      await worn.waitForFunction(
+        (drawn) => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.hair === drawn,
+        drawn
+      );
+      if (shots && drawn === 'long') {
+        await worn.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.setView('face'));
+        await worn.waitForTimeout(2500);
+        await worn.screenshot({ path: `${shots}/hair-${way.toLowerCase()}.png` });
+      }
+    }
+    assert.deepEqual(said, []);
+    await worn.context().close();
+  });
+
   await step('The sleeper’s body of a moment is drawn in the frame the page’s own change for it is painted in', async () => {
     const framed = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     // Before the page's own code: every animation frame is counted, and it is known whether a frame's callbacks are running.
