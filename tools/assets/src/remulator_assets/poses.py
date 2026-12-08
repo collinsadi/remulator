@@ -121,6 +121,17 @@ def _fingers(first: float, second: float, third: float, thumb: float) -> dict[st
 # A hand at rest is not flat, even where it lies on something: its fingers are a little bent.
 _AT_EASE = _fingers(11, 15, 8, 7)
 
+
+def _draped() -> dict[str, Turn]:
+    """A hand that lies on a thigh: its fingers follow the thigh down, the little finger most and the first finger least."""
+    more = {2: 0.8, 3: 1.0, 4: 1.15, 5: 1.3}
+    bent = {
+        f"finger{finger}-{joint}_*": Turn(curl=degrees * more[finger])
+        for finger in (2, 3, 4, 5)
+        for joint, degrees in ((1, 18.0), (2, 28.0), (3, 16.0))
+    }
+    return {**bent, "finger1-2_*": Turn(curl=14.0), "finger1-3_*": Turn(curl=12.0)}
+
 # How far one who lies on the front has the head turned to the right, in degrees: no one lies with the face
 # straight down. The engine's contact model has the same number, and by it the electrodes of the left of the
 # head are the ones that are lain on.
@@ -209,7 +220,7 @@ _UPRIGHT = Pose(
         "lowerarm01_*": aim(-0.16, -0.56, 0.82),
         "lowerarm02_*": facing(0.0, -1.0, 0.0),
         "wrist_*": aim(-0.10, -0.22, 0.97),
-        **_AT_EASE,
+        **_draped(),
     },
 )
 
