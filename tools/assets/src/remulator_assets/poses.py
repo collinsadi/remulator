@@ -121,6 +121,11 @@ def _fingers(first: float, second: float, third: float, thumb: float) -> dict[st
 # A hand at rest is not flat, even where it lies on something: its fingers are a little bent.
 _AT_EASE = _fingers(11, 15, 8, 7)
 
+# How far one who lies on the front has the head turned to the right, in degrees: no one lies with the face
+# straight down. The engine's contact model has the same number, and by it the electrodes of the left of the
+# head are the ones that are lain on.
+PRONE_TURN = 62
+
 _BACK = Pose(
     "Lying on the back: the legs a little apart, the left hand on the belly, the right arm by the side.",
     "head",
@@ -186,7 +191,7 @@ _FRONT = Pose(
         # The pillow holds the head up off the bed: the neck bends back to it.
         "spine01": steps(("x", -6)),
         "neck": steps(("x", -12)),
-        "head": steps(("y", -62), ("x", -8)),
+        "head": steps(("y", -PRONE_TURN), ("x", -8)),
         **_AT_EASE,
     },
 )

@@ -1,5 +1,8 @@
 """The poses a sleeper is seen in: written joint by joint, worked out for a sleeper, and set down."""
 
+import re
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -270,3 +273,10 @@ def test_upright_the_sleeper_sits_with_the_feet_on_the_floor_and_the_hands_on_th
         # The cloth is coarse: the nearest of its vertices may be a few centimetres along the thigh from the hand.
         places, far = bodies.nearest(hand, parts["trousers"])
         assert 0.002 < far.min() < 0.035 and hand[:, 1].min() > told["upright"]["seat"]
+
+
+def test_one_who_lies_on_the_front_has_the_head_turned_as_far_as_the_engine_takes_it_to_be():
+    # The engine works out which electrodes are lain on from how far the head is turned. The pose that is seen has it turned as far.
+    contact = Path(__file__).resolve().parents[3] / "packages" / "engine" / "src" / "params" / "contact.ts"
+    said = re.search(r"'contact\.prone_turn',\s*([0-9.]+)", contact.read_text(encoding="utf-8"))
+    assert said and float(said[1]) == poses.PRONE_TURN
