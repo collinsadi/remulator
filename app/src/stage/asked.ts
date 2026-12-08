@@ -137,6 +137,24 @@ export function onThrough(looker: (on: boolean) => void): () => void {
   return () => throughs.delete(looker);
 }
 
+/** What a pull on the band asks of how it is worn: so many millimetres up the head and so many degrees round it. */
+export interface BandPull {
+  heightMm: number;
+  turnDeg: number;
+}
+const pullers = new Set<(pull: BandPull | 'let go' | 'put back') => void>();
+
+/** Says that the band on the sleeper's head has been pulled so far since it was last said, or let go, or is to be put back as it was designed to sit. */
+export function pullBand(pull: BandPull | 'let go' | 'put back'): void {
+  for (const puller of pullers) puller(pull);
+}
+
+/** Hears each pull on the band, its being let go, and its being put back. Gives back how to stop hearing. */
+export function onBandPulled(puller: (pull: BandPull | 'let go' | 'put back') => void): () => void {
+  pullers.add(puller);
+  return () => pullers.delete(puller);
+}
+
 let touching: Touching | null = null;
 const touchers = new Set<(touching: Touching | null) => void>();
 

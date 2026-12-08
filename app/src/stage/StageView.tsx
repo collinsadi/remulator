@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { sceneDrew } from './activity';
-import { fileOf, onAsked, onBand, onBody, onClock, onContact, onFree, onThrough, onView } from './asked';
+import { fileOf, onAsked, onBand, onBody, onClock, onContact, onFree, onThrough, onView, pullBand } from './asked';
 import { handOn } from './hand';
 import { labelBand } from './labels';
 import type { Stage, StageOptions } from './stage';
@@ -91,7 +91,22 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
           stop();
           setShowing('live');
           // From the first frame that is seen, the camera can be turned by hand.
-          if (scene.current) stopHand = handOn(scene.current, (by) => made.turn(by));
+          // And the band on the sleeper's head can be taken hold of and moved: what a pull asks is told to whoever keeps how it is worn.
+          if (scene.current)
+            stopHand = handOn(
+              scene.current,
+              (by) => made.turn(by),
+              (x, y) => {
+                const pull = made.grab(x, y);
+                return (
+                  pull && {
+                    move: (right, down) => pullBand(pull(right, down)),
+                    release: () => pullBand('let go'),
+                    back: () => pullBand('put back')
+                  }
+                );
+              }
+            );
           settle = setTimeout(
             () => {
               setSettled(true);
@@ -131,7 +146,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     <div
       ref={scene}
       // The live scene can be turned by hand: it takes the focus for the keys that do the same, and no finger on it moves the page.
-      className="absolute inset-0 touch-none focus-visible:-outline-offset-2 data-[stage=live]:cursor-grab data-[stage=live]:data-[turning]:cursor-grabbing"
+      className="absolute inset-0 touch-none focus-visible:-outline-offset-2 data-[stage=live]:cursor-grab data-[stage=live]:data-[holding]:cursor-grabbing data-[stage=live]:data-[turning]:cursor-grabbing"
       data-stage={showing}
       {...(showing === 'live' ? { tabIndex: 0, role: 'application', 'aria-label': 'The scene', 'aria-describedby': about } : {})}
     >

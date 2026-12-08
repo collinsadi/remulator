@@ -228,6 +228,8 @@ export interface AskedBand {
 export interface Wearer {
   /** The band as it is drawn, on the head's own joint: it goes where the head goes. */
   readonly worn: Worn;
+  /** The middle of the head, in the measure the band is worked out in. */
+  readonly middle: readonly [number, number, number];
   /** Puts a band on the head, as it is asked for: it is worked out afresh, over the hair the head wears now. What comes back is how it lies. */
   put(band: AskedBand): WornBand;
   /** Takes the band off and lets go of it. */
@@ -262,6 +264,7 @@ export function wearerOf(head: WornOn): Wearer | null {
   head.joint.add(worn.group);
   return {
     worn,
+    middle,
     put({ fit, scalpRadius, electrodes }) {
       const lies = bandOn({ head: map, place, landed: (direction) => landing(direction, fit, scalpRadius), electrodes, hair: head.hair });
       worn.set(lies);

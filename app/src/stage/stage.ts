@@ -120,6 +120,13 @@ export interface Stage {
   /** Says how each electrode of the band touches the head just now, by the place it listens at: the mark over it shows it by its shape. */
   setContact(touching: Touching | null): void;
   /**
+   * Takes hold of the band, if it is at a place in the window, in CSS pixels from its top left.
+   * What comes back says what a pull of so many pixels to the right and down asks of the band: so
+   * many millimetres up the head, and so many degrees round it toward the sleeper's left. Nothing,
+   * where no band is at that place.
+   */
+  grab(x: number, y: number): ((right: number, down: number) => { heightMm: number; turnDeg: number }) | null;
+  /**
    * Has the sleeper's hair and band looked through, or not: the hair is thinned away, the band's
    * cloth is drawn faint, and the standard sites are marked on the scalp, each by a dot and its
    * name. The marks over the band's electrodes stay, so that they are seen among the sites.
@@ -232,6 +239,8 @@ export async function createStage({
   const head = new THREE.Vector3();
   const eye = new THREE.Vector3();
   const [mark, outward, toward] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const ray = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
 
   const listeners = new Set<() => void>();
   let frames = 0;
@@ -692,6 +701,26 @@ export async function createStage({
       band = next;
       dress(fresh);
       schedule();
+    },
+    grab(x, y) {
+      if (!laid || !wearer) return null;
+      const [width, height] = [Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight)];
+      const group = wearer.with.worn.group;
+      scene.updateMatrixWorld();
+      ray.setFromCamera(pointer.set((x / width) * 2 - 1, 1 - (y / height) * 2), camera);
+      const [hit] = ray.intersectObject(group, true);
+      if (!hit) return null;
+      // How many metres a pixel is where the band was taken hold of, and which way round the head that part of it goes as seen.
+      const deep = toward.copy(hit.point).sub(camera.position).dot(camera.getWorldDirection(outward));
+      const metre = (2 * deep * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / height;
+      const upright = mark.set(0, 1, 0).transformDirection(group.matrixWorld).clone();
+      const middle = new THREE.Vector3(...wearer.with.middle).applyMatrix4(group.matrixWorld);
+      const out = hit.point.clone().sub(middle);
+      out.addScaledVector(upright, -out.dot(upright));
+      const round = new THREE.Vector3().crossVectors(upright, out).normalize();
+      const aside = round.dot(new THREE.Vector3(1, 0, 0).transformDirection(camera.matrixWorld));
+      const [mm, degrees] = [metre * 1000, (aside * metre * 180) / (Math.PI * Math.max(0.03, out.length()))];
+      return (right, down) => ({ heightMm: -down * mm, turnDeg: right * degrees });
     },
     setThrough(on) {
       if (on === seeThrough) return;
