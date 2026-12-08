@@ -5,6 +5,7 @@ import type { NightSetup } from '@remulator/engine';
 import { Icon } from '@/components/Icon';
 import { hoursInBed, ORDINARY_NIGHT, withNight, withSeed, type Setup } from '@/session/setup';
 import { ChoiceRow, Row, SliderRow } from '@/ui/controls';
+import { useFirst } from '@/session/levels';
 import { More } from '@/ui/More';
 import { radioKeys, radioStop } from '@/ui/radio-keys';
 import { Sheet } from '@/ui/Sheet';
@@ -56,6 +57,21 @@ const isPreset = (night: NightSetup, preset: Preset): boolean =>
 export function NightSheet({ open, onClose, setup, onChange, freshSeed }: NightSheetProps) {
   const { night } = setup;
   const hours = hoursInBed(night);
+  // The number that makes the night: among the first rows for an expert, and under "More" for a beginner.
+  const numberFirst = useFirst('number');
+  const number = (
+    <Row label="Night number" does="The number that makes this night. The same number, sleeper and settings always give the same night.">
+      <input
+        type="number"
+        aria-label="Night number"
+        min={0}
+        max={4294967295}
+        className={`${TIME} w-[140px]`}
+        value={setup.seed}
+        onChange={(event) => event.target.value !== '' && onChange(withSeed(setup, Number(event.target.value)))}
+      />
+    </Row>
+  );
   return (
     <Sheet open={open} onClose={onClose} title="Night" about="When the sleeper goes to bed and gets up, and what came before.">
       <div role="radiogroup" aria-label="Nights to start from" className="grid grid-cols-1 gap-2 sm:grid-cols-3" onKeyDown={radioKeys}>
@@ -115,6 +131,7 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed }: NightS
             Make another
           </button>
         </Row>
+        {numberFirst && number}
         <More>
           <SliderRow
             label="Sleep owed"
@@ -132,20 +149,7 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed }: NightS
             options={POSITIONS}
             onChange={(startingPosition) => onChange(withNight(setup, { startingPosition }))}
           />
-          <Row
-            label="Night number"
-            does="The number that makes this night. The same number, sleeper and settings always give the same night."
-          >
-            <input
-              type="number"
-              aria-label="Night number"
-              min={0}
-              max={4294967295}
-              className={`${TIME} w-[140px]`}
-              value={setup.seed}
-              onChange={(event) => event.target.value !== '' && onChange(withSeed(setup, Number(event.target.value)))}
-            />
-          </Row>
+          {!numberFirst && number}
         </More>
       </div>
     </Sheet>
