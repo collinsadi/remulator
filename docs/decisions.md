@@ -2309,3 +2309,41 @@ visits the view with its note and with the note closed, at each of its sizes.
 Putting the statement into the button's own words ("A model: about this view"): more to read on a small button,
 for something one press away. Moving the sleeper out from under the note on a phone: for as long as the note was
 open the sleeper would be a third as tall.
+
+## What the page is waiting for is said on the stage
+
+8 December 2026
+
+**Decided.** One line over the scene, just above whatever covers the lower part of the window, says what the page
+is waiting for whenever it is waiting: "Starting Remulator" from the page's first paint, before its own code runs;
+"Starting the 3D scene"; "The 3D scene 3.1 of 9.2 MB", with a bar and the way to stop it; "Building the 3D scene";
+"Loading the controls"; "Making the night". Where it can be known how far along a thing is, that is said, in
+figures and as a bar. Where it cannot, three dots come and go, and stand still where movement is not wanted.
+Whoever begins something that can take over half a second says so in one place (`stage/waiting.ts`): what is
+added later says it there too.
+
+A wait that is known to be long is said at once. Any other is said once it has lasted a quarter of a second, so
+that on a quick machine nothing flickers.
+
+The line beside the buttons that told how much of the sleeper's files had come is now only for a scene the
+visitor has stopped: it says that what is seen is a still, and fetches the files after all.
+
+**Why.** While the 3D was set up the page looked ready and was not: a still of the sleeper, a small line at the
+top right while the files came, an outline where the traces would be, and nothing at all while the scene was
+built from the files. The stage is where the eye is, so that is where it is said.
+
+**How it is held.** End to end, with the line slowed to six megabits a second, the processor to a quarter of its
+speed, and the engine's own code held back. Twenty times a second, from before the page's code runs, through the
+first load, the fitting room, the night, another band and another night, what is waited for (the controls, the
+scene, the night) is set against what is on the page to say so. No stretch longer than half a second has
+something waited for and nothing said: 203 ms was the longest measured. Each line is said in its own words, and
+nothing is said once nothing is waited for.
+
+**What is not right yet.** How far along the building of the scene is cannot be said: it is a few long pieces of
+work on the page's own thread, and nothing can be drawn between them. Nor how far along a night is: the engine
+does not tell. A scene that cannot start at all, on a machine with neither WebGPU nor WebGL 2, leaves the still
+with nothing said of it.
+
+**Also considered.** A bar across the top of the window: out of the eye's way, which was the fault. A spinner over
+the sleeper: it says that something is happening, and not what. Saying every wait at once: on a quick machine a
+line would flash by at most presses.
