@@ -1,6 +1,7 @@
 // Marks for the electrode sites a head's file carries: a dot on each and its name beside it. They
-// are for judging where the asset build put the sites, and are drawn only when a shot asks. And
-// the words a file asks to have read beside one of its nodes.
+// are seen where a head is looked through, to show where a band's electrodes fall among the
+// standard sites, and where the asset build's placing of them is judged. And the words a file
+// asks to have read beside one of its nodes.
 import * as THREE from 'three/webgpu';
 
 /** What the asset build notes on a head: where each site is, in the head's own axes in metres, and three lengths. */
@@ -54,7 +55,7 @@ export function label(name: string, colour: string = PLAIN, tall: number = LETTE
 }
 
 /** A dot on every site of a frame, and its name just off the skin beside it. */
-export function marksOf(frame: Frame): THREE.Group {
+export function marksOf(frame: Pick<Frame, 'sites'>): THREE.Group {
   const marks = new THREE.Group();
   const ball = new THREE.SphereGeometry(DOT, 16, 12);
   const plain = new THREE.MeshBasicMaterial({ color: PLAIN, toneMapped: false });

@@ -44,6 +44,8 @@ export interface Shot {
   fit: readonly [heightMm: number, tiltDeg: number, turnDeg: number];
   /** True to mark the electrode sites the file carries for its head. */
   sites: boolean;
+  /** True to have the head looked through: its hair thinned away and the skin over the skull drawn faint. */
+  through: boolean;
   /** With no perspective, as a contact sheet wants: how many metres of the scene the picture is tall. */
   flat: number | null;
   /**
@@ -80,6 +82,7 @@ export const FIRST_SHOT: Shot = {
   band: null,
   fit: [0, 0, 0],
   sites: false,
+  through: false,
   flat: null,
   light: 'studio',
   clock: null,
@@ -159,6 +162,7 @@ export function shotOf(search: string): Shot {
     band: /^[a-z0-9-]+$/.test(asked.get('band') ?? '') ? asked.get('band') : null,
     fit: (numbers(asked.get('fit'), 3) as [number, number, number] | null) ?? FIRST_SHOT.fit,
     sites: asked.get('sites') === '1',
+    through: asked.get('through') === '1',
     flat: (numbers(asked.get('flat'), 1) ?? []).find((tall) => tall > 0) ?? null,
     light: LIGHTS.find((light) => light === asked.get('light')) ?? FIRST_SHOT.light,
     clock: (numbers(asked.get('clock'), 1) ?? []).find((hour) => hour >= 0 && hour < 24) ?? null,

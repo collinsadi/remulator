@@ -11,7 +11,7 @@ import { loadSleeper } from '../stage/sleeper';
 import { buildStool } from '../stage/stool';
 import { buildStudio } from '../stage/studio';
 import { wearerOf } from '../stage/worn';
-import { frameOf, label, marksOf } from './marks';
+import { frameOf, label, marksOf } from '../stage/sites';
 import { shotOf } from './shot';
 
 const RADIANS = Math.PI / 180;
@@ -99,11 +99,13 @@ if (device && worn) {
   const fit = { ...fitFor(round), heightMm, tiltDeg, turnDeg };
   const radius = scalpRadiusOf(round / 100);
   const laid = worn.put({ fit, scalpRadius: radius, electrodes: landings(device, fit, radius) });
+  if (shot.through) worn.worn.fade(1);
   // What a script may want to write beside the picture: where the band listens, how clear of the skin it lies, and how long it took.
   const took = `the head looked at in ${(looked - began).toFixed(0)} ms, the band laid in ${(performance.now() - looked).toFixed(0)} ms`;
   document.body.dataset.band = `${laid.electrodes.map((one) => one.place).join(',')} clear by ${(laid.clearance * 1000).toFixed(2)} mm; ${took}`;
 }
 
+if (shot.through) sleeper.setThrough(1);
 const posed = sleeper.setPose(shot.pose);
 sleeper.setTurn(...shot.turn);
 sleeper.setGaze(...shot.gaze);
