@@ -8,7 +8,6 @@
 //
 // Nothing here decides what is shown. It is told, and draws that.
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   float,
   materialClearcoat,
@@ -45,6 +44,7 @@ import type { LidEye } from './lids';
 import { skinOf } from './skin';
 import { TIERS } from './tiers';
 import type { Tier } from './tiers';
+import { descriptionReader } from './files';
 
 const RADIANS = Math.PI / 180;
 /** The materials of what a sleeper wears, by the names a sleeper's file gives them. */
@@ -292,7 +292,7 @@ export async function loadSleeper(
 async function read(address: string, lids: boolean, files: Arrived | null, tier: Tier): Promise<Sleeper> {
   const beside = (name: string): string => address.replace(/[^/]+$/, name);
   const manager = files?.manager;
-  const file = await new GLTFLoader(manager).loadAsync(address);
+  const file = await descriptionReader(manager).loadAsync(address);
   const scene = file.scene;
 
   scene.traverse((node) => {

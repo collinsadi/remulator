@@ -12,9 +12,9 @@
 // over, it is held up by them: the shapes it has are for lying still, and a knee that comes up
 // between two of them would come through.
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { exp, float, mix, positionLocal, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { clothOf } from './cloth';
+import { descriptionReader } from './files';
 
 /** How far the deepest breath lifts the duvet over the chest, and how far from the chest the lift reaches. Metres. */
 export const LIFT = 0.012;
@@ -103,7 +103,7 @@ function linen(plain: THREE.Material, relief: boolean): THREE.MeshPhysicalNodeMa
  * `relief` is false for a tier that draws cloth without its grain.
  */
 export async function loadBed(address: string, manager?: THREE.LoadingManager, relief = true): Promise<Bed> {
-  const file = await new GLTFLoader(manager).loadAsync(address);
+  const file = await descriptionReader(manager).loadAsync(address);
   const beside = (name: string): string => address.replace(/[^/]+$/, name);
   // Which two tiles the shade is read from, and how far it is from the first to the second.
   const tiles = uniform(new THREE.Vector2(0, 0));
