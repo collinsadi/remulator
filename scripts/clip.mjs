@@ -1,7 +1,7 @@
 // Clips of the sleeper, for judging how the body is drawn: the built site in Chrome, recorded.
 //
 //   npm run clip -- --out folder                    the rehearsal of body states, seen from the bed and from the face
-//   npm run clip -- --out folder --what dream       a stretch of the night's first REM period, at the face, with the traces
+//   npm run clip -- --out folder --what dream       a stretch of a REM period, close on the face, with the traces
 //   HEADLESS=1 npm run clip -- --out folder
 //
 // The rehearsal is forty seconds of a body written out by rule (app/tests/rehearsal.ts): a breath
@@ -149,16 +149,25 @@ try {
     }
   } else {
     await clip('dream-face', async (page, from) => {
-      // To the night's first REM period, and a little into it; the camera at the face.
+      // To a REM period in which the sleeper lies on their back, if the night has one among its first: from
+      // over the face both eyes are seen then. The camera is at the face, and goes round with a sleeper who turns over.
       await page.getByRole('button', { name: 'Pause' }).click();
-      await page.getByRole('button', { name: 'Next REM period' }).click();
-      await page.evaluate(() => {
+      await page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.setView('face'));
+      let lies = null;
+      for (let period = 0; period < 6 && lies !== 'back'; period += 1) {
+        const next = page.getByRole('button', { name: 'Next REM period' });
+        if (!(await next.isEnabled().catch(() => false))) break;
+        await next.click();
+        await page.waitForTimeout(3000);
+        lies = await page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.pose);
+      }
+      await page.evaluate((over) => {
         const stage = document.querySelector('[data-stage] canvas[data-own-context]').stage;
-        stage.setView('face');
-        // As near as the place allows: the lids are what is looked at.
-        stage.turn({ near: 1.5 });
-      });
-      await page.waitForTimeout(2500);
+        // As near as the place allows: the lids are what is looked at. Over the face of one who lies on their back.
+        stage.turn(null);
+        stage.turn({ round: 0, high: over ? 50 : 0, near: 2.2 });
+      }, lies === 'back');
+      await page.waitForTimeout(2000);
       await from();
       await page.getByRole('button', { name: 'Play' }).click();
       await page.waitForTimeout(DREAM_SECONDS * 1000);
