@@ -1636,9 +1636,35 @@ where a fit carries it. In the built site: the band is not there before it is fi
 higher when it is moved higher, and is gone for a laboratory's glued cups.
 
 **What is not right yet.** A band is the same strip for every device that is worn, whatever the device is. One turned
-far enough puts a tab across an ear, and the tab goes through it. How tight it is worn shows in nothing. The contact
-of each electrode is not yet marked on the band, and the band cannot be moved by taking hold of it.
+far enough puts a tab across an ear, and the tab goes through it. How tight it is worn shows in nothing.
 
 **Also considered.** Working the map of the head out when the head is built, and shipping it: it would be one more file
 for each sleeper, to save thirty-three milliseconds once. Sliding the strip so that every electrode is on its middle:
 it would then not be flat, and from behind it was seen to wander up and down the head.
+
+## A band's electrodes are marked by their contact, seen among the sites, and moved by hand
+
+8 December 2026
+
+**Decided.** The mark over each electrode takes the shape of its contact, the same shapes as beside a trace: a ring
+that is filled for a good contact, half filled for a fair one and empty for a poor one, and a cross for an electrode
+that is off the head. Where there is room in the window, each mark has its name and the word by it (AF7 · Fair); from
+across the room, where the names would lie on one another, there are none. The stage is told the contact the trace
+deck shows, for the moment its page begins.
+
+A button looks through the hair and the band: the hair is thinned away, the band's cloth and box are drawn faint, and
+every standard site the head's file carries is marked on the scalp by a dot and its name. The marks over the band's
+electrodes stay as they are, so that where they fall among the sites is seen. The skin stays solid.
+
+The band can be taken hold of in the scene: a drag that begins on it moves it up and down the head and round it, in
+whole millimetres and degrees, as far as a band can go, and a double press on it puts it back as it was designed to
+sit. A drag that begins anywhere else still turns the camera. How far it is tilted and how tight it is are set in the
+Band sheet.
+
+**Why.** Dragged up into the hair, an electrode goes from fair to poor and its trace goes with it: that is what the
+fitting room is for, and it is seen best where the hand, the mark and the trace are on one page. A head whose skin was
+drawn faint as well was tried: against a dark room a dark scalp all but vanished, and sites on the far side of the head
+showed among those on the near side.
+
+**What is not right yet.** A pull cannot tilt the band or tighten it. Nothing on the page says the band can be taken
+hold of. The sites' names are drawn in the scene and are small from far off; they are not read out.
