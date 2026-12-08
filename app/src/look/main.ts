@@ -107,8 +107,9 @@ if (device && worn) {
 
 if (shot.through) sleeper.setThrough(1);
 const posed = sleeper.setPose(shot.pose);
-sleeper.setTurn(...shot.turn);
+sleeper.setTurn(...shot.turn, shot.tilt);
 sleeper.setGaze(...shot.gaze);
+sleeper.setBreath(...shot.breath);
 
 // A node may carry words to be read beside it, and the point it is to be turned about: a contact
 // sheet names each of its heads so. Such a node is turned in place as the shot turns a head, and

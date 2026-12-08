@@ -20,6 +20,10 @@ export interface Shot {
   gaze: readonly [left: number, up: number];
   /** How the head is turned on the neck, in degrees: to the sleeper's left, and up. */
   turn: readonly [left: number, up: number];
+  /** How the head is tilted toward the left shoulder, in degrees. */
+  tilt: number;
+  /** How full the chest and the abdomen are, each from 0 to 1. */
+  breath: readonly [chest: number, belly: number];
   /** The pose a whole sleeper is shown in, by its name in the file of poses beside the sleeper's own. At rest, if nothing is said. */
   pose: string | null;
   /**
@@ -73,6 +77,8 @@ export const FIRST_SHOT: Shot = {
   faces: {},
   gaze: [0, 0],
   turn: [0, 0],
+  tilt: 0,
+  breath: [0, 0],
   pose: null,
   hair: 'cast',
   view: [28, 6, 0.62],
@@ -155,6 +161,8 @@ export function shotOf(search: string): Shot {
     faces,
     gaze: (numbers(asked.get('gaze'), 2) as [number, number] | null) ?? FIRST_SHOT.gaze,
     turn: (numbers(asked.get('turn'), 2) as [number, number] | null) ?? FIRST_SHOT.turn,
+    tilt: numbers(asked.get('tilt'), 1)?.[0] ?? FIRST_SHOT.tilt,
+    breath: (numbers(asked.get('breath'), 2) as [number, number] | null) ?? FIRST_SHOT.breath,
     pose: /^[a-z]+$/.test(asked.get('pose') ?? '') ? asked.get('pose') : null,
     hair: hairOf(asked.get('hair')),
     view: (numbers(asked.get('view'), 3) as [number, number, number] | null) ?? FIRST_SHOT.view,
