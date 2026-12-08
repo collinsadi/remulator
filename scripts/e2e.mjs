@@ -1103,6 +1103,55 @@ try {
     await slow.context().close();
   });
 
+  await step('The head can be looked into: the cortex is there, and the page says that it is a model', async () => {
+    const looked = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    const said = [];
+    looked.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+    looked.on('pageerror', (error) => said.push(String(error)));
+    const inside = () => looked.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.inside);
+    await looked.goto(origin);
+    await looked.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+    // Before a sleeper is chosen there is no head to look into, and no button for it.
+    assert.equal(await looked.getByRole('button', { name: 'See inside the head' }).count(), 0);
+    await looked.locator('button[data-sleeper="sam"]').click();
+    await looked.getByRole('button', { name: 'Fit the band' }).click();
+    await looked.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    const button = looked.getByRole('button', { name: 'See inside the head' });
+    assert.equal(await button.getAttribute('aria-pressed'), 'false');
+    assert.equal(await inside(), false);
+    await button.click();
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
+    await looked.waitForFunction(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.inside === true);
+    // For as long as it is looked at, the page says what it is, and what it is not.
+    const note = looked.locator('[data-inside-note]');
+    await note.waitFor();
+    assert.match(
+      (await note.textContent()).replace(/\s+/g, ' '),
+      /A model of fifteen patches of cortex.*It is not a picture of single cells\./
+    );
+    await looked.waitForTimeout(1500);
+    if (shots) await looked.screenshot({ path: `${shots}/inside-fitting.png` });
+    // It holds into the night, where the cortex is told what it is making as the night plays.
+    await looked.getByRole('slider', { name: 'Slide to say good night' }).focus();
+    await looked.keyboard.press('End');
+    await looked.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 15_000 });
+    await looked.locator('[data-guide]').getByRole('button', { name: 'Skip the guide' }).click();
+    await looked.locator('[data-guide]').waitFor({ state: 'detached' });
+    assert.equal(await inside(), true);
+    await looked.getByRole('button', { name: 'Next REM period' }).click();
+    await looked.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.setView('face'));
+    await looked.waitForTimeout(4000);
+    if (shots) await looked.screenshot({ path: `${shots}/inside-night.png` });
+    // The palette's key does what the button does: the head is whole again, and the note is gone.
+    await looked.locator('[data-stage]').focus();
+    await looked.keyboard.press('i');
+    await looked.waitForFunction(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.inside === false);
+    await note.waitFor({ state: 'detached' });
+    assert.equal(await looked.getByRole('button', { name: 'See inside the head' }).getAttribute('aria-pressed'), 'false');
+    assert.deepEqual(said, []);
+    await looked.context().close();
+  });
+
   await step('The sleeper’s body of a moment is drawn in the frame the page’s own change for it is painted in', async () => {
     const framed = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     // Before the page's own code: every animation frame is counted, and it is known whether a frame's callbacks are running.
