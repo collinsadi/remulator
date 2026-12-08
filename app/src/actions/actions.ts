@@ -54,7 +54,9 @@ export const ACTIONS = [
   },
   { id: 'link', title: 'Copy a link to this night', words: 'share address', where: 'top' },
   { id: 'settings', title: 'Open Settings', words: 'preferences plain look', where: 'top' },
-  { id: 'guide', title: 'Take the guided night', words: 'tour explain help show me', where: 'settings' }
+  { id: 'guide', title: 'Take the guided night', words: 'tour explain help show me', where: 'settings' },
+  { id: 'level-beginner', title: 'Level: Beginner', words: 'plain words simple new fewer easy', where: 'settings' },
+  { id: 'level-expert', title: 'Level: Expert', words: 'laboratory conventions everything advanced', where: 'settings' }
 ] as const satisfies readonly ActionInfo[];
 
 export type ActionId = (typeof ACTIONS)[number]['id'];

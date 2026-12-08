@@ -38,8 +38,18 @@ import { ACTIONS } from '@/actions/actions';
 import { act, useActions } from '@/actions/handlers';
 import { pageSummary } from '@/explain/notes';
 import { guidedMoments } from '@/explain/tour';
-import { hasBeenGuided, hasVisited, keepNight, lastNight, markGuided, markVisited, singleKeysOn } from '@/lib/visited';
+import {
+  hasBeenGuided,
+  hasVisited,
+  keepNight,
+  keepSingleKeysAsTheyWere,
+  lastNight,
+  markGuided,
+  markVisited,
+  singleKeysOn
+} from '@/lib/visited';
 import { createClock } from '@/session/clock';
+import { first as shownFirst, keptLevel, setLevel, type Level } from '@/session/levels';
 import { linkOf, openLink } from '@/session/link';
 import { SPEEDS } from '@/session/clock';
 import { configOf, firstSetup, withEvent, withFit, withSleeper, type Setup } from '@/session/setup';
@@ -70,7 +80,7 @@ import { Palette } from '@/ui/Palette';
 import { radioKeys } from '@/ui/radio-keys';
 import { DeckSkeleton, ErrorBox } from '@/ui/States';
 import { Arriving } from './Arriving';
-import { CHECKS, Checks, PutOnBand, WhoSleeps } from './FirstNight';
+import { CHECKS, Checks, HowComfortable, PutOnBand, WhoSleeps } from './FirstNight';
 import { Guide } from './Guide';
 import { StandingNote } from './StandingNote';
 import { DECK, deckOpensAt } from './deck-size';
@@ -108,10 +118,11 @@ const REFERENCE_DEVICE = 'psg';
 const REFERENCE_CHANNELS = ['F4-M1', 'C4-M1', 'O2-M1', 'E1-M2', 'E2-M2', 'Chin'];
 
 /**
- * Where a visit is. A first one goes through three steps: a sleeper, a band on their head (and the
- * fitting room, where they sit awake with it on), and good night. After that it is the night.
+ * Where a visit is. A first one is asked one question: how much to show at first. A beginner's
+ * then goes through three steps: a sleeper, a band on their head (and the fitting room, where they
+ * sit awake with it on), and good night. After that, and for an expert at once, it is the night.
  */
-type Phase = 'sleeper' | 'band' | 'fitting' | 'night';
+type Phase = 'level' | 'sleeper' | 'band' | 'fitting' | 'night';
 /** How fast a first night starts running, in seconds of the night for each second. */
 const FIRST_SPEED = 30;
 /** Milliseconds the playhead takes along the ribbon from one moment of the guide to the next. */
@@ -128,7 +139,19 @@ export default function Workbench() {
   useEffect(() => {
     askFor({ id: setup.sleeperId, hair: { type: hairType, style: hairStyle, density: hairDensity, lengthCm: hairLength } });
   }, [setup.sleeperId, hairType, hairStyle, hairDensity, hairLength]);
-  const [phase, setPhase] = useState<Phase>(() => (opened || hasVisited() ? 'night' : 'sleeper'));
+  const [phase, setPhase] = useState<Phase>(() => (keptLevel() === null ? 'level' : opened || hasVisited() ? 'night' : 'sleeper'));
+  // Whether anyone has been chosen to sleep yet: until then there is no head to fit, to look through or into.
+  const chosen = phase !== 'level' && phase !== 'sleeper';
+  // The one question of a first visit is answered. Whoever was here before goes on to their night; a beginner to
+  // the first step; an expert to the night at once, with nothing to step through.
+  const answer = (level: Level): void => {
+    if (hasVisited()) keepSingleKeysAsTheyWere();
+    setLevel(level);
+    if (opened || hasVisited()) return setPhase('night');
+    if (shownFirst(level, 'steps')) return setPhase('sleeper');
+    markVisited();
+    setPhase('night');
+  };
   // What the top of the page has to say: that a link was copied, or that the one opened may not give the night it was made from.
   const [word, setWord] = useState<string | null>(() =>
     opened?.otherModel ? 'This link was made with another version of the model. The night may not be the one that was shared.' : null
@@ -274,22 +297,25 @@ export default function Workbench() {
   }, []);
   // Whether the sleeper's head is looked through, to see the standard sites and where the band's electrodes fall among them.
   const [through, setThrough] = useState(false);
-  useEffect(() => seeThrough(through && phase !== 'sleeper'), [through, phase]);
+  useEffect(() => seeThrough(through && chosen), [through, chosen]);
   // Whether the head is looked into: the cortex is there, each of its patches tinted by what it is making.
   const [inside, setInside] = useState(false);
-  useEffect(() => seeInside(inside && phase !== 'sleeper'), [inside, phase]);
+  useEffect(() => seeInside(inside && chosen), [inside, chosen]);
   // What can be done here, for the palette and the keyboard as for the buttons.
   useActions({
-    sites: phase !== 'sleeper' ? () => setThrough(!through) : undefined,
-    inside: phase !== 'sleeper' ? () => setInside(!inside) : undefined,
+    sites: chosen ? () => setThrough(!through) : undefined,
+    inside: chosen ? () => setInside(!inside) : undefined,
     sleeper: atNight ? () => openSheet('sleeper') : undefined,
     band: atNight ? () => openSheet('band') : undefined,
     night: atNight ? () => openSheet('night') : undefined,
     compare: atNight && comparable ? () => setCompare(!compare) : undefined,
-    look: phase !== 'sleeper' ? () => setPlace(nextPlace) : undefined,
+    look: chosen ? () => setPlace(nextPlace) : undefined,
     link: atNight ? share : undefined,
     settings: () => openSheet('settings'),
-    guide
+    guide,
+    // The level is not asked for a second time: it is set, here as in Settings. Before it has been answered there is nothing to set.
+    'level-beginner': phase !== 'level' ? () => setLevel('beginner') : undefined,
+    'level-expert': phase !== 'level' ? () => setLevel('expert') : undefined
   });
   // Cmd-K or Ctrl-K opens the palette; a key of its own does an action from anywhere on the page.
   useEffect(() => {
@@ -331,7 +357,7 @@ export default function Workbench() {
       >
         <Arriving />
         {/* In a window as narrow as a phone the note would lie over the head it is about: there it stands over the traces. */}
-        {inside && phase !== 'sleeper' && !narrow && <InsideNote />}
+        {inside && chosen && !narrow && <InsideNote />}
         {/* On a narrow screen the word goes under the buttons, where it does not cover the name of the page. */}
         {word && (
           <p
@@ -364,7 +390,7 @@ export default function Workbench() {
             <Icon as={Layers2} />
           </SceneGlassButton>
         )}
-        {phase !== 'sleeper' && (
+        {chosen && (
           <SceneGlassButton
             aria-label={LOOKS[nextPlace]}
             title={LOOKS[nextPlace]}
@@ -375,7 +401,7 @@ export default function Workbench() {
             <Icon as={Camera} />
           </SceneGlassButton>
         )}
-        {phase !== 'sleeper' && (
+        {chosen && (
           <SceneGlassButton
             aria-label="See the standard sites through the head"
             title="See the standard sites through the head"
@@ -387,7 +413,7 @@ export default function Workbench() {
             <Icon as={ScanFace} />
           </SceneGlassButton>
         )}
-        {phase !== 'sleeper' && (
+        {chosen && (
           <SceneGlassButton
             aria-label="See inside the head"
             title="See inside the head"
@@ -439,11 +465,11 @@ export default function Workbench() {
         {/* What the page is waiting for is said here: over the scene, above whatever this column holds. */}
         <WaitingPlace />
         {/* A night that is made again after a change is on show, dimmed, until the new one is here. */}
-        {state.status === 'ready' && !state.settled && phase !== 'sleeper' && phase !== 'band' && (
-          <WaitingFor id="night" what="Making the night" />
-        )}
-        {inside && phase !== 'sleeper' && narrow && <InsideNote className="self-start" />}
-        {phase === 'sleeper' ? (
+        {state.status === 'ready' && !state.settled && chosen && phase !== 'band' && <WaitingFor id="night" what="Making the night" />}
+        {inside && chosen && narrow && <InsideNote className="self-start" />}
+        {phase === 'level' ? (
+          <HowComfortable onAnswer={answer} />
+        ) : phase === 'sleeper' ? (
           <WhoSleeps
             onChoose={(id) => {
               setSetup((now) => withSleeper(now, id));

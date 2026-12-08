@@ -5,10 +5,44 @@ import { castMember, deviceById, type UserEventKind } from '@remulator/engine';
 import { useId } from 'react';
 import { GlassSlideToConfirm } from '@/components/liquid-glass';
 import { SleeperCards } from '@/sheets/SleeperCards';
+import type { Level } from '@/session/levels';
 import type { Setup } from '@/session/setup';
 
 const PANEL =
   'mx-auto w-[min(620px,100%)] rounded-sheet border border-line bg-frost p-5 text-fg shadow-[0_24px_60px_rgb(0_0_0/0.5)] backdrop-blur-frost';
+
+/**
+ * Before the first step, one question: how much a visitor wants to be shown at first. Whatever
+ * the answer, nothing is locked, and it can be changed at any time.
+ */
+export function HowComfortable({ onAnswer }: { onAnswer(level: Level): void }) {
+  return (
+    <div className={PANEL} data-sheet="" data-first-night="level">
+      <h2 className="text-title font-medium">How comfortable are you with sleep recordings?</h2>
+      <p className="mt-0.5 mb-4 text-small text-fg-2">It decides what you are shown first. You can change this at any time in Settings.</p>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {ANSWERS.map(({ level, says, means }) => (
+          <button
+            key={level}
+            type="button"
+            data-level={level}
+            onClick={() => onAnswer(level)}
+            className="rounded-tile border border-line bg-tile p-3 text-left hover:border-line-strong hover:bg-track"
+          >
+            <span className="block text-body font-medium">{says}</span>
+            <span className="mt-0.5 block text-label text-fg-2">{means}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The two answers, and what each one gets. */
+const ANSWERS: readonly { level: Level; says: string; means: string }[] = [
+  { level: 'beginner', says: 'New to them', means: 'Plain words, fewer things on the screen, and a guided first night.' },
+  { level: 'expert', says: 'I read them', means: 'A sleep laboratory’s conventions, with everything in reach.' }
+];
 
 /** The first step: one of the six. */
 export function WhoSleeps({ onChoose }: { onChoose(id: string): void }) {
