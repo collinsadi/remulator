@@ -7,7 +7,7 @@ import { eyes as ey, muscle as mu } from './params/events.ts';
 import { EPOCH, STAGE_NAMES } from './score/labels.ts';
 import type { Score } from './score/score.ts';
 import { firstFrom, overlapping } from './score/table.ts';
-import { gazeAt } from './synth/body-sources.ts';
+import { breathFullness, gazeAt } from './synth/body-sources.ts';
 import type { BodyState } from './types.ts';
 
 const scratch: [number, number, number] = [0, 0, 0];
@@ -23,10 +23,13 @@ export function bodyAt(score: Score, time: number): BodyState {
   const breaths = score.breaths;
   let phase = 0;
   let depth = 0;
+  let full = 0;
   const breath = firstFrom(breaths, t + 1e-9) - 1;
   if (breath >= 0) {
     phase = clamp((t - breaths.columns.start[breath]!) / breaths.columns.duration[breath]!, 0, 1);
     depth = clamp(breaths.columns.depth[breath]! / 2.5, 0, 1);
+    // As full as the belts read it: by the same rule, with this breath's own share of breathing in.
+    full = depth * breathFullness(phase, breaths.columns.inShare[breath]!);
   }
 
   // A twitch of REM shows in the face; a change of position moves the limbs.
@@ -49,8 +52,8 @@ export function bodyAt(score: Score, time: number): BodyState {
     stage: STAGE_NAMES[score.labels.stages[Math.min(score.labels.stages.length - 1, Math.floor(t / EPOCH))]!]!,
     eyesOpen: score.tracks.eyesOpen[second]! * (1 - blink),
     gaze: { left: [right, up], right: [right, up] },
-    chest: { phase, depth },
-    abdomen: { phase, depth },
+    chest: { phase, depth, full },
+    abdomen: { phase, depth, full },
     mouthOpen: 0,
     snoring: 0,
     jawClench: clench,

@@ -197,9 +197,12 @@ export interface BodyState {
   eyesOpen: number;
   /** Gaze of each eye, in degrees: right and up are positive. */
   gaze: { left: [number, number]; right: [number, number] };
-  /** Where each is in its breath (0 to 1) and how deep the breath is (0 to 1). */
-  chest: { phase: number; depth: number };
-  abdomen: { phase: number; depth: number };
+  /**
+   * Where each is in its breath (0 to 1), how deep the breath is (0 to 1), and how full it is at
+   * this moment (0 to 1): what a belt round it reads, and what a body that is drawn shows.
+   */
+  chest: { phase: number; depth: number; full: number };
+  abdomen: { phase: number; depth: number; full: number };
   /** 0 closed to 1 open. */
   mouthOpen: number;
   /** Each from 0 to 1. */

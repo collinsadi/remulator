@@ -283,23 +283,34 @@ export interface Breathing {
 }
 
 /**
- * Flow and volume at one moment of a breath. `x` is how far through it, 0 to 1. Breathing in is a
- * smooth swell; breathing out is passive, fast at first and then tailing off. The flow is the rate
- * of change of the volume, so the two always agree.
+ * How full the chest is at one moment of a breath, as a share of how full that breath makes it.
+ * `x` is how far through the breath, 0 to 1, and `inShare` the share of it spent breathing in.
+ * Breathing in is a smooth swell; breathing out is passive, fast at first and then tailing off.
+ * The belts read this, and a body that is drawn breathing is drawn by it.
+ */
+export function breathFullness(x: number, inShare: number): number {
+  if (x < inShare) return (1 - cos((TAU / 2) * (x / inShare))) / 2;
+  const left = Math.max(0, 1 - (x - inShare) / (1 - inShare));
+  // u runs from 0 to 1 faster than the breath does, which puts most of the emptying early.
+  const u = 1 - left * Math.sqrt(left) * Math.sqrt(Math.sqrt(left));
+  return 1 - u * u * (3 - 2 * u);
+}
+
+/**
+ * Flow and volume at one moment of a breath. `x` is how far through it, 0 to 1. The flow is the
+ * rate of change of the volume, so the two always agree.
  */
 function breathAt(x: number, seconds: number, inShare: number, depth: number, out: [number, number]): void {
   if (x < inShare) {
     const y = x / inShare;
     out[0] = (depth * (TAU / 4) * sin((TAU / 2) * y)) / (inShare * seconds);
-    out[1] = (depth * (1 - cos((TAU / 2) * y))) / 2;
   } else {
     const y = (x - inShare) / (1 - inShare);
     const left = 1 - y;
-    // u runs from 0 to 1 faster than y does, which puts most of the emptying early.
     const u = 1 - left * Math.sqrt(left) * Math.sqrt(Math.sqrt(left));
     out[0] = (-depth * 6 * u * (1 - u) * 1.75 * Math.sqrt(left) * Math.sqrt(Math.sqrt(left))) / ((1 - inShare) * seconds);
-    out[1] = depth * (1 - u * u * (3 - 2 * u));
   }
+  out[1] = depth * breathFullness(x, inShare);
 }
 
 export function breathingBlock(score: Score, index: number): Breathing {
