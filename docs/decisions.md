@@ -2523,3 +2523,93 @@ filter and not as the graphics card makes them from a PNG: part of what was meas
 **Also considered.** Sending the pictures as UASTC regardless, for the memory: it is what the rule was written
 against. Letting the page run text as script, so that the library's own worker could be used: the policy says
 no, and its test says so. A transcoder built without that glue: a download, and no need of one.
+
+## A first visit is asked one question, and the answer says what is shown first
+
+8 December 2026
+
+**Decided.**
+
+- The page has one setting for how much it shows at first, a level: Beginner or Expert. A first visit is asked for
+  it before anything else, in one card: "How comfortable are you with sleep recordings?", with two answers, "New to
+  them" and "I read them". It is not asked again. It is changed at any time in the first row of Settings and by two
+  actions of the search, and it is kept in the browser with the rest of what the page keeps, and forgotten with it.
+  Where a browser lets the page keep nothing, it is asked on each visit and holds for that visit.
+- The level says what is shown first and nothing else. The engine is never told it: one setup makes the same night,
+  and the same link to it, at either level.
+- Nothing is locked. Whatever an expert is shown first is one press further for a beginner (a "More", or the
+  search, which lists every action), and what a beginner is told in plain words is one press away for an expert.
+- There is one screen, not two. Each part of the page asks one table what to show first (`session/levels.ts`); no
+  part is written twice, and no other file reads the level.
+
+What differs:
+
+| Where                            | A beginner is shown first                                                    | An expert is shown first                                                               | The other is reached by                                  |
+| -------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| A first visit                    | Three steps (a sleeper, a band, the fitting room), then a night with a guide | The workbench at once: the first sleeper, the forehead band, an ordinary night at rest | Settings: the guided night. The search: the fitting room |
+| A stage's name                   | In words, with its letter after: "Deep sleep (N3)"                           | Its letter: N3                                                                         | The letter is beside the words                           |
+| The line over the traces         | What is happening: "Deep sleep. Large slow waves fill a fifth or more of…"   | The epoch and the rule that scored it                                                  | A press on the line: "Why this stage?", "In plain words" |
+| The tools over the traces        | How tall the traces are, and the marks                                       | Also the length of a page, and which way is up                                         | "More" at the end of the row                             |
+| The fitting room's traces        | The band's own rows                                                          | The laboratory's rows under them                                                       | The comparison, from the search or its button            |
+| The buttons along the top        | The camera, inside the head, the search, Settings                            | Also the comparison, the standard sites, a link to the night                           | The search. A button joins the row once it is asked for  |
+| The sheets                       | Their first rows, with "More" folded                                         | "More" open                                                                            | The fold                                                 |
+| How a band is worn               | Three choices in words: worn well, a little loose, worn badly                | Its size, three sliders, and each electrode's contact                                  | "More" in the Band sheet                                 |
+| The number that makes the night  | Under "More" in the Night sheet                                              | Among the Night sheet's rows                                                           | The fold                                                 |
+| Keys that act alone (S, R, M, …) | Off                                                                          | On                                                                                     | Settings                                                 |
+
+The three ways a band is worn each set its four numbers, in the size made for the head. Worn well is as the band
+was designed to sit, its tightness 0.5 on a scale from slack (0) to tight (1). A little loose is 0.25. Worn badly
+is 0.12, with the band 12 mm up the head and tilted 8° back.
+
+- The fitting room can be gone back to from any night: from the search, and from the Band sheet where a band's fit
+  is set. The same sleeper sits up, awake, with the band on, and does what is asked. The way out is back to the
+  night, which is where it was left, at rest.
+
+**Why.** The page had been made for someone who reads sleep recordings. Its first screen gave a stage as a letter,
+scored an epoch by a rule in the laboratory's words, and offered a switch for which way is up before saying what a
+trace was. A newcomer met all of it at once, and a reader of recordings was walked through three steps and a guide
+that told them what a spindle is. One page cannot open well for both without knowing which it has, and there is
+nothing to know on a first visit but what the visitor says: so it asks, once, and the question costs one press.
+
+Nothing is locked because a learner becomes a reader, and because a page that hides a thing teaches that the thing
+is not there. Two levels and not three: whoever is between them is served by the lower one with everything a press
+away. One table, because two copies of a screen drift apart; the test that nothing else reads the level is what
+keeps it one.
+
+Keys that act alone are off for a beginner because a letter pressed by mistake should not change the night under
+someone who does not know that letters do things. A visitor who was here before there was a level keeps the keys
+as they had them.
+
+The fitting room had been a step of a first visit and nothing more: whoever was given no steps would never have
+met it, and nobody could have gone back to it. It is where a band is seen on the head it is worn on, and where
+closing the eyes shows at the back of the head.
+
+**How it is held.** Tests: whatever a beginner is shown first, an expert is shown too; only the setting's own
+files name the level; one setup gives the same configuration, the same link, the same stages and the same page of
+what the band records at either level; every reason the engine gives for a stage has plain words; keys that act
+alone follow the level until they are set by hand.
+
+The end-to-end run asks the question before anyone is chosen, and answers it as a beginner. It then finds: in the
+fitting room, the band's rows alone and four buttons along the top, a letter that does nothing, and the standard
+sites and the laboratory's rows each a search away, with a button in the row from then on; the guide, with stages
+in words; at night, the line in plain words with the rule a press away, two tools with two more behind "More", the
+band's fit in three words with its numbers behind "More", and the night's number behind "More". The level is then
+changed in Settings, nothing is asked, and the same night is found as an expert has it. A second visitor answers
+as an expert: the workbench at once, at lights-out and at rest, with no step and no guide; then the fitting room
+from the search, with the laboratory's rows, and back to the moment of the night that was left. The sleeper is
+looked for at six window sizes at both levels. The accessibility run checks both levels' screens at three sizes,
+and reaches what each level folds away with the keyboard alone.
+
+**What is not right yet.** A mark, a channel's label, a number and a unit cannot yet be asked about where they
+stand, and a beginner is not yet told that they can be. The guide is offered once, on a first night, and not again
+for the first night of a new kind. For a beginner the band's four numbers are three presses from the night (the
+Band sheet, its second part, "More") where everything else is two at most. In a window as narrow as a phone a
+stage is given in words without its letter, and the comparison and the standard sites are a search away at either
+level. The plain words were written and have not been tried on anyone who is new to sleep recordings.
+
+**Also considered.** Asking nothing, and opening for a beginner with a switch in Settings: a reader of recordings
+would have spent their first minute on three steps and a guide, and might not have found the switch. Guessing the
+level from what a visitor does: there is nothing to go on at first, and a screen that changes under a hand because
+of a guess is worse than a question. A third level between the two. A separate page for each level. Ending the
+steps for someone who changes to Expert in the fitting room: they sit there already, and say good night when they
+are ready; one who changes before a sleeper is chosen or a band is fitted is shown the workbench.
