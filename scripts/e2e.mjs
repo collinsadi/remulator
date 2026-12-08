@@ -1,7 +1,7 @@
 // An end-to-end run of the built site in Chrome.
 //
 //   npm run e2e                         build, then run
-//   SCREENSHOTS=some-folder npm run e2e also keep a picture of the page at each of the three sizes
+//   SCREENSHOTS=some-folder npm run e2e also keep a picture of the page at each of its sizes, and of the sleeper at each of six
 //   HEADED=1 npm run e2e                show the browser while it runs
 //   CHROME_PATH=/path/to/chrome         use a particular Chrome
 //
@@ -19,6 +19,15 @@ const SIZES = [
   [1440, 900],
   [1280, 720],
   [390, 844]
+];
+/** The sizes of window the sleeper is looked for at: a phone, two laptops, and three monitors of a desk, the last a wide one. */
+const SEEN_AT = [
+  [390, 844],
+  [1280, 720],
+  [1440, 900],
+  [1920, 1080],
+  [2560, 1440],
+  [3440, 1440]
 ];
 const shots = process.env.SCREENSHOTS;
 
@@ -1541,6 +1550,105 @@ try {
       await sheet.waitFor({ state: 'detached' });
     }
     await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  await step('The sleeper is seen at every size, from a phone to a wide monitor', async () => {
+    const sized = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    sized.on(
+      'console',
+      (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+    );
+    sized.on('pageerror', (error) => problems.push(String(error)));
+    await sized.goto(origin);
+    await sized.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+    await sized.locator('button[data-sleeper="sam"]').click();
+    await sized.getByRole('button', { name: 'Fit the band' }).click();
+    await sized.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    /** Where the head and shoulders are, what is over them, and what the page gives the traces: once the camera has come to rest. */
+    const seen = async () => {
+      let before = '';
+      for (let tries = 0; tries < 40; tries += 1) {
+        await sized.waitForTimeout(200);
+        const now = await sized.evaluate(() =>
+          JSON.stringify(document.querySelector('[data-stage] canvas[data-own-context]').stage.subject())
+        );
+        if (now === before && now !== 'null') break;
+        before = now;
+      }
+      return sized.evaluate(() => {
+        const boxes = (selector) =>
+          [...document.querySelectorAll(selector)]
+            .map((part) => part.getBoundingClientRect())
+            .filter((box) => box.width > 1 && box.height > 1);
+        const subject = document.querySelector('[data-stage] canvas[data-own-context]').stage.subject();
+        const [name, buttons] = [boxes('[data-page-name] > *'), boxes('[data-bar] [data-scene-glass]')];
+        const deck = document.querySelector('[data-deck]').getBoundingClientRect();
+        // What is over the head and shoulders: whatever takes a press at any of a grid of points across them, and is not the scene's own.
+        const over = new Set();
+        for (let across = 0; across <= 10; across += 1)
+          for (let down = 0; down <= 10; down += 1) {
+            const [x, y] = [
+              subject.left + ((subject.right - subject.left) * across) / 10,
+              subject.top + ((subject.bottom - subject.top) * down) / 10
+            ];
+            if (x < 0 || y < 0 || x > innerWidth - 1 || y > innerHeight - 1) over.add('the edge of the window');
+            else {
+              const hit = document.elementFromPoint(x, y);
+              if (hit && !hit.closest('[data-stage]'))
+                over.add(hit.closest('[aria-label]')?.getAttribute('aria-label') ?? hit.tagName.toLowerCase());
+            }
+          }
+        // The row along the top is in the sleeper's way where it reaches over them from either side.
+        const under = name.some((box) => box.right > subject.left) || buttons.some((box) => box.left < subject.right);
+        const top = under ? Math.max(...name.map((box) => box.bottom), ...buttons.map((box) => box.bottom)) : 0;
+        return {
+          over: [...over],
+          tall: (subject.bottom - subject.top) / (deck.top - top),
+          wide: (subject.right - subject.left) / innerWidth,
+          traces: deck.height,
+          share: deck.height / innerHeight,
+          rows: new Set(buttons.map((box) => Math.round(box.top))).size,
+          crossed: name.some((one) => buttons.some((other) => one.right > other.left && one.left < other.right && one.bottom > other.top))
+        };
+      });
+    };
+    const said = [];
+    const at = async (room, floor) => {
+      for (const [width, height] of SEEN_AT) {
+        await sized.setViewportSize({ width, height });
+        const now = await seen();
+        const where = `${room}, ${width} × ${height}`;
+        assert.deepEqual(now.over, [], `${where}: something is over the head and shoulders`);
+        assert.ok(now.rows <= 1 && !now.crossed, `${where}: the buttons are one row, clear of the page's name`);
+        assert.ok(
+          now.tall >= floor.tall,
+          `${where}: the head and shoulders take ${(100 * now.tall).toFixed(0)} % of the height that is free`
+        );
+        assert.ok(now.wide >= floor.wide, `${where}: the head and shoulders take ${(100 * now.wide).toFixed(0)} % of the window's width`);
+        // The traces open no taller than they always have, and no taller in a taller window.
+        assert.ok(now.share <= 0.4401, `${where}: the traces take ${(100 * now.share).toFixed(0)} % of the height`);
+        said.push(
+          `${where}: ${(100 * now.tall).toFixed(0)} % of the free height, ${(100 * now.wide).toFixed(0)} % of the width; the traces ${now.traces.toFixed(0)} px`
+        );
+        if (shots)
+          await sized.screenshot({ path: `${shots}/size-${width}x${height}-${room === 'the fitting room' ? 'fitting' : 'night'}.png` });
+        if (room === 'the night' && height >= 1080)
+          assert.ok(Math.abs(now.traces - 396) <= 2, `${where}: four rows are ${now.traces.toFixed(0)} px tall`);
+      }
+    };
+    // One who sits is framed by the head and shoulders, which take over half of what is free.
+    await at('the fitting room', { tall: 0.5, wide: 0.12 });
+    await sized.setViewportSize({ width: 1440, height: 900 });
+    await sized.getByRole('slider', { name: 'Slide to say good night' }).focus();
+    await sized.keyboard.press('End');
+    await sized.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 15_000 });
+    await sized.locator('[data-guide]').getByRole('button', { name: 'Skip the guide' }).click();
+    await sized.locator('[data-guide]').waitFor({ state: 'detached' });
+    await sized.getByRole('button', { name: 'Pause' }).click();
+    // One who lies is seen with the whole bed, or as much of it as a narrow window holds: the head and shoulders are a part of that picture.
+    await at('the night', { tall: 0.2, wide: 0.1 });
+    if (shots) console.log(`\n    ${said.join('\n    ')}`);
+    await sized.context().close();
   });
 
   await step('The page holds at three sizes', async () => {
