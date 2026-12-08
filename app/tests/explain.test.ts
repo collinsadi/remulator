@@ -1,6 +1,7 @@
 import { castMember, createNight, EVENT_KINDS, type NightConfig, type SleepEvent, type Stage } from '@remulator/engine';
 import { describe, expect, it } from 'vitest';
 import { EVENT_NOTES, pageSummary, STAGE_NOTES, type MadeKind } from '../src/explain/notes.ts';
+import { stageInWords } from '../src/explain/plain.ts';
 import { CAPTIONS, VIEW_OF, guidedMoments } from '../src/explain/tour.ts';
 
 const STAGES: Stage[] = ['W', 'N1', 'N2', 'N3', 'R'];
@@ -61,6 +62,9 @@ describe('the built-in explanations', () => {
     ];
     expect(pageSummary(['N2'], events)).toBe('N2, light sleep. On it: 2 spindles, 1 K-complex.');
     expect(pageSummary(['N1', 'N1', 'W'], [])).toBe('N1, the lightest sleep, then Wake. Nothing is marked on it.');
+    // A stage is called what the level calls it: in words with its letter after, or by its letter alone.
+    expect(pageSummary(['N1', 'N1', 'W'], [], stageInWords)).toBe('Light sleep (N1), then Awake (W). Nothing is marked on it.');
+    expect(pageSummary(['N3', 'N2'], [], (stage) => stage)).toBe('N3, then N2. Nothing is marked on it.');
   });
 });
 

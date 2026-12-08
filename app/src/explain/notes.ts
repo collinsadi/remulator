@@ -176,12 +176,17 @@ const PLURAL: Readonly<Partial<Record<MadeKind, [string, string]>>> = {
 
 /**
  * What a page of traces holds, in words, for anyone who cannot see it: the stage of each of its
- * epochs and a count of what happened, from the engine's own account of the night.
+ * epochs and a count of what happened, from the engine's own account of the night. `named` says
+ * how a stage is called: left out, by the name its note gives it.
  */
-export function pageSummary(stages: readonly Stage[], events: readonly SleepEvent[]): string {
+export function pageSummary(
+  stages: readonly Stage[],
+  events: readonly SleepEvent[],
+  named: (stage: Stage) => string = (stage) => STAGE_NOTES[stage].name
+): string {
   const runs: string[] = [];
   stages.forEach((stage, i) => {
-    if (i === 0 || stage !== stages[i - 1]) runs.push(STAGE_NOTES[stage].name);
+    if (i === 0 || stage !== stages[i - 1]) runs.push(named(stage));
   });
   const counts = new Map<MadeKind, number>();
   for (const event of events) {

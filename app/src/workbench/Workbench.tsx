@@ -38,7 +38,7 @@ import { SceneGlassButton } from '@/glass/SceneGlass';
 import { ACTIONS } from '@/actions/actions';
 import { act, useActions } from '@/actions/handlers';
 import { pageSummary } from '@/explain/notes';
-import { plainReason } from '@/explain/plain';
+import { plainReason, stageInWords } from '@/explain/plain';
 import { guidedMoments } from '@/explain/tour';
 import {
   hasBeenGuided,
@@ -902,13 +902,16 @@ function NightDeck({
     [view, from, shownSeconds]
   );
   // The page in words, for anyone who cannot see it: its stage, and a count of what happened on it.
+  // A stage is named there as it is everywhere at this level: in words with its letter after, or by its letter.
+  const stagesInWords = useFirst('stages') === 'words';
   const told = useMemo(
     () =>
       pageSummary(
         timeline.stages.slice(Math.floor(from / 30), Math.ceil((from + shownSeconds) / 30)),
-        view.events({ from, to: from + shownSeconds })
+        view.events({ from, to: from + shownSeconds }),
+        stagesInWords ? stageInWords : (stage) => stage
       ),
-    [view, timeline, from, shownSeconds]
+    [view, timeline, from, shownSeconds, stagesInWords]
   );
   const sounds = useMemo(() => view.events({ from: 0, to: view.duration }, ['cue']), [view]);
   const ticks = useMemo(() => sounds.map(({ start }) => ({ time: start })), [sounds]);
@@ -1158,7 +1161,7 @@ function NightDeck({
             marks={marked ? marks : []}
             live={fitting !== null}
             gain={gain}
-            summary={`Traces of the ${channels.length} channels of the device (${device.name}): ${drawn}${beside ? `. Under them for comparison, ${beside.channels.length} channels of a sleep laboratory: ${beside.channels.map((channel) => channel.label).join(', ')}` : ''}. From ${clockText(bedtime, from)} for ${shownSeconds} seconds, ${positiveUp ? 'positive' : 'negative'} up, the scale bar ${roundSize(HEAD_HALF_RANGE / gain)} microvolts. Epoch ${epoch + 1}: ${told}`}
+            summary={`Traces of the ${channels.length} channels of the device (${device.name}): ${drawn}${beside ? `. Under them for comparison, ${beside.channels.length} channels of a sleep laboratory: ${beside.channels.map((channel) => channel.label).join(', ')}` : ''}. From ${clockText(bedtime, from)} for ${shownSeconds} seconds, ${positiveUp ? 'positive' : 'negative'} up, the scale bar ${roundSize(HEAD_HALF_RANGE / gain)} microvolts. ${stagesInWords ? 'On this page' : `Epoch ${epoch + 1}`}: ${told}`}
           />
         </div>
       </div>
