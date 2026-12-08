@@ -211,6 +211,13 @@ export const contact = {
     OWN
   ),
   lifted: p('contact.lifted', 1.5, 'times', 'The same for the electrodes of the side that is up, which the band pulls away from.', OWN),
+  proneTurn: p(
+    'contact.prone_turn',
+    62,
+    'degrees',
+    'How far one who lies on their front has the head turned to the right: nobody lies with the face straight down. With the head turned so, the electrodes of the left of the head are the ones that are lain on.',
+    OWN
+  ),
   noiseKohm: p(
     'contact.noise_kohm',
     300,

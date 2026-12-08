@@ -3,7 +3,7 @@ import { FOREHEAD_BAND, FRONTAL_BAND, LAB } from '../src/devices.ts';
 import { siteDirection, type SiteName } from '../src/head/sites.ts';
 import { scalpRadiusOf } from '../src/head/sphere.ts';
 import { dot } from '../src/head/vector.ts';
-import { createContact, electrodePlaces } from '../src/lens/contact.ts';
+import { createContact, electrodePlaces, underWhenLying } from '../src/lens/contact.ts';
 import type { Device } from '../src/lens/device.ts';
 import { AS_DESIGNED, fitFor, isWorn, landing, pressure, raisedMm, sizeFor } from '../src/lens/fit.ts';
 import { landings } from '../src/lens/landings.ts';
@@ -120,6 +120,29 @@ describe('what the fit does to contact', () => {
     expect(large).toBeGreaterThan(1.2 * small);
     // A laboratory's cups are glued on: nothing about a band applies.
     expect(at(LAB, 'C4', 2 * HOUR, worn({ size: 'L', tension: 0, heightMm: 20 }))).toBe(at(LAB, 'C4', 2 * HOUR, AS_DESIGNED));
+  });
+
+  it('is lain on at the side of the head that is down: on the front that is the left, the head being turned', () => {
+    const way = (place: SiteName): readonly [number, number, number] => siteDirection(place);
+    const [BACK, LEFT, RIGHT, FRONT, UPRIGHT] = [0, 1, 2, 3, 4];
+    // On the back the back of the head is down; on a side, that side's ear.
+    expect(underWhenLying(BACK, way('Oz'))).toBeGreaterThan(0.9);
+    expect(underWhenLying(BACK, way('Fpz'))).toBeLessThan(-0.9);
+    expect(underWhenLying(LEFT, way('T7'))).toBeGreaterThan(0.9);
+    expect(underWhenLying(LEFT, way('T8'))).toBeLessThan(-0.9);
+    expect(underWhenLying(RIGHT, way('T8'))).toBeGreaterThan(0.9);
+    // On the front nobody lies with the face straight down. The head is turned to the right: the
+    // left of the head is lain on, the forehead partly, and the right and the back are up.
+    expect(underWhenLying(FRONT, way('T7'))).toBeGreaterThan(0.8);
+    expect(underWhenLying(FRONT, way('TP9'))).toBeGreaterThan(0.35);
+    expect(underWhenLying(FRONT, way('AF7'))).toBeGreaterThan(0.35);
+    expect(underWhenLying(FRONT, way('Fpz'))).toBeGreaterThan(0.35);
+    expect(underWhenLying(FRONT, way('Fpz'))).toBeLessThan(0.6);
+    expect(underWhenLying(FRONT, way('TP10'))).toBeLessThan(-0.35);
+    expect(underWhenLying(FRONT, way('T8'))).toBeLessThan(-0.8);
+    expect(Math.abs(underWhenLying(FRONT, way('AF8')))).toBeLessThan(0.35);
+    // One who sits lies on nothing.
+    for (const place of ['Fpz', 'Oz', 'T7', 'T8'] as const) expect(underWhenLying(UPRIGHT, way(place))).toBe(0);
   });
 
   it('has some of its settling to do again each time the sleeper turns over', () => {

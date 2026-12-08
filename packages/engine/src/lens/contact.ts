@@ -8,7 +8,7 @@
 // What a poor contact does to a channel (more noise, more wander, more mains hum, a line gone
 // flat) is the lens's work; this says only how good the contact is.
 
-import { exp, pow } from '../core/maths.ts';
+import { cos, exp, pow, sin, TAU } from '../core/maths.ts';
 import { normal, stream, STREAM, uniform } from '../core/rng.ts';
 import { SITE_NAMES, siteDirection } from '../head/sites.ts';
 import { scalpRadiusOf } from '../head/sphere.ts';
@@ -59,6 +59,26 @@ const HAIRLINE = new Set<Place>(['AF7', 'AF8', 'AFz', 'AF3', 'AF4', 'F7', 'F8'])
 /** A number for each spot an electrode can lie on: what is drawn for the skin there is drawn by it. */
 function spotOf(place: Place): number {
   return place === 'E1' ? SITE_NAMES.length : place === 'E2' ? SITE_NAMES.length + 1 : SITE_NAMES.indexOf(place);
+}
+
+/** How one who lies on the front has the head turned, as the two parts of the way down in the head's own axes: toward its left, and toward its front. */
+const PRONE_ASIDE = sin((cp.proneTurn * TAU) / 360);
+const PRONE_AHEAD = cos((cp.proneTurn * TAU) / 360);
+
+/**
+ * How far a place on the head is toward what the sleeper lies on, from straight up (-1) to
+ * straight down (1), for a way of lying: on the back (0), the left side (1), the right side (2)
+ * or the front (3). `direction` is the way to the place from the middle of the head: the left
+ * ear at +X, the face at +Z. On the front the head lies turned to the right, so that what is
+ * under the sleeper is the left of the head, and a little of its front. One who sits (4) lies
+ * on nothing.
+ */
+export function underWhenLying(position: number, direction: readonly [number, number, number]): number {
+  if (position === 0) return -direction[2];
+  if (position === 1) return direction[0];
+  if (position === 2) return -direction[0];
+  if (position === 3) return PRONE_ASIDE * direction[0] + PRONE_AHEAD * direction[2];
+  return 0;
 }
 
 /**
@@ -160,10 +180,8 @@ export function createContact(score: Score, device: Device, places: readonly Pla
     let lying = 1;
     const direction = designed[e];
     if (worn && direction) {
-      // Positions: back, left, right, front, upright.
       const position = run.position[t]!;
-      const under =
-        position === 1 ? direction[0] : position === 2 ? -direction[0] : position === 0 ? -direction[2] : position === 3 ? direction[2] : 0;
+      const under = underWhenLying(position, direction);
       if (under > 0.35) lying = cp.lainOn;
       else if (under < -0.35 && position !== 0) lying = cp.lifted;
     }
