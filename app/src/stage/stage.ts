@@ -29,6 +29,7 @@ import {
 } from './framing';
 import type { Framing, Free, Limits, Orbit, Room, View } from './framing';
 import type { Hair } from './hair';
+import { marksOf } from './sites';
 import { loadSleeper } from './sleeper';
 import type { Sleeper } from './sleeper';
 import { buildStudio } from './studio';
@@ -84,6 +85,8 @@ export interface StageSleeper {
 
 /** How long a band takes to settle onto the head once it is put on, in seconds. */
 const SETTLES_IN = 0.9;
+/** How closely the head follows being looked through or not, in seconds: it fades, and does not cut. */
+const THROUGH_IN = 0.22;
 
 /** A moment by the clock: the hour of the day, counted from midnight, and the seconds since lights-out. */
 export interface StageClock {
@@ -117,6 +120,12 @@ export interface Stage {
   /** Says how each electrode of the band touches the head just now, by the place it listens at: the mark over it shows it by its shape. */
   setContact(touching: Touching | null): void;
   /**
+   * Has the sleeper's hair and band looked through, or not: the hair is thinned away, the band's
+   * cloth is drawn faint, and the standard sites are marked on the scalp, each by a dot and its
+   * name. The marks over the band's electrodes stay, so that they are seen among the sites.
+   */
+  setThrough(on: boolean): void;
+  /**
    * Where each electrode of the band is in the window just now, in CSS pixels from its top left,
    * and whether it can be seen: on the side of the head that faces the camera, and in the picture.
    */
@@ -145,6 +154,8 @@ export interface Stage {
     pose: BodyPosition;
     view: View;
     turned: Orbit;
+    /** True while the head is looked through, or on the way to it. */
+    through: boolean;
     band: { clearance: number; electrodes: { place: string; at: readonly [number, number, number]; contact: string | null }[] } | null;
   };
   /**
@@ -302,6 +313,41 @@ export async function createStage({
   let settling = 0;
   // How each electrode touches the head, as it was last said.
   let touching: Touching | null = null;
+  // Whether the head is to be looked through, how far it is, and the sites marked on the head of whoever is here.
+  let seeThrough = false;
+  let through = 0;
+  let faded = 0;
+  let marked: { of: Sleeper; marks: THREE.Group } | null = null;
+
+  /** Has the hair and the band looked through so far, and the head's sites marked as plainly: they are made the first time they are wanted. */
+  function seen(share: number) {
+    through = share;
+    sleeper?.setThrough(share);
+    wearer?.with.worn.fade(share);
+    if (marked && marked.of !== sleeper) {
+      marked.marks.removeFromParent();
+      marked = null;
+    }
+    const head = sleeper?.head;
+    if (!marked && share > 0 && sleeper && head) {
+      const marks = marksOf({ sites: head.sites });
+      // The sites are where the head's file has them, on the head at rest: handed to the skull's joint, they go where it goes.
+      marks.matrixAutoUpdate = false;
+      marks.matrix.copy(head.toJoint);
+      marks.traverse((part) => {
+        const material = (part as THREE.Mesh).material as THREE.Material | undefined;
+        if (material) material.transparent = true;
+      });
+      head.joint.add(marks);
+      marked = { of: sleeper, marks };
+    }
+    if (!marked) return;
+    marked.marks.visible = share > 0;
+    marked.marks.traverse((part) => {
+      const material = (part as THREE.Mesh).material as THREE.Material | undefined;
+      if (material) material.opacity = share;
+    });
+  }
 
   /** Puts the band that is asked for on the sleeper who is here, or takes off the one that is on. `fresh` for a band that was not there before: it settles. */
   function dress(fresh: boolean) {
@@ -318,6 +364,7 @@ export async function createStage({
     }
     laid = wearer.with.put(band);
     wearer.with.worn.touch(touching);
+    wearer.with.worn.fade(through);
     settling = fresh && !still() ? performance.now() : 0;
     wearer.with.worn.settle(settling ? 0 : 1);
   }
@@ -519,6 +566,14 @@ export async function createStage({
       wearer.with.worn.settle(share);
       if (share >= 1) settling = 0;
     }
+    // A head that is looked through fades to it, and back.
+    const sought = seeThrough ? 1 : 0;
+    if (through !== sought) {
+      const passed = faded ? Math.min(0.1, (now - faded) / 1000) : 1 / 60;
+      const next = still() ? sought : through + (sought - through) * (1 - Math.exp(-passed / THROUGH_IN));
+      seen(Math.abs(sought - next) < 0.01 ? sought : next);
+      faded = through === sought ? 0 : now;
+    }
     // The chest follows the breath it is told, closely.
     if (breath !== breathTo) {
       const passed = eased ? Math.min(0.1, (now - eased) / 1000) : 1 / 60;
@@ -542,7 +597,18 @@ export async function createStage({
       place();
     }
     draw();
-    if (moving || framed !== framing || carried !== orbit.round || dip || roll || breath !== breathTo || lighting() || settling) schedule();
+    if (
+      moving ||
+      framed !== framing ||
+      carried !== orbit.round ||
+      dip ||
+      roll ||
+      breath !== breathTo ||
+      lighting() ||
+      settling ||
+      through !== (seeThrough ? 1 : 0)
+    )
+      schedule();
   }
 
   function schedule() {
@@ -597,6 +663,8 @@ export async function createStage({
             dim = 1;
             enter(shown?.pose ?? 'upright');
             dress(false);
+            // One who is seated while heads are looked through is looked through from the first.
+            seen(seeThrough ? 1 : 0);
             schedule();
           })
           // No file for this sleeper: the room stays empty, and nothing is broken.
@@ -623,6 +691,11 @@ export async function createStage({
       const fresh = !band && next !== null;
       band = next;
       dress(fresh);
+      schedule();
+    },
+    setThrough(on) {
+      if (on === seeThrough) return;
+      seeThrough = on;
       schedule();
     },
     setContact(next) {
@@ -675,6 +748,7 @@ export async function createStage({
         pose: dip?.to ?? (roll ? (roll.then[roll.then.length - 1] ?? roll.to) : lies),
         view: views[room],
         turned: orbit,
+        through: seeThrough,
         band: laid
           ? {
               clearance: laid.clearance,

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { sceneDrew } from './activity';
-import { fileOf, onAsked, onBand, onBody, onClock, onContact, onFree, onView } from './asked';
+import { fileOf, onAsked, onBand, onBody, onClock, onContact, onFree, onThrough, onView } from './asked';
 import { handOn } from './hand';
 import { labelBand } from './labels';
 import type { Stage, StageOptions } from './stage';
@@ -47,6 +47,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     let stopView: (() => void) | undefined;
     let stopBand: (() => void) | undefined;
     let stopContact: (() => void) | undefined;
+    let stopThrough: (() => void) | undefined;
     let stopLabels: (() => void) | undefined;
     let stopFree: (() => void) | undefined;
     let stopHand: (() => void) | undefined;
@@ -83,6 +84,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         stopBand = onBand((band) => made.setBand(band));
         // Each of the band's electrodes is marked by how it touches the head, and named where there is room.
         stopContact = onContact((touching) => made.setContact(touching));
+        stopThrough = onThrough((on) => made.setThrough(on));
         if (labels.current) stopLabels = labelBand(made, labels.current);
         stopBody = onBody((body) => made.setBody(body));
         const stop = made.onFrame(() => {
@@ -115,6 +117,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       stopView?.();
       stopBand?.();
       stopContact?.();
+      stopThrough?.();
       stopLabels?.();
       stopFree?.();
       stopHand?.();

@@ -121,6 +121,22 @@ export function onBand(wearer: (band: AskedBand | null) => void): () => void {
   return () => wearers.delete(wearer);
 }
 
+let through = false;
+const throughs = new Set<(on: boolean) => void>();
+
+/** Asks the stage to have the sleeper's head looked through, with the standard sites marked on it, or to stop. */
+export function seeThrough(on: boolean): void {
+  through = on;
+  for (const looker of throughs) looker(on);
+}
+
+/** Hears whether the head is to be looked through, beginning with what was asked last. Gives back how to stop hearing. */
+export function onThrough(looker: (on: boolean) => void): () => void {
+  throughs.add(looker);
+  looker(through);
+  return () => throughs.delete(looker);
+}
+
 let touching: Touching | null = null;
 const touchers = new Set<(touching: Touching | null) => void>();
 
