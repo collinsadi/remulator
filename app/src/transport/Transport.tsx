@@ -1,3 +1,6 @@
+import type { Stage } from '@remulator/engine';
+import { PLAIN_STAGES } from '@/explain/plain';
+import { useFirst } from '@/session/levels';
 import { BellRing, ChevronsRight, Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
@@ -46,8 +49,6 @@ function coloursOf(element: Element): RibbonColours {
     }
   };
 }
-
-const STAGE_WORDS: Readonly<Record<string, string>> = { W: 'Wake', N1: 'N1', N2: 'N2', N3: 'N3', R: 'REM' };
 
 /** The night's ribbon with its playhead, and the controls that move through it. */
 export function Transport({
@@ -99,6 +100,10 @@ export function Transport({
   // The bar is one body of glass. What it holds are flat fills, so the scene is blurred once.
   const row = 'grid size-11 shrink-0 place-items-center rounded-full bg-track text-fg hover:bg-track-raised';
 
+  // A stage is said in plain words to a beginner, with its letter after, and by its letter to an expert.
+  const inWords = useFirst('stages') === 'words';
+  const plain = inWords && stage in PLAIN_STAGES ? PLAIN_STAGES[stage as Stage] : null;
+  const said = plain ? `${plain} (${stage})` : stage;
   return (
     <SceneGlass
       tint={GLASS_TINT.words}
@@ -129,7 +134,7 @@ export function Transport({
         // While the night plays the words give the speed and the stage, and change only when the
         // stage does: a reader that follows this control would otherwise be told a new time
         // every second. At rest they give the time on the clock.
-        aria-valuetext={`${playing ? `Playing at ${speed} times` : clock}, ${STAGE_WORDS[stage] ?? stage}`}
+        aria-valuetext={`${playing ? `Playing at ${speed} times` : clock}, ${said}`}
         // On a narrow screen the ribbon takes a row of its own, under the controls.
         className="relative order-last h-11 min-w-0 basis-full cursor-pointer overflow-hidden rounded-[14px] sm:order-none sm:flex-1 sm:basis-0"
         onPointerDown={(event) => {
@@ -157,9 +162,22 @@ export function Transport({
         />
       </div>
       {/* Words sit on an opaque ground of their own, as the ribbon does: glass is for symbols. */}
-      <div className="ml-auto flex h-11 w-[104px] shrink-0 flex-col justify-center rounded-[14px] bg-night px-3 text-label leading-[17px] tabular-nums sm:ml-0">
+      <div
+        className={`ml-auto flex h-11 w-[104px] shrink-0 flex-col justify-center rounded-[14px] bg-night px-3 text-label leading-[17px] tabular-nums sm:ml-0 ${inWords ? 'sm:w-[148px]' : ''}`}
+        data-stage-said={inWords ? 'words' : 'letters'}
+      >
         <div className="font-medium text-fg">{clock}</div>
-        <div className="text-fg-2">{STAGE_WORDS[stage] ?? stage}</div>
+        {/* In words there is room for the letter beside them only where the row is wide. */}
+        <div className="truncate text-fg-2">
+          {plain ? (
+            <>
+              {plain}
+              <span className="max-sm:hidden"> ({stage})</span>
+            </>
+          ) : (
+            stage
+          )}
+        </div>
       </div>
       {/* A bell, not a loudspeaker: this makes a sound in the sleeper's room, and has nothing to do with the page's own volume. */}
       <button
