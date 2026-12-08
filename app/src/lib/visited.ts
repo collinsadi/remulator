@@ -6,6 +6,7 @@ const STORAGE_KEY = 'remulator:visited';
 const GUIDED_KEY = 'remulator:guided';
 const NIGHT_KEY = 'remulator:night';
 const KEYS_KEY = 'remulator:single-keys';
+const NOTE_KEY = 'remulator:note:';
 
 export function hasVisited(): boolean {
   try {
@@ -81,6 +82,25 @@ export function setSingleKeys(on: boolean): void {
   }
 }
 
+/** True of a standing note the visitor has closed: it stays closed until it is asked for. `note` is the note's name. */
+export function noteClosed(note: string): boolean {
+  try {
+    return localStorage.getItem(NOTE_KEY + note) === 'closed';
+  } catch {
+    return false;
+  }
+}
+
+/** Keeps a standing note closed for the next visit, or open again. */
+export function keepNoteClosed(note: string, closed: boolean): void {
+  try {
+    if (closed) localStorage.setItem(NOTE_KEY + note, 'closed');
+    else localStorage.removeItem(NOTE_KEY + note);
+  } catch {
+    // Nothing to keep it in: it holds for this visit, where the note is.
+  }
+}
+
 /** True when the browser lets the page keep anything from one visit to the next. */
 export function canRemember(): boolean {
   try {
@@ -92,7 +112,7 @@ export function canRemember(): boolean {
   }
 }
 
-/** Forgets everything the page has kept: that a night was started here, that the guide was seen, the night as it was left, the look chosen for the controls. */
+/** Forgets everything the page has kept: that a night was started here, that the guide was seen, the night as it was left, the look chosen for the controls, the notes that were closed. */
 export function forgetEverything(): void {
   try {
     for (const key of Object.keys(localStorage)) if (key.startsWith('remulator:')) localStorage.removeItem(key);
