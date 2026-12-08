@@ -68,6 +68,79 @@
           "sha256": "cdc8afe22eb4368550678bdef430bc14879801585fbe46227697dc2fd3a153ed"
         }
       }
+    },
+    "kai": {
+      "bytes": 10605256,
+      "files": {
+        "sleeper.gltf": {
+          "bytes": 75807,
+          "sha256": "9fe21fdcdccb7ca129d8987788664e06012b6ed1ee75fa9e8401e86571f69523"
+        },
+        "sleeper.bin": {
+          "bytes": 3402132,
+          "sha256": "2a5fdc27bb86d0099e3a87b59693ef0c3d92f286bc91928a1c713341bfd4eddf"
+        },
+        "orm.png": {
+          "bytes": 1834874,
+          "sha256": "72c2ff2ab37f63f30eaffa76f400fc6a1d361d99c75c06210ac6d4e167bcaf83"
+        },
+        "colour.png": {
+          "bytes": 1742337,
+          "sha256": "43b421cd92f7c651840ba3de100c26f08880b32022bf25bb98181a77a3a030ea"
+        },
+        "eye.png": {
+          "bytes": 248034,
+          "sha256": "37b4ce41256c65a8eeb212ecfdce3fcaf7c553cd8b5c0e33325a5835865b85b0"
+        },
+        "body-orm.png": {
+          "bytes": 275833,
+          "sha256": "e1ff536ba13f2246da04503cc980f659adf45425c9231ece2779f8bcd5a3b62d"
+        },
+        "body.png": {
+          "bytes": 435242,
+          "sha256": "324f5a20eb62037367452973f349906a9af18068e3d35046476d910f3eb8e911"
+        },
+        "flush.png": {
+          "bytes": 97942,
+          "sha256": "8eda8b1462d81153aefeeca624db48bc5e3426fe93f52f7bfcfa653fd7b5fa64"
+        },
+        "thickness.png": {
+          "bytes": 56180,
+          "sha256": "875de39bccb35e9e4ecac693c50cd65d01f1b1eb7a40709b4c43f901047fdebb"
+        },
+        "relief.png": {
+          "bytes": 757083,
+          "sha256": "92a7f85a5d5e922ee4365074a77ff6a5c8e60cd155b9f7f0cdbf2c8531ba6733"
+        },
+        "hair.png": {
+          "bytes": 38207,
+          "sha256": "0f24781f2b77440dc51c568a5f53427ebf3126cb0ed1524c6d4725fbb42388c5"
+        },
+        "poses.json": {
+          "bytes": 16108,
+          "sha256": "31b2cc796c21a1a1270e3bfc8a4059f9e23304f9b6b3e895c84cfe7cbeccfb6d"
+        },
+        "bed.gltf": {
+          "bytes": 8817,
+          "sha256": "dd77e9be92e13cae34b7d5280e0d4499066a1caf49d8590bfd88528957fe0aa6"
+        },
+        "bed.bin": {
+          "bytes": 1548924,
+          "sha256": "413c6a3c09fd17ea573920ecf7b49b806f700b717555b76f2c6264c00c9cded6"
+        },
+        "duvet-shade.png": {
+          "bytes": 27658,
+          "sha256": "2868783b1a9b5761282e9cf74d4280fa40c71ab0e5726b4cf4bf3a186043a69e"
+        },
+        "mattress-shade.png": {
+          "bytes": 34016,
+          "sha256": "1cb0a761651e79ae51065f8cb387c5fb59e5016febd19b2858245081e1c1c0ed"
+        },
+        "pillow-shade.png": {
+          "bytes": 6062,
+          "sha256": "6cd1a4d7fe126a56831e01ff600c30a7f290ca9aa6012108edccc19686a2f558"
+        }
+      }
     }
   }
 }
