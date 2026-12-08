@@ -35,7 +35,7 @@ export interface Daylight {
 }
 
 /** The moon's light, the sun's as it comes up and as it is by day, and how strong each beam is at its fullest. */
-const MOON: Colour = [0.56, 0.7, 1];
+const MOON: Colour = [0.7, 0.8, 1];
 const SUN_LOW: Colour = [1, 0.5, 0.26];
 const SUN_HIGH: Colour = [1, 0.93, 0.84];
 const MOON_STRENGTH = 3.2;
