@@ -28,6 +28,14 @@ const BULB: [number, number, number] = [-1.02, 0.36, -0.27];
 /** The lamp's light, and how strong its bulb is. */
 const LAMP: Colour = [1, 0.6, 0.3];
 const LAMP_STRENGTH = 2.6;
+/**
+ * What comes back of a beam through the window, as shares of it: from the far wall, from the
+ * window's own side where it lands, and from all round. Together a quarter of it: a room lit by
+ * the moon is a bright patch and a dark room, and not a room lit evenly.
+ */
+const RETURNED = { far: 0.07, near: 0.12, round: 0.05 };
+/** How bright a night sky with a moon in it is to look at, against the sky by day. */
+const MOONLIT_SKY = 0.2;
 /** How long the lens stays open for the lamp. */
 const LAMP_EXPOSURE = 1;
 
@@ -354,15 +362,21 @@ export function buildBedroom(): Bedroom {
       beam.intensity = daylight.beam.strength;
       glow.color.setRGB(...daylight.sky.colour, THREE.LinearSRGBColorSpace);
       glow.intensity = daylight.sky.strength * 4.5;
-      outside.value.setRGB(...daylight.sky.colour, THREE.LinearSRGBColorSpace).multiplyScalar(daylight.sky.strength * 0.9);
+      // The sky that is seen through the window: as bright as what it sends in by day, and by night
+      // as bright as a sky is with a moon in it, which is brighter than a room the moon lights.
+      const moonlit = daylight.sun < 0 ? MOONLIT_SKY * Math.min(1, daylight.beam.strength / 2) : 0;
+      outside.value
+        .setRGB(...daylight.sky.colour, THREE.LinearSRGBColorSpace)
+        .multiplyScalar(Math.max(daylight.sky.strength * 0.9, moonlit));
       toBed.intensity = LAMP_STRENGTH * lamp;
       about.intensity = LAMP_STRENGTH * 0.35 * lamp;
       lit.value = lamp;
       // What the walls give back is of the colour of what lights them, and a share of it.
       // Most of it comes from everywhere, and so is kept out of a crease or a fold by what stands round it.
-      given(daylight, lamp, 0.22, 0.26, 0.16, bounce.color);
-      given(daylight, lamp, 0.3, 0.28, 0.1, near.color);
-      given(daylight, lamp, 0.42, 0.22, 0.25, back.color);
+      // Of a beam little comes back: it lights a patch as large as the window, and a room is many times that.
+      given(daylight, lamp, 0.36, RETURNED.far, 0.16, bounce.color);
+      given(daylight, lamp, 0.3, RETURNED.near, 0.1, near.color);
+      given(daylight, lamp, 0.42, RETURNED.round, 0.25, back.color);
       back.groundColor.copy(back.color).multiplyScalar(0.45);
       exposure = daylight.exposure + (LAMP_EXPOSURE - daylight.exposure) * lamp;
     },
