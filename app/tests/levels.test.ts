@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FIRST, LEVELS, first, forgetLevel, keptLevel, setLevel } from '../src/session/levels';
+import { FIRST, LEVELS, first, forgetLevel, keptLevel, setLevel, type Level } from '../src/session/levels';
 
 describe('what each level is shown first', () => {
   it('is said for both levels, of every thing in the table', () => {
@@ -51,6 +51,31 @@ describe('the level a visitor has chosen', () => {
     expect(kept.get('remulator:level')).toBe('expert');
     setLevel('beginner');
     expect(kept.get('remulator:level')).toBe('beginner');
+  });
+
+  it('never reaches the night: one setup makes the same night, seen through the same band, at either level', async () => {
+    const { configOf, firstSetup, lensOf, withDevice, withSeed } = await import('../src/session/setup.ts');
+    const { linkOf } = await import('../src/session/link.ts');
+    const { createNight } = await import('@remulator/engine');
+    const made = (level: Level) => {
+      setLevel(level);
+      const setup = withDevice(withSeed(firstSetup(), 7), 'forehead-4');
+      const night = createNight(configOf(setup));
+      const lens = lensOf(setup);
+      // The stages of the whole night, and what the band records of its second hour's first page.
+      const page = night.signals(lens, { from: 3600, to: 3630 });
+      return {
+        link: linkOf(setup, { time: 3600 }),
+        config: configOf(setup),
+        lens,
+        stages: [...night.timeline().stages],
+        marked: night.events({ from: 3600, to: 3630 }).length,
+        page: page.streams.map((stream) => stream.data.map((samples) => [...samples.slice(0, 64)]))
+      };
+    };
+    const [beginner, expert] = [made('beginner'), made('expert')];
+    expect(expert).toEqual(beginner);
+    expect(beginner.stages.length).toBeGreaterThan(900);
   });
 
   it('holds for the visit where nothing can be kept', () => {
