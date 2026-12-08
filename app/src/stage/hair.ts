@@ -125,7 +125,7 @@ export function cropOf(hair: Hair, most = MOST_LAYERS): Crop | null {
 }
 
 /** The brows of every sleeper: short hairs that lie close, of the hair's own kind but never long. They are drawn as hairs that lie along the brow: see LIE. */
-export const BROWS: Crop = { length: 0.0025, layers: 6, across: 900, thick: 0.42, wind: 0.1, turns: 0.3, density: 0.95 };
+export const BROWS: Crop = { length: 0.0025, layers: 4, across: 900, thick: 0.42, wind: 0.1, turns: 0.3, density: 0.95 };
 /**
  * How a brow's hairs lie. They grow outward from the nose and a little upward, and lie almost
  * flat, so that from in front a hair is a line and not a point. The brow is ruled in rows that
