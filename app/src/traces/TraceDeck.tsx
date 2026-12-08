@@ -1,5 +1,5 @@
 import type { Lens, SignalBlock } from '@remulator/engine';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { EngineClient } from '@/engine/client';
 import { drawTraces, type TraceColours } from './draw';
 import { layoutTraces, type TraceChannel } from './layout';
@@ -53,6 +53,27 @@ const MARK_LOOK: Readonly<Record<TraceMark['kind'], string>> = {
   arousal: 'top-[12px] h-[5px] rounded-full bg-amber',
   cue: 'top-0 h-[17px] w-[3px] rounded-none bg-cue'
 };
+
+/** The room a finger needs to press a thing, in pixels. */
+const FINGER = 44;
+
+/**
+ * A row of things that are one stop for the Tab key: the arrows go from one to the next, and the
+ * one that was reached is the stop from then on.
+ */
+function stepped(event: KeyboardEvent<HTMLElement>, back: string, on: string): void {
+  if (event.key !== back && event.key !== on) return;
+  const all = [...event.currentTarget.querySelectorAll('button')];
+  const at = all.indexOf(document.activeElement as HTMLButtonElement);
+  const next = all[at + (event.key === on ? 1 : -1)];
+  if (at < 0) return;
+  // At either end the arrow does nothing: it is not let through to turn the page.
+  event.preventDefault();
+  event.stopPropagation();
+  if (!next) return;
+  for (const one of all) one.tabIndex = one === next ? 0 : -1;
+  next.focus();
+}
 
 /** The colours of the plot, read from the theme. */
 function coloursOf(element: Element): TraceColours {
@@ -154,14 +175,52 @@ export function TraceDeck({
   return (
     <div ref={frame} className="relative h-full w-full overflow-hidden bg-night" data-trace-deck="" data-ready={page ? '' : undefined}>
       <canvas ref={canvas} role="img" aria-label={summary} className="block h-full w-full" data-glass-skip="" />
+      {/* Each row's label says what the channel is when it is pressed: where its two places are, and what that part of the head shows.
+          So does the line that says which way is up. Each has a finger's room, and where rows are close a press is taken for the nearest. */}
+      <div
+        role="group"
+        aria-label="The channels on this page"
+        className="absolute top-0 left-0"
+        style={{ width: layout.left }}
+        data-trace-labels=""
+        data-asks-crowded=""
+        onKeyDown={(event) => stepped(event, 'ArrowUp', 'ArrowDown')}
+      >
+        {layout.rows.map((row, index) => {
+          const tall = Math.max(row.height, FINGER);
+          return (
+            <button
+              key={`${row.channel.reference ? 'beside' : 'own'} ${row.channel.label}`}
+              type="button"
+              data-ask={`channel:${row.channel.reference && reference ? reference.lens.device : lens.device}:${row.channel.label}`}
+              data-asks=""
+              tabIndex={index === 0 ? 0 : -1}
+              aria-label={`${row.channel.label}: say what this channel is`}
+              className="absolute left-0 w-full rounded-md"
+              style={{ top: Math.max(0, Math.min(row.centre - tall / 2, size.height - tall)), height: tall }}
+            />
+          );
+        })}
+        <button
+          type="button"
+          data-ask="control:polarity"
+          data-asks=""
+          tabIndex={-1}
+          aria-label={`${positiveUp ? 'Positive' : 'Negative'} up: say why`}
+          className="absolute left-0 w-full rounded-md"
+          style={{ top: Math.max(0, size.height - FINGER), height: FINGER }}
+        />
+      </div>
       {marks && marks.length > 0 && (
         <ul
           aria-label="What happened on this page"
           className="absolute top-1 right-0 h-[18px]"
           style={{ left: layout.left }}
           data-trace-marks=""
+          data-asks-crowded=""
+          onKeyDown={(event) => stepped(event, 'ArrowLeft', 'ArrowRight')}
         >
-          {marks.map((mark) => (
+          {marks.map((mark, index) => (
             <li
               key={mark.id}
               title={MARK_WORDS[mark.kind]}
@@ -170,10 +229,18 @@ export function TraceDeck({
                 left: Math.max(0, (mark.start - from) * layout.perSecond),
                 width: mark.kind === 'cue' ? undefined : Math.max(3, mark.duration * layout.perSecond)
               }}
+              data-asks-at=""
             >
-              <span className="sr-only">
-                {MARK_WORDS[mark.kind]} at {(mark.start - from).toFixed(1)} seconds
-              </span>
+              {/* A mark says what it is when it is pressed: what kind of thing, and this one in its own numbers.
+                  It is a few pixels tall, and has a finger's room about it. */}
+              <button
+                type="button"
+                data-ask={`event:${mark.kind}:${mark.id}`}
+                data-asks=""
+                tabIndex={index === 0 ? 0 : -1}
+                aria-label={`${MARK_WORDS[mark.kind]} at ${(mark.start - from).toFixed(1)} seconds: say what it is`}
+                className="absolute top-1/2 left-1/2 size-11 min-w-full -translate-x-1/2 -translate-y-1/2 rounded-md"
+              />
             </li>
           ))}
         </ul>
