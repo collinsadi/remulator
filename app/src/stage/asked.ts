@@ -1,6 +1,6 @@
 // What the stage is asked to show. The workbench says it, and the stage hears it when it is
 // there: the two load apart from the page and from each other, so neither can hand it to the other.
-import type { BodyState } from '@remulator/engine';
+import type { BodyState, BrainState } from '@remulator/engine';
 import { VIEWS, roomOf } from './framing';
 import type { Free, Room, View } from './framing';
 import type { Hair } from './hair';
@@ -171,6 +171,38 @@ export function onThrough(looker: (on: boolean) => void): () => void {
   throughs.add(looker);
   looker(through);
   return () => throughs.delete(looker);
+}
+
+let inside = false;
+const insides = new Set<(on: boolean) => void>();
+
+/** Asks the stage to have the sleeper's head looked into, with the cortex there in its place, or to stop. */
+export function seeInside(on: boolean): void {
+  inside = on;
+  for (const looker of insides) looker(on);
+}
+
+/** Hears whether the head is to be looked into, beginning with what was asked last. Gives back how to stop hearing. */
+export function onInside(looker: (on: boolean) => void): () => void {
+  insides.add(looker);
+  looker(inside);
+  return () => insides.delete(looker);
+}
+
+let brain: BrainState | null = null;
+const thinkers = new Set<(brain: BrainState | null) => void>();
+
+/** Tells the stage what each patch of the cortex is making at the moment the traces show, or that nothing is said. */
+export function showBrain(next: BrainState | null): void {
+  brain = next;
+  for (const thinker of thinkers) thinker(next);
+}
+
+/** Hears what the cortex is making, beginning with what was said last. Gives back how to stop hearing. */
+export function onBrain(thinker: (brain: BrainState | null) => void): () => void {
+  thinkers.add(thinker);
+  thinker(brain);
+  return () => thinkers.delete(thinker);
 }
 
 /** What a pull on the band asks of how it is worn: so many millimetres up the head and so many degrees round it. */

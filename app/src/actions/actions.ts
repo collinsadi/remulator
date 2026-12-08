@@ -45,6 +45,13 @@ export const ACTIONS = [
     key: 'x',
     where: 'top'
   },
+  {
+    id: 'inside',
+    title: 'See inside the head',
+    words: 'brain cortex patches regions slow wave spindle alpha model',
+    key: 'i',
+    where: 'top'
+  },
   { id: 'link', title: 'Copy a link to this night', words: 'share address', where: 'top' },
   { id: 'settings', title: 'Open Settings', words: 'preferences plain look', where: 'top' },
   { id: 'guide', title: 'Take the guided night', words: 'tour explain help show me', where: 'settings' }

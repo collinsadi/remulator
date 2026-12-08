@@ -3,6 +3,7 @@ import {
   bodyAt,
   castMember,
   deviceById,
+  emptyBrain,
   HEARD,
   isWorn,
   landings,
@@ -14,6 +15,7 @@ import {
 } from '@remulator/engine';
 import {
   ArrowUpDown,
+  Brain,
   Camera,
   Headphones,
   Layers2,
@@ -47,7 +49,18 @@ import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
 import { clockSeconds, clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
 import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
-import { askFor, lookFrom, onBandPulled, seeThrough, showBody, showClock, tellContact, wearBand } from '@/stage/asked';
+import {
+  askFor,
+  lookFrom,
+  onBandPulled,
+  seeInside,
+  seeThrough,
+  showBody,
+  showBrain,
+  showClock,
+  tellContact,
+  wearBand
+} from '@/stage/asked';
 import { VIEWS, roomOf, type Room, type View } from '@/stage/framing';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
@@ -252,9 +265,13 @@ export default function Workbench() {
   // Whether the sleeper's head is looked through, to see the standard sites and where the band's electrodes fall among them.
   const [through, setThrough] = useState(false);
   useEffect(() => seeThrough(through && phase !== 'sleeper'), [through, phase]);
+  // Whether the head is looked into: the cortex is there, each of its patches tinted by what it is making.
+  const [inside, setInside] = useState(false);
+  useEffect(() => seeInside(inside && phase !== 'sleeper'), [inside, phase]);
   // What can be done here, for the palette and the keyboard as for the buttons.
   useActions({
     sites: phase !== 'sleeper' ? () => setThrough(!through) : undefined,
+    inside: phase !== 'sleeper' ? () => setInside(!inside) : undefined,
     sleeper: atNight ? () => openSheet('sleeper') : undefined,
     band: atNight ? () => openSheet('band') : undefined,
     night: atNight ? () => openSheet('night') : undefined,
@@ -299,6 +316,17 @@ export default function Workbench() {
     <>
       <div className="absolute top-0 right-0 z-10 flex max-w-full flex-wrap items-center justify-end gap-2.5 p-5">
         <Arriving />
+        {/* What is seen inside the head is a model, and says so for as long as it is looked at. */}
+        {inside && phase !== 'sleeper' && (
+          <p
+            role="note"
+            data-inside-note=""
+            className="order-last max-w-[430px] rounded-tile bg-night px-3.5 py-2 text-label text-fg-soft sm:order-none"
+          >
+            A model of fifteen patches of cortex, each tinted by what it is making: a slow wave dark and then pale, a spindle green, the
+            alpha rhythm amber. It is not a picture of single cells.
+          </p>
+        )}
         {/* On a narrow screen the word goes under the buttons, where it does not cover the name of the page. */}
         {word && (
           <p
@@ -349,6 +377,17 @@ export default function Workbench() {
             onClick={() => setThrough(!through)}
           >
             <Icon as={ScanFace} />
+          </SceneGlassButton>
+        )}
+        {phase !== 'sleeper' && (
+          <SceneGlassButton
+            aria-label="See inside the head"
+            title="See inside the head"
+            data-action="inside"
+            aria-pressed={inside}
+            onClick={() => setInside(!inside)}
+          >
+            <Icon as={Brain} />
           </SceneGlassButton>
         )}
         {phase === 'night' && (
@@ -414,6 +453,7 @@ export default function Workbench() {
             // The guide waits for the night it is to go through: until then the fitting room's is still on show.
             guided={!fitting && guided && state.settled}
             onLook={setPlace}
+            inside={inside}
             onGuideEnd={() => {
               markGuided();
               setGuided(false);
@@ -516,6 +556,8 @@ interface NightDeckProps {
   onGuideEnd(): void;
   /** Asks for the camera to stand at one of its places in the bedroom: the guide puts it where each moment is best seen. */
   onLook(view: View): void;
+  /** True while the head is looked into: the cortex is told what it is making at each moment. */
+  inside: boolean;
   /** In the fitting room: who sits there, what they were last asked, and how to ask and to say good night. */
   fitting: {
     name: string;
@@ -540,6 +582,7 @@ function NightDeck({
   guided,
   onGuideEnd,
   onLook,
+  inside,
   fitting
 }: NightDeckProps) {
   const { view } = night;
@@ -552,6 +595,10 @@ function NightDeck({
   const own = Boolean(view.config.night.awake) === Boolean(fitting);
   useEffect(() => showBody(own ? bodyAt(night.score, time) : null), [own, night.score, time]);
   useEffect(() => () => showBody(null), []);
+  // And, while the head is looked into, what each patch of the cortex is making at that moment: from the same score as the traces.
+  const making = useRef(emptyBrain());
+  useEffect(() => showBrain(own && inside ? view.brain(time, making.current) : null), [own, inside, view, time]);
+  useEffect(() => () => showBrain(null), []);
   // And what time it is then: the bedroom is lit by the clock.
   const lightsOut = view.config.night.bedtime;
   useEffect(() => showClock(own ? { hour: clockSeconds(lightsOut, time) / 3600, since: time } : null), [own, lightsOut, time]);

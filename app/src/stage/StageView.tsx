@@ -5,9 +5,11 @@ import {
   onAsked,
   onBand,
   onBody,
+  onBrain,
   onClock,
   onContact,
   onFree,
+  onInside,
   onLetArrive,
   onThrough,
   onView,
@@ -86,6 +88,8 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     let stopBand: (() => void) | undefined;
     let stopContact: (() => void) | undefined;
     let stopThrough: (() => void) | undefined;
+    let stopInside: (() => void) | undefined;
+    let stopBrain: (() => void) | undefined;
     let stopLabels: (() => void) | undefined;
     let stopFree: (() => void) | undefined;
     let stopHand: (() => void) | undefined;
@@ -180,6 +184,9 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         // Each of the band's electrodes is marked by how it touches the head, and named where there is room.
         stopContact = onContact((touching) => made.setContact(touching));
         stopThrough = onThrough((on) => made.setThrough(on));
+        // The head is looked into when that is asked, and its cortex is told what it is making at each moment.
+        stopInside = onInside((on) => made.setInside(on));
+        stopBrain = onBrain((brain) => made.setBrain(brain));
         if (labels.current) stopLabels = labelBand(made, labels.current);
         stopBody = onBody((body) => made.setBody(body));
         const stop = made.onFrame(() => {
@@ -228,6 +235,8 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       stopBand?.();
       stopContact?.();
       stopThrough?.();
+      stopInside?.();
+      stopBrain?.();
       stopLabels?.();
       stopFree?.();
       stopHand?.();
