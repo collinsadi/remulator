@@ -10,6 +10,7 @@ import {
   scalpRadiusOf,
   type ContactState,
   type Lens,
+  type Place,
   type UserEvent,
   type UserEventKind
 } from '@remulator/engine';
@@ -39,6 +40,8 @@ import { ACTIONS } from '@/actions/actions';
 import { act, useActions } from '@/actions/handlers';
 import { pageSummary } from '@/explain/notes';
 import { plainReason, stageInWords } from '@/explain/plain';
+import { AskLayer } from '@/learn/AskLayer';
+import type { Asked, AskedAt } from '@/learn/askable';
 import { guidedMoments } from '@/explain/tour';
 import {
   hasBeenGuided,
@@ -927,6 +930,40 @@ function NightDeck({
     setTime(clock.current.time);
   };
 
+  // What is known, at this moment of the night, of a thing that is asked about: the event itself, in the engine's
+  // own numbers; how a channel's two electrodes touch the head.
+  const moment = useRef({ time, seek });
+  useEffect(() => {
+    moment.current = { time, seek };
+  });
+  const askedAt = useCallback(
+    (asked: Asked): AskedAt => {
+      if (asked.about === 'event' && asked.id !== undefined) {
+        const event = view.events({ from: 0, to: view.duration }, [asked.kind]).find((one) => one.id === asked.id);
+        return event ? { event } : {};
+      }
+      if (asked.about === 'channel' && asked.device === lens.device) {
+        const channel = device.channels.find((one) => one.label === asked.label);
+        const places = [channel?.plus, channel?.minus];
+        return { contacts: view.contact(lens, moment.current.time).filter((one) => places.includes(one.place as Place)) };
+      }
+      return {};
+    },
+    [view, lens, device]
+  );
+  // Another of the same kind: the next one in the night, or the first again after the last. The night goes to it.
+  const anotherOf = useCallback(
+    (asked: Asked): Asked | null => {
+      if (asked.about !== 'event' || asked.id === undefined) return null;
+      const all = view.events({ from: 0, to: view.duration }, [asked.kind]);
+      const next = all[(all.findIndex((one) => one.id === asked.id) + 1) % all.length];
+      if (!next || next.id === asked.id) return null;
+      moment.current.seek(next.start);
+      return { about: 'event', kind: asked.kind, id: next.id };
+    },
+    [view]
+  );
+
   const play = (): void => {
     settle();
     clock.current.play();
@@ -1094,9 +1131,19 @@ function NightDeck({
                 <Icon as={Minus} size={16} />
               </button>
               {/* What the scale bar beside the first trace stands for: it halves as the traces are drawn twice as large. */}
-              <span className="w-12 text-center font-medium text-fg-soft tabular-nums" aria-live="polite" data-scale="">
-                <span className="sr-only">The scale bar stands for </span>
+              {/* Pressed, the number says what its unit is. */}
+              <button
+                type="button"
+                data-ask="unit:uV"
+                data-asks=""
+                data-scale=""
+                aria-label={`${roundSize(HEAD_HALF_RANGE / gain)} µV: say what a microvolt is`}
+                className="h-11 w-12 rounded-full text-center font-medium text-fg-soft tabular-nums hover:text-fg sm:h-10"
+              >
                 {roundSize(HEAD_HALF_RANGE / gain)} µV
+              </button>
+              <span className="sr-only" aria-live="polite">
+                The scale bar stands for {roundSize(HEAD_HALF_RANGE / gain)} µV
               </span>
               <button
                 type="button"
@@ -1168,6 +1215,7 @@ function NightDeck({
           />
         </div>
       </div>
+      <AskLayer at={askedAt} another={fitting ? undefined : anotherOf} />
       {fitting ? (
         <Checks name={fitting.name} onAsk={(kind) => fitting.onAsk(kind, time)} onGoodNight={fitting.onGoodNight} back={fitting.back} />
       ) : (

@@ -2,7 +2,7 @@ import type { Stage } from '@remulator/engine';
 import { PLAIN_STAGES } from '@/explain/plain';
 import { useFirst } from '@/session/levels';
 import { BellRing, ChevronsRight, Pause, Play } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { SceneGlass } from '@/glass/SceneGlass';
 import { GLASS_TINT } from '@/lib/surfaces';
@@ -104,6 +104,7 @@ export function Transport({
   const inWords = useFirst('stages') === 'words';
   const plain = inWords && stage in PLAIN_STAGES ? PLAIN_STAGES[stage as Stage] : null;
   const said = plain ? `${plain} (${stage})` : stage;
+  const asks = useId();
   return (
     <SceneGlass
       tint={GLASS_TINT.words}
@@ -162,13 +163,19 @@ export function Transport({
         />
       </div>
       {/* Words sit on an opaque ground of their own, as the ribbon does: glass is for symbols. */}
-      <div
-        className={`ml-auto flex h-11 w-[104px] shrink-0 flex-col justify-center rounded-[14px] bg-night px-3 text-label leading-[17px] tabular-nums sm:ml-0 ${inWords ? 'sm:w-[148px]' : ''}`}
+      {/* Pressed, it says what the stage is. */}
+      <button
+        type="button"
+        data-ask={`stage:${stage}`}
+        data-asks=""
+        // Its name is what it shows, the time and the stage; what a press does is said after it.
+        aria-describedby={asks}
+        className={`ml-auto flex h-11 w-[104px] shrink-0 flex-col justify-center rounded-[14px] bg-night px-3 text-left text-label leading-[17px] tabular-nums sm:ml-0 ${inWords ? 'sm:w-[148px]' : ''}`}
         data-stage-said={inWords ? 'words' : 'letters'}
       >
-        <div className="font-medium text-fg">{clock}</div>
+        <span className="font-medium text-fg">{clock}</span>
         {/* In words there is room for the letter beside them only where the row is wide. */}
-        <div className="truncate text-fg-2">
+        <span className="truncate text-fg-2">
           {plain ? (
             <>
               {plain}
@@ -177,8 +184,11 @@ export function Transport({
           ) : (
             stage
           )}
-        </div>
-      </div>
+        </span>
+        <span id={asks} hidden>
+          Says what this stage is.
+        </span>
+      </button>
       {/* A bell, not a loudspeaker: this makes a sound in the sleeper's room, and has nothing to do with the page's own volume. */}
       <button
         type="button"

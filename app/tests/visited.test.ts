@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { forgetEverything, keepNoteClosed, keepSingleKeysAsTheyWere, noteClosed, setSingleKeys, singleKeysOn } from '../src/lib/visited';
+import {
+  forgetEverything,
+  hasAsked,
+  keepNoteClosed,
+  keepSingleKeysAsTheyWere,
+  markAsked,
+  noteClosed,
+  setSingleKeys,
+  singleKeysOn
+} from '../src/lib/visited';
 import { forgetLevel, keptLevel, setLevel } from '../src/session/levels';
 
 /** What a browser keeps for a page, as the page sees it: each thing kept is a property of it. */
@@ -108,5 +117,36 @@ describe('single keys, which go with the level until they are set by hand', () =
     expect(singleKeysOn()).toBe(false);
     setLevel('expert');
     expect(singleKeysOn()).toBe(true);
+  });
+});
+
+describe('that the visitor has asked what something is', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', new Kept());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is kept once they have, and forgotten with everything else', () => {
+    expect(hasAsked()).toBe(false);
+    markAsked();
+    expect(hasAsked()).toBe(true);
+    expect(localStorage.getItem('remulator:asked')).toBe('yes');
+    forgetEverything();
+    expect(hasAsked()).toBe(false);
+  });
+
+  it('is not kept where nothing can be: the hint is shown again on the next visit', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      }
+    });
+    expect(() => markAsked()).not.toThrow();
+    expect(hasAsked()).toBe(false);
   });
 });

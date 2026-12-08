@@ -9,6 +9,7 @@ const GUIDED_KEY = 'remulator:guided';
 const NIGHT_KEY = 'remulator:night';
 const KEYS_KEY = 'remulator:single-keys';
 const NOTE_KEY = 'remulator:note:';
+const ASKED_KEY = 'remulator:asked';
 
 export function hasVisited(): boolean {
   try {
@@ -125,6 +126,23 @@ export function canRemember(): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+/** Whether the visitor has asked what something is: until they have, a beginner is shown that they can. */
+export function hasAsked(): boolean {
+  try {
+    return localStorage.getItem(ASKED_KEY) === 'yes';
+  } catch {
+    return false;
+  }
+}
+
+export function markAsked(): void {
+  try {
+    localStorage.setItem(ASKED_KEY, 'yes');
+  } catch {
+    // Nothing to remember it in: the hint is shown again on the next visit.
   }
 }
 

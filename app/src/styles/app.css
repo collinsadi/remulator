@@ -138,6 +138,12 @@
     backdrop-filter: none !important;
   }
 
+  /* The thing whose answer is open is marked, so that it is plain what the answer is about. */
+  [data-asking] {
+    outline: 2px solid var(--color-line-strong);
+    outline-offset: 2px;
+  }
+
   /* A sheet is frost. In the plain look it is opaque too. */
   [data-plain] [data-sheet] {
     background: var(--color-sheet);

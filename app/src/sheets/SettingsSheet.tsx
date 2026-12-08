@@ -143,7 +143,7 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel }: 
           {remembers && (
             <Row
               label="What this page keeps"
-              does="That a night was started here, the night as it was left, that the guide was seen, and what is chosen on this sheet. It stays on this computer."
+              does="That a night was started here, the night as it was left, that the guide was seen, a note that was closed, that something was asked about, and what is chosen on this sheet. It stays on this computer."
             >
               <button
                 type="button"
