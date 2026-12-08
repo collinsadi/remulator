@@ -40,14 +40,14 @@ import { hasBeenGuided, hasVisited, keepNight, lastNight, markGuided, markVisite
 import { createClock } from '@/session/clock';
 import { linkOf, openLink } from '@/session/link';
 import { SPEEDS } from '@/session/clock';
-import { configOf, firstSetup, withEvent, withSleeper, type Setup } from '@/session/setup';
+import { configOf, firstSetup, withEvent, withFit, withSleeper, type Setup } from '@/session/setup';
 import { BandSheet } from '@/sheets/BandSheet';
 import { NightSheet } from '@/sheets/NightSheet';
 import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
 import { clockSeconds, clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
 import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
-import { askFor, lookFrom, seeThrough, showBody, showClock, tellContact, wearBand } from '@/stage/asked';
+import { askFor, lookFrom, onBandPulled, seeThrough, showBody, showClock, tellContact, wearBand } from '@/stage/asked';
 import { VIEWS, roomOf, type Room, type View } from '@/stage/framing';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
@@ -218,6 +218,36 @@ export default function Workbench() {
   const place = places[room];
   const around: readonly View[] = VIEWS[room];
   const nextPlace = around[(around.indexOf(place) + 1) % around.length]!;
+  // The band can be taken hold of on the head and moved: up and down the head, and round it. A
+  // pull is counted from how the band was worn when it was taken hold of, and the band goes in
+  // whole millimetres and whole degrees, as far as a band can. A double press on it puts it back
+  // where it was designed to sit, as tight as it was.
+  const fitNow = useRef(fit);
+  useEffect(() => {
+    fitNow.current = fit;
+  }, [fit]);
+  useEffect(() => {
+    let pulled: { from: typeof fit; heightMm: number; turnDeg: number } | null = null;
+    return onBandPulled((pull) => {
+      if (pull === 'let go') {
+        pulled = null;
+        return;
+      }
+      if (pull === 'put back') {
+        pulled = null;
+        setSetup((now) => withFit(now, { heightMm: 0, tiltDeg: 0, turnDeg: 0 }));
+        return;
+      }
+      pulled ??= { from: fitNow.current, heightMm: 0, turnDeg: 0 };
+      pulled.heightMm += pull.heightMm;
+      pulled.turnDeg += pull.turnDeg;
+      const [heightMm, turnDeg] = [Math.round(pulled.from.heightMm + pulled.heightMm), Math.round(pulled.from.turnDeg + pulled.turnDeg)];
+      setSetup((now) => {
+        const next = withFit(now, { heightMm, turnDeg });
+        return next.fit.heightMm === now.fit.heightMm && next.fit.turnDeg === now.fit.turnDeg ? now : next;
+      });
+    });
+  }, []);
   // Whether the sleeper's head is looked through, to see the standard sites and where the band's electrodes fall among them.
   const [through, setThrough] = useState(false);
   useEffect(() => seeThrough(through && phase !== 'sleeper'), [through, phase]);
