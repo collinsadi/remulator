@@ -84,7 +84,7 @@ const MAT = { deep: 0.45, covers: 1.25, patches: 1.3, thins: 0.45, bevel: 0.35 }
  * hair is seen to have a shape. Layers cannot carry a highlight, so the tips, which are what the
  * light reaches, are given this much of it as if it were their colour.
  */
-const GLOSS = 0.02;
+const GLOSS = 0.03;
 
 /**
  * How a sleeper's hair is drawn as a crop, or nothing where it is not a crop: a shaved head has
@@ -231,7 +231,10 @@ export function cropOn(
     const strayed = vec2(cos(about), sin(about)).mul(up.mul(0.75).add(0.25).mul(crop.wind));
     const off = length(fract(place).sub(0.5).sub(root).sub(strayed));
     // A hair tapers a little toward its tip, and fewer of them reach the full length.
-    const wide = float(crop.thick).mul(float(1).sub(up.mul(0.5)));
+    // A hair is finest at its tip, and where the hair is only coming in every hair is fine: stubble, and not locks.
+    const wide = float(crop.thick)
+      .mul(float(1).sub(up.mul(0.72)))
+      .mul(smoothstep(0.04, 0.6, grown).mul(0.75).add(0.25));
     const reaches = step(up.mul(0.5), hash(which.add(1.13)));
     const there = step(hash(which.add(2.9)), grown.mul(crop.density));
     return float(1)
