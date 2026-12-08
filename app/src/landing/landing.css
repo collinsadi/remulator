@@ -458,6 +458,28 @@ dd {
   margin-top: clamp(36px, 4.4vw, 80px);
 }
 
+/* A second way in, said quietly under the one action: the first of the lessons. */
+.also {
+  margin-top: 0.6em;
+  font-size: var(--size-small);
+}
+
+.also a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.75em;
+  color: var(--color-fg-2);
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-strong);
+  text-underline-offset: 0.3em;
+  transition: color 0.2s var(--ease-out-soft);
+}
+
+.also a:hover {
+  color: var(--color-fg);
+}
+
 /* A trace that goes by slowly, and fades at both ends of the screen. */
 .trace {
   height: var(--trace);
