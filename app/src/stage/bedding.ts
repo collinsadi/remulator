@@ -64,10 +64,17 @@ export interface Bed {
    * 0 (the duvet keeps the shape it has) to 1 (it lies over every piece). No more than PIECES are heeded.
    */
   setUnder(pieces: readonly Piece[], by: number): void;
+  /**
+   * How high the top of the bed is at a place, in the bed's own axes: the pillow where the pillow
+   * is, shaped as it is for the way of lying now set, and the mattress everywhere else.
+   */
+  top(x: number, z: number): number;
 }
 
 /** The ways of lying, in the order of the tiles of a picture of shade. The first is the way a bed's sheets are built for: each other way is a shape they take. */
 export const TILES = ['back', 'left', 'right', 'front'] as const;
+/** The pillow's top is kept as heights over a grid of places: how far apart they are, and how far the grid reaches past the pillow as it is built. Metres. */
+const PILLOW = { cell: 0.01, margin: 0.06 };
 const BUILT_FOR = TILES[0];
 
 /** The material of bed linen, from the plain one the file gives it. */
@@ -111,6 +118,8 @@ export async function loadBed(address: string, manager?: THREE.LoadingManager, r
     radius: uniform(0)
   }));
   const held = uniform(0);
+  // The pillow, and where its own axes are in the bed's.
+  let pillow: { mesh: THREE.Mesh; inBed: THREE.Matrix4 } | null = null;
   file.scene.updateMatrixWorld(true);
   file.scene.traverse((node) => {
     const mesh = node as THREE.Mesh;
@@ -120,6 +129,7 @@ export async function loadBed(address: string, manager?: THREE.LoadingManager, r
     const material = linen(mesh.material as THREE.Material, relief);
     mesh.material = material;
     if (mesh.name === 'mattress') mattress.setFromObject(mesh);
+    if (mesh.name === 'pillow') pillow = { mesh, inBed: mesh.matrixWorld.clone() };
     const shade = (mesh.userData as { shade?: string }).shade;
     if (shade)
       pending.push(
@@ -175,12 +185,82 @@ export async function loadBed(address: string, manager?: THREE.LoadingManager, r
   });
   await Promise.all(pending);
   const tileOf = (name: string): number => Math.max(0, TILES.indexOf(name as (typeof TILES)[number]));
+
+  // The pillow's top as heights over a grid of places, one grid for each way of lying, made the
+  // first time it is asked for: what lies on the pillow is told how high it is from these.
+  const tops = new Map<string, Float32Array | null>();
+  const grid = { fromX: 0, fromZ: 0, across: 0, down: 0 };
+  const lain = { name: BUILT_FOR as string, toward: BUILT_FOR as string, by: 0 };
+  const topFor = (pose: string): Float32Array | null => {
+    const known = tops.get(pose);
+    if (known !== undefined) return known;
+    const made = ((): Float32Array | null => {
+      const from = pillow as { mesh: THREE.Mesh; inBed: THREE.Matrix4 } | null;
+      if (!from) return null;
+      const { geometry } = from.mesh;
+      const places = geometry.attributes.position;
+      const moved = pose === BUILT_FOR ? null : geometry.morphAttributes.position?.[from.mesh.morphTargetDictionary?.[pose] ?? -1];
+      if (!places || (pose !== BUILT_FOR && !moved)) return null;
+      if (!grid.across) {
+        geometry.computeBoundingBox();
+        const box = geometry.boundingBox!.clone().applyMatrix4(from.inBed);
+        // A pillow under a head that lies another way is not much wider than this one: a margin all round.
+        [grid.fromX, grid.fromZ] = [box.min.x - PILLOW.margin, box.min.z - PILLOW.margin];
+        grid.across = Math.ceil((box.max.x - box.min.x + 2 * PILLOW.margin) / PILLOW.cell) + 1;
+        grid.down = Math.ceil((box.max.z - box.min.z + 2 * PILLOW.margin) / PILLOW.cell) + 1;
+      }
+      const heights = new Float32Array(grid.across * grid.down).fill(-Infinity);
+      const [point, by] = [new THREE.Vector3(), new THREE.Vector3()];
+      for (let which = 0; which < places.count; which += 1) {
+        point.fromBufferAttribute(places, which);
+        if (moved) {
+          by.fromBufferAttribute(moved, which);
+          if (geometry.morphTargetsRelative) point.add(by);
+          else point.copy(by);
+        }
+        point.applyMatrix4(from.inBed);
+        const [column, row] = [Math.round((point.x - grid.fromX) / PILLOW.cell), Math.round((point.z - grid.fromZ) / PILLOW.cell)];
+        if (column < 0 || row < 0 || column >= grid.across || row >= grid.down) continue;
+        const cell = row * grid.across + column;
+        heights[cell] = Math.max(heights[cell]!, point.y);
+      }
+      // A cell that no point of the pillow fell in, with the pillow on both sides of it, is as high as they are.
+      const filled = heights.slice();
+      for (let row = 1; row + 1 < grid.down; row += 1)
+        for (let column = 1; column + 1 < grid.across; column += 1) {
+          const cell = row * grid.across + column;
+          if (heights[cell]! > -Infinity) continue;
+          const beside = [heights[cell - 1]!, heights[cell + 1]!, heights[cell - grid.across]!, heights[cell + grid.across]!].filter(
+            (height) => height > -Infinity
+          );
+          if (beside.length >= 2) filled[cell] = beside.reduce((sum, height) => sum + height, 0) / beside.length;
+        }
+      return filled;
+    })();
+    tops.set(pose, made);
+    return made;
+  };
+  /** How high the bed's top is at a place for one way of lying: the pillow, or the mattress where there is no pillow. */
+  const topIn = (pose: string, x: number, z: number): number => {
+    const heights = topFor(pose);
+    if (!heights) return mattress.max.y;
+    const [column, row] = [(x - grid.fromX) / PILLOW.cell, (z - grid.fromZ) / PILLOW.cell];
+    const [left, up] = [Math.floor(column), Math.floor(row)];
+    if (left < 0 || up < 0 || left + 1 >= grid.across || up + 1 >= grid.down) return mattress.max.y;
+    const at = (c: number, r: number): number => Math.max(mattress.max.y, heights[r * grid.across + c]!);
+    const [right, down] = [column - left, row - up];
+    return (
+      (at(left, up) * (1 - right) + at(left + 1, up) * right) * (1 - down) +
+      (at(left, up + 1) * (1 - right) + at(left + 1, up + 1) * right) * down
+    );
+  };
   return {
     scene: file.scene,
     poses,
     mattress,
     setPose(name, toward = name, by = 0) {
       if (!poses.includes(name) || !poses.includes(toward)) return false;
+      [lain.name, lain.toward, lain.by] = [name, toward, by];
       tiles.value.set(tileOf(name), tileOf(toward));
       between.value = by;
       // Every way but the one it is built for is one shape: taken in full, or in part on the way from one to another.
@@ -192,6 +272,10 @@ export async function loadBed(address: string, manager?: THREE.LoadingManager, r
     setBreath(full, [x, z]) {
       lift.value = LIFT * full;
       chest.value.set(x, z);
+    },
+    top(x, z) {
+      const first = topIn(lain.name, x, z);
+      return lain.by > 0 && lain.toward !== lain.name ? first + (topIn(lain.toward, x, z) - first) * lain.by : first;
     },
     setUnder(pieces, by) {
       held.value = Math.min(1, Math.max(0, by));
