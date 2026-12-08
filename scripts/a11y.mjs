@@ -156,6 +156,18 @@ async function everyScreen(page, label) {
   await check(page, at('Settings'));
   await shut();
 
+  // The head looked into: with its note, and with the note closed and a button in its place. The note is left open.
+  await page.getByRole('button', { name: 'See inside the head' }).click();
+  await page.locator('[data-inside-note]').waitFor();
+  await check(page, at('the head looked into'));
+  await page.locator('[data-inside-note]').getByRole('button', { name: 'Close this note' }).click();
+  await page.getByRole('button', { name: 'About this view' }).waitFor();
+  await check(page, at('the head looked into, its note closed'));
+  await page.getByRole('button', { name: 'About this view' }).click();
+  await page.locator('[data-inside-note]').waitFor();
+  await page.getByRole('button', { name: 'See inside the head' }).click();
+  await page.locator('[data-inside-note]').waitFor({ state: 'detached' });
+
   await page.keyboard.press('ControlOrMeta+k');
   await page.locator('[data-palette]').waitFor();
   await check(page, at('the palette'));

@@ -1157,6 +1157,51 @@ try {
     await looked.waitForFunction(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.inside === false);
     await note.waitFor({ state: 'detached' });
     assert.equal(await looked.getByRole('button', { name: 'See inside the head' }).getAttribute('aria-pressed'), 'false');
+    // The note can be closed. A small button stands in its place, and whoever closed it with a key is on that button.
+    const focused = (locator) => locator.evaluate((element) => element === document.activeElement);
+    const about = looked.getByRole('button', { name: 'About this view' });
+    await looked.keyboard.press('i');
+    await note.waitFor();
+    assert.equal(await about.count(), 0);
+    const close = note.getByRole('button', { name: 'Close this note' });
+    await close.focus();
+    await looked.keyboard.press('Enter');
+    await note.waitFor({ state: 'detached' });
+    await about.waitFor();
+    assert.ok(await focused(about), 'the focus is on the button that brings the note back');
+    if (shots) await looked.screenshot({ path: `${shots}/inside-note-closed.png` });
+    // It stays closed: on the next visit the head is looked into and the note is not there, and the button is.
+    const again = async () => {
+      await looked.reload();
+      await looked.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 30_000 });
+      await looked.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+      await looked.getByRole('button', { name: 'See inside the head' }).click();
+      await looked.waitForFunction(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.inside === true);
+    };
+    await again();
+    await about.waitFor();
+    assert.equal(await note.count(), 0);
+    // The button brings it back, with what it says, and it is open on the visit after that.
+    await about.click();
+    await note.waitFor();
+    assert.match((await note.textContent()).replace(/\s+/g, ' '), /A model of fifteen patches of cortex/);
+    assert.ok(await focused(close), 'the focus is on the button that closes the note');
+    assert.equal(await about.count(), 0);
+    await again();
+    await note.waitFor();
+    // In a window as narrow as a phone the note is not over the head it is about: it stands over the traces.
+    await looked.setViewportSize({ width: 390, height: 844 });
+    await looked.waitForTimeout(1200);
+    const [noted, head, deck] = await looked.evaluate(() => {
+      const box = (element) => element.getBoundingClientRect().toJSON();
+      const stage = document.querySelector('[data-stage] canvas[data-own-context]').stage;
+      return [box(document.querySelector('[data-inside-note]')), stage.subject(), box(document.querySelector('[data-deck]'))];
+    });
+    assert.ok(
+      noted.bottom <= deck.top + 1 && noted.top >= (head.top + head.bottom) / 2,
+      `the note, from ${noted.top} to ${noted.bottom}, is under the head (${head.top} to ${head.bottom})`
+    );
+    if (shots) await looked.screenshot({ path: `${shots}/inside-note-phone.png` });
     assert.deepEqual(said, []);
     await looked.context().close();
   });
