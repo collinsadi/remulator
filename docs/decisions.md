@@ -2281,3 +2281,31 @@ window three times as wide as it is tall, at the cost of a second layout and of 
 smaller share at every size: it would have changed the two sizes the page was made at, for no gain there.
 Standing the camera nearer the head at night in a large window: the legs would leave the picture, and what the
 body does in the night is half of what is shown.
+
+## The note in the view inside the head can be closed
+
+8 December 2026
+
+**Decided.** The note that says what the view inside the head is ("A model of fifteen patches of cortex ... It is
+not a picture of single cells.") has a button that closes it. Closed, it stays closed from one visit to the next,
+and a small button, "About this view", stands in its place for as long as the head is looked into: the statement
+that it is a model is one press away. Forgetting what the page keeps opens it again. The same is so of any note
+that stands over the scene for as long as a view is on show; this is the only one today. In a window as narrow as
+a phone the note stands over the traces and not beside the buttons, where it would lie over the head it is about.
+
+This changes "A view inside the head, of patches of cortex": there the line was on screen for as long as the head
+was looked into. What is kept from it is that the view is never shown without the means to learn what it is.
+
+**Why.** A note that cannot be closed is read once and is in the way after that, and over a small window it covers
+what it describes.
+
+**How it is held.** End to end: the note is closed with a key, and the focus is then on the button that brings it
+back; after the page is loaded again the head is looked into, the note is not there and the button is; the button
+brings the note back, with the focus on the button that closes it, and it is open the next time the page is
+loaded; at 390 px the note lies above the traces and below the middle of the head. The accessibility checker
+visits the view with its note and with the note closed, at each of its sizes.
+
+**Also considered.** Closing it for the visit only: it would come back each time, which is what was in the way.
+Putting the statement into the button's own words ("A model: about this view"): more to read on a small button,
+for something one press away. Moving the sleeper out from under the note on a phone: for as long as the note was
+open the sleeper would be a third as tall.
