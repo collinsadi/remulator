@@ -1103,6 +1103,65 @@ try {
     await slow.context().close();
   });
 
+  await step('The sleeper’s body of a moment is drawn in the frame the page’s own change for it is painted in', async () => {
+    const framed = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    // Before the page's own code: every animation frame is counted, and it is known whether a frame's callbacks are running.
+    await framed.addInitScript(() => {
+      const probe = { phase: 0, inFrame: false, stamp: -1 };
+      window.probe = probe;
+      const ask = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (callback) =>
+        ask((now) => {
+          if (now !== probe.stamp) {
+            probe.stamp = now;
+            probe.phase += 1;
+          }
+          probe.inFrame = true;
+          callback(now);
+          probe.inFrame = false;
+        });
+    });
+    await framed.goto(origin);
+    await framed.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+    await framed.locator('button[data-sleeper="sam"]').click();
+    await framed.getByRole('button', { name: 'Fit the band' }).click();
+    await framed.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await framed.getByRole('slider', { name: 'Slide to say good night' }).focus();
+    await framed.keyboard.press('End');
+    await framed.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 15_000 });
+    await framed.locator('[data-guide]').getByRole('button', { name: 'Skip the guide' }).click();
+    await framed.locator('[data-guide]').waitFor({ state: 'detached' });
+    await framed.waitForTimeout(2500);
+    // The night plays. Each time the page tells the stage of a moment's body, and each time the stage draws, is noted.
+    const { told, drew } = await framed.evaluate(
+      () =>
+        new Promise((done) => {
+          const probe = window.probe;
+          const stage = document.querySelector('[data-stage] canvas[data-own-context]').stage;
+          const [told, drew] = [[], []];
+          const tell = stage.setBody;
+          stage.setBody = (body) => {
+            told.push({ phase: probe.phase, inFrame: probe.inFrame });
+            return tell(body);
+          };
+          const stop = stage.onFrame(() => drew.push(probe.phase));
+          setTimeout(() => {
+            stop();
+            stage.setBody = tell;
+            done({ told, drew });
+          }, 4000);
+        })
+    );
+    assert.ok(told.length > 150, `the stage was told of ${told.length} moments in four seconds`);
+    // The page changes after a frame's callbacks: its own change is painted with the next frame. The
+    // stage draws that moment in the next frame's callbacks, and so is painted with it.
+    assert.equal(told.filter((one) => one.inFrame).length, 0);
+    const frames = new Set(drew);
+    const next = told.slice(0, -1).filter((one) => frames.has(one.phase + 1)).length;
+    assert.ok(next >= 0.98 * (told.length - 1), `${next} of ${told.length - 1} moments were drawn in the frame after they were told`);
+    await framed.context().close();
+  });
+
   await step('A machine is measured for its tier once, and is given the same one each time it is measured', async () => {
     const given = [];
     for (let run = 0; run < 3; run += 1) {
