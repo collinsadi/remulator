@@ -37,6 +37,7 @@
     "test:validate": "uv run --project tools/validate pytest -q tools/validate",
     "assets": "uv run --project tools/assets python -m remulator_assets",
     "look": "npm run build:bench --workspace @remulator/app && node scripts/look.mjs",
+    "pack:proof": "npm run build:bench --workspace @remulator/app && node scripts/pack-proof.mjs",
     "test:assets": "uv run --project tools/assets pytest -q tools/assets/tests",
     "engines": "node scripts/engines.mjs"
   },
@@ -54,6 +55,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
     "gltf-validator": "2.0.0-dev.3.10",
+    "meshoptimizer": "1.1.1",
     "playwright-core": "1.65.2",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
