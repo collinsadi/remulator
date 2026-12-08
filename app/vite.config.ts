@@ -1,4 +1,4 @@
-import { createReadStream, statSync } from 'node:fs';
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,11 +34,13 @@ const PACK_TYPES: Readonly<Record<string, string>> = {
 
 /**
  * Serves what the asset build has made, from the folder it made it in, at `/pack/`, while
- * developing and previewing. Nothing is copied into the site: the built pack is put there by a
- * step of its own when there is one to publish.
+ * developing and previewing. And puts into the built site, for each sleeper, the files the pack
+ * step has listed beside it: a copy of the site on any static host is then whole. A sleeper with
+ * no list is left out.
  */
 function builtAssets(): Plugin {
   const root = here('../tools/assets/out');
+  let into: string | null = null;
   const serve = (request: IncomingMessage, response: ServerResponse, next: () => void): void => {
     const url = (request.url ?? '').split('?')[0]!;
     if (!url.startsWith('/pack/')) return next();
@@ -62,8 +64,23 @@ function builtAssets(): Plugin {
   };
   return {
     name: 'remulator:built-assets',
+    configResolved(config) {
+      into = config.command === 'build' ? join(config.root, config.build.outDir, 'pack') : null;
+    },
     configureServer: (server) => void server.middlewares.use(serve),
-    configurePreviewServer: (server) => void server.middlewares.use(serve)
+    configurePreviewServer: (server) => void server.middlewares.use(serve),
+    closeBundle() {
+      const sleepers = join(root, 'sleepers');
+      if (!into || !existsSync(sleepers)) return;
+      for (const name of readdirSync(sleepers)) {
+        const list = join(sleepers, name, 'contents.json');
+        if (!existsSync(list)) continue;
+        const { files } = JSON.parse(readFileSync(list, 'utf8')) as { files: { name: string }[] };
+        mkdirSync(join(into, 'sleepers', name), { recursive: true });
+        for (const file of ['contents.json', ...files.map((one) => one.name)])
+          copyFileSync(join(sleepers, name, file), join(into, 'sleepers', name, file));
+      }
+    }
   };
 }
 
