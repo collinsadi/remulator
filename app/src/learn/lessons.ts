@@ -86,7 +86,11 @@ export type PartId = keyof typeof PARTS;
 /** Seconds of the night shown before a moment's event, so that it is seen to arrive. */
 const LEAD = 4;
 const EPOCH = 30;
-const before = (second: number): number => Math.max(0, second - LEAD);
+/**
+ * Where the night is put for something that begins at a second: a little before it, so that it is
+ * seen to arrive, and never on the page before the one it is on.
+ */
+const before = (second: number, page: number = EPOCH): number => Math.max(0, Math.floor(second / page) * page, second - LEAD);
 const minutes = (seconds: number): string => {
   const whole = Math.round(seconds / 60);
   if (whole < 60) return `${whole} min`;
@@ -255,7 +259,7 @@ const AWAKE: Lesson = {
     if (blink)
       steps.push({
         id: 'blink',
-        time: before(blink.start),
+        time: before(blink.start, 10),
         title: 'A blink',
         text: 'A blink. The lid slides over the eye, and the front of the head swings: it is the eye that makes this wave, not the brain.',
         detail: says(blink),
@@ -337,7 +341,7 @@ const FALLING: Lesson = {
     if (vertex)
       steps.push({
         id: 'vertex',
-        time: before(vertex.start),
+        time: before(vertex.start, 10),
         title: 'A vertex sharp wave',
         text: 'Brief and sharp, at the top of the head: the laboratory’s C4-M1 shows it best. They come as sleep begins.',
         detail: says(vertex),
@@ -384,7 +388,7 @@ const SETTLED: Lesson = {
     if (complex)
       steps.push({
         id: 'k-complex',
-        time: before(complex.start),
+        time: before(complex.start, 10),
         title: 'A K-complex',
         text: 'One large slow wave that stands alone: down, then up, in about a second. It is largest at the front of the head.',
         detail: says(complex),
@@ -405,7 +409,7 @@ const SETTLED: Lesson = {
     if (spindle)
       steps.push({
         id: 'spindle',
-        time: before(spindle.start),
+        time: before(spindle.start, 10),
         title: 'A spindle',
         text: 'A short burst of a faster rhythm, 11 to 16 waves a second, that swells and fades. It is largest over the centre of the head: the laboratory’s C4-M1 shows it best.',
         detail: says(spindle),
@@ -469,7 +473,7 @@ const DEEP: Lesson = {
     if (largest)
       steps.push({
         id: 'largest',
-        time: before(largest.start),
+        time: before(largest.start, 10),
         title: 'One slow wave',
         text: 'One slow wave, from trough to peak: great numbers of cortical cells fall silent together and start again. It is largest at the front of the head.',
         detail: says(largest),
@@ -550,7 +554,7 @@ const REM: Lesson = {
     if (dart)
       steps.push({
         id: 'dart',
-        time: before(dart.start),
+        time: before(dart.start, 10),
         title: 'The eyes dart',
         text: 'The eyes dart under closed lids: watch the face. The two channels by the eyes swing opposite ways, which is how eyes are told from the brain.',
         detail: says(dart),
@@ -562,7 +566,7 @@ const REM: Lesson = {
     if (sawtooth)
       steps.push({
         id: 'sawtooth',
-        time: before(sawtooth.start),
+        time: before(sawtooth.start, 10),
         title: 'Sawtooth waves',
         text: 'A short run of notched waves over the centre of the head, often just before the eyes move. Only REM sleep has them.',
         detail: says(sawtooth),
@@ -749,7 +753,7 @@ const COVERS: Lesson = {
     if (light < 0) return [];
     // One moment for all of them: a spindle some minutes into settled sleep.
     const spindle = events('spindle', light * EPOCH + 300)[0] ?? events('spindle', light * EPOCH)[0];
-    const time = before(spindle?.start ?? light * EPOCH + 300);
+    const time = before(spindle?.start ?? light * EPOCH + 300, 10);
     return CATALOGUE.map((device) => {
       const head = device.channels.filter((channel) => channel.kind === 'head' && channel.plus && channel.minus);
       const places = [...new Set(head.map((channel) => channel.plus!))];
@@ -811,7 +815,7 @@ const SEES: Lesson = {
       if (largest)
         steps.push({
           id: 'slow-wave',
-          time: before(largest.start),
+          time: before(largest.start, 10),
           title: 'Slow waves',
           text: 'Slow waves are largest at the front of the head, which is where this band sits. Its rows carry them as large as the laboratory’s F4-M1 under them.',
           detail: says(largest),
@@ -825,7 +829,7 @@ const SEES: Lesson = {
     if (complex)
       steps.push({
         id: 'k-complex',
-        time: before(complex.start),
+        time: before(complex.start, 10),
         title: 'K-complexes',
         text: 'A K-complex is a wave of the front of the head too. The band shows it whole.',
         detail: says(complex),
@@ -838,7 +842,7 @@ const SEES: Lesson = {
     if (dart)
       steps.push({
         id: 'eyes',
-        time: before(dart.start),
+        time: before(dart.start, 10),
         title: 'The eyes',
         text: 'The eyes are just under the band. Every dart of REM sleep swings its two front rows, as it does the laboratory’s eye channels.',
         detail: says(dart),
@@ -892,7 +896,7 @@ const MISSES: Lesson = {
     if (spindle)
       steps.push({
         id: 'spindle',
-        time: before(spindle.start),
+        time: before(spindle.start, 10),
         title: 'A fast spindle',
         text: 'A spindle of the faster kind is largest over the centre of the head: plain on the laboratory’s C4-M1, small on the forehead.',
         detail: says(spindle),
@@ -1026,7 +1030,7 @@ const NOT_BRAIN: Lesson = {
     if (blink)
       steps.push({
         id: 'blink',
-        time: before(blink.start),
+        time: before(blink.start, 10),
         title: 'A blink',
         text: 'A large wave at the front of the head, and none of it the brain’s: the lid slides over the eye, which is charged like a small battery.',
         detail: says(blink),
