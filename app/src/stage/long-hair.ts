@@ -534,7 +534,13 @@ export function longOn(
     // Pressed under what is worn over it, a rope is flatter, and no wider.
     const ring = line.off.mul(round.x.mul(round.w).mul(kept)).add(aside.mul(round.y.mul(round.z)));
     // Behind its root the foot lies back along the way the rope sets out.
-    const middle = line.at.sub(line.goes.mul(along.min(0).negate().mul(long.length)));
+    // A rope begins a rope's half thickness off the scalp. Under what is worn over it its foot is pressed
+    // down with the rest of it: by as much as its thickness is lost there, at its root, and by less along its foot.
+    const pressedDown = float(1)
+      .sub(kept)
+      .mul(float(1).sub(smoothstep(0, FOOT.long / long.length, along)))
+      .mul(long.fall.thick);
+    const middle = line.at.sub(line.goes.mul(along.min(0).negate().mul(long.length))).sub(line.off.mul(pressedDown));
     const material = new THREE.MeshStandardNodeMaterial({ roughness: long.kind === 'matted' ? 0.9 : 0.72, metalness: 0 });
     material.name = 'hair';
     material.positionNode = middle.add(ring.mul(thick));
