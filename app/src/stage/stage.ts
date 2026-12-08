@@ -198,6 +198,8 @@ export interface Stage {
     through: boolean;
     /** True while the head is looked into, or on the way to it. */
     inside: boolean;
+    /** How the sleeper's hair is drawn: not at all, as a crop, or as hair worn long. */
+    hair: 'none' | 'crop' | 'long';
     band: { clearance: number; electrodes: { place: string; at: readonly [number, number, number]; contact: string | null }[] } | null;
   };
   /**
@@ -983,6 +985,7 @@ export async function createStage({
         pixels: renderer.getPixelRatio(),
         through: seeThrough,
         inside: seeInside,
+        hair: sleeper?.hair ?? 'none',
         band: laid
           ? {
               clearance: laid.clearance,

@@ -37,6 +37,8 @@ import type { EyeShade } from './eyes';
 import { BROWS, cropOf, cropOn, lashesOf, nothingPressed, reader, shadeUnder } from './hair';
 import type { Crop } from './hair';
 import type { Hair } from './hair';
+import { longOf, longOn } from './long-hair';
+import type { Long, Tresses } from './long-hair';
 import { lidsOverCorneas } from './lids';
 import type { LidEye } from './lids';
 import { skinOf } from './skin';
@@ -70,6 +72,22 @@ const UNDER_DUVET: readonly (readonly [from: string, to: string, radius: number,
       ] as const
   )
 ];
+/**
+ * The pieces of the body that long hair lies on and does not pass through: for each, the joints
+ * at its ends and how thick it is with what is worn on it, in metres. The neck, the trunk from
+ * the chest up, the shoulders from one arm to the other, and each upper arm.
+ */
+const UNDER_HAIR: readonly (readonly [from: string, to: string, radius: number])[] = [
+  ['neck', 'head', 0.056],
+  ['spine01', 'neck', 0.088],
+  ['spine02', 'spine01', 0.112],
+  ['upperarm01_L', 'upperarm01_R', 0.068],
+  ['upperarm01_L', 'lowerarm01_L', 0.052],
+  ['upperarm01_R', 'lowerarm01_R', 0.052]
+];
+/** Hair is hung again when the way things fall has turned by more than this against the head, or a piece of the body has moved by more than this many metres. */
+const HANGS_AGAIN = 0.002;
+
 /**
  * A limb that moves in sleep: one leg is drawn up. Its thigh goes so much of the way from where
  * it lies to where it is when the sleeper sits, and its knee bends twice as far, so that the foot
@@ -206,6 +224,8 @@ export interface Sleeper {
   setGaze(left: number, up: number): void;
   /** Gives the head its hair, or none. Brows and lashes stay. */
   setHair(hair: Hair | null): void;
+  /** How the head's hair is drawn now: not at all, as a crop that stands, or as hair worn long, that hangs. */
+  readonly hair: 'none' | 'crop' | 'long';
   /** To be called before each frame is drawn: the lids are told where the eyes now point. */
   beforeFrame(): void;
   /** The room the sleeper takes up as it is posed. */
@@ -554,6 +574,12 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
   // What is worn on the head is told where the head is: its skin at rest, its sites, and its hair as it is now.
   let worn: Crop | null = null;
   let wornOn: WornOn | null = null;
+  // Hair worn long, if it is: where it grows on the head's skin and what colour it is, and the hair itself.
+  let scalp: { grows: (u: number, v: number) => number; colour: THREE.Color } | null = null;
+  let tresses: Tresses | null = null;
+  // What the hair was last hung among, as numbers: it is hung again only when they have changed.
+  let hung: number[] = [];
+  let hangs: () => void = () => undefined;
   for (const { node, skin } of heads) {
     const sites = (node.userData as { frame?: { sites?: WornOn['sites'] } }).frame?.sites;
     const joint = joints.get('head');
@@ -570,6 +596,7 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     }
     const grown = haired.find((one) => one.skin === skin);
     const grows = grown ? reader(grown.grows.image as CanvasImageSource & { width: number; height: number }, 0) : null;
+    scalp = grown && grows ? { grows, colour: grown.colour } : null;
     wornOn = {
       joint,
       toJoint: skin.skeleton.boneInverses[bone]!.clone(),
@@ -579,16 +606,21 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       sites,
       // Hair stands as far off the skin as its layers are drawn, and is shorter where it is only coming in.
       hair: ([u, v]) => {
-        const much = worn && grows ? grows(u, v) : 0;
+        const much = grows ? grows(u, v) : 0;
+        // Hair worn long lies on the scalp so deep, wherever it grows.
+        if (tresses) return much > 0.03 ? tresses.lies * Math.min(1, much / 0.3) : 0;
         return worn && much > 0.03 ? worn.length * (0.4 + 0.6 * much) * Math.min(1, much / 0.3) : 0;
       },
       press(under) {
         pressed.half.value = under ? under.half : -1;
-        if (!under) return;
-        pressed.centre.value.set(...under.centre);
-        pressed.normal.value.set(...under.normal);
-        pressed.height.value = under.height;
-        pressed.keeps.value = under.keeps;
+        if (under) {
+          pressed.centre.value.set(...under.centre);
+          pressed.normal.value.set(...under.normal);
+          pressed.height.value = under.height;
+          pressed.keeps.value = under.keeps;
+        }
+        // Long hair is held to the head under what is worn on it: it hangs otherwise from there on.
+        hangs();
       }
     };
     break;
@@ -675,6 +707,7 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     onTop('left_eye', gaze);
     onTop('right_eye', gaze);
     lift();
+    hangs();
   };
   // The pieces of the sleeper a duvet is held up by, where the file has the joints of each.
   const pieces: (Piece & { ends: [THREE.Object3D, THREE.Object3D]; beyond: readonly [number, number, number]; of: string })[] = [];
@@ -703,6 +736,64 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       bed.scene.worldToLocal(piece.ends[1].localToWorld(piece.to.set(...piece.beyond)));
     }
     bed.setUnder(over, Math.max(turning, stirring));
+  };
+
+  // Long hair hangs among the head, the body and the bed as they now are. It is told of them in
+  // the skin's own measure, as the head is at rest: the way things fall, the pieces of the body,
+  // how high the bed's top is, and what is worn round the head.
+  const [toSkin, fromSkin, toBed] = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()];
+  const [falls, end] = [new THREE.Vector3(), new THREE.Vector3()];
+  hangs = (): void => {
+    if (!tresses || !wornOn) return;
+    scene.updateMatrixWorld(true);
+    fromSkin.multiplyMatrices(wornOn.joint.matrixWorld, wornOn.toJoint);
+    toSkin.copy(fromSkin).invert();
+    falls.set(0, -1, 0).transformDirection(toSkin);
+    const solids = UNDER_HAIR.flatMap(([from, to, radius]) => {
+      const [one, next] = [joints.get(from), joints.get(to)];
+      if (!one || !next) return [];
+      const [a, b] = [one.getWorldPosition(end).applyMatrix4(toSkin).toArray(), next.getWorldPosition(end).applyMatrix4(toSkin).toArray()];
+      return [{ from: a, to: b, radius }];
+    });
+    const lain = bed?.scene.visible ? bed : null;
+    const held = pressed.half.value >= 0;
+    const among = [
+      falls.x,
+      falls.y,
+      falls.z,
+      ...solids.flatMap((solid) => [...solid.from, ...solid.to]),
+      lain ? 1 : 0,
+      share,
+      held ? pressed.height.value : -1,
+      held ? pressed.half.value : -1,
+      ...(held ? pressed.normal.value.toArray() : [0, 0, 0])
+    ];
+    if (among.length === hung.length && among.every((value, place) => Math.abs(value - hung[place]!) < HANGS_AGAIN)) return;
+    hung = among;
+    let over: ((x: number, y: number, z: number) => number) | null = null;
+    if (lain) {
+      const at = toBed.copy(lain.scene.matrixWorld).invert().multiply(fromSkin).elements;
+      over = (x, y, z) =>
+        at[1]! * x +
+        at[5]! * y +
+        at[9]! * z +
+        at[13]! -
+        lain.top(at[0]! * x + at[4]! * y + at[8]! * z + at[12]!, at[2]! * x + at[6]! * y + at[10]! * z + at[14]!);
+    }
+    tresses.hang({
+      down: [falls.x, falls.y, falls.z],
+      solids,
+      over,
+      held: held
+        ? {
+            centre: pressed.centre.value.toArray(),
+            normal: pressed.normal.value.toArray(),
+            height: pressed.height.value,
+            half: pressed.half.value,
+            within: tresses.thick * pressed.keeps.value
+          }
+        : null
+    });
   };
 
   return {
@@ -742,6 +833,7 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       through.value = Math.min(1, Math.max(0, share));
       // Hair of which nothing is left is not drawn at all.
       for (const head of haired) if (head.crop) head.crop.visible = through.value < 0.99;
+      if (tresses) tresses.group.visible = through.value < 0.99;
     },
     setTurn(left, up, tilt = 0) {
       turn = [left, up, tilt];
@@ -764,16 +856,31 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     },
     setHair(hair) {
       const crop = hair ? cropOf(hair, tier.hair) : null;
+      // Hair that is no crop is worn long, if it is hair at all: it hangs.
+      const long: Long | null = hair && !crop ? longOf(hair, tier.hair) : null;
       worn = crop;
-      shade.value = shadeUnder(crop);
+      tresses?.dispose();
+      tresses = long && wornOn && scalp ? longOn(wornOn, scalp.grows, scalp.colour, long, pressed, solid) : null;
+      if (tresses && wornOn) {
+        tresses.group.visible = through.value < 0.99;
+        wornOn.joint.add(tresses.group);
+        hung = [];
+        hangs();
+      }
+      shade.value = tresses && long ? long.shade : shadeUnder(crop);
+      // Under hair worn long the scalp has short hair on it, where any is to be seen: it is drawn as a crop is.
+      const short = crop ?? (tresses && long ? long.under : null);
       for (const head of haired) {
         head.crop?.removeFromParent();
-        head.crop = crop ? cropOn(head.skin, head.grows, 0, head.colour, crop, pressed, solid) : null;
+        head.crop = short ? cropOn(head.skin, head.grows, 0, head.colour, short, pressed, solid) : null;
         if (head.crop) {
           head.crop.visible = through.value < 0.99;
           head.skin.parent?.add(head.crop);
         }
       }
+    },
+    get hair() {
+      return tresses ? 'long' : worn ? 'crop' : 'none';
     },
     beforeFrame() {
       for (const [joint, eye] of lidEyes) {
