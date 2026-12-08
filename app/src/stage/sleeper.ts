@@ -439,7 +439,9 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       shaded.push(eyes);
     });
     // The head says which picture beside it tells how much flesh is behind its skin, and which where its face flushes.
-    const { thickness, flush } = (node.userData as { skin?: { thickness?: string; flush?: string } }).skin ?? {};
+    // One that shows its years has a third: the lines of its skin, and how deep the deepest of them the picture can hold is.
+    const { thickness, flush, relief, reliefDeep } =
+      (node.userData as { skin?: { thickness?: string; flush?: string; relief?: string; reliefDeep?: number } }).skin ?? {};
     const numbers = (name: string | undefined): Promise<THREE.Texture | null> =>
       name
         ? new THREE.TextureLoader(manager)
@@ -457,8 +459,15 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       const plain = mesh.material as THREE.Material | undefined;
       if (!mesh.isMesh || plain?.name !== 'skin') return;
       pending.push(
-        Promise.all([numbers(thickness), numbers(flush)]).then(([thin, flushes]) => {
-          const material = skinOf(plain, thin, undefined, tier, flushes ? { where: flushes, full: flushFull } : undefined);
+        Promise.all([numbers(thickness), numbers(flush), numbers(relief)]).then(([thin, flushes, lines]) => {
+          const material = skinOf(
+            plain,
+            thin,
+            undefined,
+            tier,
+            flushes ? { where: flushes, full: flushFull } : undefined,
+            lines && reliefDeep ? { where: lines, deep: reliefDeep } : undefined
+          );
           if (lids && told.length) material.positionNode = lidsOverCorneas(told);
           mesh.material = material;
           if (mesh.isSkinnedMesh) heads.push({ node, skin: mesh, material });

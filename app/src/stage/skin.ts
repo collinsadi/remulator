@@ -42,6 +42,8 @@ export const HILLS = 260;
 /** How deep a pore is and how high a hill stands, in metres. */
 const PORE = 0.000007;
 const HILL = 0.000014;
+/** The grey that stands for the skin's own level in a picture of its lines: what is darker lies below it. */
+const LEVEL = 128 / 255;
 /** The oil on the skin: how much of a second highlight it gives, and how tight that is. */
 const OIL = 0.09;
 const OIL_DULL = 0.5;
@@ -96,14 +98,17 @@ export const relieved = (height: THREE.Node<'float'>): THREE.Node<'vec3'> =>
  * The material that draws skin, from the plain one a file gives it. `thin` is the picture of how
  * much flesh lies behind the skin, where the file has one: white for thick, black for thin.
  * `tone` is what the skin's own colour is to be taken by, red, green and blue: a body whose
- * picture is paler than its head's is toned to the head.
+ * picture is paler than its head's is toned to the head. `lined` is the picture of the lines of
+ * a skin that shows its years, where the file has one: its middle grey is the skin's own level,
+ * and its black lies `deep` metres below that.
  */
 export function skinOf(
   plain: THREE.Material,
   thin: THREE.Texture | null,
   tone?: readonly [number, number, number],
   tier: Pick<Tier, 'relief' | 'through'> = TIERS.fine,
-  flush?: { where: THREE.Texture; full: THREE.Node<'float'> }
+  flush?: { where: THREE.Texture; full: THREE.Node<'float'> },
+  lined?: { where: THREE.Texture; deep: number }
 ): THREE.MeshSSSNodeMaterial {
   const material = new THREE.MeshSSSNodeMaterial();
   for (const key in plain) {
@@ -151,10 +156,18 @@ export function skinOf(
   const pores = uv().mul(PORES);
   const hills = uv().mul(HILLS);
   const shown = (place: THREE.Node<'vec2'>): THREE.Node<'float'> => float(1).sub(fwidth(place).length().mul(0.9)).clamp(0, 1);
-  const height = mx_worley_noise_float(pores)
+  const fine = mx_worley_noise_float(pores)
     .mul(PORE)
     .mul(shown(pores))
     .add(mx_noise_float(hills).mul(HILL).mul(shown(hills)));
+  // The lines of age are the file's, a picture of how far below the skin each lies: they are part of the same relief.
+  const height = lined
+    ? fine.add(
+        texture(lined.where, uv())
+          .r.sub(LEVEL)
+          .mul(lined.deep / LEVEL)
+      )
+    : fine;
   // A tier that leaves the relief out draws skin as smooth as its file has it.
   if (tier.relief) {
     material.normalNode = relieved(height);
