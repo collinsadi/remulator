@@ -2613,3 +2613,69 @@ level from what a visitor does: there is nothing to go on at first, and a screen
 of a guess is worse than a question. A third level between the two. A separate page for each level. Ending the
 steps for someone who changes to Expert in the fitting room: they sit there already, and say good night when they
 are ready; one who changes before a sleeper is chosen or a band is fitted is shown the workbench.
+
+## A thing on the page says what it is where it stands
+
+8 December 2026
+
+**Decided.**
+
+- Whatever the page shows can be asked about, and answers beside itself: a small panel with what the thing is, in
+  fixed words for someone who has not read a sleep recording, and under that what is true of this one at this
+  moment, in the engine's own numbers. A spindle's answer gives its frequency, its length and its size; a
+  channel's, how its two electrodes touch the head just then.
+- A thing whose only work is to be read answers a press: a mark over the traces, a channel's label, the stage
+  beside the clock, the number of the scale, the line that says which way is up, the subject of a guide's caption.
+  A control does its own work at a press. It says what it is for at a press that is held, at a question mark
+  typed while it has the focus, and at a press made while the question mark is held down.
+- One table holds everything that can be asked about and what is said of it (`learn/askable.ts`): each kind of
+  event the engine names, those no night holds yet among them; the five stages; every channel of every device;
+  the four states of an electrode's contact; every device; every unit the page writes a number in; every action
+  of the page. A channel's answer is made by rule from the device's own file: where its two places are, in words
+  (`learn/sites.ts`), what that part of the head shows, and what the place it is measured against adds.
+- A mark is a few pixels tall, and a label's row may be 23: each is given the room a finger needs, 44 px, so they
+  lie over one another, and a press among them is taken for the nearest.
+- An event's answer has "See another", which takes the night to the next one of its kind.
+- A beginner who has not yet asked about anything is shown "What is this?" where the pointer is over such a
+  thing. Once they have asked, it is not shown again.
+- A sheet is its own surface, and an answer does not reach into it. In the Band sheet, what each word of contact
+  on show means, and what a kilohm is, are written under the list.
+
+**Why.** The page showed things it did not explain: a mark whose name was in a tooltip, a channel called AF7, a
+scale in µV, a stage that was a letter. The guide explains six moments of one night, in its own order; a question
+comes wherever the eye is, and in the visitor's order. A page of terms would answer it somewhere else, and
+without the one thing a simulator can add to a book: this one, here, in its own numbers, with another a press
+away.
+
+The words are fixed and the numbers are the engine's, so nothing that is said is made up, and all of it can be
+tested: it needs no key and no model of language. What a control is for is said as well as what a thing is,
+because "why is negative up?" is as fair a question as "what is a spindle?".
+
+**How it is held.** Tests: every kind of event the engine makes has an answer, and so have the four it names for
+nights to come, every stage, every channel of every device, every state of contact, every device, every unit and
+every action; a thing's text is read back as the same thing, and what is not on the list is not asked about; no
+answer speaks of single cells; a spindle's answer carries that spindle's numbers, and another spindle's its own;
+every site a device listens at has words written by hand, and every other site of the standard system has words
+by rule, with odd numbers on the left; an answer stands clear of its thing and inside the window.
+
+The end-to-end run asks about the stage (the answer is a dialog with a name, the focus goes into it, Escape gives
+the focus back, and the thing is marked while it is open), a channel's label (its two places, and how they touch
+at that moment), the number of the scale, the line that says which way is up, and a spindle (its own numbers;
+"See another" takes the night on to the next). It presses just under a mark, and between two labels. It asks
+about a control in each of the three ways, and finds that none of them does what the control does. A beginner is
+shown the hint once, and not after they have asked. The accessibility run checks the answers as screens at three
+sizes, and asks and puts away with the keyboard alone.
+
+**What is not right yet.** An answer says what a thing is, and not yet what this band sees of it: "largest over
+the centre of the head, which this band does not cover" needs the event measured through the lens. What is drawn
+on the stage cannot be asked about (an electrode of the band, a patch of the cortex); nor can the hypnogram's
+rows, the times along the ruler, or anything in a sheet beyond the Band sheet's words of contact. An answer
+covers part of what is near its thing: the tools over the traces, when a mark is asked about. A channel's answer
+is five sentences, which is long for a panel. A press that is held has been tried with a mouse and not with a
+finger. There is no "the lesson on this" yet.
+
+**Also considered.** Tooltips, which the marks had: they do not open under a finger or for a keyboard, and have
+no room for "this one". A way of asking that is switched on first: one press more each time, and a mode to
+forget one is in. A list of terms on a page of its own. Answers written by a language model: it needs a key, it
+can be wrong, and the fixed words would still have to be there for whoever has no key; where a key is given, a
+line to ask further is planned on top of these.
