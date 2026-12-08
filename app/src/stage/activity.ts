@@ -16,15 +16,33 @@
 
 /** How long the glass goes between two looks: at a scene that moves quickly, and at one that only breathes. Milliseconds. */
 export const LOOKS = { quick: 125, gentle: 1000 };
-/** How long after a look falls due the scene is asked to draw the frame for it, in milliseconds: a frame of its own may come first. */
-const WAITS = 8;
+/**
+ * How long a scene has drawn nothing before it is taken to have come to rest, in milliseconds.
+ * It is then asked for one frame more, which is looked at: within a quarter of a second of the
+ * last of a movement the glass has the scene as it was left.
+ */
+export const RESTS = 120;
 
 const lookers = new Set<() => void>();
 let looked = -Infinity;
 let looking = false;
 let due = false;
 let owed: ReturnType<typeof setTimeout> | undefined;
+// How many frames have been passed over since the scene was last asked whether it had come to rest.
+let passed = 0;
 let redraw: (() => void) | null = null;
+
+/** Asked a while after a frame was passed over: a scene that has drawn since has not come to rest, and is asked again later. */
+function rested(): void {
+  owed = undefined;
+  if (passed > 0) {
+    passed = 0;
+    owed = setTimeout(rested, RESTS);
+    return;
+  }
+  due = true;
+  redraw?.();
+}
 
 /**
  * Called by the stage after each frame, before anyone else is told of it. `quick` says that what
@@ -32,8 +50,8 @@ let redraw: (() => void) | null = null;
  * only breathed is not. It gives back whether the glass looks at this frame: whoever keeps a
  * picture of the scene for the glass keeps this one.
  *
- * A frame that is passed over is owed a look. If no frame follows it in time, the scene is asked
- * for one more: the glass is not left with a picture of a scene that has since come to rest
+ * A frame that is passed over is owed a look. If the scene then comes to rest, it is asked for
+ * one frame more: the glass is not left with a picture of a scene that has since come to rest
  * somewhere else.
  */
 export function sceneDrew(quick = true, now = performance.now()): boolean {
@@ -52,15 +70,9 @@ export function sceneDrew(quick = true, now = performance.now()): boolean {
     return true;
   }
   if (owed === undefined) {
-    owed = setTimeout(
-      () => {
-        owed = undefined;
-        due = true;
-        redraw?.();
-      },
-      (quick ? LOOKS.quick : LOOKS.gentle) - since + WAITS
-    );
-  }
+    passed = 0;
+    owed = setTimeout(rested, RESTS);
+  } else passed += 1;
   return false;
 }
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LOOKS, drawsAgainBy, onLook, sceneDrew, sceneLooked } from '../src/stage/activity';
+import { LOOKS, RESTS, drawsAgainBy, onLook, sceneDrew, sceneLooked } from '../src/stage/activity';
 
 describe('when the glass looks at the scene', () => {
   let from = 0;
@@ -58,10 +58,28 @@ describe('when the glass looks at the scene', () => {
     // The movement ends on a frame that came too soon after the last look.
     expect(sceneDrew(true, from + 40)).toBe(false);
     expect(asked).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(LOOKS.quick);
+    vi.advanceTimersByTime(RESTS);
     expect(asked).toHaveBeenCalledTimes(1);
     // The frame it draws for that is looked at, though nothing in it is seen to move, and nothing more is owed.
     expect(sceneDrew(false, from + 140)).toBe(true);
+    vi.advanceTimersByTime(5000);
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for nothing while a scene goes on breathing, and for one frame once it has stopped', () => {
+    const asked = vi.fn();
+    drawsAgainBy(asked);
+    expect(sceneDrew(false, from)).toBe(true);
+    // Half a second of frames, sixty to the second: each is passed over, and the scene has not come to rest.
+    for (let frame = 1; frame <= 30; frame += 1) {
+      vi.advanceTimersByTime(16.7);
+      expect(sceneDrew(false, from + frame * 16.7)).toBe(false);
+    }
+    expect(asked).not.toHaveBeenCalled();
+    // It stops. Within a quarter of a second it is asked for the frame the glass will keep, once.
+    vi.advanceTimersByTime(2 * RESTS);
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(sceneDrew(true, from + 30 * 16.7 + 2 * RESTS)).toBe(true);
     vi.advanceTimersByTime(5000);
     expect(asked).toHaveBeenCalledTimes(1);
   });
