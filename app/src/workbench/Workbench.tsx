@@ -71,8 +71,10 @@ import { DeckSkeleton, ErrorBox } from '@/ui/States';
 import { Arriving } from './Arriving';
 import { CHECKS, Checks, PutOnBand, WhoSleeps } from './FirstNight';
 import { Guide } from './Guide';
+import { StandingNote } from './StandingNote';
 import { DECK, deckOpensAt } from './deck-size';
 import { useCovered } from './useCovered';
+import { useNarrow } from './useNarrow';
 import { useNight } from './useNight';
 import { useWindowHeight } from './useWindowHeight';
 
@@ -142,6 +144,7 @@ export default function Workbench() {
   // The share of the window's height a hand has given the traces. Until one has, they open as tall as their rows need.
   const [given, setDeck] = useState<number | null>(null);
   const tall = useWindowHeight();
+  const narrow = useNarrow();
   const [compare, setCompare] = useState(() => opened?.view.compare ?? false);
   // The moment a link opens on, and the moment being looked at, as the deck last told it: a link to the night carries it.
   const [startAt, setStartAt] = useState(() => opened?.view.time ?? 0);
@@ -326,17 +329,8 @@ export default function Workbench() {
         data-bar=""
       >
         <Arriving />
-        {/* What is seen inside the head is a model, and says so for as long as it is looked at. */}
-        {inside && phase !== 'sleeper' && (
-          <p
-            role="note"
-            data-inside-note=""
-            className="order-last max-w-[430px] rounded-tile bg-night px-3.5 py-2 text-label text-fg-soft sm:order-none"
-          >
-            A model of fifteen patches of cortex, each tinted by what it is making: a slow wave dark and then pale, a spindle green, the
-            alpha rhythm amber, a sharp wave sand. It is not a picture of single cells.
-          </p>
-        )}
+        {/* In a window as narrow as a phone the note would lie over the head it is about: there it stands over the traces. */}
+        {inside && phase !== 'sleeper' && !narrow && <InsideNote />}
         {/* On a narrow screen the word goes under the buttons, where it does not cover the name of the page. */}
         {word && (
           <p
@@ -441,6 +435,7 @@ export default function Workbench() {
         data-phase={phase}
         data-nights={state.status === 'ready' ? state.made : 0}
       >
+        {inside && phase !== 'sleeper' && narrow && <InsideNote className="self-start" />}
         {phase === 'sleeper' ? (
           <WhoSleeps
             onChoose={(id) => {
@@ -534,6 +529,19 @@ export default function Workbench() {
       />
       <Palette open={palette} onClose={() => setPalette(false)} />
     </>
+  );
+}
+
+/**
+ * What is seen inside the head is a model, and says so: for as long as it is looked at, or until
+ * the visitor closes it. Closed, it is one press away.
+ */
+function InsideNote({ className }: { className?: string }) {
+  return (
+    <StandingNote note="inside" data-inside-note="" className={className}>
+      A model of fifteen patches of cortex, each tinted by what it is making: a slow wave dark and then pale, a spindle green, the alpha
+      rhythm amber, a sharp wave sand. It is not a picture of single cells.
+    </StandingNote>
   );
 }
 
