@@ -10,6 +10,7 @@
 //   npm run soak              a minute of a night
 //   npm run soak -- --long    ten minutes of one
 //   npm run soak -- --plain   with plain controls, and no glass: what the glass costs is the difference
+//   npm run soak -- --fitting the fitting room in place of a night: the sitter awake, breathing, the traces running
 //   HEADLESS=1 npm run soak
 //
 // It prints a table of PASS and FAIL, and exits with 1 on any FAIL.
@@ -30,11 +31,18 @@ const IN_TIME = 20;
 const DROPPED = 1.5 * BUDGET;
 /** What is asked of a night that plays. */
 const TARGET = { inTime: 0.95, dropped: 0.01, longest: 50 };
-/** The fewest device pixels the bedroom is drawn with for one CSS pixel: the floor of its picture. */
-const FLOOR = 1;
+/** The fewest device pixels each room is drawn with for one CSS pixel, at the tier a laptop is given: the floor of its picture. */
+const FLOORS = { bedroom: 1, studio: 1.25 };
 
-const { values } = parseArgs({ options: { long: { type: 'boolean', default: false }, plain: { type: 'boolean', default: false } } });
+const { values } = parseArgs({
+  options: {
+    long: { type: 'boolean', default: false },
+    plain: { type: 'boolean', default: false },
+    fitting: { type: 'boolean', default: false }
+  }
+});
 const seconds = values.long ? 600 : 60;
+const FLOOR = values.fitting ? FLOORS.studio : FLOORS.bedroom;
 
 const server = await preview({ root: 'app', preview: { port: 0, strictPort: false }, logLevel: 'silent' });
 const origin = server.resolvedUrls.local[0].replace(/\/$/, '');
@@ -56,23 +64,29 @@ try {
   await page.locator('button[data-sleeper="sam"]').click();
   await page.getByRole('button', { name: 'Fit the band' }).click();
   await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
-  const slide = page.getByRole('slider', { name: 'Slide to say good night' });
-  await slide.focus();
-  await page.keyboard.press('End');
-  await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 15_000 });
-  await page.waitForFunction(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.room === 'bedroom', null, {
-    timeout: 15_000
-  });
-  const guide = page.locator('[data-guide]');
-  await guide.getByRole('button', { name: 'Skip the guide' }).click();
-  await guide.waitFor({ state: 'detached' });
-  await page.getByRole('button', { name: 'Pause' }).waitFor();
-  // The room has come up out of the dark, and the lamp has gone out.
+  if (!values.fitting) {
+    const slide = page.getByRole('slider', { name: 'Slide to say good night' });
+    await slide.focus();
+    await page.keyboard.press('End');
+    await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 15_000 });
+    await page.waitForFunction(
+      () => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.room === 'bedroom',
+      null,
+      {
+        timeout: 15_000
+      }
+    );
+    const guide = page.locator('[data-guide]');
+    await guide.getByRole('button', { name: 'Skip the guide' }).click();
+    await guide.waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'Pause' }).waitFor();
+  }
+  // The room has come up out of the dark and the lamp has gone out; or the band has settled on the sitter's head.
   await page.waitForTimeout(4000);
 
   const backend = await page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.backend);
   console.log(
-    `Drawn with ${backend}. ${seconds} seconds of a night, played with its traces open${values.plain ? ', and plain controls' : ''}.`
+    `Drawn with ${backend}. ${seconds} seconds of ${values.fitting ? 'the fitting room, the sitter awake,' : 'a night, played'} with the traces open${values.plain ? ', and plain controls' : ''}.`
   );
   // What the page's own thread spends, by the browser's count of it: on everything, and on script alone.
   const browserCounts = await page.context().newCDPSession(page);
@@ -110,12 +124,15 @@ try {
 
   const after = await spent();
 
-  // Paused, and left to come to rest: what is drawn after that is drawn for nothing.
-  await page.getByRole('button', { name: 'Pause' }).click();
-  await page.waitForTimeout(3000);
-  const rested = await drawn();
-  await page.waitForTimeout(3000);
-  const still = (await drawn()) - rested;
+  // Paused, and left to come to rest: what is drawn after that is drawn for nothing. One who sits awake is never still.
+  let still = null;
+  if (!values.fitting) {
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await page.waitForTimeout(3000);
+    const rested = await drawn();
+    await page.waitForTimeout(3000);
+    still = (await drawn()) - rested;
+  }
 
   const frames = played.gaps.length;
   const inTime = played.gaps.filter((gap) => gap <= IN_TIME).length / frames;
@@ -142,7 +159,7 @@ try {
       longest <= TARGET.longest
     ],
     ['Fewest device pixels drawn for one CSS pixel', played.fewest.toFixed(2), `at least ${FLOOR}`, played.fewest >= FLOOR - 1e-6],
-    ['Frames drawn in three seconds, paused and still', String(still), '0', still === 0]
+    ...(still === null ? [] : [['Frames drawn in three seconds, paused and still', String(still), '0', still === 0]])
   ];
   const wide = Math.max(...rows.map((row) => row[0].length));
   for (const [what, value, target, pass] of rows) {
