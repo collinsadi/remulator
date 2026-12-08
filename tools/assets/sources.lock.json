@@ -60,6 +60,18 @@
       "licence": "CC0-1.0",
       "role": "input",
       "via": "fetch"
+    },
+    {
+      "name": "ktx-software",
+      "what": "KTX-Software, the Khronos Group's tools for KTX pictures, as released for this kind of machine: its `ktx` command writes the KTX2 pictures the site is sent. It is unpacked inside the cache and never installed",
+      "version": "4.4.2",
+      "url": "https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Darwin-arm64.pkg",
+      "file": "KTX-Software-4.4.2-Darwin-arm64.pkg",
+      "bytes": 6785364,
+      "sha256": "500bd8f9d63358c3f3a0d83b724c8574436a72c37dc0e4bad90ec1ca38032c3c",
+      "licence": "Apache-2.0",
+      "role": "tool",
+      "via": "fetch"
     }
   ]
 }
