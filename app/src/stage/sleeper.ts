@@ -74,6 +74,9 @@ export interface SleeperOptions {
   lids?: boolean;
 }
 
+/** How dark the scalp is where its hair is looked through, against bare skin. */
+const SCALP_SEEN = 0.62;
+
 /** What something worn on a head needs of the head. All of it is the head at rest, in the measure its skin is kept in. */
 export interface WornOn {
   /** The joint the skull goes with, and the way from the skin's own measure to that joint's. */
@@ -129,6 +132,11 @@ export interface Sleeper {
   readonly mattress: THREE.Box3 | null;
   /** How light the skin of the head is: the share of the light it gives back, over the whole of its picture. Nothing for a head with no picture of its skin. */
   readonly skin: number | null;
+  /**
+   * Has the hair of the head looked through, from not at all (0) to altogether (1): it is thinned
+   * away, and the scalp is seen. Brows and lashes stay: the face is as it was.
+   */
+  setThrough(share: number): void;
   /** The head, for what is worn on it. Nothing for a sleeper whose file does not say where its head's sites are. */
   readonly head: WornOn | null;
   /** Turns the head on top of the pose, in degrees: to the sleeper's left, and up. */
@@ -267,6 +275,9 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
   // Where hair grows is a picture beside the file. Under hair the skin is in the hair's shade,
   // and under a brow a little: how deep that shade is depends on the hair, so it can be changed.
   const shade = uniform(1);
+  // How far the hair is looked through, and how much of each hair is drawn then.
+  const through = uniform(0);
+  const solid = float(1).sub(through);
   // What lies on the hair, if anything does: nothing, until something is put on the head.
   const pressed = nothingPressed();
   const haired: { skin: THREE.SkinnedMesh; grows: THREE.Texture; colour: THREE.Color; crop: THREE.Object3D | null }[] = [];
@@ -280,7 +291,9 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
     const colour = new THREE.Color().setRGB(...grown.colour, THREE.LinearSRGBColorSpace);
     const where = texture(grows, uv());
     const bare = (material.colorNode as THREE.Node<'vec4'> | null) ?? (material.map ? texture(material.map, uv()) : null);
-    if (bare) material.colorNode = bare.mul(where.r.mul(shade.sub(1)).add(1).mul(where.g.mul(-0.6).add(1)));
+    // A scalp whose hair is looked through is still a scalp that has hair: darker than bare skin, and not as dark as under it.
+    const under = mix(shade, shade.max(SCALP_SEEN), through);
+    if (bare) material.colorNode = bare.mul(where.r.mul(under.sub(1)).add(1).mul(where.g.mul(-0.6).add(1)));
     // Skin under hair does not shine: what would show between the hairs is a scalp, dull and in shade.
     const covered = where.r.mul(shade.oneMinus());
     material.roughnessNode = mix(materialRoughness, float(0.95), covered);
@@ -455,6 +468,11 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
     mattress: bed?.mattress ?? null,
     skin: light,
     head: wornOn,
+    setThrough(share) {
+      through.value = Math.min(1, Math.max(0, share));
+      // Hair of which nothing is left is not drawn at all.
+      for (const head of haired) if (head.crop) head.crop.visible = through.value < 0.99;
+    },
     setTurn(left, up) {
       turn = [left, up];
       stand();
@@ -469,8 +487,11 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
       shade.value = shadeUnder(crop);
       for (const head of haired) {
         head.crop?.removeFromParent();
-        head.crop = crop ? cropOn(head.skin, head.grows, 0, head.colour, crop, pressed) : null;
-        if (head.crop) head.skin.parent?.add(head.crop);
+        head.crop = crop ? cropOn(head.skin, head.grows, 0, head.colour, crop, pressed, solid) : null;
+        if (head.crop) {
+          head.crop.visible = through.value < 0.99;
+          head.skin.parent?.add(head.crop);
+        }
       }
     },
     beforeFrame() {
