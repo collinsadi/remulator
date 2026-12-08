@@ -71,8 +71,10 @@ import { DeckSkeleton, ErrorBox } from '@/ui/States';
 import { Arriving } from './Arriving';
 import { CHECKS, Checks, PutOnBand, WhoSleeps } from './FirstNight';
 import { Guide } from './Guide';
+import { DECK, deckOpensAt } from './deck-size';
 import { useCovered } from './useCovered';
 import { useNight } from './useNight';
+import { useWindowHeight } from './useWindowHeight';
 
 /** The lengths of a page of traces: thirty seconds to stage by, ten to look closely. */
 const PAGES = [30, 10] as const;
@@ -101,9 +103,6 @@ const DOCK: readonly DockItem<SheetId>[] = [
  */
 const REFERENCE_DEVICE = 'psg';
 const REFERENCE_CHANNELS = ['F4-M1', 'C4-M1', 'O2-M1', 'E1-M2', 'E2-M2', 'Chin'];
-
-/** The share of the window's height the traces take: as the visitor leaves it, between these. */
-const DECK = { least: 0.2, most: 0.7, first: 0.44, step: 0.04 } as const;
 
 /**
  * Where a visit is. A first one goes through three steps: a sleeper, a band on their head (and the
@@ -140,7 +139,9 @@ export default function Workbench() {
   const [palette, setPalette] = useState(false);
   // The moment the night was at when a sheet was opened: the Band sheet tells how the band touched the head then.
   const [sheetAt, setSheetAt] = useState(0);
-  const [deck, setDeck] = useState<number>(DECK.first);
+  // The share of the window's height a hand has given the traces. Until one has, they open as tall as their rows need.
+  const [given, setDeck] = useState<number | null>(null);
+  const tall = useWindowHeight();
   const [compare, setCompare] = useState(() => opened?.view.compare ?? false);
   // The moment a link opens on, and the moment being looked at, as the deck last told it: a link to the night carries it.
   const [startAt, setStartAt] = useState(() => opened?.view.time ?? 0);
@@ -172,6 +173,11 @@ export default function Workbench() {
     () => ((compare || fitting) && comparable ? { device: REFERENCE_DEVICE, fit: AS_DESIGNED, room: night.room } : null),
     [compare, fitting, comparable, night.room]
   );
+  // How many rows of traces there are to read: the device's own, and the laboratory's beside them where they are shown.
+  const rows =
+    deviceById(deviceId).channels.length +
+    (reference ? deviceById(reference.device).channels.filter((channel) => REFERENCE_CHANNELS.includes(channel.label)).length : 0);
+  const deck = given ?? deckOpensAt(tall, rows);
   const lastAsked = asked.at(-1);
 
   // The night on show is kept for the next visit, with the place it is at when the page is left.
