@@ -30,6 +30,8 @@ export const ACTIONS = [
   { id: 'smaller', title: 'Draw the traces smaller', words: 'gain zoom amplitude', key: '-', where: 'deck' },
   { id: 'marks', title: 'Mark what happened, or hide the marks', words: 'events spindles annotations', key: 'm', where: 'deck' },
   { id: 'polarity', title: 'Draw negative up, or positive up', words: 'invert flip upside direction', key: 'u', where: 'deck' },
+  { id: 'why', title: 'Say why this stage, or say it in plain words', words: 'rule reason scoring explain epoch', where: 'deck' },
+  { id: 'tools', title: 'Show every tool over the traces, or fewer', words: 'more page length polarity', where: 'deck' },
   { id: 'compare', title: 'Compare with the sleep laboratory', words: 'psg reference beside', key: 'c', where: 'top' },
   {
     id: 'look',

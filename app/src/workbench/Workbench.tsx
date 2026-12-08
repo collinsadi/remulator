@@ -17,6 +17,7 @@ import {
   ArrowUpDown,
   Brain,
   Camera,
+  Ellipsis,
   Headphones,
   Layers2,
   Link2,
@@ -37,6 +38,7 @@ import { SceneGlassButton } from '@/glass/SceneGlass';
 import { ACTIONS } from '@/actions/actions';
 import { act, useActions } from '@/actions/handlers';
 import { pageSummary } from '@/explain/notes';
+import { plainReason } from '@/explain/plain';
 import { guidedMoments } from '@/explain/tour';
 import {
   hasBeenGuided,
@@ -49,7 +51,7 @@ import {
   singleKeysOn
 } from '@/lib/visited';
 import { createClock } from '@/session/clock';
-import { first as shownFirst, keptLevel, setLevel, type Level } from '@/session/levels';
+import { first as shownFirst, keptLevel, setLevel, useFirst, type Level } from '@/session/levels';
 import { linkOf, openLink } from '@/session/link';
 import { SPEEDS } from '@/session/clock';
 import { configOf, firstSetup, withEvent, withFit, withSleeper, type Setup } from '@/session/setup';
@@ -116,6 +118,8 @@ const DOCK: readonly DockItem<SheetId>[] = [
  */
 const REFERENCE_DEVICE = 'psg';
 const REFERENCE_CHANNELS = ['F4-M1', 'C4-M1', 'O2-M1', 'E1-M2', 'E2-M2', 'Chin'];
+/** How many tools the row over the traces has in all: the length of a page, the height of the traces, the marks, and which way is up. */
+const ALL_TOOLS = 4;
 
 /**
  * Where a visit is. A first one is asked one question: how much to show at first. A beginner's
@@ -139,7 +143,25 @@ export default function Workbench() {
   useEffect(() => {
     askFor({ id: setup.sleeperId, hair: { type: hairType, style: hairStyle, density: hairDensity, lengthCm: hairLength } });
   }, [setup.sleeperId, hairType, hairStyle, hairDensity, hairLength]);
-  const [phase, setPhase] = useState<Phase>(() => (keptLevel() === null ? 'level' : opened || hasVisited() ? 'night' : 'sleeper'));
+  const [phase, setPhase] = useState<Phase>(() => {
+    const level = keptLevel();
+    if (level === null) return 'level';
+    if (opened || hasVisited()) return 'night';
+    if (shownFirst(level, 'steps')) return 'sleeper';
+    // The three steps are a beginner's: whoever reads sleep recordings is shown the workbench at once.
+    markVisited();
+    return 'night';
+  });
+  const guideFirst = useFirst('guide');
+  // The level is set, here as in Settings: it is not asked for a second time. Whoever says, part of the way through
+  // the steps, that they read sleep recordings is shown the workbench too; one who already sits in the fitting room
+  // stays there until they say good night.
+  const changeLevel = (level: Level): void => {
+    setLevel(level);
+    if (shownFirst(level, 'steps') || (phase !== 'sleeper' && phase !== 'band')) return;
+    markVisited();
+    setPhase('night');
+  };
   // Whether anyone has been chosen to sleep yet: until then there is no head to fit, to look through or into.
   const chosen = phase !== 'level' && phase !== 'sleeper';
   // The one question of a first visit is answered. Whoever was here before goes on to their night; a beginner to
@@ -195,10 +217,20 @@ export default function Workbench() {
     wearBand(on ? { fit, scalpRadius: radius, electrodes: landings(device, fit, radius) } : null);
   }, [phase, deviceId, fit, headCm]);
   // In the fitting room the laboratory is always beside the band: the back of the head is where closing the eyes shows.
+  // In the fitting room an expert has the laboratory's rows beside the band's from the first; a beginner has the band's own.
+  const besideInFitting = useFirst('beside');
+  // The buttons along the top that the level shows first: the rest are a search away.
+  const bar: readonly string[] = useFirst('bar');
+  // One it does not show joins the row once what it does has been asked for another way: what is on can then be
+  // turned off where it is seen.
+  const [called, setCalled] = useState<readonly string[]>([]);
+  const inBar = (name: string): boolean => bar.includes(name) || called.includes(name);
+  const call = (name: string): void => setCalled((now) => (now.includes(name) ? now : [...now, name]));
   const reference = useMemo<Lens | null>(
     // The laboratory's electrodes are glued on: how a band is worn means nothing to them.
-    () => ((compare || fitting) && comparable ? { device: REFERENCE_DEVICE, fit: AS_DESIGNED, room: night.room } : null),
-    [compare, fitting, comparable, night.room]
+    () =>
+      (compare || (fitting && besideInFitting)) && comparable ? { device: REFERENCE_DEVICE, fit: AS_DESIGNED, room: night.room } : null,
+    [compare, fitting, besideInFitting, comparable, night.room]
   );
   // How many rows of traces there are to read: the device's own, and the laboratory's beside them where they are shown.
   const rows =
@@ -303,19 +335,30 @@ export default function Workbench() {
   useEffect(() => seeInside(inside && chosen), [inside, chosen]);
   // What can be done here, for the palette and the keyboard as for the buttons.
   useActions({
-    sites: chosen ? () => setThrough(!through) : undefined,
+    sites: chosen
+      ? () => {
+          setThrough(!through);
+          call('sites');
+        }
+      : undefined,
     inside: chosen ? () => setInside(!inside) : undefined,
     sleeper: atNight ? () => openSheet('sleeper') : undefined,
     band: atNight ? () => openSheet('band') : undefined,
     night: atNight ? () => openSheet('night') : undefined,
-    compare: atNight && comparable ? () => setCompare(!compare) : undefined,
+    compare:
+      atNight && comparable
+        ? () => {
+            setCompare(!compare);
+            call('compare');
+          }
+        : undefined,
     look: chosen ? () => setPlace(nextPlace) : undefined,
     link: atNight ? share : undefined,
     settings: () => openSheet('settings'),
     guide,
-    // The level is not asked for a second time: it is set, here as in Settings. Before it has been answered there is nothing to set.
-    'level-beginner': phase !== 'level' ? () => setLevel('beginner') : undefined,
-    'level-expert': phase !== 'level' ? () => setLevel('expert') : undefined
+    // Before the first question has been answered there is no level to change.
+    'level-beginner': phase !== 'level' ? () => changeLevel('beginner') : undefined,
+    'level-expert': phase !== 'level' ? () => changeLevel('expert') : undefined
   });
   // Cmd-K or Ctrl-K opens the palette; a key of its own does an action from anywhere on the page.
   useEffect(() => {
@@ -377,7 +420,7 @@ export default function Workbench() {
             </button>
           </p>
         )}
-        {comparable && phase === 'night' && (
+        {comparable && phase === 'night' && inBar('compare') && (
           <SceneGlassButton
             aria-label="Compare with the sleep laboratory"
             title="Compare with the sleep laboratory"
@@ -401,7 +444,7 @@ export default function Workbench() {
             <Icon as={Camera} />
           </SceneGlassButton>
         )}
-        {chosen && (
+        {chosen && inBar('sites') && (
           <SceneGlassButton
             aria-label="See the standard sites through the head"
             title="See the standard sites through the head"
@@ -424,7 +467,7 @@ export default function Workbench() {
             <Icon as={Brain} />
           </SceneGlassButton>
         )}
-        {phase === 'night' && (
+        {phase === 'night' && bar.includes('link') && (
           <SceneGlassButton aria-label="Copy a link to this night" title="Copy a link to this night" data-action="link" onClick={share}>
             <Icon as={Link2} />
           </SceneGlassButton>
@@ -512,8 +555,8 @@ export default function Workbench() {
                     onGoodNight: () => {
                       markVisited();
                       setAsked([]);
-                      // A first night is guided, once. After that a first night runs by itself, fast.
-                      setGuided(!hasBeenGuided());
+                      // A first night is guided, once, for whoever a guide is for. After that a first night runs by itself, fast.
+                      setGuided(guideFirst && !hasBeenGuided());
                       setFirst(hasBeenGuided());
                       setPhase('night');
                     }
@@ -563,6 +606,7 @@ export default function Workbench() {
         onClose={() => setSheet(null)}
         fingerprint={state.status === 'ready' ? state.client.fingerprint : undefined}
         onGuide={guide}
+        onLevel={changeLevel}
       />
       <Palette open={palette} onClose={() => setPalette(false)} />
     </>
@@ -863,6 +907,13 @@ function NightDeck({
     setSpeed(next);
   };
   const gainAt = GAINS.indexOf(gain as (typeof GAINS)[number]);
+  // The line over the traces: what is happening in plain words, or the scoring rule. The level says which is shown first, and a press shows the other.
+  const [otherWords, setOtherWords] = useState(false);
+  // The tools in the row over the traces: those the level shows first, and all of them once "More" is pressed.
+  const tools: readonly string[] = useFirst('tools');
+  const [allTools, setAllTools] = useState(false);
+  const tool = (name: string): boolean => allTools || tools.includes(name);
+  const inPlainWords = (useFirst('line') === 'plain') !== otherWords;
   // What can be done to the night and to its traces, for the palette and the keyboard as for the buttons.
   useActions({
     play: fitting ? undefined : playing ? pause : play,
@@ -872,6 +923,9 @@ function NightDeck({
     back: fitting ? undefined : () => seek(Math.max(0, from - pageSeconds)),
     forward: fitting ? undefined : () => seek(Math.min(view.duration - 1, from + pageSeconds)),
     page: () => setPageSeconds(pageSeconds === 30 ? 10 : 30),
+    why: () => setOtherWords(!otherWords),
+    // Where the level shows every tool, there are no more to show.
+    tools: tools.length < ALL_TOOLS ? () => setAllTools(!allTools) : undefined,
     larger: gainAt < GAINS.length - 1 ? () => setGain(GAINS[gainAt + 1]!) : undefined,
     smaller: gainAt > 0 ? () => setGain(GAINS[gainAt - 1]!) : undefined,
     marks: () => setMarked(!marked),
@@ -926,8 +980,23 @@ function NightDeck({
               : ''}
         </p>
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-subtle px-3 pb-1.5">
-          <p className="min-w-[240px] flex-1 text-label text-fg-2" data-epoch-rule="">
-            <span className="font-medium text-fg tabular-nums">Epoch {epoch + 1}</span> · {timeline.rules[epoch]}
+          <p className="min-w-[240px] flex-1 text-label text-fg-2" data-epoch-rule="" data-said={inPlainWords ? 'plain' : 'rule'}>
+            {inPlainWords ? (
+              plainReason(timeline.rules[epoch] ?? '', timeline.epochSeconds)
+            ) : (
+              <>
+                <span className="font-medium text-fg tabular-nums">Epoch {epoch + 1}</span> · {timeline.rules[epoch]}
+              </>
+            )}{' '}
+            {/* The other way of saying it is a press away: the rule for whoever was told in plain words, and the plain words for whoever was given the rule. */}
+            <button
+              type="button"
+              data-action="why"
+              onClick={() => setOtherWords(!otherWords)}
+              className="inline-flex h-11 items-center rounded-full px-1.5 align-middle font-medium text-fg-soft underline decoration-line-strong underline-offset-4 hover:text-fg sm:h-10"
+            >
+              {inPlainWords ? 'Why this stage?' : 'In plain words'}
+            </button>
             {fitting?.last && (
               <span data-last-asked="">
                 {' '}
@@ -954,10 +1023,11 @@ function NightDeck({
           </p>
           <div className="flex shrink-0 items-center gap-1.5 text-label" data-deck-tools="">
             <div
+              hidden={!tool('page')}
               role="radiogroup"
               aria-label="Length of a page"
               data-action="page"
-              className="flex rounded-full bg-track p-0.5"
+              className="flex rounded-full bg-track p-0.5 [&[hidden]]:hidden"
               onKeyDown={radioKeys}
             >
               {PAGES.map((seconds) => (
@@ -1016,6 +1086,7 @@ function NightDeck({
             </button>
             <button
               type="button"
+              hidden={!tool('polarity')}
               aria-pressed={positiveUp}
               data-action="polarity"
               aria-label="Draw positive up. On a sleep record negative is up"
@@ -1025,6 +1096,20 @@ function NightDeck({
             >
               <Icon as={ArrowUpDown} size={16} />
             </button>
+            {/* Where the level shows only some of the tools, the rest are behind this, and stay out once it is pressed. */}
+            {tools.length < ALL_TOOLS && (
+              <button
+                type="button"
+                aria-expanded={allTools}
+                data-action="tools"
+                aria-label={allTools ? 'Fewer tools' : 'More tools: the length of a page, and which way is up'}
+                title={allTools ? 'Fewer tools' : 'More tools: the length of a page, and which way is up'}
+                onClick={() => setAllTools(!allTools)}
+                className={`grid size-11 shrink-0 place-items-center rounded-full sm:size-10 ${allTools ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
+              >
+                <Icon as={Ellipsis} size={16} />
+              </button>
+            )}
           </div>
         </div>
         <div className="min-h-0 flex-1">

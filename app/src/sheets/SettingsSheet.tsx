@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { choosePlainControls, glassCannotBeDrawn } from '@/lib/plain-look';
 import { keepTier, useKeptTier } from '@/lib/tier';
 import { canRemember, forgetEverything, setSingleKeys, singleKeysOn } from '@/lib/visited';
-import { setLevel, useLevel, type Level } from '@/session/levels';
+import { useLevel, type Level } from '@/session/levels';
 import { TIER_NAMES, TIER_WORDS } from '@/stage/tiers';
 import { ChoiceRow, Row, SwitchRow } from '@/ui/controls';
 import { More } from '@/ui/More';
@@ -17,6 +17,8 @@ interface SettingsSheetProps {
   fingerprint?: (() => Promise<string>) | undefined;
   /** Starts the guide through the night on show. Left out while there is no night to guide through, or one is being guided. */
   onGuide?: (() => void) | undefined;
+  /** Sets how much is shown at first. */
+  onLevel(level: Level): void;
 }
 
 const LEVEL_CHOICES = [
@@ -24,7 +26,7 @@ const LEVEL_CHOICES = [
   { value: 'expert', label: 'Expert' }
 ] as const;
 
-export function SettingsSheet({ open, onClose, fingerprint, onGuide }: SettingsSheetProps) {
+export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel }: SettingsSheetProps) {
   // The look is decided once, as the page loads: the switch shows what it will be next time.
   const [plain, setPlain] = useState(() => document.documentElement.hasAttribute('data-plain'));
   const [changed, setChanged] = useState(false);
@@ -60,7 +62,7 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide }: SettingsS
         does="What you are shown first: plain words and fewer things, or a sleep laboratory’s conventions with everything in reach. Nothing is locked either way, and the night is the same."
         value={level}
         options={LEVEL_CHOICES}
-        onChange={setLevel}
+        onChange={onLevel}
       />
       {glassCannotBeDrawn() ? (
         <p data-note="glass" className="rounded-tile bg-tile px-3 py-2.5 text-small text-fg-2">
