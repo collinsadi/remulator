@@ -2437,3 +2437,38 @@ no picture for link previews and no canonical address. Between its first drawing
 keep working with nothing done, and the visitor who arrives cold would still be put in front of the sleeper.
 A picture of the sleeper on the first screen: the still is four times the page's whole budget. Sending old links
 on from the host: a host is not told the part of an address after the `#`.
+
+## A sleeper's meshes are packed with nothing rounded, and the page may compile WebAssembly
+
+8 December 2026
+
+**Decided.** The pack step writes each built sleeper's files again as the site is sent them, in a folder of
+their own. Its meshes (the sleeper's and the bed's) are packed by meshoptimizer as they are: no number is rounded
+to fewer bits, no vertex is merged or dropped, and the order of a mesh's corners is kept exactly. Rows of a fixed
+width are packed as rows, the order of corners as an order; a view whose rows are not a multiple of four bytes
+wide cannot be packed and is copied. Every packed view is unpacked again in the same step and compared with what
+went in, byte for byte: a pack that does not come back does not get written. Everything else in a sleeper's
+folder goes as it was built.
+
+The page's policy now lets the page's own scripts put WebAssembly together (`'wasm-unsafe-eval'` among its
+script sources): the unpacker is that. It opens nothing else. No text is run as script, no script comes from
+anywhere but the site, and the policy's test says so in as many words.
+
+**Why.** Packing must not change what is seen, so only packing that gives every number back was taken. What it
+saves is modest and is said plainly: a sleeper's meshes go from 3.41 MB to 2.45 MB, and from 1.73 MB to 1.64 MB
+as a host that compresses sends them; the bed's from 0.89 MB to 0.76 MB sent. A sleeper is 0.2 MB lighter on the
+wire, of 6.8. Numbers that are not rounded do not pack much smaller than a host's own compression already
+makes them. Rounding them is where the rest is, and that is a change to what is drawn, to be weighed by
+looking, not taken by default.
+
+**How it is held.** Unit tests: a packed mesh comes back bit for bit; rows and the order of corners are each
+packed in their own way and what cannot be packed is copied; the description says a reader must know the
+packing; the same mesh packs to the same bytes each time. `npm run pack:proof` takes the six standard shots of a
+sleeper as built, three times, and as packed, and counts the pixels that differ: for both sleepers the packed
+shots are no further from the built ones than the built ones are from themselves (a few dozen pixels of 1.3
+million, in one or two places, differ between any two drawings of the same files). The end-to-end run plays
+whole nights on the packed files.
+
+**Also considered.** Rounding positions to sixteen bits and normals to eight, as the packer's own tool does by
+default: several times smaller, and every vertex moves. Leaving the meshes as built: the page would need no
+WebAssembly for them, and the pictures still would. Draco: smaller still, always rounds.
