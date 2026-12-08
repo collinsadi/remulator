@@ -1875,6 +1875,46 @@ second.
 longer seen through the controls. A copy of the scene at half its size: the copy is not what costs. Fewer pixels
 for the stage: the stage was not what was late, and the rule that tries fewer found they did not help.
 
+## The scene is drawn at one of four tiers, and a machine is measured for its own
+
+8 December 2026
+
+**Decided.** The scene is drawn at one of four tiers: Finest, Fine, Light, Lightest. Each leaves out something the
+one above it has, and none changes what is shown, only how finely:
+
+- the most device pixels each room is drawn with, and the fewest it comes down to when frames come late;
+- how fine the pictures of the lamps' shadows are (half as fine each way from Light down);
+- how many layers a crop of hair is drawn in (28, 28, 16, 10);
+- the fine relief of skin and cloth: pores, grain, creases, a band's ribs (left out from Light down);
+- a lamp showing through thin flesh (left out at Lightest);
+- the scene behind the glass (at Lightest the glass is tinted, and looks at nothing).
+
+Fine is what a laptop with no fan draws at 60 frames a second. Finest differs from it in the bedroom, which it draws
+at two device pixels for one.
+
+A machine with no tier is measured for one when the page first opens there, before anything of the scene is made.
+A fixed piece of drawing is timed: a rule of twenty-four parts worked out at every point of a picture a thousand
+pixels each way, four times over. It is drawn six times, the first is not counted, and the middle of the other five
+is taken. The tier goes by how long that took against the same laptop's own time: up to two fifths of it, Finest; up
+to two and two fifths, Fine; up to six times, Light; beyond that, Lightest. The tier is kept, and the next visit does
+not measure. A visitor can choose another in Settings: the scene is made again at it there and then, and a choice is
+never measured over.
+
+**Why.** The scene costs a GPU mostly what it works out at each pixel, and machines differ in that by tens of times.
+The piece that is timed is that kind of work and none of the scene itself: it is the same piece whoever sits in the
+room and whatever the hour, it is timed before the sleeper's files have come, and it is not held to the screen's
+sixty frames a second as the scene is. The steps between tiers are wide on purpose. A laptop with no fan took over
+half as long again to draw the same picture once it was warm, and it is to be given the same tier warm as cold.
+
+**What is not right yet.** The steps are set from one machine. The tiers below Fine have been drawn here and not
+looked at by anyone who had not seen the work, nor run on a machine that needs them: there is none to hand. The piece
+is work at each pixel and nothing else, so a machine that is slow at something else is not found out by it: the
+stage's drawing of fewer pixels when frames come late is what takes that up.
+
+**Also considered.** Timing the scene itself as the page opens: it needs the sleeper there, differs from sleeper to
+sleeper, and cannot be seen to go faster than the screen. Asking the browser what GPU it has: a list of names to
+keep, and a name says nothing of a machine that is hot.
+
 ## The stage draws fewer pixels when its frames come late, where fewer help
 
 8 December 2026
