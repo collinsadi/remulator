@@ -53,7 +53,14 @@ const LAMP_STRENGTH = 2.6;
  */
 const RETURNED = { far: 0.07, near: 0.12, round: 0.05 };
 /** The sky seen through the window: how bright it is overhead and at the horizon, against its mean, and how far toward grey it pales at the horizon. */
-const SKY_SEEN = { overhead: 0.72, horizon: 1.4, pales: 0.35 };
+const SKY_SEEN = { overhead: 0.5, horizon: 1.7, pales: 0.6 };
+/**
+ * The sky's light in the room: how strong the window is as a lamp under a sky of strength 1, and
+ * what share of the sky's light comes back off the far wall, off the window's own side and from
+ * all round. Most of the sky's light in a room has come straight in by the window: what stands in
+ * its way throws a shadow that is seen.
+ */
+const SKY_IN = { direct: 6.5, far: 0.4, near: 0.2, round: 0.3 };
 /**
  * The dark where things meet. Where two of the room's surfaces meet, each keeps some of the light
  * from all round off the other: `dark` of the half a black one would keep off, right at the
@@ -282,7 +289,8 @@ export function buildBedroom(): Bedroom {
   const outside = uniform(new THREE.Color(0, 0, 0));
   const skyMaterial = kept(new THREE.MeshBasicNodeMaterial());
   // A sky is not one colour: it is paler and brighter toward the horizon, and deeper overhead.
-  const low = float(1).sub(uv().y);
+  // Only the middle of the sky's own height is seen through the window: it is over that part that it pales.
+  const low = smoothstep(0.22, 0.78, float(1).sub(uv().y));
   skyMaterial.colorNode = mix(outside, vec3(luminance(outside)), low.mul(SKY_SEEN.pales)).mul(
     mix(float(SKY_SEEN.overhead), float(SKY_SEEN.horizon), low)
   );
@@ -378,7 +386,7 @@ export function buildBedroom(): Bedroom {
   beam.shadow.bias = -0.0006;
   beam.shadow.normalBias = 0.012;
   // The moon is half a degree across, and a window's edge a few metres off is not sharp on a pillow.
-  softEdged(beam, 2.5);
+  softEdged(beam, 5);
   Object.assign(beam.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 0.5, far: 14 });
   beam.target.position.set(0.2, 0, 1.1);
   const glow = new THREE.SpotLight(0xffffff, 0, 0, 1.25, 1, 1.4);
@@ -389,10 +397,12 @@ export function buildBedroom(): Bedroom {
   glow.castShadow = true;
   glow.shadow.mapSize.set(1024, 1024);
   glow.shadow.bias = -0.0015;
-  glow.shadow.normalBias = 0.03;
+  glow.shadow.normalBias = 0.015;
   glow.shadow.camera.near = 0.3;
   glow.shadow.camera.far = 9;
-  softEdged(glow, 5);
+  // They are worked out for the middle of its light, where the bed is, and so more finely.
+  glow.shadow.focus = 0.5;
+  softEdged(glow, 8);
   const toBed = new THREE.SpotLight(linear(LAMP), 0, 0, 1.1, 0.7, 2);
   toBed.position.set(...BULB);
   toBed.target.position.set(0.1, 0.05, 0.25);
@@ -478,7 +488,7 @@ export function buildBedroom(): Bedroom {
       beam.color.setRGB(...daylight.beam.colour, THREE.LinearSRGBColorSpace);
       beam.intensity = daylight.beam.strength;
       glow.color.setRGB(...daylight.sky.colour, THREE.LinearSRGBColorSpace);
-      glow.intensity = daylight.sky.strength * 4.5;
+      glow.intensity = daylight.sky.strength * SKY_IN.direct;
       // The sky that is seen through the window: as bright as what it sends in by day, and by night
       // as bright as a sky is with a moon in it, which is brighter than a room the moon lights.
       const moonlit = daylight.sun < 0 ? MOONLIT_SKY * Math.min(1, daylight.beam.strength / 2) : 0;
@@ -491,9 +501,9 @@ export function buildBedroom(): Bedroom {
       // What the walls give back is of the colour of what lights them, and a share of it.
       // Most of it comes from everywhere, and so is kept out of a crease or a fold by what stands round it.
       // Of a beam little comes back: it lights a patch as large as the window, and a room is many times that.
-      given(daylight, lamp, 0.36, RETURNED.far, 0.16, bounce.color);
-      given(daylight, lamp, 0.3, RETURNED.near, 0.1, near.color);
-      given(daylight, lamp, 0.42, RETURNED.round, 0.25, back.color);
+      given(daylight, lamp, SKY_IN.far, RETURNED.far, 0.16, bounce.color);
+      given(daylight, lamp, SKY_IN.near, RETURNED.near, 0.1, near.color);
+      given(daylight, lamp, SKY_IN.round, RETURNED.round, 0.25, back.color);
       back.groundColor.copy(back.color).multiplyScalar(0.45);
       exposure = daylight.exposure + (LAMP_EXPOSURE - daylight.exposure) * lamp;
     },
