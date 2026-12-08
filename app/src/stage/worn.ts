@@ -25,7 +25,7 @@ const BOX = { long: 0.04, tall: 0.016, deep: 0.0075, round: 0.0036 };
  * in; how high one stands, in metres; and how many pixels a rib has to be across before it is
  * drawn at all. Ribs drawn finer than that break up into slanting bars.
  */
-const RIBS = { across: 30, high: 0.00014, least: 5 };
+const RIBS = { across: 30, high: 0.00012, least: 9 };
 /**
  * How an electrode touches the head is told by the shape of the mark over it, as it is beside a
  * trace: a ring that is filled for a good contact, half filled for a fair one and empty for a
