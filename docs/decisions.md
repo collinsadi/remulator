@@ -1719,8 +1719,56 @@ broke up, and cloth as a shell. After it:
   into bars and dots.
 - Pores are finer and lower, and the skin's sheen duller. Hairs are finer at their tips and where the hair is coming in.
 
+**A third review,** of the pictures after those changes, put the open eyes a class higher (good real-time graphics)
+and the sleeping face a class lower: with the light better, what things are made of showed more plainly. It named
+cloth first, with no fold in it anywhere; then skin that shone like plastic and glittered from close; then a bedroom
+with nothing dark where things touch and no shadows at dawn. After it:
+
+- What is worn is creased where the joints under it bend (the entry on creases, below), and what is seen of its
+  inside, at a collar or a hem, is dark.
+- Skin's pores are half as deep: in a highlight they glittered. It throws back less light (an index of refraction of
+  1.4, as skin has), is drawn a little duller than its picture says, and is blotched, a little, in tone and in
+  dullness.
+- The skin's own rule lays less pigment round the eyes, where it read as a bruise, and makes lips less red. The
+  asset tests that held the old amounts hold the new: lips redder than cheeks by a tenth and more (it was a
+  quarter), and round the eyes between one and four parts in a hundred darker than the cheeks (it was five and more).
+- Single hairs are not drawn where a layer of the hair is seen along itself: at the head's outline they were dots,
+  pepper on the pillow behind.
+- Most of the sky's light in the bedroom comes straight in by the window, so that what stands in its way at dawn
+  throws a shadow that is seen; its shadows are worked out more finely where the bed is. The moon's shadows are
+  softer.
+- The bedroom is darker where its walls, floor and ceiling meet, under the bed, and where the bed and the table
+  stand against them.
+- A band's ribs are as low as a knit's. The fitting room's lamp behind the sitter stands more behind than beside,
+  and no longer grazes the nose.
+
 **Why this way.** Whoever made a picture knows what it is meant to show and sees that. Someone who does not, sees
 what is there.
+
+## What is worn creases by rule, where the joints under it bend
+
+8 December 2026
+
+**Decided.** A garment's folds are a relief on the cloth, worked out where it is drawn. They lie across the limb at
+each joint the garment covers: inside the elbow, under the arm, in the lap, behind the knee. They are deepest at the
+joint, on the side the joint closes toward, and as deep as the joint is turned from its rest in the pose of the
+moment, so that they come and go as the sleeper moves. The waist creases as far as the hips are bent, and a trouser
+leg rests in folds above the foot whatever the pose. No two folds are alike: each wanders, one is deeper than the
+next, and there are stretches with none. They are laid on the cloth with its grain, from where each point was when
+the garment was made, and go with it.
+
+**Why.** Three reviewers who had not seen the work named cloth first: smooth as a moulded shell, with no fold
+anywhere. Folds that follow the joints need no picture for each pose and nothing worked out ahead: the pose itself
+says where the cloth is pushed together and how far.
+
+**What is not right yet.** A relief changes how cloth takes the light and not its outline: the edge of a sleeve is
+as smooth as it was. The folds are in the same places on every wearer. Bedding has none: the duvet, the pillow and
+the sheet are as they were.
+
+**Also considered.** Cloth simulated in the asset build for each pose, as the duvet is: it would give the outline
+too, at a build step for each garment and pose, and may yet be done. A picture of folds baked for each pose: as many
+pictures as poses, and nothing between two poses. Folds from how far the cloth's own triangles are squeezed: every
+point would need its neighbours each frame.
 
 ## The stage draws fewer pixels when its frames come late, where fewer help
 
