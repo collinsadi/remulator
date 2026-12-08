@@ -264,6 +264,40 @@ try {
       await page.waitForTimeout(1500);
       await page.screenshot({ path: `${shots}/first-fitted.png` });
     }
+    // Each electrode's mark is told how it touches the head, as the trace beside it is: and from close, where there is room, it is named.
+    await page.waitForFunction(() =>
+      document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.band.electrodes.every((one) => one.contact !== null)
+    );
+    const named = () =>
+      page.evaluate(() =>
+        Object.fromEntries(
+          [...document.querySelectorAll('[data-band-labels] [data-electrode]')].map((one) => [
+            one.dataset.electrode,
+            [one.textContent, one.style.opacity]
+          ])
+        )
+      );
+    assert.ok(
+      Object.values(await named()).every(([, shown]) => shown === '0'),
+      JSON.stringify(await named())
+    );
+    const look = page.locator('[data-action="look"]');
+    await look.click();
+    await page.waitForFunction(() => document.querySelector('[data-band-labels] [data-electrode="AF7"]')?.style.opacity === '1', null, {
+      timeout: 5_000
+    });
+    const close = await named();
+    for (const place of ['AF7', 'AF8', 'Fpz']) assert.match(close[place][0], new RegExp(`^${place} · (Good|Fair|Poor|Off)$`));
+    assert.deepEqual([close.AF7[1], close.AF8[1], close.Fpz[1]], ['1', '1', '1']);
+    // Behind the ears there is nothing to be seen from in front, and nothing named.
+    assert.deepEqual([close.TP9[1], close.TP10[1]], ['0', '0']);
+    if (shots) {
+      await page.waitForTimeout(900);
+      await page.screenshot({ path: `${shots}/fitting-contact.png` });
+    }
+    await look.click();
+    await look.click();
+    await page.locator('[data-action="look"][data-looking="seated"]').waitFor();
     await page.getByRole('button', { name: 'Close your eyes' }).click();
     const said = page.locator('[data-last-asked]');
     await said.waitFor();
