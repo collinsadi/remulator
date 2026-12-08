@@ -1742,6 +1742,25 @@ with nothing dark where things touch and no shadows at dawn. After it:
 - A band's ribs are as low as a knit's. The fitting room's lamp behind the sitter stands more behind than beside,
   and no longer grazes the nose.
 
+**A fourth review** ranked the six otherwise than the third had: the sleeping face highest, and the fitting room and
+the open eyes a class lower than before, with little changed in those two between the passes but creases and a
+shade on the floor. The class a reviewer gives is a coarse measure and moves from one reviewer to the next; what
+each names is what is used. This one named cloth and surfaces again (clothes with no seam, cuff or weave, and folds
+too evenly spaced; walls and a floor of one flat colour), then the hair (a hard outline, now that single hairs are
+gone from it, and a hairline in specks), then light that does not tie the sleeper to the room (a band and a pillow
+burnt white in the moon's patch, nothing given back from the pillow to the jaw, eye sockets too dark). After it:
+
+- The eyes are looked at through a lens three times as long as the room's own, from across the room. From an arm's
+  length a face was all nose.
+- Folds are unevenly spaced along a limb.
+- The moon is paler: under a bluer one a blue top was more vivid by night than by day.
+- Less of a lamp shows through an ear, the band's cloth is a darker stone, and the lamp behind the sitter stands
+  behind, where it no longer catches the side of the nose.
+
+Named four times and not yet done: cloth's outline, seams and weave seen from across a room; bedding with no
+crease; the sitter's pose; a hairline that thins through single hairs; a pale pillow burnt white where the lens is
+opened for a dark face in the moon's patch.
+
 **Why this way.** Whoever made a picture knows what it is meant to show and sees that. Someone who does not, sees
 what is there.
 
