@@ -9,6 +9,7 @@
 //
 //   npm run soak              a minute of a night
 //   npm run soak -- --long    ten minutes of one
+//   npm run soak -- --plain   with plain controls, and no glass: what the glass costs is the difference
 //   HEADLESS=1 npm run soak
 //
 // It prints a table of PASS and FAIL, and exits with 1 on any FAIL.
@@ -19,15 +20,20 @@ import { preview } from 'vite';
 
 /** A frame every sixtieth of a second has this long, in milliseconds. */
 const BUDGET = 1000 / 60;
-/** A frame is in time that comes no later than this after the one before it, and is dropped if it comes this late. Milliseconds. */
-const IN_TIME = 17.3;
+/**
+ * A frame is in time that comes at the screen's next refresh, and is dropped if it comes at the
+ * one after or later. The browser's own count of when a frame began wanders a millisecond or two
+ * about a sixtieth of a second, so a frame is not held to 16.7 ms to the hair: one that missed
+ * its refresh comes twice that after the one before, and there is nothing between. Milliseconds.
+ */
+const IN_TIME = 20;
 const DROPPED = 1.5 * BUDGET;
 /** What is asked of a night that plays. */
 const TARGET = { inTime: 0.95, dropped: 0.01, longest: 50 };
 /** The fewest device pixels the bedroom is drawn with for one CSS pixel: the floor of its picture. */
 const FLOOR = 1;
 
-const { values } = parseArgs({ options: { long: { type: 'boolean', default: false } } });
+const { values } = parseArgs({ options: { long: { type: 'boolean', default: false }, plain: { type: 'boolean', default: false } } });
 const seconds = values.long ? 600 : 60;
 
 const server = await preview({ root: 'app', preview: { port: 0, strictPort: false }, logLevel: 'silent' });
@@ -40,6 +46,8 @@ const browser = await chromium.launch({
 let failed = false;
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  // Plain controls are a visitor's choice in Settings, kept by the page: here it is made for them.
+  if (values.plain) await page.addInitScript(() => localStorage.setItem('remulator:plain-controls', 'on'));
   await page.goto(origin);
   await page.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
   const drawn = () => page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.framesDrawn);
@@ -63,7 +71,18 @@ try {
   await page.waitForTimeout(4000);
 
   const backend = await page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.backend);
-  console.log(`Drawn with ${backend}. ${seconds} seconds of a night, played with its traces open.`);
+  console.log(
+    `Drawn with ${backend}. ${seconds} seconds of a night, played with its traces open${values.plain ? ', and plain controls' : ''}.`
+  );
+  // What the page's own thread spends, by the browser's count of it: on everything, and on script alone.
+  const browserCounts = await page.context().newCDPSession(page);
+  await browserCounts.send('Performance.enable');
+  const spent = async () => {
+    const { metrics } = await browserCounts.send('Performance.getMetrics');
+    const of = (name) => metrics.find((metric) => metric.name === name)?.value ?? 0;
+    return { work: of('TaskDuration'), script: of('ScriptDuration'), layout: of('LayoutDuration') + of('RecalcStyleDuration') };
+  };
+  const before = await spent();
   const played = await page.evaluate(
     (seconds) =>
       new Promise((done) => {
@@ -89,12 +108,14 @@ try {
     seconds
   );
 
+  const after = await spent();
+
   // Paused, and left to come to rest: what is drawn after that is drawn for nothing.
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.waitForTimeout(3000);
-  const before = await drawn();
+  const rested = await drawn();
   await page.waitForTimeout(3000);
-  const still = (await drawn()) - before;
+  const still = (await drawn()) - rested;
 
   const frames = played.gaps.length;
   const inTime = played.gaps.filter((gap) => gap <= IN_TIME).length / frames;
@@ -103,7 +124,7 @@ try {
   const sorted = [...played.gaps].sort((a, b) => a - b);
   const rows = [
     [
-      'Frames in time (no more than 17.3 ms apart)',
+      'Frames in time (at the next refresh: no more than 20 ms apart)',
       `${(100 * inTime).toFixed(1)} %`,
       `at least ${100 * TARGET.inTime} %`,
       inTime >= TARGET.inTime
@@ -130,6 +151,10 @@ try {
   }
   console.log(
     `  ${frames} frames of the page, ${played.drew} of them drawn by the stage; the middle one came ${sorted[Math.floor(frames / 2)].toFixed(1)} ms after the one before, and one in a hundred ${sorted[Math.floor(frames * 0.99)].toFixed(1)} ms or more.`
+  );
+  const each = (seconds) => ((1000 * seconds) / frames).toFixed(1);
+  console.log(
+    `  The page's own thread worked ${each(after.work - before.work)} ms for each frame: ${each(after.script - before.script)} ms of it script, ${each(after.layout - before.layout)} ms laying the page out.`
   );
 } finally {
   await browser.close();
