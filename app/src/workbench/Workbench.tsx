@@ -32,7 +32,7 @@ import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
 import { clockSeconds, clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
 import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
-import { askFor, lookFrom, showBody, showClock, wearBand } from '@/stage/asked';
+import { askFor, lookFrom, showBody, showClock, tellContact, wearBand } from '@/stage/asked';
 import { VIEWS, roomOf, type Room, type View } from '@/stage/framing';
 import { nextStart } from '@/transport/ribbon';
 import { Transport } from '@/transport/Transport';
@@ -620,6 +620,11 @@ function NightDeck({
       return channel;
     });
   }, [device, view, lens, from]);
+  // The band on the sleeper's head is marked the same way: each electrode by how it touches the head as the page begins.
+  useEffect(() => {
+    if (own) tellContact(Object.fromEntries(view.contact(lens, from).map((one) => [one.place, one.state])));
+  }, [own, view, lens, from]);
+  useEffect(() => () => tellContact(null), []);
   const beside = useMemo(
     () =>
       reference && {
