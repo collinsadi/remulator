@@ -31,6 +31,8 @@ export interface Shown {
   faces: Record<string, number>;
   /** How far the face is flushed, from 0 to 1. */
   flush: number;
+  /** How far a limb is moved, from 0 to 1: a leg drawn up under the duvet. */
+  limb: number;
   /** Where the eyes look, in degrees: to the sleeper's left, and up. */
   gaze: [left: number, up: number];
   /** How the head is turned on the neck, in degrees: to the sleeper's left, up, and tilted toward the left shoulder. */
@@ -46,6 +48,7 @@ export const AWAKE: Shown = {
   belly: 0,
   faces: { lids_up: OPEN_LIDS },
   flush: 0,
+  limb: 0,
   gaze: [0, 0],
   turn: [0, 0, 0]
 };
@@ -80,6 +83,7 @@ export function shownFor(body: BodyState): Shown {
       twitch: within(body.facialTwitch)
     },
     flush: within(body.skinFlush),
+    limb: within(body.limbMovement),
     gaze: [-right, up],
     // The engine has the head's turn to the sleeper's left, its nod downward, and its tilt toward the left shoulder.
     turn: [body.head[0], -body.head[1], body.head[2]]
@@ -93,6 +97,7 @@ export function sameShown(one: Shown, other: Shown): boolean {
     one.breath === other.breath &&
     one.belly === other.belly &&
     one.flush === other.flush &&
+    one.limb === other.limb &&
     one.gaze[0] === other.gaze[0] &&
     one.gaze[1] === other.gaze[1] &&
     one.turn[0] === other.turn[0] &&

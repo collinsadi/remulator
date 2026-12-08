@@ -13,7 +13,7 @@
 // between two of them would come through.
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { exp, float, mix, positionLocal, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { exp, float, mix, positionLocal, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { clothOf } from './cloth';
 
 /** How far the deepest breath lifts the duvet over the chest, and how far from the chest the lift reaches. Metres. */
@@ -30,6 +30,12 @@ export const PIECES = 16;
 /** How far over a piece the duvet is held, in metres, and how steeply it falls away to either side of it. */
 const OVER = 0.045;
 const FALLS = 0.8;
+/**
+ * How far to either side of a piece the duvet is held up by it in full, and how far off it is no
+ * longer held up by it at all. A cloth that is lifted in its middle is drawn in at its edges, and
+ * not lifted off the bed there: its hem stays where it lay.
+ */
+const HELD = { whole: 0.3, none: 0.55 };
 
 /** A piece of a sleeper, as the duvet is held up by it: a limb from one joint to the next, and how thick it is. Metres, in the bed's axes. */
 export interface Piece {
@@ -133,16 +139,23 @@ export async function loadBed(address: string, manager?: THREE.LoadingManager, r
       );
     if (mesh.name === 'duvet') {
       // Over each piece the cloth is a ridge along it, highest over its middle line and falling
-      // away to either side. The cloth lies where it lies, or on the highest ridge if that is higher.
-      let ridge: THREE.Node<'float'> = float(BELOW);
+      // away to either side. The cloth lies where it lies, or is lifted to the highest ridge if
+      // that is higher: by all of the difference near the piece, and by none of it far to the side.
+      let rise: THREE.Node<'float'> = float(0);
       for (const piece of under) {
         const along = piece.to.xz.sub(piece.from.xz);
         const share = positionLocal.xz.sub(piece.from.xz).dot(along).div(along.dot(along).max(1e-6)).clamp(0, 1);
         const nearest = mix(piece.from, piece.to, share);
         const aside = positionLocal.xz.sub(nearest.xz).length();
-        ridge = ridge.max(nearest.y.add(piece.radius).add(OVER).sub(aside.mul(FALLS)));
+        const ridge = nearest.y.add(piece.radius).add(OVER).sub(aside.mul(FALLS));
+        rise = rise.max(
+          ridge
+            .sub(positionLocal.y)
+            .max(0)
+            .mul(float(1).sub(smoothstep(HELD.whole, HELD.none, aside)))
+        );
       }
-      const high = mix(positionLocal.y, positionLocal.y.max(ridge), held);
+      const high = positionLocal.y.add(rise.mul(held));
       // Most over the chest, and less the further from it: a breath is a low swell, and has no edge.
       const from = positionLocal.xz.sub(chest);
       const swell = lift.mul(

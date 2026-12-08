@@ -54,6 +54,8 @@ const TURNS_IN = 1.5;
 const DIP = { out: 0.7, dark: 0.1, back: 0.9 };
 /** How closely the chest that is drawn follows the breath it is told, in seconds. */
 const BREATHES_IN = 0.12;
+/** How closely a leg that is drawn up follows what it is told, in seconds: a limb moves over a moment. */
+const STIRS_IN = 0.3;
 /**
  * How closely the bedroom's light follows the clock, in seconds: a lamp put out, or a playhead
  * dragged to dawn, is seen to change and not to cut. Nineteen parts in twenty of a change are
@@ -483,6 +485,10 @@ export async function createStage({
   let belly = 0;
   let bellyTo = 0;
   let eased = 0;
+  // How far a leg is drawn up, and how far it is to be: a limb moves over a moment, and not at once.
+  let limb = 0;
+  let limbTo = 0;
+  let drawn = 0;
 
   /** How far the hour the room is lit for is from the hour it is told, the short way round the day, and its lamp from where it is to be. */
   const behind = (): [hours: number, lamp: number] => {
@@ -544,6 +550,8 @@ export async function createStage({
     breath = breathTo;
     belly = bellyTo;
     sleeper?.setBreath(breath, belly);
+    limb = limbTo;
+    sleeper?.setLimb(limb);
     // The bedroom is drawn with fewer device pixels than the fitting room: see the tiers.
     resize();
     light();
@@ -683,6 +691,15 @@ export async function createStage({
       eased = breath === breathTo && belly === bellyTo ? 0 : now;
       sleeper?.setBreath(breath, belly);
     }
+    // A leg is drawn up, and let down again, over a moment.
+    const stirring = limb !== limbTo;
+    if (stirring) {
+      const passed = drawn ? Math.min(0.1, (now - drawn) / 1000) : 1 / 60;
+      limb += (limbTo - limb) * (1 - Math.exp(-passed / STIRS_IN));
+      if (Math.abs(limbTo - limb) < 0.004) limb = limbTo;
+      drawn = limb === limbTo ? 0 : now;
+      sleeper?.setLimb(limb);
+    }
     // The camera on its way: it closes most of what is left of the distance in each fraction of a second, and so comes to rest.
     const travelling = framed !== framing || carried !== orbit.round;
     if (travelling) {
@@ -701,10 +718,18 @@ export async function createStage({
     // What moved in this frame is seen to move from one frame to the next, unless it was only the
     // sleeper's breath and body, the room's slow lamp and the hour.
     const quick =
-      rough || travelling || dipping || roll !== null || settling !== 0 || through !== sought || (moving && advanceExtras !== undefined);
+      rough ||
+      travelling ||
+      dipping ||
+      stirring ||
+      roll !== null ||
+      settling !== 0 ||
+      through !== sought ||
+      (moving && advanceExtras !== undefined);
     rough = false;
     draw(quick);
-    if (framed !== framing || carried !== orbit.round || dip || roll || settling || through !== (seeThrough ? 1 : 0)) schedule();
+    if (framed !== framing || carried !== orbit.round || dip || roll || settling || limb !== limbTo || through !== (seeThrough ? 1 : 0))
+      schedule();
     else if (moving || breath !== breathTo || belly !== bellyTo || lighting()) schedule(true);
   }
 
@@ -793,6 +818,7 @@ export async function createStage({
       shown = next;
       breathTo = next?.breath ?? 0;
       bellyTo = next?.belly ?? 0;
+      limbTo = next?.limb ?? 0;
       want(next?.pose ?? 'upright');
       if (!sleeper) return;
       tell(sleeper);

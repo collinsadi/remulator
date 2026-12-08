@@ -111,6 +111,7 @@ sleeper.setTurn(...shot.turn, shot.tilt);
 sleeper.setGaze(...shot.gaze);
 sleeper.setBreath(...shot.breath);
 sleeper.setFlush(shot.flush);
+sleeper.setLimb(shot.limb);
 
 // A node may carry words to be read beside it, and the point it is to be turned about: a contact
 // sheet names each of its heads so. Such a node is turned in place as the shot turns a head, and

@@ -57,6 +57,20 @@ const UNDER_DUVET: readonly (readonly [from: string, to: string, radius: number,
       ] as const
   )
 ];
+/**
+ * A limb that moves in sleep: one leg is drawn up. Its thigh goes so much of the way from where
+ * it lies to where it is when the sleeper sits, and its knee bends twice as far, so that the foot
+ * stays on the bed. The joints that do it, with `S` for the side (the leg that lies uppermost, or
+ * the left of one who lies on their back or their front), and how many times that share each goes.
+ */
+const DRAWN_UP = 0.3;
+const LEG = [
+  ['upperleg01_S', 1],
+  ['lowerleg01_S', 2]
+] as const;
+/** The pose a leg is drawn up toward, and the pose in which the left leg lies under the right. */
+const SITS = 'upright';
+const ON_THE_LEFT = 'left';
 /** Over what share of a turn the duvet comes to be held up by the sleeper, and over what share at its end it settles again. */
 const TAKES_UP = 0.15;
 
@@ -159,6 +173,8 @@ export interface Sleeper {
   setTurn(left: number, up: number, tilt?: number): void;
   /** How far the face is flushed, from 0 to 1: more blood shows where a face flushes. */
   setFlush(full: number): void;
+  /** How far a limb is moved, from 0 to 1: one who lies draws a leg up, and the duvet rises over it. */
+  setLimb(moved: number): void;
   /** Turns both eyes, in degrees: to the sleeper's left, and up. */
   setGaze(left: number, up: number): void;
   /** Gives the head its hair, or none. Brows and lashes stay. */
@@ -529,6 +545,9 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
   }
 
   let pose: Pose | null = null;
+  // The name of the pose, and how far a leg is drawn up in it, from 0 to 1.
+  let lying: string | null = null;
+  let limb = 0;
   // A second pose, and how far the sleeper is on the way to it.
   let other: Pose | null = null;
   let share = 0;
@@ -566,6 +585,13 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       place.set(...pose.move);
       if (other && share > 0) place.lerp(axis.set(...other.move), share);
       joints.get('root')?.position.add(place);
+      // A limb that moves: the uppermost leg is drawn up, part of the way to where it is when the sleeper sits.
+      const sits = poses[SITS];
+      if (limb > 0 && sits && pose !== sits)
+        for (const [part, times] of LEG) {
+          const name = part.replace('_S', lying === ON_THE_LEFT ? '_R' : '_L');
+          joints.get(name)?.quaternion.slerp(turnOf(sits, name, further), Math.min(1, times * DRAWN_UP * limb));
+        }
     }
     // What is worn creases as far as each joint under it is now turned from its rest.
     for (const [name, told] of bent) {
@@ -580,11 +606,11 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     lift();
   };
   // The pieces of the sleeper a duvet is held up by, where the file has the joints of each.
-  const pieces: (Piece & { ends: [THREE.Object3D, THREE.Object3D]; beyond: readonly [number, number, number] })[] = [];
+  const pieces: (Piece & { ends: [THREE.Object3D, THREE.Object3D]; beyond: readonly [number, number, number]; of: string })[] = [];
   const NO_FURTHER = [0, 0, 0] as const;
   for (const [from, to, radius, beyond = NO_FURTHER] of UNDER_DUVET) {
     const [one, next] = [joints.get(from), joints.get(to)];
-    if (one && next) pieces.push({ from: new THREE.Vector3(), to: new THREE.Vector3(), radius, ends: [one, next], beyond });
+    if (one && next) pieces.push({ from: new THREE.Vector3(), to: new THREE.Vector3(), radius, ends: [one, next], beyond, of: from });
   }
   /** The duvet is lifted over the chest, wherever the pose has put it, and held up by a sleeper who is on the way from one pose to another. */
   const lift = (): void => {
@@ -596,13 +622,16 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     bed.setBreath(breath, [place.x, place.z]);
     // Lying still, the duvet has the shape that was made for the pose. On the way between two it has neither.
     const turning = other ? Math.max(0, Math.min(1, share / TAKES_UP, (1 - share) / TAKES_UP)) : 0;
-    if (turning > 0)
-      for (const piece of pieces) {
-        bed.scene.worldToLocal(piece.ends[0].getWorldPosition(piece.from));
-        // A joint has no turn at rest: what lies beyond it at rest lies beyond it wherever it has turned to.
-        bed.scene.worldToLocal(piece.ends[1].localToWorld(piece.to.set(...piece.beyond)));
-      }
-    bed.setUnder(pieces, turning);
+    // And where a leg is drawn up under it, the duvet lies over that leg as it now is, and keeps its shape everywhere else.
+    const stirring = Math.min(1, 2 * limb);
+    const leg = lying === ON_THE_LEFT ? '_R' : '_L';
+    const over = turning > 0 ? pieces : stirring > 0 ? pieces.filter((piece) => /leg|foot/.test(piece.of) && piece.of.endsWith(leg)) : [];
+    for (const piece of over) {
+      bed.scene.worldToLocal(piece.ends[0].getWorldPosition(piece.from));
+      // A joint has no turn at rest: what lies beyond it at rest lies beyond it wherever it has turned to.
+      bed.scene.worldToLocal(piece.ends[1].localToWorld(piece.to.set(...piece.beyond)));
+    }
+    bed.setUnder(over, Math.max(turning, stirring));
   };
 
   return {
@@ -619,6 +648,7 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     },
     setPose(name, toward, by = 0) {
       pose = name ? (poses[name] ?? null) : null;
+      lying = pose ? name : null;
       other = pose && toward ? (poses[toward] ?? null) : null;
       share = other ? Math.min(1, Math.max(0, by)) : 0;
       if (bed) bed.scene.visible = pose !== null && name !== null && bed.setPose(name, other ? toward : name, share);
@@ -648,6 +678,10 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     },
     setFlush(full) {
       flushFull.value = Math.min(1, Math.max(0, full));
+    },
+    setLimb(moved) {
+      limb = Math.min(1, Math.max(0, moved));
+      stand();
     },
     setGaze(left, up) {
       gaze = [left, up];

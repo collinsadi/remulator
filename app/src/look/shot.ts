@@ -26,6 +26,8 @@ export interface Shot {
   breath: readonly [chest: number, belly: number];
   /** How far the face is flushed, from 0 to 1. */
   flush: number;
+  /** How far a leg is drawn up, from 0 to 1. */
+  limb: number;
   /** The pose a whole sleeper is shown in, by its name in the file of poses beside the sleeper's own. At rest, if nothing is said. */
   pose: string | null;
   /**
@@ -82,6 +84,7 @@ export const FIRST_SHOT: Shot = {
   tilt: 0,
   breath: [0, 0],
   flush: 0,
+  limb: 0,
   pose: null,
   hair: 'cast',
   view: [28, 6, 0.62],
@@ -167,6 +170,7 @@ export function shotOf(search: string): Shot {
     tilt: numbers(asked.get('tilt'), 1)?.[0] ?? FIRST_SHOT.tilt,
     breath: (numbers(asked.get('breath'), 2) as [number, number] | null) ?? FIRST_SHOT.breath,
     flush: numbers(asked.get('flush'), 1)?.[0] ?? FIRST_SHOT.flush,
+    limb: numbers(asked.get('limb'), 1)?.[0] ?? FIRST_SHOT.limb,
     pose: /^[a-z]+$/.test(asked.get('pose') ?? '') ? asked.get('pose') : null,
     hair: hairOf(asked.get('hair')),
     view: (numbers(asked.get('view'), 3) as [number, number, number] | null) ?? FIRST_SHOT.view,

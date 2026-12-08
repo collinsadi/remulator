@@ -82,6 +82,9 @@ describe('what a sleeper is told for what the body is doing', () => {
       0, 0.4, 1
     ]);
     expect(sameShown(shownFor(awake), shownFor({ ...awake, skinFlush: 0.1 }))).toBe(false);
+    // A limb moves as far as the engine has it moving.
+    expect([shownFor(awake).limb, shownFor({ ...awake, limbMovement: 1 }).limb]).toEqual([0, 1]);
+    expect(sameShown(shownFor(awake), shownFor({ ...awake, limbMovement: 0.5 }))).toBe(false);
     // What the stage of sleep is called asks nothing of the sleeper.
     expect(sameShown(shownFor(awake), shownFor({ ...awake, stage: 'N2' }))).toBe(true);
     expect(sameShown(shownFor(awake), shownFor({ ...awake, eyesOpen: 0.99 }))).toBe(false);
