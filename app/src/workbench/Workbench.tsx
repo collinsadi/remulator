@@ -320,7 +320,11 @@ export default function Workbench() {
 
   return (
     <>
-      <div className="absolute top-0 right-0 z-10 flex max-w-full flex-wrap items-center justify-end gap-2.5 p-5">
+      {/* What the row holds takes a press; the room about it is the scene's, which a hand can turn. */}
+      <div
+        className="pointer-events-none absolute top-0 right-0 z-10 flex max-w-full flex-wrap items-center justify-end gap-2.5 p-5 *:pointer-events-auto"
+        data-bar=""
+      >
         <Arriving />
         {/* What is seen inside the head is a model, and says so for as long as it is looked at. */}
         {inside && phase !== 'sleeper' && (
@@ -359,6 +363,8 @@ export default function Workbench() {
             data-action="compare"
             aria-pressed={compare}
             onClick={() => setCompare(!compare)}
+            // A phone is a viewer: its row has room for five, and the rest are a search away.
+            className="max-sm:hidden"
           >
             <Icon as={Layers2} />
           </SceneGlassButton>
@@ -381,6 +387,7 @@ export default function Workbench() {
             data-action="sites"
             aria-pressed={through}
             onClick={() => setThrough(!through)}
+            className={phase === 'night' ? 'max-sm:hidden' : undefined}
           >
             <Icon as={ScanFace} />
           </SceneGlassButton>

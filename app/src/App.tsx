@@ -10,9 +10,10 @@ export function App() {
     <main className="relative h-dvh w-full overflow-hidden bg-screen">
       <StageView seated />
       {/* As high as the row of buttons across from it, so that the name and the buttons stand on one line. */}
-      <header className="absolute top-0 left-0 z-10 flex h-[88px] items-center gap-3 px-5">
+      <header className="absolute top-0 left-0 z-10 flex h-[88px] items-center gap-3 px-5" data-page-name="">
         <DuetMark />
-        <span className="text-lead font-medium text-fg">Remulator</span>
+        {/* In a window as narrow as a phone the row of buttons needs the room: the mark stands for the name, which is still read out. */}
+        <span className="text-lead font-medium text-fg max-sm:sr-only">Remulator</span>
       </header>
       <Suspense fallback={null}>
         <Workbench />

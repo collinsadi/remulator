@@ -162,8 +162,15 @@ async function everyScreen(page, label) {
   await page.keyboard.press('Escape');
   await page.locator('[data-palette]').waitFor({ state: 'detached' });
 
+  // In a window as narrow as a phone the row of buttons has no room for this one: it is a search away.
   const compare = page.getByRole('button', { name: 'Compare with the sleep laboratory' });
-  await compare.click();
+  if (await compare.isVisible()) await compare.click();
+  else {
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.locator('[data-palette]').waitFor();
+    await page.locator('[data-palette] [role="option"][data-action="compare"]').click();
+    await page.locator('[data-palette]').waitFor({ state: 'detached' });
+  }
   await page.locator('[data-trace-deck][data-ready]').waitFor();
   await check(page, at('the night beside the laboratory'));
 }
