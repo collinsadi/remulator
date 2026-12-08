@@ -42,20 +42,21 @@ const browser = await chromium.launch({
 });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 /**
- * A visitor who has already answered the one question of a first visit, as someone new to sleep
- * recordings, and has turned single keys on: every page but the first is opened as theirs, so
- * that each step begins where it began before there was a question.
+ * A visitor who has already answered the one question of a first visit. Every page but the
+ * first is opened as theirs, so that each step begins where it is about. Left to itself the
+ * answer is a beginner's, who has turned single keys on: the three steps of a first night are a
+ * beginner's. Where a step needs everything in reach, it is an expert's.
  */
-async function visitor(options) {
+async function visitor(options, level = 'beginner') {
   const theirs = await browser.newContext(options);
-  await theirs.addInitScript(() => {
+  await theirs.addInitScript((level) => {
     try {
-      localStorage.setItem('remulator:level', 'beginner');
-      localStorage.setItem('remulator:single-keys', 'on');
+      localStorage.setItem('remulator:level', level);
+      if (level === 'beginner') localStorage.setItem('remulator:single-keys', 'on');
     } catch {
       // A page that keeps nothing asks its question: no step opens one.
     }
-  });
+  }, level);
   return theirs;
 }
 const page = await context.newPage();
@@ -74,6 +75,26 @@ async function step(name, run) {
 }
 
 const stage = (target = page) => target.locator('[data-stage]');
+/** The buttons along the top of the page, in their order: each by what it does. */
+const barOf = (target = page) =>
+  target.evaluate(() =>
+    [...document.querySelectorAll('[data-bar] [data-action], [data-bar] [data-palette-button]')]
+      .filter((button) => button.getClientRects().length > 0)
+      .map((button) => button.getAttribute('data-action') ?? 'search')
+  );
+/** Does an action from the search: two presses, with its name typed between them. */
+async function search(typed, target = page) {
+  await target.keyboard.press('ControlOrMeta+k');
+  await target.locator('[data-palette]').waitFor();
+  await target.keyboard.type(typed);
+  await target.keyboard.press('Enter');
+  await target.locator('[data-palette]').waitFor({ state: 'detached' });
+}
+/** Opens the "More" of a sheet, if it is not open already: an expert finds it open. */
+async function unfolded(sheet) {
+  const more = sheet.getByRole('button', { name: 'More' });
+  if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+}
 const stageInfo = () =>
   page.evaluate(() => {
     const made = document.querySelector('[data-stage] canvas[data-own-context]').stage;
@@ -205,17 +226,15 @@ try {
     await page.locator('[data-first-night="sleeper"]').waitFor();
     assert.equal(await card.count(), 0);
     assert.equal(await page.evaluate(() => localStorage.getItem('remulator:level')), 'beginner');
-    // A beginner's single keys are off until they are turned on: Settings says so, with the level it goes with.
+    // A beginner's single keys are off until they are turned on: Settings says so, with the level they go with.
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const settings = page.getByRole('dialog', { name: 'Settings' });
     assert.equal(await settings.getByRole('radio', { name: 'Beginner' }).getAttribute('aria-checked'), 'true');
     const keys = settings.getByRole('switch', { name: 'Single keys' });
     assert.equal(await keys.getAttribute('aria-checked'), 'false');
-    // They are turned on there, for the steps that press them.
-    await keys.click();
-    assert.equal(await keys.getAttribute('aria-checked'), 'true');
     await page.keyboard.press('Escape');
     await settings.waitFor({ state: 'detached' });
+    await page.locator('[data-first-night="sleeper"]').waitFor();
   });
 
   await step('A first visit picks a sleeper, who sits in the fitting room', async () => {
@@ -421,20 +440,29 @@ try {
     await page.mouse.dblclick(200, 150);
     assert.deepEqual((await stageInfo()).showing.turned, turnedBefore);
 
-    // The head can be looked through: the hair gives way, the band is drawn faint, and the standard sites are on the scalp.
+    // A beginner's fitting room: the band's own rows with nothing beside them, and four buttons along the top.
+    const rows = await page.locator('[data-trace-deck] canvas').getAttribute('aria-label');
+    assert.match(rows, /the 4 channels of the device \(Forehead band, 4 channels\)/);
+    assert.doesNotMatch(rows, /for comparison/);
+    assert.deepEqual(await barOf(), ['look', 'inside', 'search', 'settings']);
+    // A letter pressed by mistake does nothing: a beginner's single keys are off.
+    await page.keyboard.press('x');
+    assert.equal((await stageInfo()).showing.through, false);
+    // The rest is a search away. The head can be looked through: the hair gives way, the band is drawn faint, and
+    // the standard sites are on the scalp. What was asked for joins the row, where it is turned off again.
+    await search('standard sites');
     const sites = page.locator('[data-action="sites"]');
-    assert.equal(await sites.getAttribute('aria-pressed'), 'false');
-    await sites.click();
+    await sites.waitFor();
     assert.equal(await sites.getAttribute('aria-pressed'), 'true');
     assert.equal((await stageInfo()).showing.through, true);
     if (shots) {
       await page.waitForTimeout(1500);
       await page.screenshot({ path: `${shots}/fitting-sites.png` });
     }
-    // The key does what the button does.
-    await page.keyboard.press('x');
+    await sites.click();
     assert.equal(await sites.getAttribute('aria-pressed'), 'false');
     assert.equal((await stageInfo()).showing.through, false);
+    assert.deepEqual(await barOf(), ['look', 'sites', 'inside', 'search', 'settings']);
     await look.click();
     await look.click();
     await page.locator('[data-action="look"][data-looking="seated"]').waitFor();
@@ -490,7 +518,7 @@ try {
       }
       if (moment === 'deep')
         await page.waitForFunction(() =>
-          /N3$/.test(document.querySelector('[data-transport] [role="slider"]').getAttribute('aria-valuetext'))
+          /Deep sleep \(N3\)$/.test(document.querySelector('[data-transport] [role="slider"]').getAttribute('aria-valuetext'))
         );
       if (moment === 'rem') {
         // The caption speaks of the eyes: the camera goes to the face.
@@ -501,7 +529,7 @@ try {
         }
         // The caption comes a few seconds before the eyes first dart: the stage is REM by then or about to be.
         await page.waitForFunction(
-          () => /REM$/.test(document.querySelector('[data-transport] [role="slider"]').getAttribute('aria-valuetext')),
+          () => /REM sleep \(R\)$/.test(document.querySelector('[data-transport] [role="slider"]').getAttribute('aria-valuetext')),
           null,
           {
             timeout: 20_000
@@ -513,7 +541,8 @@ try {
     assert.deepEqual(seen.slice(0, 2), ['lights-out', 'sleep']);
     for (const moment of ['k-complex', 'spindle', 'deep', 'rem'])
       assert.ok(seen.includes(moment), `the guide never reached ${moment}: ${seen}`);
-    assert.match(await stage(), /REM$/);
+    // A beginner is told the stage in words, with its letter after.
+    assert.match(await stage(), /, REM sleep \(R\)$/);
     // Back is a step back; leaving it ends it for good.
     await guide.getByRole('button', { name: 'Back' }).click();
     assert.equal(await at(), seen.at(-2));
@@ -539,6 +568,142 @@ try {
     for (let i = 0; i < 6 && !/^Speed: 1 times/.test(await speed.getAttribute('aria-label')); i += 1) await speed.click();
     await page.locator('[data-transport] [role="slider"]').focus();
     await page.keyboard.press('Home');
+  });
+
+  await step('A beginner’s night is in plain words, and the laboratory’s are one press further', async () => {
+    const slider = page.locator('[data-transport] [role="slider"]');
+    // A stage is said in words, with its letter after: beside the clock, and to a reader that speaks.
+    const said = page.locator('[data-stage-said]');
+    assert.equal(await said.getAttribute('data-stage-said'), 'words');
+    assert.match(await said.textContent(), /Awake \(W\)$/);
+    assert.match(await slider.getAttribute('aria-valuetext'), /, Awake \(W\)$/);
+    // The line over the traces says what is happening. "Why this stage?" gives the rule it was scored by, and the
+    // same press gives the plain words back.
+    const line = page.locator('[data-epoch-rule]');
+    assert.equal(await line.getAttribute('data-said'), 'plain');
+    assert.match(
+      await line.textContent(),
+      /^Awake\. The relaxed rhythm of closed eyes, or eyes that blink and look about, fills most of these 30 seconds\./
+    );
+    await line.getByRole('button', { name: 'Why this stage?' }).click();
+    assert.equal(await line.getAttribute('data-said'), 'rule');
+    assert.match(await line.textContent(), /^Epoch 1 · W: /);
+    await line.getByRole('button', { name: 'In plain words' }).click();
+    assert.equal(await line.getAttribute('data-said'), 'plain');
+    if (shots) await page.screenshot({ path: `${shots}/beginner-night.png` });
+
+    // Over the traces: how tall they are and whether what happened is marked. The length of a page and which way
+    // is up are behind "More", and go back behind it.
+    const tool = (name) => page.locator(`[data-deck-tools] [data-action="${name}"]`);
+    assert.equal(await page.getByRole('group', { name: 'Height of the traces' }).isVisible(), true);
+    assert.equal(await tool('marks').isVisible(), true);
+    assert.equal(await tool('page').isVisible(), false);
+    assert.equal(await tool('polarity').isVisible(), false);
+    const more = tool('tools');
+    assert.equal(await more.getAttribute('aria-expanded'), 'false');
+    await more.click();
+    assert.equal(await more.getAttribute('aria-expanded'), 'true');
+    assert.equal(await tool('page').isVisible(), true);
+    assert.equal(await tool('polarity').isVisible(), true);
+    await more.click();
+    assert.equal(await tool('page').isVisible(), false);
+
+    // Along the top: the four a beginner is shown, and the standard sites, which were asked for in the fitting room.
+    assert.deepEqual(await barOf(), ['look', 'sites', 'inside', 'search', 'settings']);
+    // Comparing with the laboratory is a search away, and its button joins the row once it has been asked for.
+    await search('Compare with the sleep laboratory');
+    const compare = page.locator('[data-bar] [data-action="compare"]');
+    await compare.waitFor();
+    assert.equal(await compare.getAttribute('aria-pressed'), 'true');
+    await page.waitForFunction(() =>
+      /for comparison/.test(document.querySelector('[data-trace-deck] canvas')?.getAttribute('aria-label') ?? '')
+    );
+    await compare.click();
+    assert.equal(await compare.getAttribute('aria-pressed'), 'false');
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
+    // A link to the night is a search away too.
+    await search('Copy a link to this night');
+    await page.locator('[data-word]').waitFor();
+    await page.locator('[data-word]').getByRole('button', { name: 'Dismiss' }).click();
+
+    // The band's fit is three choices in words. Each sets the four numbers, which are behind "More" with each electrode's contact.
+    await page.getByRole('button', { name: 'Band', exact: true }).click();
+    const band = page.getByRole('dialog', { name: 'Band' });
+    await band.getByRole('radio', { name: 'How it is worn' }).click();
+    const fit = band.getByRole('radiogroup', { name: 'The fit' });
+    assert.deepEqual(await fit.getByRole('radio').allTextContents(), ['Worn well', 'A little loose', 'Worn badly']);
+    assert.equal(await fit.getByRole('radio', { name: 'Worn well' }).getAttribute('aria-checked'), 'true');
+    assert.equal(await band.getByRole('slider', { name: 'How tight' }).count(), 0);
+    await fit.getByRole('radio', { name: 'Worn badly' }).click();
+    await fit.getByRole('radio', { name: 'Worn badly', checked: true }).waitFor();
+    await band.getByRole('button', { name: 'More' }).click();
+    await band.getByRole('slider', { name: 'How tight' }).waitFor();
+    assert.match(await band.locator('[data-fit]').textContent(), /Loose.*12 mm.*8° back/s);
+    await band.locator('[data-contacts]').waitFor();
+    await fit.getByRole('radio', { name: 'Worn well' }).click();
+    await fit.getByRole('radio', { name: 'Worn well', checked: true }).waitFor();
+    assert.match(await band.locator('[data-fit]').textContent(), /As designed.*As designed.*As designed/s);
+    await page.keyboard.press('Escape');
+    await band.waitFor({ state: 'detached' });
+    await page.locator('[data-deck][aria-busy="false"]').waitFor();
+    await page.locator('[data-trace-deck][data-ready]').waitFor();
+
+    // The night's number is behind "More" in the Night sheet.
+    await page.getByRole('button', { name: 'Night', exact: true }).click();
+    const night = page.getByRole('dialog', { name: 'Night' });
+    assert.equal(await night.getByRole('button', { name: 'More' }).getAttribute('aria-expanded'), 'false');
+    assert.equal(await night.getByRole('spinbutton', { name: 'Night number' }).count(), 0);
+    await night.getByRole('button', { name: 'More' }).click();
+    await night.getByRole('spinbutton', { name: 'Night number' }).waitFor();
+    await page.keyboard.press('Escape');
+    await night.waitFor({ state: 'detached' });
+  });
+
+  await step('The level is changed in Settings, and an expert has the laboratory’s conventions and everything in reach', async () => {
+    // Nothing is asked again: the level is a row of Settings, and single keys go with it until they are set by hand.
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    await settings.getByRole('radio', { name: 'Expert' }).click();
+    await settings.getByRole('radio', { name: 'Expert', checked: true }).waitFor({ timeout: 5000 });
+    await settings.getByRole('switch', { name: 'Single keys', checked: true }).waitFor({ timeout: 5000 });
+    assert.equal(await page.evaluate(() => localStorage.getItem('remulator:level')), 'expert');
+    await page.keyboard.press('Escape');
+    await settings.waitFor({ state: 'detached' });
+    assert.equal(await page.locator('[data-first-night="level"]').count(), 0);
+
+    // The stage by its letter, and the line over the traces as the rule: with the plain words a press away.
+    const said = page.locator('[data-stage-said]');
+    assert.equal(await said.getAttribute('data-stage-said'), 'letters');
+    assert.match(await said.textContent(), /\dW$/);
+    assert.match(await page.locator('[data-transport] [role="slider"]').getAttribute('aria-valuetext'), /, W$/);
+    const line = page.locator('[data-epoch-rule]');
+    assert.equal(await line.getAttribute('data-said'), 'rule');
+    assert.match(await line.textContent(), /^Epoch 1 · W: /);
+    await line.getByRole('button', { name: 'In plain words' }).click();
+    assert.match(await line.textContent(), /^Awake\. /);
+    await line.getByRole('button', { name: 'Why this stage?' }).click();
+    assert.equal(await line.getAttribute('data-said'), 'rule');
+    // Every tool is over the traces, with nothing left to unfold; and every button is along the top.
+    const tool = (name) => page.locator(`[data-deck-tools] [data-action="${name}"]`);
+    for (const name of ['page', 'marks', 'polarity']) assert.equal(await tool(name).isVisible(), true, name);
+    assert.equal(await tool('tools').count(), 0);
+    assert.deepEqual(await barOf(), ['compare', 'look', 'sites', 'inside', 'link', 'search', 'settings']);
+    if (shots) await page.screenshot({ path: `${shots}/expert-night.png` });
+    // The sheets open whole: the night's number is among the Night sheet's rows, and the band's four numbers are in its second part.
+    await page.getByRole('button', { name: 'Night', exact: true }).click();
+    const night = page.getByRole('dialog', { name: 'Night' });
+    await night.getByRole('spinbutton', { name: 'Night number' }).waitFor();
+    assert.equal(await night.getByRole('button', { name: 'More' }).getAttribute('aria-expanded'), 'true');
+    await page.keyboard.press('Escape');
+    await night.waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'Band', exact: true }).click();
+    const band = page.getByRole('dialog', { name: 'Band' });
+    await band.getByRole('radio', { name: 'How it is worn' }).click();
+    await band.getByRole('slider', { name: 'How tight' }).waitFor();
+    await band.locator('[data-contacts]').waitFor();
+    assert.equal(await band.getByRole('radiogroup', { name: 'The fit' }).count(), 0);
+    await page.keyboard.press('Escape');
+    await band.waitFor({ state: 'detached' });
   });
 
   await step('Nothing is drawn in the bedroom while the night stands still', async () => {
@@ -691,7 +856,7 @@ try {
   await step('Next REM lands in REM, and the keyboard moves the playhead', async () => {
     await page.getByRole('button', { name: 'Next REM period' }).click();
     const slider = page.locator('[data-transport] [role="slider"]');
-    assert.match(await slider.getAttribute('aria-valuetext'), /REM$/);
+    assert.match(await slider.getAttribute('aria-valuetext'), /, R$/);
     const before = Number(await slider.getAttribute('aria-valuenow'));
     await slider.focus();
     await page.keyboard.press('ArrowRight');
@@ -727,7 +892,7 @@ try {
     await opener.click();
     const sheet = page.getByRole('dialog', { name: 'Sleeper' });
     await sheet.waitFor();
-    assert.equal(await sheet.getByRole('radio').count(), 6);
+    assert.equal(await sheet.locator('button[data-sleeper]').count(), 6);
     assert.equal(await sheet.locator('button[data-sleeper="sam"]').getAttribute('aria-checked'), 'true');
     if (shots) await page.screenshot({ path: `${shots}/sheet-sleeper.png` });
     await page.keyboard.press('Escape');
@@ -753,7 +918,7 @@ try {
     await page.getByRole('button', { name: 'Night', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Night' });
     await sheet.getByRole('button', { name: 'Make another' }).click();
-    await sheet.getByRole('button', { name: 'More' }).click();
+    await unfolded(sheet);
     if (shots) {
       // The sheet has grown in by now.
       await page.waitForTimeout(500);
@@ -1042,8 +1207,9 @@ try {
       device: await bench.getAttribute('data-device')
     };
 
-    // Someone else opens the link: no first visit to go through, and the same night to the pixel.
-    const other = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    // Someone else opens the link: no first visit to go through, and the same night to the pixel. (They are shown
+    // as much at first as whoever made it: a beginner's ribbon is a little shorter, for the stage's name in words.)
+    const other = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
     await other.goto(page.url());
     await other.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
     const theirs = other.locator('[data-workbench]');
@@ -1528,7 +1694,7 @@ try {
     const before = await drawn();
     await chosen.getByRole('button', { name: 'Settings' }).click();
     // It is set once and left: among what Settings keeps folded for a beginner.
-    await chosen.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'More' }).click();
+    await unfolded(chosen.getByRole('dialog', { name: 'Settings' }));
     const detail = chosen.getByRole('radiogroup', { name: 'The scene’s detail' });
     await detail.waitFor();
     // The sheet says what this computer was measured for, and shows it chosen.
@@ -1739,7 +1905,18 @@ try {
     await plain.context().close();
   });
 
-  await step('The first view of every sheet fits a small window, with five things to set or fewer', async () => {
+  await step('A beginner’s first view of every sheet fits a small window, with five things to set or fewer', async () => {
+    // The level is set from the search as well as in Settings. A beginner's sheets open folded; an expert's open whole.
+    const level = async (name) => {
+      await page.keyboard.press('ControlOrMeta+k');
+      await page.locator('[data-palette]').waitFor();
+      await page.keyboard.type(`Level: ${name}`);
+      await page.keyboard.press('Enter');
+      await page.locator('[data-palette]').waitFor({ state: 'detached' });
+      // The action is done once the palette has gone.
+      await page.waitForFunction((wanted) => localStorage.getItem('remulator:level') === wanted, name.toLowerCase(), { timeout: 5000 });
+    };
+    await level('Beginner');
     await page.setViewportSize({ width: 1280, height: 720 });
     for (const name of ['Sleeper', 'Band', 'Night', 'Settings']) {
       await page.getByRole('button', { name, exact: true }).click();
@@ -1764,6 +1941,14 @@ try {
       await page.keyboard.press('Escape');
       await sheet.waitFor({ state: 'detached' });
     }
+    // An expert has the rest in reach without a press: the same sheet opens with its "More" unfolded.
+    await level('Expert');
+    await page.getByRole('button', { name: 'Night', exact: true }).click();
+    const whole = page.getByRole('dialog', { name: 'Night' });
+    assert.equal(await whole.getByRole('button', { name: 'More' }).getAttribute('aria-expanded'), 'true');
+    await whole.getByRole('slider', { name: 'Sleep owed' }).waitFor();
+    await page.keyboard.press('Escape');
+    await whole.waitFor({ state: 'detached' });
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
@@ -1864,6 +2049,125 @@ try {
     await at('the night', { tall: 0.2, wide: 0.1 });
     if (shots) console.log(`\n    ${said.join('\n    ')}`);
     await sized.context().close();
+  });
+
+  await step('Someone who reads sleep recordings is shown the workbench at once, and the fitting room when they ask', async () => {
+    const theirs = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    theirs.on(
+      'console',
+      (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+    );
+    theirs.on('pageerror', (error) => problems.push(String(error)));
+    const showing = () => theirs.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing);
+    const rows = () => theirs.locator('[data-trace-deck] canvas').getAttribute('aria-label');
+    await theirs.goto(studio);
+    await theirs.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
+    await theirs.locator('button[data-level="expert"]').click();
+
+    // No steps and no guide: Sam, the forehead band, the ordinary night at lights-out, at rest.
+    const bench = theirs.locator('[data-workbench][data-phase="night"]');
+    await bench.waitFor({ timeout: 30_000 });
+    await theirs.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    assert.equal(await bench.getAttribute('data-sleeper'), 'sam');
+    assert.equal(await bench.getAttribute('data-device'), 'forehead-4');
+    assert.equal(await theirs.locator('[data-first-night], [data-guide]').count(), 0);
+    const slider = theirs.locator('[data-transport] [role="slider"]');
+    assert.equal(await slider.getAttribute('aria-valuenow'), '0');
+    await theirs.getByRole('button', { name: 'Play' }).waitFor();
+    assert.match(await slider.getAttribute('aria-valuetext'), /, W$/);
+    assert.match(await theirs.locator('[data-epoch-rule]').textContent(), /^Epoch 1 · W: /);
+    assert.deepEqual(await barOf(theirs), ['compare', 'look', 'sites', 'inside', 'link', 'search', 'settings']);
+    for (const name of ['page', 'marks', 'polarity'])
+      assert.equal(await theirs.locator(`[data-deck-tools] [data-action="${name}"]`).isVisible(), true, name);
+    await theirs.waitForFunction(
+      () => document.querySelector('[data-stage] canvas[data-own-context]')?.stage?.showing.room === 'bedroom',
+      null,
+      {
+        timeout: 30_000
+      }
+    );
+    if (shots) {
+      await theirs.waitForTimeout(1500);
+      await theirs.screenshot({ path: `${shots}/expert-first.png` });
+    }
+    // An expert's single keys are on from the first: R goes to the first REM period.
+    await theirs.keyboard.press('r');
+    await theirs.waitForFunction(() =>
+      /, R$/.test(document.querySelector('[data-transport] [role="slider"]').getAttribute('aria-valuetext'))
+    );
+    const left = await slider.getAttribute('aria-valuenow');
+    assert.ok(Number(left) > 3000, `the first REM period is at ${left} s`);
+
+    // The fitting room is a search away at any time: the same sleeper sits up, awake, with the band on.
+    await search('Go to the fitting room', theirs);
+    await theirs.locator('[data-workbench][data-phase="fitting"]').waitFor();
+    await theirs.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await theirs.waitForFunction(
+      () => {
+        const { room, pose } = document.querySelector('[data-stage] canvas[data-own-context]').stage.showing;
+        return room === 'studio' && pose === 'upright';
+      },
+      null,
+      { timeout: 15_000 }
+    );
+    // An expert's fitting room has the laboratory's rows beside the band's: the back of the head is where closing the eyes shows.
+    assert.match(await rows(), /Under them for comparison, 6 channels of a sleep laborator/);
+    // The head can be looked through: the hair gives way, the band is drawn faint, and the standard sites are on the scalp.
+    const sites = theirs.locator('[data-action="sites"]');
+    assert.equal(await sites.getAttribute('aria-pressed'), 'false');
+    await sites.click();
+    assert.equal(await sites.getAttribute('aria-pressed'), 'true');
+    assert.equal((await showing()).through, true);
+    // The key does what the button does.
+    await theirs.keyboard.press('x');
+    assert.equal(await sites.getAttribute('aria-pressed'), 'false');
+    assert.equal((await showing()).through, false);
+    // The sitter does what is asked, as on a first visit.
+    await theirs.getByRole('button', { name: 'Close your eyes' }).click();
+    await theirs.locator('[data-last-asked]').waitFor();
+    assert.match(await theirs.locator('[data-last-asked]').textContent(), /Sam closed their eyes\./);
+    if (shots) {
+      await theirs.waitForTimeout(2500);
+      await theirs.screenshot({ path: `${shots}/expert-fitting.png` });
+    }
+    // There is no first night to begin: the way out is back to the night, which is where it was left and at rest.
+    assert.equal(await theirs.getByRole('slider', { name: 'Slide to say good night' }).count(), 0);
+    await theirs.getByRole('slider', { name: 'Slide to go back to the night' }).focus();
+    await theirs.keyboard.press('End');
+    await bench.waitFor({ timeout: 15_000 });
+    await theirs.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    assert.equal(await slider.getAttribute('aria-valuenow'), left);
+    await theirs.getByRole('button', { name: 'Play' }).waitFor();
+    assert.equal(await theirs.locator('[data-guide]').count(), 0);
+    await theirs.waitForFunction(
+      () => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.room === 'bedroom',
+      null,
+      {
+        timeout: 15_000
+      }
+    );
+
+    // The Band sheet goes there too, from where a band's fit is set.
+    await theirs.getByRole('button', { name: 'Band', exact: true }).click();
+    const band = theirs.getByRole('dialog', { name: 'Band' });
+    await band.getByRole('radio', { name: 'How it is worn' }).click();
+    await band.locator('button[data-action="fitting-room"]').click();
+    await band.waitFor({ state: 'detached' });
+    await theirs.locator('[data-workbench][data-phase="fitting"]').waitFor();
+    await theirs.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await theirs.getByRole('slider', { name: 'Slide to go back to the night' }).focus();
+    await theirs.keyboard.press('End');
+    await bench.waitFor({ timeout: 15_000 });
+    await theirs.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    assert.equal(await slider.getAttribute('aria-valuenow'), left);
+
+    // The next visit asks nothing, and opens on the night as it was left.
+    await theirs.reload();
+    await bench.waitFor({ timeout: 30_000 });
+    await theirs.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    assert.equal(await theirs.locator('[data-first-night]').count(), 0);
+    assert.equal(await slider.getAttribute('aria-valuenow'), left);
+    await theirs.context().close();
   });
 
   await step('The page holds at three sizes', async () => {
