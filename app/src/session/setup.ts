@@ -109,6 +109,29 @@ export function withDevice(setup: Setup, deviceId: string): Setup {
 /** How far a band can be moved from where it was designed to sit: the least and the most of each part of its fit. */
 export const FIT_LIMITS = { heightMm: [0, 25], tiltDeg: [-12, 12], turnDeg: [-20, 20], tension: [0, 1] } as const;
 
+/**
+ * How a band is worn, in three words, for whoever does not want its four numbers: as it was
+ * designed to be; a little loose; and badly, which is loose, high on the head and tilted back.
+ * Each is the band in the size made for the head.
+ */
+export const WORN_AS = {
+  well: { heightMm: 0, tiltDeg: 0, turnDeg: 0, tension: 0.5 },
+  loose: { heightMm: 0, tiltDeg: 0, turnDeg: 0, tension: 0.25 },
+  badly: { heightMm: 12, tiltDeg: 8, turnDeg: 0, tension: 0.12 }
+} as const satisfies Record<string, Omit<FitState, 'size'>>;
+export type WornAs = keyof typeof WORN_AS;
+
+/** Which of the three ways a band is worn, if it is worn as one of them in the size `made` for the head. Nothing, if its numbers were set by hand to something else. */
+export function wornAs(fit: FitState, made: FitState['size']): WornAs | null {
+  const ways = Object.keys(WORN_AS) as WornAs[];
+  return (
+    ways.find(
+      (way) =>
+        fit.size === made && (['heightMm', 'tiltDeg', 'turnDeg', 'tension'] as const).every((part) => fit[part] === WORN_AS[way][part])
+    ) ?? null
+  );
+}
+
 /** A fit with every part of it inside what a band can do. */
 export function fitWithin(fit: FitState): FitState {
   const held = (value: number, [least, most]: readonly [number, number]): number => Math.min(most, Math.max(least, value));

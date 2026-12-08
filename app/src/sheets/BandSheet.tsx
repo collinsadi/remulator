@@ -5,8 +5,10 @@ import { CATALOGUE, deviceById, SIZES, sizeFor, type Device, type ElectrodeConta
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { GlassTabs } from '@/components/liquid-glass';
-import { FIT_LIMITS, withDevice, withFit, type Setup } from '@/session/setup';
+import { useFirst } from '@/session/levels';
+import { FIT_LIMITS, WORN_AS, withDevice, withFit, wornAs, type Setup, type WornAs } from '@/session/setup';
 import { PickRow, SliderRow } from '@/ui/controls';
+import { More } from '@/ui/More';
 import { radioKeys, radioStop } from '@/ui/radio-keys';
 import { Sheet } from '@/ui/Sheet';
 
@@ -38,6 +40,13 @@ const ELECTRODES: Readonly<Record<Device['electrode'], string>> = {
     'Dry, soft pins that reach between the hairs. They need some minutes to settle, and again each time the sleeper turns over; hair gets in their way less than it does with fabric.'
 };
 
+/** The three ways a band is worn, as a beginner is offered them. */
+const WAYS: readonly { value: WornAs; label: string }[] = [
+  { value: 'well', label: 'Worn well' },
+  { value: 'loose', label: 'A little loose' },
+  { value: 'badly', label: 'Worn badly' }
+];
+
 const STATE_WORDS: Readonly<Record<ElectrodeContact['state'], string>> = { good: 'Good', fair: 'Fair', poor: 'Poor', off: 'Off' };
 
 /** How tight a band is worn, in a word. */
@@ -54,6 +63,69 @@ export function BandSheet({ open, onClose, setup, onChange, contact }: BandSheet
   const { fit } = setup;
   const fits = sizeFor(setup.profile.headCircumferenceCm);
 
+  const fitAs = useFirst('fit');
+  // Each electrode's contact, and the four numbers of how the band is worn.
+  const details = (
+    <>
+      {contact && (
+        <div className="mt-3 mb-1 rounded-tile border border-line bg-tile p-3">
+          <h3 className="text-body font-medium text-fg">
+            Electrode contact at <span className="tabular-nums">{contact.at}</span>
+          </h3>
+          <ul className="mt-2 grid grid-cols-2 gap-x-5 gap-y-1 text-small sm:grid-cols-3" data-contacts="">
+            {contact.electrodes.map((one) => (
+              <li key={one.place} className="flex items-baseline justify-between gap-2 tabular-nums">
+                <span className="text-fg">{one.place}</span>
+                <span className={one.state === 'good' ? 'text-fg-2' : 'font-medium text-fg'}>
+                  {STATE_WORDS[one.state]} · {one.kohm >= 1000 ? `${(one.kohm / 1000).toFixed(1)} MΩ` : `${Math.round(one.kohm)} kΩ`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {worn && (
+        <div>
+          <PickRow
+            label="Size"
+            does={`A band made for a smaller head sits tighter. This head measures ${setup.profile.headCircumferenceCm} cm around: size ${fits} is made for it.`}
+            value={fit.size}
+            options={SIZES.map((size) => ({ value: size, label: size }))}
+            onChange={(size) => onChange(withFit(setup, { size }))}
+          />
+          <SliderRow
+            label="How tight"
+            does="A loose band touches the skin less well: more noise, more mains hum, and a line that wanders."
+            value={fit.tension}
+            shown={tightness(fit.tension)}
+            min={FIT_LIMITS.tension[0]}
+            max={FIT_LIMITS.tension[1]}
+            step={0.05}
+            onChange={(tension) => onChange(withFit(setup, { tension }))}
+          />
+          <SliderRow
+            label="Higher on the head"
+            does="Above its designed place, the electrodes of the forehead ride up into the hair."
+            value={fit.heightMm}
+            shown={fit.heightMm === 0 ? 'As designed' : `${fit.heightMm} mm`}
+            min={FIT_LIMITS.heightMm[0]}
+            max={FIT_LIMITS.heightMm[1]}
+            onChange={(heightMm) => onChange(withFit(setup, { heightMm }))}
+          />
+          <SliderRow
+            label="Tilted"
+            does="Tilted back, the front of the band rises toward the hair as its back slides down the head."
+            value={fit.tiltDeg}
+            shown={angle(fit.tiltDeg, 'back', 'forward')}
+            min={FIT_LIMITS.tiltDeg[0]}
+            max={FIT_LIMITS.tiltDeg[1]}
+            onChange={(tiltDeg) => onChange(withFit(setup, { tiltDeg }))}
+          />
+        </div>
+      )}
+    </>
+  );
   return (
     <Sheet
       open={open}
@@ -107,62 +179,22 @@ export function BandSheet({ open, onClose, setup, onChange, contact }: BandSheet
           <h3 className="text-body font-medium text-fg">{device.name}</h3>
           <p className="mt-1 mb-2 text-label text-fg-2">{ELECTRODES[device.electrode]}</p>
 
-          {contact && (
-            <div className="mt-3 mb-1 rounded-tile border border-line bg-tile p-3">
-              <h3 className="text-body font-medium text-fg">
-                Electrode contact at <span className="tabular-nums">{contact.at}</span>
-              </h3>
-              <ul className="mt-2 grid grid-cols-2 gap-x-5 gap-y-1 text-small sm:grid-cols-3" data-contacts="">
-                {contact.electrodes.map((one) => (
-                  <li key={one.place} className="flex items-baseline justify-between gap-2 tabular-nums">
-                    <span className="text-fg">{one.place}</span>
-                    <span className={one.state === 'good' ? 'text-fg-2' : 'font-medium text-fg'}>
-                      {STATE_WORDS[one.state]} · {one.kohm >= 1000 ? `${(one.kohm / 1000).toFixed(1)} MΩ` : `${Math.round(one.kohm)} kΩ`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {worn && (
-            <div>
-              <PickRow
-                label="Size"
-                does={`A band made for a smaller head sits tighter. This head measures ${setup.profile.headCircumferenceCm} cm around: size ${fits} is made for it.`}
-                value={fit.size}
-                options={SIZES.map((size) => ({ value: size, label: size }))}
-                onChange={(size) => onChange(withFit(setup, { size }))}
-              />
-              <SliderRow
-                label="How tight"
-                does="A loose band touches the skin less well: more noise, more mains hum, and a line that wanders."
-                value={fit.tension}
-                shown={tightness(fit.tension)}
-                min={FIT_LIMITS.tension[0]}
-                max={FIT_LIMITS.tension[1]}
-                step={0.05}
-                onChange={(tension) => onChange(withFit(setup, { tension }))}
-              />
-              <SliderRow
-                label="Higher on the head"
-                does="Above its designed place, the electrodes of the forehead ride up into the hair."
-                value={fit.heightMm}
-                shown={fit.heightMm === 0 ? 'As designed' : `${fit.heightMm} mm`}
-                min={FIT_LIMITS.heightMm[0]}
-                max={FIT_LIMITS.heightMm[1]}
-                onChange={(heightMm) => onChange(withFit(setup, { heightMm }))}
-              />
-              <SliderRow
-                label="Tilted"
-                does="Tilted back, the front of the band rises toward the hair as its back slides down the head."
-                value={fit.tiltDeg}
-                shown={angle(fit.tiltDeg, 'back', 'forward')}
-                min={FIT_LIMITS.tiltDeg[0]}
-                max={FIT_LIMITS.tiltDeg[1]}
-                onChange={(tiltDeg) => onChange(withFit(setup, { tiltDeg }))}
-              />
-            </div>
+          {/* A beginner is given three ways a band is worn, in words, and has its numbers and each electrode's contact under "More". An expert has them at once. */}
+          {fitAs === 'words' ? (
+            <>
+              {worn && (
+                <PickRow<WornAs>
+                  label="The fit"
+                  does="A band that is loose, or that sits high and tilted, touches the skin less well: the traces get noisier, and an electrode that lifts off goes flat."
+                  value={wornAs(fit, fits) ?? ('' as WornAs)}
+                  options={WAYS}
+                  onChange={(way) => onChange(withFit(setup, { size: fits, ...WORN_AS[way] }))}
+                />
+              )}
+              <More>{details}</More>
+            </>
+          ) : (
+            details
           )}
         </div>
       )}
