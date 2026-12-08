@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { sceneDrew } from './activity';
-import { fileOf, onAsked, onBand, onBody, onClock, onFree, onView } from './asked';
+import { fileOf, onAsked, onBand, onBody, onClock, onContact, onFree, onView } from './asked';
 import { handOn } from './hand';
+import { labelBand } from './labels';
 import type { Stage, StageOptions } from './stage';
 
 /** What the page shows behind everything: a still at once, then the live scene over it. */
@@ -30,6 +31,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
   const scene = useRef<HTMLDivElement>(null);
   const canvas = useRef<StageCanvas>(null);
   const copy = useRef<HTMLCanvasElement>(null);
+  const labels = useRef<HTMLDivElement>(null);
   const about = useId();
   const [showing, setShowing] = useState<Showing>('poster');
   // Once the live scene has fully come in, the still beneath it is no longer needed.
@@ -44,6 +46,8 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     let stopClock: (() => void) | undefined;
     let stopView: (() => void) | undefined;
     let stopBand: (() => void) | undefined;
+    let stopContact: (() => void) | undefined;
+    let stopLabels: (() => void) | undefined;
     let stopFree: (() => void) | undefined;
     let stopHand: (() => void) | undefined;
     let settle: ReturnType<typeof setTimeout> | undefined;
@@ -77,6 +81,9 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         stopClock = onClock((clock) => made.setClock(clock));
         stopView = onView((view) => made.setView(view));
         stopBand = onBand((band) => made.setBand(band));
+        // Each of the band's electrodes is marked by how it touches the head, and named where there is room.
+        stopContact = onContact((touching) => made.setContact(touching));
+        if (labels.current) stopLabels = labelBand(made, labels.current);
         stopBody = onBody((body) => made.setBody(body));
         const stop = made.onFrame(() => {
           stop();
@@ -107,6 +114,8 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       stopClock?.();
       stopView?.();
       stopBand?.();
+      stopContact?.();
+      stopLabels?.();
       stopFree?.();
       stopHand?.();
       stopCopy?.();
@@ -137,6 +146,8 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         data-glass-skip=""
         className={`absolute inset-0 size-full transition-opacity duration-700 ease-out-soft ${showing === 'live' ? 'opacity-100' : 'opacity-0'}`}
       />
+      {/* The names of the band's electrodes, by their marks. The trace deck and the Band sheet say the same to whoever cannot see them. */}
+      <div ref={labels} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" data-band-labels="" />
     </div>
   );
 }
