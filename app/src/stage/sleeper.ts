@@ -13,6 +13,8 @@ import { float, materialClearcoat, materialRoughness, mix, texture, uniform, uv 
 import { loadBed } from './bedding';
 import type { Bed, Piece } from './bedding';
 import { clothOf } from './cloth';
+import { CREASED_AT, RESTS, WAIST, creased, creasedBy, unbent } from './creases';
+import type { Bend, Bentness } from './creases';
 import type { EyeShape } from './cornea';
 import { eyesOf, lidEdges } from './eyes';
 import type { EyeShade } from './eyes';
@@ -235,6 +237,71 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
   const rest = new Map<THREE.Object3D, THREE.Vector3>();
   for (const joint of joints.values()) rest.set(joint, joint.position.clone());
 
+  // How far each joint that creases a garment is bent, from 0 to 1: told again whenever the sleeper is posed.
+  const bent = new Map<string, Bentness>();
+  const bentAt = (name: string): Bentness => {
+    const told = bent.get(name) ?? unbent();
+    bent.set(name, told);
+    return told;
+  };
+  /** Where a garment creases: at each joint of the list that it is skinned to, in the measure its own points are kept in. */
+  const bendsOf = (garment: THREE.SkinnedMesh): Bend[] => {
+    if (!garment.isSkinnedMesh) return [];
+    const at = (name: string): THREE.Vector3 | null => {
+      const index = garment.skeleton.bones.findIndex((bone) => bone.name === name);
+      if (index < 0) return null;
+      return new THREE.Vector3()
+        .setFromMatrixPosition(new THREE.Matrix4().copy(garment.skeleton.boneInverses[index]!).invert())
+        .applyMatrix4(garment.bindMatrixInverse);
+    };
+    /** A way across a limb: `toward`, with what of it lies along the limb taken out. */
+    const acrossLimb = (toward: readonly [number, number, number], along: THREE.Vector3): THREE.Vector3 => {
+      const way = new THREE.Vector3(...toward);
+      return way.addScaledVector(along, -way.dot(along)).normalize();
+    };
+    const bends: Bend[] = [];
+    const hips: THREE.Vector3[] = [];
+    for (const side of ['L', 'R']) {
+      for (const { joint, next, inside, ...crease } of CREASED_AT) {
+        const [name, from, to] = [joint.replace('_S', `_${side}`), at(joint.replace('_S', `_${side}`)), at(next.replace('_S', `_${side}`))];
+        if (!from || !to) continue;
+        const along = to.clone().sub(from).normalize();
+        if (joint.startsWith('upperleg')) hips.push(from);
+        bends.push({
+          ...crease,
+          at: from.toArray(),
+          along: along.toArray(),
+          inside: acrossLimb(inside, along).toArray(),
+          bent: bentAt(name)
+        });
+        // A trouser leg comes to rest above the foot, bent or not.
+        if (next.startsWith('foot'))
+          bends.push({
+            ...RESTS,
+            at: to.clone().addScaledVector(along, -RESTS.above).toArray(),
+            along: along.toArray(),
+            inside: acrossLimb([0, 0, 1], along).toArray(),
+            bent: float(1)
+          });
+      }
+    }
+    // The waist of one who sits is creased as far as the hips are bent.
+    if (hips.length === 2)
+      bends.push({
+        ...WAIST,
+        at: hips[0]!
+          .clone()
+          .add(hips[1]!)
+          .multiplyScalar(0.5)
+          .add(new THREE.Vector3(0, WAIST.above, 0))
+          .toArray(),
+        along: [0, 1, 0],
+        inside: [0, 0, 1],
+        bent: bentAt('waist')
+      });
+    return bends;
+  };
+
   // The head is the node that says how its eyes are shaped. Its skin is drawn by a material that
   // can be given steps of its own: the one the file gives it, as a node material.
   const lidEyes: [THREE.Object3D, LidEye][] = [];
@@ -305,8 +372,9 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
           : undefined;
       mesh.material = skinOf(mesh.material as THREE.Material, null, tone);
     }
-    // And what the sleeper wears is cloth.
-    if (mesh.isMesh && CLOTHES.includes((mesh.material as THREE.Material).name)) mesh.material = clothOf(mesh.material as THREE.Material);
+    // And what the sleeper wears is cloth, creased where the joints under it bend.
+    if (mesh.isMesh && CLOTHES.includes((mesh.material as THREE.Material).name))
+      mesh.material = clothOf(mesh.material as THREE.Material, creased(bendsOf(mesh as THREE.SkinnedMesh)));
   });
 
   // Where hair grows is a picture beside the file. Under hair the skin is in the hair's shade,
@@ -444,6 +512,13 @@ export async function loadSleeper(address: string, { lids = true }: SleeperOptio
       if (other && share > 0) place.lerp(axis.set(...other.move), share);
       joints.get('root')?.position.add(place);
     }
+    // What is worn creases as far as each joint under it is now turned from its rest.
+    for (const [name, told] of bent) {
+      const joint = joints.get(name);
+      if (joint) told.value = creasedBy(2 * Math.acos(Math.min(1, Math.abs(joint.quaternion.w))));
+    }
+    const waist = bent.get('waist');
+    if (waist) waist.value = ((bent.get('upperleg01_L')?.value ?? 0) + (bent.get('upperleg01_R')?.value ?? 0)) / 2;
     onTop('head', turn);
     onTop('left_eye', gaze);
     onTop('right_eye', gaze);
