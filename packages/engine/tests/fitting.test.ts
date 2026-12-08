@@ -65,10 +65,10 @@ describe('the awake sleeper of the fitting room', () => {
     // The patches at the back carry it, as the brain view will show.
     const patch = night.patches.findIndex((p) => p.name === 'O1');
     expect(night.brain(100).alpha[patch]).toBeGreaterThan(3 * night.brain(30).alpha[patch]!);
-    // It is a rhythm of the back of the head: the patches at the front make half of what those at the back do, or less.
+    // It is a rhythm of the back of the head: the patches at the front make less of it than those at the back.
     const made = night.brain(100).alpha;
     const of = (name: string): number => made[night.patches.findIndex((p) => p.name === name)]!;
-    for (const front of ['Fp1', 'Fp2', 'F3', 'F4', 'Fz']) expect(of(front)).toBeLessThanOrEqual(0.5 * of('O1') + 1e-9);
+    for (const front of ['Fp1', 'Fp2', 'F3', 'F4', 'Fz']) expect(of(front)).toBeLessThanOrEqual(0.65 * of('O1') + 1e-9);
     expect(of('C3')).toBeLessThan(of('P3'));
     expect(of('P3')).toBeLessThan(of('O1'));
     // A trace from the front of the head shows it all the same, against a mastoid: through the bone, and through the mastoid.

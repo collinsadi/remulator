@@ -215,9 +215,9 @@ export const topography = {
   fast: byRegion('topography.fast', [0.65, 1, 0.85, 0.65, 0.75], 'share', 'How large the fast part of the background is.', SPACE),
   alpha: byRegion(
     'topography.alpha',
-    [0.5, 0.65, 0.92, 1, 0.78],
+    [0.62, 0.72, 0.95, 1, 0.85],
     'share',
-    'How large the alpha rhythm is: a rhythm of the back of the head, made half as large at the front. A trace from the front of the head still shows it, through the bone and through the mastoid it is measured against.',
+    'How large the alpha rhythm is: a rhythm of the back of the head, made less at the front. A trace from the front of the head shows more of it than is made there, through the bone and through the mastoid it is measured against.',
     SPACE
   ),
   theta: byRegion('topography.theta', [0.7, 1, 0.6, 0.4, 0.5], 'share', 'How large the theta rhythm is.', SPACE),
