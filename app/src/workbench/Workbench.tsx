@@ -218,9 +218,13 @@ export default function Workbench() {
     const on = (phase === 'fitting' || phase === 'night') && isWorn(device);
     wearBand(on ? { fit, scalpRadius: radius, electrodes: landings(device, fit, radius) } : null);
   }, [phase, deviceId, fit, headCm]);
-  // In the fitting room the laboratory is always beside the band: the back of the head is where closing the eyes shows.
-  // In the fitting room an expert has the laboratory's rows beside the band's from the first; a beginner has the band's own.
+  // In the fitting room an expert has the laboratory's rows beside the band's from the first: the back of the head is
+  // where closing the eyes shows. A beginner has the band's own, and the laboratory's once they are asked for.
+  // Either can be said otherwise there, and what is said holds for the room.
   const besideInFitting = useFirst('beside');
+  const [besideFit, setBesideFit] = useState<boolean | null>(null);
+  const beside = fitting ? (besideFit ?? (besideInFitting || compare)) : compare;
+  const setBeside = (on: boolean): void => (fitting ? setBesideFit(on) : setCompare(on));
   // The buttons along the top that the level shows first: the rest are a search away.
   const bar: readonly string[] = useFirst('bar');
   // One it does not show joins the row once what it does has been asked for another way: what is on can then be
@@ -230,9 +234,8 @@ export default function Workbench() {
   const call = (name: string): void => setCalled((now) => (now.includes(name) ? now : [...now, name]));
   const reference = useMemo<Lens | null>(
     // The laboratory's electrodes are glued on: how a band is worn means nothing to them.
-    () =>
-      (compare || (fitting && besideInFitting)) && comparable ? { device: REFERENCE_DEVICE, fit: AS_DESIGNED, room: night.room } : null,
-    [compare, fitting, besideInFitting, comparable, night.room]
+    () => (beside && comparable ? { device: REFERENCE_DEVICE, fit: AS_DESIGNED, room: night.room } : null),
+    [beside, comparable, night.room]
   );
   // How many rows of traces there are to read: the device's own, and the laboratory's beside them where they are shown.
   const rows =
@@ -362,9 +365,9 @@ export default function Workbench() {
     band: atNight || phase === 'fitting' ? () => openSheet('band') : undefined,
     night: atNight ? () => openSheet('night') : undefined,
     compare:
-      atNight && comparable
+      (atNight || fitting) && comparable
         ? () => {
-            setCompare(!compare);
+            setBeside(!beside);
             call('compare');
           }
         : undefined,
@@ -437,13 +440,13 @@ export default function Workbench() {
             </button>
           </p>
         )}
-        {comparable && phase === 'night' && inBar('compare') && (
+        {comparable && (atNight || fitting) && inBar('compare') && (
           <SceneGlassButton
             aria-label="Compare with the sleep laboratory"
             title="Compare with the sleep laboratory"
             data-action="compare"
-            aria-pressed={compare}
-            onClick={() => setCompare(!compare)}
+            aria-pressed={beside}
+            onClick={() => setBeside(!beside)}
             // A phone is a viewer: its row has room for five, and the rest are a search away.
             className="max-sm:hidden"
           >
