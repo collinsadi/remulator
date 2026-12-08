@@ -1,7 +1,7 @@
 {
   "sleepers": {
     "sam": {
-      "bytes": 9208082,
+      "bytes": 9208081,
       "files": {
         "sleeper.gltf": {
           "bytes": 75833,
@@ -44,8 +44,8 @@
           "sha256": "fa3f65bfbeb025f9ffbbd09a7151a52c764898fb487e935f4c3d101f6e24c79e"
         },
         "poses.json": {
-          "bytes": 16058,
-          "sha256": "7a5dfb2579ac907a1045c358f044c17464519d891ee7da5add3eb0d5fe587c9f"
+          "bytes": 16057,
+          "sha256": "5049e59c7b8091f0bf2aea67a71f75877da146962cfe94a4e6870fc1d0ccf78b"
         },
         "bed.gltf": {
           "bytes": 8820,
