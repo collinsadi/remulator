@@ -2168,7 +2168,7 @@ try {
     };
     await level('Beginner');
     await page.setViewportSize({ width: 1280, height: 720 });
-    for (const name of ['Sleeper', 'Band', 'Night', 'Settings']) {
+    for (const name of ['Sleeper', 'Band', 'Night', 'Neurons', 'Settings']) {
       await page.getByRole('button', { name, exact: true }).click();
       const sheet = page.getByRole('dialog', { name });
       await sheet.waitFor();
@@ -2572,7 +2572,7 @@ try {
       await learner
         .locator('[data-dock] button')
         .evaluateAll((buttons) => buttons.map((button) => `${button.dataset.action}${button.disabled ? ' held' : ''}`)),
-      ['sleeper held', 'band held', 'night held', 'learn']
+      ['sleeper held', 'band held', 'night held', 'neurons held', 'learn']
     );
     if (shots) {
       await learner.waitForTimeout(1500);
@@ -3072,6 +3072,221 @@ try {
       assert.equal((await showing()).mask, false);
       assert.deepEqual(said, []);
       await seen.context().close();
+    }
+  );
+
+  await step(
+    'Neurons: a night to start from changes the hypnogram, the traces and the sleeper, and the sheet says what it is',
+    async () => {
+      const board = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
+      const said = [];
+      board.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+      board.on('pageerror', (error) => said.push(String(error)));
+      const made = async () => {
+        await board.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
+        await board.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 60_000 });
+      };
+      /** How far open the eyes are in the body the page last told the stage to draw. */
+      const eyes = () => board.evaluate(() => window.toldBody?.eyesOpen ?? null);
+      const traces = () => board.locator('[data-trace-deck] canvas').getAttribute('aria-label');
+      const ribbonOf = () => board.locator('[data-transport] [role="slider"] canvas').evaluate((canvas) => canvas.toDataURL());
+      const slider = board.locator('[data-transport] [role="slider"]');
+      const goTo = async (second) => {
+        await slider.focus();
+        await board.keyboard.press('Home');
+        for (let step = 0; step < Math.floor(second / 300); step += 1) await board.keyboard.press('Shift+ArrowRight');
+        for (let step = 0; step < (second % 300) / 30; step += 1) await board.keyboard.press('ArrowRight');
+        assert.equal(Number(await slider.getAttribute('aria-valuenow')), second);
+        await board.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 60_000 });
+      };
+      /** Opens the sheet from the dock, and waits for it to have come in. */
+      const open = async () => {
+        await board.getByRole('button', { name: 'Neurons', exact: true }).click();
+        const sheet = board.getByRole('dialog', { name: 'Neurons' });
+        await sheet.waitFor();
+        return sheet;
+      };
+
+      // The nights the board starts from, asked of the engine here. In each, a moment is found at which the sleeper's
+      // eyes are open in one night and shut in the other: there the traces and the sleeper are another night's.
+      const { configOf, firstSetup } = await import('../app/src/session/setup.ts');
+      const { NEURON_PRESETS, withNeuronPreset } = await import('../app/src/sheets/neurons.ts');
+      const { createNight } = await import('@remulator/engine');
+      const nightOf = (setup) => createNight(configOf(setup));
+      const ordinary = nightOf(firstSetup());
+      const plain = ordinary.timeline().stages;
+      const nights = NEURON_PRESETS.slice(1).map((preset) => {
+        const night = nightOf(withNeuronPreset(firstSetup(), preset));
+        const stages = night.timeline().stages;
+        const epoch = stages.findIndex((stage, index) => {
+          const second = index * 30;
+          const [here, there] = [night.body(second).eyesOpen, ordinary.body(second).eyesOpen];
+          return index > 0 && (stage === 'W') !== (plain[index] === 'W') && Math.abs(here - there) > 0.5;
+        });
+        assert.ok(epoch > 0, `${preset.id}: no moment at which the eyes are open in one night and shut in the other`);
+        return { preset, night, stages, second: epoch * 30 };
+      });
+
+      await board.goto(studio);
+      await made();
+      await board.waitForFunction(
+        () => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.room === 'bedroom',
+        null,
+        { timeout: 30_000 }
+      );
+      const ribbon = await ribbonOf();
+      // What the page tells the stage of the body, moment by moment, is kept: the last of it is what is drawn.
+      await board.evaluate(() => {
+        const stage = document.querySelector('[data-stage] canvas[data-own-context]').stage;
+        const tell = stage.setBody;
+        stage.setBody = (body) => {
+          window.toldBody = body;
+          return tell(body);
+        };
+      });
+      /** Waits until the body the stage was last told of has its eyes as far open as the engine here says. */
+      const eyesAre = (open) =>
+        board.waitForFunction((wanted) => Math.abs((window.toldBody?.eyesOpen ?? -1) - wanted) < 0.02, open, { timeout: 15_000 });
+      // The ordinary night at each of those moments: what its traces say, and how far open its eyes are.
+      const before = [];
+      for (const { second } of nights) {
+        await goTo(second);
+        await eyesAre(ordinary.body(second).eyesOpen);
+        before.push({ traces: await traces(), open: await eyes() });
+      }
+
+      // The sheet says what it is before anything is set: a teaching model, what it leaves out, no dose, no diagnosis.
+      let sheet = await open();
+      assert.match(await sheet.getByText(/^A teaching model of five groups/).textContent(), /night is made again/);
+      const about = await sheet.locator('[data-teaching-model]').textContent();
+      assert.match(about, /teaching model/);
+      assert.match(about, /no dose of anything is shown/);
+      assert.match(about, /Not on this board: the parafacial zone; the median preoptic nucleus/);
+      assert.match(await sheet.locator('[data-not-a-diagnosis]').textContent(), /simulated.*not a diagnostic tool.*no medical advice/);
+      assert.equal(await sheet.locator('[data-neurons-preset]').count(), NEURON_PRESETS.length);
+      assert.equal(await sheet.locator('[data-neurons-preset="as-it-is"]').getAttribute('aria-checked'), 'true');
+      // With nothing set there is one ribbon, the night's own; each of the five strips is as it is, and says what it does.
+      assert.equal(await sheet.locator('[data-neurons-ribbons] [role="img"]').count(), 1);
+      assert.deepEqual(
+        await sheet.locator('[data-group]').evaluateAll((all) => all.map((one) => [one.dataset.group, Number(one.dataset.level)])),
+        [
+          ['orexin', 1],
+          ['wake-tone', 1],
+          ['preoptic', 1],
+          ['adenosine', 1],
+          ['clock', 1]
+        ]
+      );
+      // Every strip names its sources, each a link to where it was read.
+      const stands = sheet.getByRole('button', { name: 'What each strip stands on' });
+      if ((await stands.getAttribute('aria-expanded')) !== 'true') await stands.click();
+      const links = await sheet.locator('[data-group-about] a').evaluateAll((all) => all.map((one) => one.href));
+      assert.ok(links.length >= 5 && links.every((href) => href.startsWith('https://europepmc.org/article/MED/')), `${links}`);
+      if (shots) await board.screenshot({ path: `${shots}/neurons-as-it-is.png` });
+      await board.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+
+      for (const [index, { preset, night, stages, second }] of nights.entries()) {
+        sheet = await open();
+        await sheet.locator(`[data-neurons-preset="${preset.id}"]`).click();
+        assert.equal(await sheet.locator(`[data-neurons-preset="${preset.id}"]`).getAttribute('aria-checked'), 'true');
+        assert.equal(await sheet.locator('[data-neurons-about]').textContent(), preset.about);
+        // Two ribbons on one clock: this night over the same night with every group as it is. Each is the night the
+        // engine makes here.
+        await sheet.locator('[data-neurons-ribbons] [data-ribbon]').nth(1).waitFor({ timeout: 60_000 });
+        await board.waitForFunction(
+          (wanted) => document.querySelector('[data-neurons-ribbons] [data-ribbon]')?.dataset.ribbon === wanted,
+          stages.join(''),
+          { timeout: 60_000 }
+        );
+        const [now, asItIs] = await sheet
+          .locator('[data-neurons-ribbons] [data-ribbon]')
+          .evaluateAll((all) => all.map((one) => one.dataset.ribbon));
+        assert.equal(now, stages.join(''), `${preset.id}: the ribbon is not the night the engine makes`);
+        assert.equal(asItIs, plain.join(''), `${preset.id}: the ribbon under it is not the ordinary night`);
+        // The strip of the group it sets stands where it was set, and what takes of a group is said on its strip.
+        for (const [group, level] of Object.entries(preset.groups)) {
+          assert.equal(Number(await sheet.locator(`[data-group="${group}"]`).getAttribute('data-level')), level);
+        }
+        if (preset.coffee) {
+          const strip = sheet.locator('[data-group="adenosine"]');
+          const [first, last] = [Number(await strip.getAttribute('data-level')), Number(await strip.getAttribute('data-level-end'))];
+          assert.ok(first < 0.6 && last > first && last < 1, `adenosine with coffee: ${first} at lights-out, ${last} by the alarm`);
+          assert.match(
+            await strip.locator('[data-strip-says]').textContent(),
+            /^With coffee, it is at 55 % at lights-out and at \d+ % by the alarm\./
+          );
+        }
+        // No dose of anything, anywhere on the sheet.
+        assert.doesNotMatch(await sheet.textContent(), /\bmg\b|milligram|\bcups?\b/i);
+        // The sheet's head stays where it is: nothing of the sheet lies under its own edge, to be scrolled to.
+        assert.deepEqual(await sheet.evaluate((element) => [element.scrollTop, element.scrollHeight - element.clientHeight]), [0, 0]);
+        if (shots) await board.screenshot({ path: `${shots}/neurons-${preset.id}.png` });
+        await board.keyboard.press('Escape');
+        await sheet.waitFor({ state: 'detached' });
+        await made();
+
+        // The hypnogram of the page is another, and at the moment found the traces and the sleeper are this night's.
+        assert.notEqual(await ribbonOf(), ribbon, `${preset.id}: the ribbon of the page is the ordinary night's`);
+        await goTo(second);
+        await eyesAre(night.body(second).eyesOpen);
+        assert.ok(Math.abs((await eyes()) - before[index].open) > 0.5, `${preset.id}: the eyes are as they were`);
+        assert.notEqual(await traces(), before[index].traces, `${preset.id}: the page of traces says what it said of the ordinary night`);
+      }
+      process.stdout.write(`(${nights.map(({ preset, second }) => `${preset.id} at ${Math.round(second / 60)} min`).join(', ')}) `);
+
+      // Back as it is, the night is the ordinary night again, to the ribbon.
+      sheet = await open();
+      await sheet.locator('[data-neurons-preset="as-it-is"]').click();
+      await board.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+      await made();
+      assert.equal(await ribbonOf(), ribbon);
+
+      // A group set by hand is no night to start from, and the page of the sheet says so. A link carries it.
+      sheet = await open();
+      await sheet.getByRole('radiogroup', { name: 'The clock: how much of it' }).getByRole('radio', { name: 'Twice as much' }).click();
+      await board.waitForFunction(() => document.querySelector('[data-group="clock"]')?.dataset.level === '2', null, { timeout: 15_000 });
+      assert.match(await sheet.locator('[data-neurons-about]').textContent(), /^A board set by hand/);
+      assert.equal(await sheet.locator('[data-neurons-preset][aria-checked="true"]').count(), 0);
+      await board.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+      await made();
+      await board.keyboard.press('ControlOrMeta+k');
+      await board.locator('[data-palette]').waitFor();
+      await board.keyboard.type('link');
+      await board.keyboard.press('Enter');
+      await board.locator('[data-word]').waitFor();
+      const { openLink } = await import('../app/src/session/link.ts');
+      assert.deepEqual(openLink(new URL(board.url()).hash)?.setup.groups, { clock: 2 });
+
+      // In a window as narrow as a phone the dock has no room for it: it is in the Night sheet, and a search away.
+      const phone = await (await visitor({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }, 'beginner')).newPage();
+      phone.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+      phone.on('pageerror', (error) => said.push(String(error)));
+      await phone.addInitScript(() => localStorage.setItem('remulator:visited', 'yes'));
+      await phone.goto(studio);
+      await phone.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
+      assert.equal(await phone.locator('[data-dock] [data-action="neurons"]').isVisible(), false);
+      await phone.getByRole('button', { name: 'Night', exact: true }).click();
+      const night = phone.getByRole('dialog', { name: 'Night' });
+      await night.waitFor();
+      const more = night.getByRole('button', { name: 'More' });
+      if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+      await night.locator('[data-open-neurons]').click();
+      const small = phone.getByRole('dialog', { name: 'Neurons' });
+      await small.waitFor();
+      // A beginner has the nights to start from, and the five strips a press away.
+      assert.equal(await small.getByRole('button', { name: /^The five groups/ }).getAttribute('aria-expanded'), 'false');
+      await small.locator('[data-neurons-preset="no-orexin"]').click();
+      await small.locator('[data-neurons-ribbons] [data-ribbon]').nth(1).waitFor({ timeout: 60_000 });
+      if (shots) await phone.screenshot({ path: `${shots}/neurons-phone.png` });
+      await phone.keyboard.press('Escape');
+      await small.waitFor({ state: 'detached' });
+      await phone.close();
+
+      assert.deepEqual(said, [], `the page said: ${said.join(' | ')}`);
+      await board.close();
     }
   );
 

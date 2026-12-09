@@ -47,7 +47,7 @@ try {
       await page.locator('[data-dock]').waitFor({ timeout: 30_000 });
       await page.waitForTimeout(500);
       await collect();
-      for (const name of ['Sleeper', 'Band', 'Night', 'Settings']) {
+      for (const name of ['Sleeper', 'Band', 'Night', 'Neurons', 'Settings']) {
         await page.getByRole('button', { name, exact: true }).click();
         const sheet = page.getByRole('dialog', { name });
         await sheet.waitFor();

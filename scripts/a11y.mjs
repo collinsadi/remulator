@@ -211,6 +211,31 @@ async function everyScreen(page, label) {
   await sheet.locator('[data-night="ordinary"]').click();
   await shut();
   await page.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
+  // The groups of neurons: from the dock where it has room for them, and from the Night sheet where it has not.
+  if (await page.getByRole('button', { name: 'Neurons', exact: true }).isVisible()) {
+    sheet = await open('Neurons');
+  } else {
+    sheet = await open('Night');
+    const more = sheet.getByRole('button', { name: 'More' });
+    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+    await sheet.locator('[data-open-neurons]').click();
+    sheet = page.getByRole('dialog', { name: 'Neurons' });
+    await sheet.waitFor();
+    await page.waitForTimeout(600);
+  }
+  await check(page, at('the Neurons sheet'));
+  // A group turned off: the night is made again, the same night with every group as it is beside it, and every fold open.
+  await sheet.locator('[data-neurons-preset="no-orexin"]').click();
+  await sheet.locator('[data-neurons-ribbons] [data-ribbon]').nth(1).waitFor({ timeout: 60_000 });
+  for (const fold of ['The five groups', 'What each strip stands on']) {
+    const button = sheet.getByRole('button', { name: new RegExp(`^${fold}`) });
+    if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  }
+  await page.waitForTimeout(600);
+  await check(page, at('the Neurons sheet, with a group off and every fold open'));
+  await sheet.locator('[data-neurons-preset="as-it-is"]').click();
+  await shut();
+  await page.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
   await open('Settings');
   await check(page, at('Settings'));
   await shut();
