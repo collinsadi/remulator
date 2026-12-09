@@ -2999,3 +2999,48 @@ drivers take (14 ms where it is 7).
 night (arousals, depth, REM). It is less to write and it decides in advance what a cause may be. Passing
 the patched numbers down as arguments: every function between the configuration and the number would
 carry them. A condition as a subclass of the night: see above.
+
+## A sound wakes a sleeper as often as noise laboratories count, which is seldom
+
+9 December 2026
+
+**Decided.** How a sound is answered in sleep is set against two laboratories that play recorded traffic
+to people asleep and count what each sound did, and the engine's thresholds were moved a long way to meet
+them.
+
+- **What they count.** A sound whose loudest moment is 45 dB at the pillow is followed by an epoch scored
+  awake about 7 times in 100, where 5 in 100 quiet minutes are; at 55 dB about 10; at 65 dB about 22. An
+  arousal begins within a minute of 24, 32 and 47 in 100 such sounds, where it does in about 21 of 100 quiet
+  minutes. From deep sleep the odds of waking are about half those from N2, and from REM about four fifths.
+- **What the engine had.** A threshold of 45 dB in the lightest sleep and 75 dB in the deepest, varying by
+  7 dB from one sound to the next. Played the same sounds, it woke a sleeper in N2 on 53 of 100 at 65 dB,
+  aroused them on 88, and all but never in deep sleep. It was a guess, and marked as one.
+- **What it has now.** Thresholds of 74 dB in the lightest NREM sleep, 83 dB in the deepest and 79 dB in
+  REM, varying by 17 dB from one sound to the next; a sound 6 dB over its threshold wakes outright; one not
+  long after another is dulled by 6 dB, fading over ten minutes. The numbers are tuned and say so: no paper
+  gives a threshold, only how often sounds of each loudness did what.
+- **What a sound is.** One that lasts some seconds, as a car going by or a voice in the next room does, its
+  loudness the loudest moment at the pillow. That is what the laboratories played. A sound that begins
+  at once (a door slammed) wakes more easily than its loudness says, and the engine does not yet tell the
+  two apart.
+
+**Why so seldom.** A threshold that varies by 17 dB means that the same sound is slept through nine times
+and arouses the tenth: what a sound does depends far more on the moment than on the sound. That is what the
+counts say, and a visitor who drops a sound of 65 dB on a night will most often see nothing, or a K-complex.
+
+**How it is held.** `npm run validate -- --suite conditions` plays sounds of 45, 55, 65 and 75 dB in turn,
+one every twelve minutes from the start of an epoch, to 600 nights at 25 and 45, looks at a quiet moment
+between each two, and scores them as the laboratories do: nine rows, all inside their ranges
+(`docs/validation/conditions/report.md`). Each target names its source and what of it was read word for
+word.
+
+**What is not settled.** The coefficients of both laboratories' models lie in tables past the part of each
+page that could be read word for word: they were not read word for word, the two agree with each other
+and with the field studies' ratio that was read in full, and they are marked as not read until someone has
+looked at the tables. How likely a soft sound is to call up a K-complex without
+arousing has no row: the one figure read (a tone every five seconds) is of sounds too close together to say.
+
+**Also considered.** Keeping the old thresholds for sounds that begin at once and adding these for sounds
+that rise: there is no count for the first kind that was read. Thresholds from studies that play a tone
+louder and louder until the sleeper wakes: none could be opened, and what they measure (the loudness at
+which a rising series wakes) is not what one sound does.
