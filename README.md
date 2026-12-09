@@ -79,6 +79,13 @@ empty, lit studio.
   the jaw, a mouth that falls open with a snore, a turn in bed, with the band a millimetre or two further up or
   down the head after it. A sleeper who wears a mask is drawn with it (a cushion under the nose, a frame to the
   top of the head, a hose to a pump on the bedside table) from the second it goes on to the second it comes off.
+- **Groups of neurons.** The Neurons sheet has five groups that hold a sleeper awake or asleep: orexin; the wake groups
+  that make noradrenaline, serotonin and histamine; the preoptic group; adenosine; the clock. Each is a strip from none
+  of it to twice as much. A strip changes numbers of the same engine, and the night is made again, its hypnogram over
+  that of the same night with every group as it is. Six nights to start from are the teaching: no orexin, which is
+  narcolepsy; coffee at ten; sleep that will not hold; the wake groups turned up; a night without the clock. It is a
+  teaching model and says so: each strip names what it was read in and how firm that is, and
+  `docs/science/mechanisms.md` says what is settled, what is being revised, and what the model leaves out.
 - **Awake, on request.** For fitting a band: a sleeper who sits awake and opens or closes the eyes, looks left and right, blinks and
   clenches the jaw when asked.
 - **Files.** A night is written as EDF+ or BDF+ with its hypnogram, and beside it the truth: every stage with the rule that decided
@@ -154,7 +161,8 @@ recording follows the rule the lens was given, that the rules are applied the sa
 ends with what is known to be wrong in the model and has not been changed.
 
 What every number in the engine is, and where it came from, is in `docs/science/parameters.md`. The scoring rules as applied, and
-where each was read, are in `docs/science/scoring-rules.md`. The head model is in `docs/science/head-model.md`.
+where each was read, are in `docs/science/scoring-rules.md`. The head model is in `docs/science/head-model.md`. The groups of
+neurons a night can be played with, what each changes of it and where that was read, are in `docs/science/mechanisms.md`.
 
 ## Run it
 
@@ -175,7 +183,8 @@ npm run cohort -- --ages 25,70 --nights 5                 # the sleep reports of
 `npm run night` also takes `--sleeper` (one of the six by name), `--age`, `--sex`, `--bedtime`, `--alarm`, `--fit` (how the device is
 worn: `tension=0.1,height=12`), `--device-file` (a device of your own, as a file), `--channels`, `--truth-only`, `--threads`,
 `--sounds` (sounds in the sleeper's room), `--conditions` (what the sleeper has and how severe it is: `obstructive-apnea:0.67`),
-`--substances` (what was taken, how much and when: `caffeine:2@21:00`), `--room` (`noise=55,light=40,temperature=30`), `--after`
+`--substances` (what was taken, how much and when: `caffeine:2@21:00`), `--levels` (groups of neurons, each from none of it
+to twice as much: `orexin:0,adenosine:0.7`), `--room` (`noise=55,light=40,temperature=30`), `--after`
 (the night written is the one after a night of that many hours in bed), `--cpap` (the second from which a mask with air under
 pressure is worn) and `--evidence` (what the scoring rules read of the night,
 for anyone who wants to apply them again). Beside each recording it writes the truth of the night and the truth of the device: how each electrode touched the
