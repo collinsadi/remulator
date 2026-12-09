@@ -180,9 +180,37 @@ async function everyScreen(page, label) {
   await sheet.getByRole('radio', { name: 'Which band' }).click();
   await shut();
   sheet = await open('Night');
-  await sheet.getByRole('button', { name: 'More' }).click();
   await check(page, at('the Night sheet'));
+  await sheet.getByRole('button', { name: 'More' }).click();
+  await check(page, at('the Night sheet, more'));
+  // A condition, something taken and a room that is not as it comes: every fold opens, with all that it holds.
+  await sheet.locator('[data-night="apnea"]').click();
+  for (const fold of ['What the sleeper has', 'What was taken', 'The room']) {
+    const button = sheet.getByRole('button', { name: new RegExp(`^${fold}`) });
+    if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  }
+  await check(page, at('the Night sheet, with a condition and every fold open'));
+  await sheet.locator('[data-open-beside]').click();
+  const beside = page.getByRole('dialog', { name: 'Side by side' });
+  await beside.waitFor();
+  await beside.locator('[data-beside-figures][aria-busy="false"]').waitFor({ timeout: 60_000 });
+  await check(page, at('two nights side by side'));
   await shut();
+  await page.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
+  // The list behind the plus, where the bar has room for the plus.
+  const plus = page.getByRole('button', { name: 'Make something happen, here' });
+  if (await plus.isVisible()) {
+    await plus.click();
+    await page.getByRole('menu').waitFor();
+    await check(page, at('the list of what can be made to happen'));
+    await page.keyboard.press('Escape');
+    await page.getByRole('menu').waitFor({ state: 'detached' });
+  }
+  // Back to an ordinary night, for what follows.
+  sheet = await open('Night');
+  await sheet.locator('[data-night="ordinary"]').click();
+  await shut();
+  await page.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
   await open('Settings');
   await check(page, at('Settings'));
   await shut();
