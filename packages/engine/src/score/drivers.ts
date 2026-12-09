@@ -14,6 +14,7 @@ import { normal, stream, STREAM, uniform, uniformOpen, type Stream } from '../co
 import { clockHours, secondsBetween } from '../core/time.ts';
 import type { Tuned } from '../model/causes.ts';
 import { pressureAtBedtime } from '../model/sleeper.ts';
+import * as bodily from '../params/acts.ts';
 import * as registered from '../params/structure.ts';
 import type { NightConfig, UserEvent } from '../types.ts';
 import { addEvent, createTable, keepUpTo, type EventTable } from './table.ts';
@@ -27,7 +28,10 @@ export const REM = 2;
 export const POSITIONS = ['back', 'left', 'right', 'front', 'upright'] as const;
 
 /** Why an arousal happened. */
-export const CAUSE = { chance: 0, remEnd: 1, sound: 2, forced: 3 } as const;
+export const CAUSE = { chance: 0, remEnd: 1, sound: 2, forced: 3, movement: 4, grinding: 5, talking: 6 } as const;
+
+/** What a sleeper's body does in sleep, by number: a limb moves, the jaw grinds, the sleeper talks. */
+export const ACT = { kick: 0, grind: 1, talk: 2 } as const;
 
 /** What an awake sleeper was asked to do, by number. */
 export const ASKED = { eyesOpen: 0, eyesClosed: 1, lookLeft: 2, lookRight: 3, blink: 4, clench: 5 } as const;
@@ -88,6 +92,13 @@ export interface DriverRun {
    * the sound was made, `outcome` one of HEARD.
    */
   sounds: EventTable<'start' | 'at' | 'loudness' | 'outcome'>;
+  /**
+   * What the sleeper's body did: `kind` is one of ACT, `start` when the body is seen to move (the
+   * heart stirs a moment before), `strength` the height of the muscles' activity in microvolts,
+   * `side` the limb that moved (-1 the left, 1 the right, 0 where there is no side), and `aroused`
+   * says that an arousal came with it.
+   */
+  acts: EventTable<'start' | 'duration' | 'kind' | 'strength' | 'side' | 'aroused'>;
   /** What the sleeper was asked to do while awake: `start` is when, `kind` one of ASKED. */
   asked: EventTable<'start' | 'kind'>;
   /** True if the sleeper stays awake throughout: the fitting room. */
@@ -118,7 +129,11 @@ const D = {
   bridge: 17,
   moveSeconds: 18,
   soundDelay: 19,
-  soundMargin: 20
+  soundMargin: 20,
+  actArouses: 21,
+  actSeconds: 22,
+  actSide: 23,
+  actStrength: 24
 } as const;
 
 // The fields of the saved state.
@@ -264,6 +279,7 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     of(registered.rem),
     of(registered.sound)
   ];
+  const [acts, limb, grinding, talking] = [of(bodily.acts), of(bodily.limb), of(bodily.grinding), of(bodily.talking)];
   const seconds = secondsBetween(config.night.bedtime, config.night.alarm);
   // The night begins as its parameters are at lights-out.
   night.at(0);
@@ -289,6 +305,7 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     nremEpisodes: earlier ? keepUpTo(earlier.nremEpisodes, from) : createTable(['start', 'duration', 'peakDepth', 'planned']),
     remPeriods: earlier ? keepUpTo(earlier.remPeriods, from) : createTable(['start', 'duration', 'index']),
     sounds: earlier ? keepUpTo(earlier.sounds, from) : createTable(['start', 'at', 'loudness', 'outcome'], 16),
+    acts: earlier ? keepUpTo(earlier.acts, from) : createTable(['start', 'duration', 'kind', 'strength', 'side', 'aroused'], 64),
     asked: createTable(['start', 'kind'], 16),
     awake: config.night.awake === true,
     checkpoints: new Float64Array(seconds * STATE_SIZE)
@@ -410,7 +427,11 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
   }
 
   function maybeMove(time: number, t: number, chance: number): void {
-    if (uniform(draws, t, D.moves) >= chance) return;
+    if (uniform(draws, t, D.moves) < chance) turn(time, t);
+  }
+
+  /** The sleeper turns to lie another way. */
+  function turn(time: number, t: number): void {
     // A new position, by preference, that is not the one already held.
     const weights = positionParams.preference;
     const total = 1 - (st.position < weights.length ? weights[st.position]! : 0);
@@ -426,7 +447,8 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     st.position = to;
   }
 
-  function awaken(time: number, t: number, cause: number, arousalSeconds: number): void {
+  /** `still` says that the sleeper does not turn over with it by chance: whatever brings it says so itself. */
+  function awaken(time: number, t: number, cause: number, arousalSeconds: number, still = false): void {
     const late = exp(awakening.latePressure * Math.max(0, onset.referencePressure - st.s));
     addEvent(run.arousals, { start: time, duration: arousalSeconds, awakening: 1, cause, from: st.hidden });
     st.lastArousalEnd = time + arousalSeconds;
@@ -450,15 +472,15 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     st.wakeFull = st.wakeLeft > 90 ? 1 : 0;
     st.walk = 0;
     st.bout = addEvent(run.wakeBouts, { start: time, duration: 0, full: st.wakeFull });
-    maybeMove(time, t, st.wakeFull ? awakening.movesWhenLong : awakening.movesWhenBrief);
+    if (!still) maybeMove(time, t, st.wakeFull ? awakening.movesWhenLong : awakening.movesWhenBrief);
   }
 
-  function arouse(time: number, t: number, cause: number): void {
+  function arouse(time: number, t: number, cause: number, still = false): void {
     const length = clamp(lognormal(arousal.seconds, arousal.secondsSpread, t, D.arousalSeconds), arousal.shortest, arousal.longest);
     const late = exp(awakening.latePressure * Math.max(0, onset.referencePressure - st.s));
     const chance = Math.min(0.95, sleeper.awakeningChance * late);
     if (cause === CAUSE.forced || uniform(draws, t, D.awakens) < chance) {
-      awaken(time, t, cause, length);
+      awaken(time, t, cause, length, still);
       return;
     }
     addEvent(run.arousals, { start: time, duration: length, awakening: 0, cause, from: st.hidden });
@@ -468,7 +490,7 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
       const [low, high] = arousal.knock;
       st.depth *= 1 - (low + (high - low) * uniform(draws, t, D.knock));
     }
-    maybeMove(time, t, arousal.moves);
+    if (!still) maybeMove(time, t, arousal.moves);
   }
 
   function leaveRem(t: number): void {
@@ -530,6 +552,85 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
   let call = 0;
   while (call < calls.length && calls[call]!.second < from) call += 1;
 
+  // What the visitor has the sleeper's body do: a limb kicks, the jaw grinds, the sleeper talks, or
+  // turns over. The body stirs before it is seen to: each is seen a moment after it is asked for,
+  // and is made in the second in which it is seen. So nothing before the asking changes.
+  const TURN = -1;
+  const ASKED_OF_THE_BODY: Readonly<Record<string, number>> = {
+    'leg-kick': ACT.kick,
+    'teeth-grinding': ACT.grind,
+    'sleep-talking': ACT.talk,
+    'roll-over': TURN
+  };
+  const doings = events
+    .filter((event) => ASKED_OF_THE_BODY[event.kind] !== undefined)
+    .map((event) => {
+      const made = Math.max(0, event.at);
+      night.at(Math.floor(made));
+      const start = made + acts.lead;
+      return { kind: ASKED_OF_THE_BODY[event.kind]!, start, second: Math.floor(start) };
+    })
+    .sort((a, b) => a.start - b.start || a.kind - b.kind);
+  let doing = 0;
+  while (doing < doings.length && doings[doing]!.second < from) doing += 1;
+
+  function act(one: (typeof doings)[number], t: number): void {
+    // Strictly inside this second, like everything that is made in it.
+    const time = clamp(one.start, t + 0.001, t + 0.999);
+    const asleep = st.hidden !== WAKE;
+    // An arousal that has only just begun, or is still going on, is the one it comes with: it brings no second.
+    const busy = t < st.lastArousalEnd;
+    if (one.kind === TURN) {
+      if (asleep && !busy) arouse(time, t, CAUSE.movement, true);
+      turn(time, t);
+      return;
+    }
+    const strength = exp(0.3 * normal(draws, t, D.actStrength));
+    if (one.kind === ACT.kick) {
+      // A limb moves whether its owner sleeps or not, and now and then sleep is broken by it.
+      const duration = clamp(lognormal(limb.seconds, limb.secondsSpread, t, D.actSeconds), limb.shortest, limb.longest);
+      const arouses = asleep && !busy && uniform(draws, t, D.actArouses) < limb.arouses;
+      const side = uniform(draws, t, D.actSide) < 0.5 ? -1 : 1;
+      addEvent(run.acts, {
+        start: time,
+        duration,
+        kind: ACT.kick,
+        strength: limb.microvolts * strength,
+        side,
+        aroused: arouses || (asleep && busy) ? 1 : 0
+      });
+      if (arouses) arouse(Math.min(t + 0.999, time + 0.2), t, CAUSE.movement, true);
+      return;
+    }
+    // The jaw grinds, and a sleeper talks, in sleep: one who lies awake does neither by this rule.
+    if (!asleep) return;
+    if (one.kind === ACT.grind) {
+      // It comes with an arousal: the brain and the heart stir, and then the jaw closes, again and again.
+      const closing = Math.max(grinding.fewest / grinding.hz, lognormal(grinding.seconds, grinding.secondsSpread, t, D.actSeconds));
+      addEvent(run.acts, {
+        start: time,
+        duration: grinding.jawAfter + closing,
+        kind: ACT.grind,
+        strength: grinding.microvolts * strength,
+        side: 0,
+        aroused: 1
+      });
+      if (!busy) arouse(time, t, CAUSE.grinding, true);
+      return;
+    }
+    const [briefest, longest] = talking.seconds;
+    const arouses = !busy && uniform(draws, t, D.actArouses) < talking.arouses;
+    addEvent(run.acts, {
+      start: time,
+      duration: briefest + (longest - briefest) * uniform(draws, t, D.actSeconds),
+      kind: ACT.talk,
+      strength: talking.microvolts * strength,
+      side: 0,
+      aroused: arouses || busy ? 1 : 0
+    });
+    if (arouses) arouse(time, t, CAUSE.talking, true);
+  }
+
   function hear(made: (typeof calls)[number], t: number): void {
     // Strictly inside this second, like every arousal.
     const time = clamp(made.effect, t + 0.001, t + 0.999);
@@ -582,6 +683,7 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
 
     if (st.hidden === WAKE) {
       for (; call < calls.length && calls[call]!.second === t; call += 1) hear(calls[call]!, t);
+      for (; doing < doings.length && doings[doing]!.second === t; doing += 1) act(doings[doing]!, t);
       st.s += (1 - st.s) / RISE_SECONDS;
       if (st.wakeLeft > 0) {
         st.wakeLeft -= 1;
@@ -641,6 +743,7 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     }
 
     for (; call < calls.length && calls[call]!.second === t; call += 1) hear(calls[call]!, t);
+    for (; doing < doings.length && doings[doing]!.second === t; doing += 1) act(doings[doing]!, t);
   }
 
   // The night ends with whatever was under way still open: close it at the last second.
