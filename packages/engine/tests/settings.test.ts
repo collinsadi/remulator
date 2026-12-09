@@ -57,24 +57,24 @@ describe('every setting of a sleeper and a night', () => {
     ['the alarm', withNight({ alarm: '05:30' })],
     ['sleep owed', withNight({ sleepDebtHours: 6 })],
     ['the position sleep starts in', withNight({ startingPosition: 'left' })],
-    ['the mains frequency', withRoom({ mainsHz: 60 })]
+    ['the mains frequency', withRoom({ mainsHz: 60 })],
+    ['the noise of the room', withRoom({ noiseDb: 55 })],
+    ['the light in the room', withRoom({ lightLux: 300 })],
+    ['the warmth of the room', withRoom({ temperatureC: 29 })]
   ])('changes the night, or what is heard of it: %s', (_, config) => {
     const now = told(config);
     expect(now.night !== first.night || now.heard !== first.heard).toBe(true);
   });
 
-  // These are kept for what is still to come: how long a sleeper would sleep left alone, breathing
-  // disorders, dreams, and the noise, the warmth and the light of the room. Until then they change
-  // nothing, and no sheet may offer them. When one comes to life, this is where it is found out.
+  // These are kept for what is still to come: how long a sleeper would sleep left alone, and dreams. A sleeper's
+  // build tells only on a night with breathing that stops. Until then they change nothing, and no sheet may offer
+  // them. When one comes to life, this is where it is found out.
   it.each([
     ['the sleep needed', withSleeper({ sleepNeedHours: 9.5 })],
-    ['the noise of the room', withRoom({ noiseDb: 55 })],
     ['the neck', withSleeper({ neckCm: 46 })],
     ['body mass', withSleeper({ bmi: 34 })],
     ['how often dreams are recalled', withSleeper({ dreamRecall: 1 })],
-    ['how often a dream turns lucid', withSleeper({ lucidFrequency: 1 })],
-    ['the light in the room', withRoom({ lightLux: 300 })],
-    ['the warmth of the room', withRoom({ temperatureC: 29 })]
+    ['how often a dream turns lucid', withSleeper({ lucidFrequency: 1 })]
   ])('does not change it yet: %s', (_, config) => {
     const now = told(config);
     expect(now.night === first.night && now.heard === first.heard).toBe(true);
