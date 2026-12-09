@@ -145,6 +145,25 @@ in Python (`tools/validate/src/remulator_validate/breathing.py`), reads a record
 the stages and the marks of arousals), applies the two rules, and must count within 15 % of the events that were made
 (`conditions.apnea.index_recovered`).
 
+## Limb movements
+
+A leg movement is scored on the EMG of the shin (Stefani and others 2017, BMC Neurol 17:42, which restates version 2 of the
+manual; FAQ, M.3 to M.5):
+
+| What         | The rule, in this project's words                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Movement     | It begins when the EMG rises 8 microvolts above its resting level, ends when it has stayed within 2 microvolts of it for half a second, and lasts from half a second to ten. |
+| One, not two | Movements of the two legs that begin within five seconds of each other are one.                                                                                              |
+| Series       | Four or more movements, each from 5 to 90 seconds after the one before, begin to begin.                                                                                      |
+
+The engine lists every leg movement it makes, and a night's figures count those that belong to a series, for each hour of sleep.
+A second reader, in Python (`tools/validate/src/remulator_validate/bodily.py`), applies the rule to the two leg channels of a
+recording and must count within a fifth of them (`conditions.limbs.index_recovered`).
+
+**The chin in REM sleep** is not a scoring rule but a published measure (Frauscher and others 2012, Sleep 35:835): REM sleep is
+cut into stretches of three seconds, and the share of them in which the chin's EMG is at twice its background is counted. In REM
+sleep behaviour disorder it is 18 % or more. The same reader takes it from the chin channel of a recording.
+
 ## What the engine leaves out, for now
 
 - **Major body movements.** The rule for an epoch that movement hides is not applied. A change of position is short in a healthy
@@ -155,7 +174,6 @@ the stages and the marks of arousals), applies the two rules, and must count wit
   scoring does not test it.
 - **Part of an epoch before definite R.** R reaches back over whole epochs only. An epoch whose last K-complex or spindle comes in
   its first half stays N2, though most of it lies after that.
-- **Limb movements in series.** A leg movement is made and listed; the rule that counts a run of them is not applied yet.
 - **Of breathing:** arousals that follow rising effort without an apnea or a hypopnea, hypoventilation and Cheyne–Stokes
   breathing. The engine makes none of these.
 
