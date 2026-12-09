@@ -2837,3 +2837,58 @@ The first sleeper's first frame still matches its still.
 
 **Also considered.** A look loop for each sleeper as long as the first one's: five passes each. Building only
 the heads that are easiest to draw: the cast is who the engine's sleepers are, with the hair they have.
+
+## A band is made for the kind of electrode it holds
+
+9 December 2026
+
+**Decided.** Every device that is worn is drawn as its own band, and which band follows from one word of
+the device's file: the kind of electrode it has. There are four, each an original design that is of no maker's.
+
+- **Fabric electrodes:** a soft strip knitted in ribs, the colour of stone, 26 mm wide all the way round, with a
+  tab behind each ear it listens behind and the box of its workings over the middle of the forehead. This is
+  the band there was.
+- **A patch of gel:** a slim dark strap, 14 mm wide round the head and 28 mm over the forehead, where the patch
+  is. The patch sticks by itself, so the strap has only to keep the wires still. Its pale edge shows 2 mm
+  beyond the strap, above and below.
+- **Dry pins:** a padded band of plain cloth, 30 mm wide at the front and the back, where its pins are, and
+  18 mm over the ears, with a strap over the top of the head from ear to ear. Pins have to be pushed through
+  hair, and a band that presses at the back rides up without something over the top. The box sits on that
+  strap, on top of the head, clear of a pillow.
+- **Wet felts:** a stiff hoop 12 mm wide, of the same dull plastic as its box, with a thin arm up to every place
+  that is off the hoop. Each felt is in a round holder, on the hoop or at the end of an arm, and reaches from
+  it down to the skin, through whatever hair is there. The box is at the back.
+
+Three rules hold for all four.
+
+- **The strip covers its electrodes.** The ring of a head's sites is not flat: over the ears it dips some
+  millimetres below the flat a tight band lies in. Where an electrode on the strip would be at its edge or off
+  it, the strip is let out to it over 16° of the head to either side, by rule, so that there is band all round
+  every electrode.
+- **Its lower edge is level** all the way round. A strip that is narrower over the ears is narrower from above.
+  Hair is pressed under it as far up as the strip is wide over the ears and at the back.
+- **What reaches off the strip lies on the hair** and does not press it: a tab, an arm, the strap over the top.
+
+**Why by the kind of electrode.** What holds an electrode to a head is what the electrode needs: cloth has to
+lie flat, gel sticks, pins have to be pushed, felts have to be held each in its place. A device file already
+says which it has, so a file for a new headband is drawn with no code written for it, and a band is never
+drawn as something its electrodes could not work in.
+
+**How it is held.** Tests lay each band on an egg with ears: none of it is inside the skin, with hair under it
+and without; there is a seat for every electrode the engine listens at; there is band below and above every
+electrode that lies on the strip; the lower edge is level to within 2 mm and the widths are the make's; the
+patch shows beyond the strap and stops short of the ears; the strap goes over the top from side to side with
+the box on it; the hoop has an arm for every place off it and its box at the back. The end-to-end run puts all
+four on each of the six sleepers in turn: every one has a place for each electrode and lies clear of the skin.
+
+**What it costs.** A head is now looked at from the jaw to its top, where it was looked at to 50° above its
+middle: a strap or an arm may reach the top. That is done once for each sleeper, when a band is first put on
+them, and takes about 58 ms where it took 33.
+
+**What is not right yet.** A tab still stands off long hair behind the ear, where a wearer would tuck it under.
+The strap over the top lies on locs and loose hair without parting them. Tension shows in nothing.
+
+**Also considered.** A model for each device, drawn by hand: a contributor's device would then have no
+picture, and a drawn product is easily a copied one. The same strip for every device, as it was: a headset of
+fourteen felts was a cloth band with fourteen cloth tabs. A strip that follows the ring of sites and not a flat:
+no band that is drawn tight lies so.
