@@ -16,6 +16,24 @@ export interface RibbonColours {
   cue: string;
 }
 
+/** The ribbon's colours as the page has them: its tokens, read where an element stands. */
+export function ribbonColours(element: Element): RibbonColours {
+  const style = getComputedStyle(element);
+  const token = (name: string): string => style.getPropertyValue(name).trim();
+  return {
+    ground: token('--color-night'),
+    rule: token('--color-line-subtle'),
+    cue: token('--color-cue'),
+    stage: {
+      W: token('--color-stage-wake'),
+      R: token('--color-stage-rem'),
+      N1: token('--color-stage-n1'),
+      N2: token('--color-stage-n2'),
+      N3: token('--color-stage-n3')
+    }
+  };
+}
+
 /** A moment to mark on the ribbon: something the visitor did to the night, such as a sound. */
 export interface RibbonTick {
   time: number;
