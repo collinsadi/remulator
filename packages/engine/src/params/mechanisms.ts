@@ -17,13 +17,13 @@ import { substances } from './substances.ts';
 /** A size that no source gives: it is set so that a night with the group at one end of its range is what the sources describe. */
 const SIZE = (what: string) => tuned(`${what} (rows mechanisms.*)`);
 const LESION = SIZE(
-  'with the preoptic group gone, about 40 to 50 % of sleep is lost and the rest is in pieces, as Arrigoni and Fuller 2022 report of animals (https://doi.org/10.3390/ijms23062905)'
+  'with the preoptic group gone, about 40 to 50 % of sleep is lost and the rest is in pieces, as rats with lesions of it on both sides lose (Arrigoni and Fuller 2022, in the review’s text as Europe PMC gives it: https://europepmc.org/article/MED/35328326)'
 );
 const SILENT = SIZE(
   'with the wake groups silent, sleep comes fast and holds, and REM sleep comes early and long; with twice as much of them, sleep is slow to come, light and broken, and REM sleep is held off'
 );
 const LONG_DAY = SIZE(
-  'with twice the adenosine a night is the night after a day twice as long: sleep comes fast, deep and steady, as in the model of Phillips and others 2010 (https://doi.org/10.1371/journal.pcbi.1000826)'
+  'with twice the adenosine a night is the night after a day twice as long: sleep comes fast, deep and steady, as sleep pressure makes it'
 );
 const NO_CLOCK = SIZE('with no clock a night has no time of day: nothing pushes toward wake by morning, and REM periods do not lengthen');
 

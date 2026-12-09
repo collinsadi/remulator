@@ -51,8 +51,14 @@ describe('the groups of neurons', () => {
     for (const group of GROUPS) {
       for (const said of [group.name, group.transmitter, group.place]) expect(said.length, group.id).toBeGreaterThan(3);
       for (const line of [group.does, group.less, group.more, group.doubt]) expect(line, group.id).toMatch(/^[A-Z].*\.$/);
-      expect(group.source.citation.length, group.id).toBeGreaterThan(20);
-      expect(group.source.url, group.id).toMatch(/^https:\/\/doi\.org\//);
+      // Each of its sources was read, says how much of it, and can be gone to.
+      expect(group.sources.length, group.id).toBeGreaterThan(0);
+      for (const source of group.sources) {
+        expect(source.read, group.id).toBe(true);
+        expect(source.citation.length, group.id).toBeGreaterThan(20);
+        expect(source.where, group.id).toMatch(/as Europe PMC gives (it|them)/);
+        expect(source.url, group.id).toMatch(/^https:\/\/europepmc\.org\/article\/MED\/\d+$/);
+      }
       expect(['firm', 'supported', 'unsettled']).toContain(group.firm);
       // Each of its two tables changes parameters that a night is tuned through: one that did not would be refused here.
       for (const changes of [group.tables.less, group.tables.more]) {

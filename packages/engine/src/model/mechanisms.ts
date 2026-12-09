@@ -11,7 +11,7 @@
 // of narcolepsy; with adenosine's signal lowered it is a night after coffee.
 
 import { mechanisms as how } from '../params/mechanisms.ts';
-import { read, unread } from '../params/registry.ts';
+import { read } from '../params/registry.ts';
 import type { ParameterSource } from '../params/types.ts';
 import type { GroupId, Levels, UserEvent } from '../types.ts';
 import type { Change, Patch } from './tuning.ts';
@@ -33,8 +33,8 @@ export interface Group {
   /** One line each: a night with none of it, and with twice as much. */
   less: string;
   more: string;
-  /** Where what is said of it comes from. */
-  source: ParameterSource;
+  /** Where what is said of it comes from: each was read, and says how much of it. */
+  sources: readonly ParameterSource[];
   firm: Firmness;
   /** What the doubt is, in a sentence a reader can act on. */
   doubt: string;
@@ -44,23 +44,29 @@ export interface Group {
 
 const ARRIGONI = read(
   'Arrigoni E, Fuller PM. 2022. The sleep-promoting ventrolateral preoptic nucleus: what have we learned over the past 25 years? Int J Mol Sci 23(6):2905',
-  'The review’s own text: the neurons fire faster in sleep than in wake, and reach the wake groups; animals that have lost the whole nucleus on both sides still sleep, with about 40 to 50 % less sleep and in pieces; that adenosine acts through them is a model that remains to be tested',
-  'https://doi.org/10.3390/ijms23062905'
+  'The review’s text, as Europe PMC gives it: many neurons of the nucleus fire faster in sleep than in wake, and hold GABA and galanin; the groups that make histamine, noradrenaline and serotonin inhibit it, and it them; rats with lesions of it on both sides had about 40 to 50 % less sleep, in pieces, and animals that have lost all of it still sleep, other groups making up for it in part; that adenosine acts through it is a model that remains to be tested',
+  'https://europepmc.org/article/MED/35328326'
 );
 const PHILLIPS = read(
   'Phillips AJK, Robinson PA, Kedziora DJ, Abeysuriya RG. 2010. Mammalian sleep dynamics: how diverse features arise from a common physiological framework. PLoS Comput Biol 6(6):e1000826',
-  'The paper’s own text: sleep pressure and the clock both act on the sleep-promoting group; the pressure is taken as a model of adenosine in the basal forebrain; the clock reaches that group from the suprachiasmatic nucleus',
-  'https://doi.org/10.1371/journal.pcbi.1000826'
+  'The paper’s introduction and results, as Europe PMC gives them: a drive of sleep pressure and a drive of the clock both reach the sleep-promoting group, and between them bring on the change from wake to sleep and back; the clock is set by light and reaches that group from the suprachiasmatic nucleus; adenosine is named among what may carry the pressure',
+  'https://europepmc.org/article/MED/20585613'
 );
 const XU = read(
   'Xu Q, Chen Y, Wang T, Zhu Q, Xu J, Zhang L. 2025. A comprehensive review of current and emerging treatments for narcolepsy type 1. J Clin Med 14(23):8444',
-  'The review’s own text: orexin neurons project widely to the regions that regulate arousal, maintaining and stabilizing wakefulness; their loss is narcolepsy type 1',
-  'https://doi.org/10.3390/jcm14238444'
+  'The review’s introduction and its section on the orexin system, as Europe PMC gives them: orexin neurons of the lateral hypothalamus project widely to the regions that regulate arousal, maintaining and stabilizing wakefulness; narcolepsy type 1 is their loss, with orexin in the cerebrospinal fluid under 110 pg/mL',
+  'https://europepmc.org/article/MED/41375746'
 );
-const FULLER = unread(
+const FULLER = read(
   'Fuller PM, Saper CB, Lu J. 2007. The pontine REM switch: past and present. J Physiol 584(3):735–741',
-  'A summary of the review, not its text: the groups that make noradrenaline, serotonin and histamine are active in wake, less so in NREM sleep and silent in REM sleep',
-  'https://doi.org/10.1113/jphysiol.2007.140160'
+  'Abstract, as Europe PMC gives it: monoamines inhibit REM sleep; and lesions of the nuclei that make noradrenaline or serotonin change REM sleep relatively little',
+  'https://europepmc.org/article/MED/17884926'
+);
+
+const REICHERT = read(
+  'Reichert CF, Deboer T, Landolt HP. 2022. Adenosine, caffeine, and sleep–wake regulation: state of the science and perspectives. J Sleep Res 31(4):e13597',
+  'Abstract, as Europe PMC gives it: caffeine acts as an antagonist at the receptors that adenosine binds; adenosine is widely accepted as a substance of the body’s own that regulates sleep',
+  'https://europepmc.org/article/MED/35575450'
 );
 
 const narcolepsy = how.orexin.less;
@@ -77,13 +83,13 @@ export const GROUPS: readonly Group[] = [
     name: 'Orexin',
     transmitter: 'orexin, also called hypocretin',
     place: 'the lateral hypothalamus',
-    does: 'Keeps the wake groups going, so that whichever state the sleeper is in holds.',
+    does: 'Reaches the regions that keep a sleeper awake, and holds wakefulness steady.',
     less: 'Sleep comes at once, goes straight into REM as often as not, and is broken all night: narcolepsy.',
     more: 'Sleep is slower to come and steadier once it has, with the first REM period a little later.',
-    source: XU,
+    sources: [XU],
     firm: 'firm',
     doubt:
-      'That losing these neurons is narcolepsy is firm. What twice as much orexin does to a night is this model’s guess: no one has it.',
+      'That narcolepsy is the loss of these neurons is firm. What twice as much orexin does to a night is this model’s guess: no source says.',
     tables: {
       less: [
         { id: 'rem.at_onset', plus: narcolepsy.remAtOnset },
@@ -103,13 +109,13 @@ export const GROUPS: readonly Group[] = [
     name: 'Wake tone',
     transmitter: 'noradrenaline, serotonin and histamine',
     place: 'the locus coeruleus, the dorsal raphe and the tuberomammillary nucleus',
-    does: 'Three groups that are active in wake, quieter in NREM sleep and silent in REM sleep. They move the same numbers of a night, so they are one strip here.',
+    does: 'Three groups that hold sleep off: they quiet the preoptic group, which quiets them in turn, and what they release holds REM sleep off. They move the same numbers of a night, so they are one strip here.',
     less: 'Sleep comes fast and holds, and REM sleep comes early and long.',
     more: 'Sleep is slow to come, light and broken, the heart is faster, and REM sleep is held off.',
-    source: FULLER,
+    sources: [ARRIGONI, FULLER],
     firm: 'supported',
     doubt:
-      'Take any one of the three away in an animal and its sleep changes far less than this strip changes a night: the others, and groups this board does not have, make up for it.',
+      'Take the group that makes noradrenaline or serotonin away in an animal and REM sleep changes relatively little, far less than this strip changes a night: the others, and groups this board does not have, make up for it.',
     tables: {
       less: [
         { id: 'onset.minutes', times: how.wakeTone.less.onset },
@@ -137,10 +143,10 @@ export const GROUPS: readonly Group[] = [
     name: 'The preoptic group',
     transmitter: 'GABA and galanin',
     place: 'the ventrolateral and median preoptic nuclei, at the front of the hypothalamus',
-    does: 'Neurons that are active in sleep and quiet the wake groups: the sleep side of the switch.',
-    less: 'Sleep still comes, and does not hold: nearly half of it is lost, and what is left is in pieces.',
+    does: 'Neurons that fire faster in sleep than in wake, and quiet the groups that hold sleep off: the sleep side of the switch.',
+    less: 'Sleep still comes, and does not hold: between two and three fifths of it is left, in pieces.',
     more: 'Sleep comes sooner, goes deeper and is steadier.',
-    source: ARRIGONI,
+    sources: [ARRIGONI],
     firm: 'firm',
     doubt:
       'They are needed to keep sleep going and are not all of it: an animal without them still sleeps, and other groups that this board does not have make up for part of the loss.',
@@ -168,13 +174,13 @@ export const GROUPS: readonly Group[] = [
     name: 'Adenosine',
     transmitter: 'adenosine',
     place: 'throughout the brain, and most in the basal forebrain',
-    does: 'Builds up through the hours awake and is cleared in sleep: the engine’s sleep pressure under another name.',
+    does: 'A substance of the body’s own that regulates sleep. Here it stands for sleep pressure, which builds up through the hours awake and is cleared in sleep.',
     less: 'A night after coffee, which blocks its signal: sleep is slower to come, lighter and more broken.',
     more: 'A night after a day twice as long: sleep comes fast, deep and steady.',
-    source: PHILLIPS,
+    sources: [REICHERT, PHILLIPS, ARRIGONI],
     firm: 'supported',
     doubt:
-      'It is the standard account of sleep pressure and the one every model uses; how it reaches the sleep switch is, in the review’s words, a model that remains to be tested.',
+      'That adenosine carries sleep pressure is the usual account, and it is not the only candidate; how it reaches the sleep switch is, in a review’s words, a model that remains to be tested.',
     tables: {
       less: [
         { id: 'onset.minutes', times: whole(coffee.onset) },
@@ -196,10 +202,10 @@ export const GROUPS: readonly Group[] = [
     name: 'The clock',
     transmitter: 'a pacemaker, and no transmitter',
     place: 'the suprachiasmatic nucleus, over the crossing of the optic nerves',
-    does: 'A swing of 24 hours: it pushes toward wake by day, lets sleep through at night, and lengthens REM sleep toward morning.',
+    does: 'A swing of about 24 hours, set by light, that reaches the sleep switch. In this engine it pushes toward wake through the day, hardest in the evening.',
     less: 'A night with no time of day: falling asleep is no harder in the evening, and a clock that a journey left behind costs nothing.',
     more: 'A night whose hour matters more: harder to fall asleep in the evening, and a clock left behind costs more.',
-    source: PHILLIPS,
+    sources: [PHILLIPS],
     firm: 'firm',
     doubt:
       'That there is a clock, and where, is firm. In a night at the usual hours it changes little, here as in an animal without one: it sets when sleep comes more than how much. Its light is not on this board.',
