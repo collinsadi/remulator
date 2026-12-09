@@ -80,10 +80,12 @@ empty, lit studio.
   sleeper in two rooms: sitting in a fitting room while a band is fitted, and in bed for the night, in a room lit by the clock.
   The body is drawn from the engine's record of it at the moment the traces show: the eyes under their lids, the breath in the
   chest and the abdomen, the face, a turn in bed. A band is laid on the head by rule, where the engine listens, and each
-  electrode is marked by how it touches. On request the head is looked through, to the standard sites, or into, to the cortex as
-  the engine models it: fifteen patches, each tinted by what it is making at that moment. Hair is a crop that stands, or hair
-  that hangs (locs, braids, hair worn loose), worked out afresh as the head is held. None of it is a photograph yet:
-  `docs/decisions.md` says of each part what is not right.
+  electrode is marked by how it touches. Each band is made for the kind of electrode it holds: a knitted strip for fabric, a
+  slim strap over a patch of gel, a padded band with a strap over the top for dry pins, a stiff hoop with an arm and a holder
+  for every wet felt. On request the head is looked through, to the standard sites, or into, to the cortex as the engine models
+  it: fifteen patches, each tinted by what it is making at that moment. Hair is a crop that stands, or hair that hangs (locs,
+  braids, hair worn loose), worked out afresh as the head is held. None of it is a photograph yet: `docs/decisions.md` says of
+  each part what is not right.
 
 ### Is it sleep?
 
