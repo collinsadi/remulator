@@ -64,6 +64,9 @@ empty, lit studio.
   level; a quiet, dark, cool room changes nothing. A night hands the next one the sleep pressure its sleeper woke with: after
   four hours in bed, the following night comes sooner and has more deep sleep early. Two nights that share a beginning (a
   night and the same night with a sound dropped on it) make that beginning once.
+- **The room can be heard.** A loudspeaker on the bar plays what the room sounds like while the night runs at the speed of a
+  clock: the breath, a snore, the silence of a breath that has stopped and the gasp after it, a door. It is made in the browser
+  from what the body is doing at that moment; nothing is recorded, and nothing sounds until the loudspeaker is pressed.
 - **Awake, on request.** For fitting a band: a sleeper who sits awake and opens or closes the eyes, looks left and right, blinks and
   clenches the jaw when asked.
 - **Files.** A night is written as EDF+ or BDF+ with its hypnogram, and beside it the truth: every stage with the rule that decided
