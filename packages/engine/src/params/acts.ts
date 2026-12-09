@@ -44,6 +44,34 @@ const TALK = unread(
   'Not taken from a source that was read'
 );
 
+const FERRI = read(
+  'Ferri R, Zucconi M, Manconi M, Plazzi G, Bruni O, Ferini-Strambi L. 2006. New approaches to the study of periodic leg movements during sleep in restless legs syndrome. Sleep 29(6):759–769',
+  'Abstract, as Europe PMC gives it: in 65 people with restless legs, the time from one leg movement to the next has a wide peak at about 15 to 30 s, reaching from 10 to 90 s',
+  'https://europepmc.org/article/MED/16796214'
+);
+const LAVIGNE = read(
+  'Lavigne GJ, Rompré PH, Montplaisir JY. 1996. Sleep bruxism: validity of clinical research diagnostic criteria in a controlled polysomnographic study. J Dent Res 75(1):546–552',
+  'Abstract, as Europe PMC gives it: 18 people who grind their teeth had 5.4 ± 0.6 episodes an hour of sleep, of 7.0 ± 0.7 bursts each, 36.1 bursts an hour; 18 who do not, 1.7 ± 0.3 episodes an hour. A healthy sleeper by this rule has none',
+  'https://europepmc.org/article/MED/8655758'
+);
+const SCHENCK = read(
+  'Schenck CH, Pareja JA, Patterson AL, Mahowald MW. 1998. Analysis of polysomnographic events surrounding 252 slow-wave sleep arousals in thirty-eight adults with injurious sleepwalking and sleep terrors. J Clin Neurophysiol 15(2):159–166',
+  'Abstract, as Europe PMC gives it: after an arousal out of slow-wave sleep the EEG most often goes on in slow waves (2.2 Hz, 85 µV, for 20 s, as its most typical form), and the heart quickens abruptly. A healthy sleeper by this rule has no such arousal',
+  'https://europepmc.org/article/MED/9563584'
+);
+const IN_RUNS = unread(
+  'No source was opened for it. Reviews of periodic limb movements describe runs of a few minutes to an hour, in light NREM sleep far more than in deep sleep or REM',
+  'Not taken from a source that was read'
+);
+const ENACTED = unread(
+  'No source was opened for it. Descriptions of REM sleep behaviour disorder: jerks of the limbs and talking or shouting in REM sleep, as a dream is acted out',
+  'Not taken from a source that was read'
+);
+const OUT_OF_DEEP = unread(
+  'No source was opened for it. Descriptions of sleepwalking and sleep terrors: episodes of under a minute to several minutes, the body roused and moving, the heart racing in a terror, and sleep going on after most of them',
+  'Not taken from a source that was read'
+);
+
 /** A limb that moves in sleep: a leg drawn up or kicked. */
 export const limb = group({
   seconds: p('limb.seconds', 2, 's', 'Median length of a limb movement in sleep.', WITHIN_THE_RULE),
@@ -57,7 +85,76 @@ export const limb = group({
     'Height of the leg muscle’s activity while the limb moves, over an electrode on the shin.',
     LIMB_EMG
   ),
-  arouses: p('limb.arouses', 0.3, 'chance', 'Chance that a limb movement in sleep brings an arousal with it.', LIMB_AROUSAL)
+  arouses: p('limb.arouses', 0.3, 'chance', 'Chance that a limb movement in sleep brings an arousal with it.', LIMB_AROUSAL),
+  remPerHour: p(
+    'limb.rem_per_hour',
+    0,
+    'per hour of REM',
+    'How often a limb jerks in REM sleep, where the muscles should be slack. Nothing, in a healthy sleeper.',
+    ENACTED
+  )
+});
+
+/** Leg movements that come in runs, one every twenty seconds or so. */
+export const periodic = group({
+  perHour: p(
+    'periodic.per_hour',
+    0,
+    'per hour',
+    'How often a run of leg movements begins, in an hour of light NREM sleep without one. Nothing, in a healthy sleeper.',
+    IN_RUNS
+  ),
+  inDeep: p('periodic.in_deep', 0.3, 'times', 'How many times as often a run begins in deep sleep.', IN_RUNS),
+  inRun: p('periodic.in_run', 12, 'movements', 'Median number of movements in a run.', IN_RUNS),
+  inRunSpread: p('periodic.in_run_spread', 0.6, 'log units', 'Spread of the number of movements from one run to the next.', IN_RUNS),
+  fewest: p('periodic.fewest', 4, 'movements', 'Fewest movements in a run: a scorer counts a series from four.', GUGGISBERG),
+  interval: p('periodic.interval', 22, 's', 'Median time from one movement of a run to the next.', FERRI),
+  intervalSpread: p('periodic.interval_spread', 0.28, 'log units', 'Spread of that time.', FERRI),
+  closest: p('periodic.closest', 10, 's', 'Shortest time from one movement of a run to the next.', FERRI),
+  furthest: p('periodic.furthest', 60, 's', 'Longest time from one movement of a run to the next.', FERRI)
+});
+
+/**
+ * An arousal out of deep sleep that does not reach the cortex: the body rouses, sits up or walks,
+ * or screams, while the EEG goes on in slow waves. Sleepwalking and sleep terrors are of this kind.
+ */
+export const partial = group({
+  perHour: p(
+    'partial.per_hour',
+    0,
+    'per hour of deep sleep',
+    'How often the body rouses out of deep sleep while the cortex sleeps on. Nothing, in a healthy sleeper.',
+    SCHENCK
+  ),
+  fromDepth: p('partial.from_depth', 0.72, '0–1', 'How deep NREM sleep has to be for it.', SCHENCK),
+  seconds: p('partial.seconds', 50, 's', 'Median length of such an episode.', OUT_OF_DEEP),
+  secondsSpread: p('partial.seconds_spread', 0.6, 'log units', 'Spread of its length.', OUT_OF_DEEP),
+  shortest: p('partial.shortest', 15, 's', 'Shortest episode.', OUT_OF_DEEP),
+  longest: p('partial.longest', 300, 's', 'Longest episode.', OUT_OF_DEEP),
+  gap: p('partial.gap', 600, 's', 'Shortest time from the end of one episode to the start of the next.', OUT_OF_DEEP),
+  terrors: p(
+    'partial.terrors',
+    0.35,
+    'share',
+    'Share of the episodes that are terrors, with a scream and a racing heart, and not a quiet walk.',
+    OUT_OF_DEEP
+  ),
+  heartRise: p(
+    'partial.heart_rise',
+    22,
+    'beats a minute',
+    'How much the heart quickens in an episode. It does so within a few seconds.',
+    SCHENCK
+  ),
+  terrorHeart: p('partial.terror_heart', 2, 'times', 'How many times as much it quickens in a terror.', OUT_OF_DEEP),
+  toneTimes: p('partial.tone_times', 1.4, 'times', 'How high chin tone is in an episode, against relaxed wake.', OUT_OF_DEEP),
+  wakes: p(
+    'partial.wakes',
+    0.25,
+    'chance',
+    'Chance that an episode ends with the sleeper awake. After the others sleep goes on.',
+    OUT_OF_DEEP
+  )
 });
 
 /** What every act has in common. */
@@ -100,7 +197,15 @@ export const grinding = group({
     'µV',
     'Height of the jaw muscles’ activity at each closing, over an electrode on the temple. The chin shows less of it.',
     JAW
-  )
+  ),
+  withArousal: p(
+    'grinding.with_arousal',
+    0,
+    'chance',
+    'Chance that an arousal in light NREM sleep brings an episode of grinding with it. Nothing, in a healthy sleeper: the sleep of those who grind is otherwise as anyone’s.',
+    LAVIGNE
+  ),
+  elsewhere: p('grinding.elsewhere', 0.3, 'times', 'How many times as likely that is in deep sleep or in REM.', JAW)
 });
 
 /** A sleeper who talks: a few words, or a mumble. */
@@ -108,5 +213,12 @@ export const talking = group({
   seconds: range('talking.seconds', 1, 4, 's', 'How long an utterance in sleep lasts.', TALK),
   syllablesHz: p('talking.syllables_hz', 3.5, 'Hz', 'How often the mouth opens and closes while the sleeper talks.', TALK),
   arouses: p('talking.arouses', 0.6, 'chance', 'Chance that talking in sleep brings an arousal with it.', TALK),
-  microvolts: p('talking.microvolts', 35, 'µV', 'Height of the chin muscle’s activity while the sleeper talks.', TALK)
+  microvolts: p('talking.microvolts', 35, 'µV', 'Height of the chin muscle’s activity while the sleeper talks.', TALK),
+  remPerHour: p(
+    'talking.rem_per_hour',
+    0,
+    'per hour of REM',
+    'How often a sleeper talks or shouts in REM sleep, as a dream is acted out. Nothing, in a healthy sleeper.',
+    ENACTED
+  )
 });

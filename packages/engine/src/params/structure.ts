@@ -29,6 +29,25 @@ const TURNS = tuned(
   'about 1.8 changes of position an hour, as Skarpsno et al. 2017 report for adults of 20 to 34. No row holds it: a test of the engine does, at that age'
 );
 const STRUCTURE = tuned('night structure in healthy adults by age (rows night.structure.*)');
+const SHIFTED = read(
+  'Monk TH, Buysse DJ, Carrier J, Kupfer DJ. 2000. Inducing jet-lag in older people: directional asymmetry. J Sleep Res 9(2):101–116',
+  'Abstract, as Europe PMC gives it: a day moved by six hours either way disturbs sleep, an advance more than a delay. A sleeper at home has no such shift: the number is nothing',
+  'https://europepmc.org/article/MED/10849237'
+);
+const EARLY_REM = read(
+  'Andlauer O, Moore H, Jouhier L, et al. 2013. Nocturnal rapid eye movement sleep latency for identifying patients with narcolepsy/hypocretin deficiency. JAMA Neurol 70(7):891–902',
+  'Abstract, as Europe PMC gives it: REM sleep within 15 minutes of falling asleep in 50.6 % of 516 people with narcolepsy, and in 0.8 % of 516 people without. A healthy sleeper by this rule has none',
+  'https://europepmc.org/article/MED/23649748'
+);
+const FIRST_REM = unread(
+  'No source was opened for it. Reviews of sleep in depression describe a first REM period that comes early. A healthy sleeper’s first NREM episode is as long as sleep pressure makes it: the number is 1',
+  'Not taken from a source that was read'
+);
+const BROKEN_REM = read(
+  'Mellman TA, Bustamante V, Fins AI, Pigeon WR, Nolan B. 2002. REM sleep and the early development of posttraumatic stress disorder. Am J Psychiatry 159(10):1696–1701',
+  'Abstract, as Europe PMC gives it: in people who went on to develop the disorder, REM sleep ran for a shorter time before a change of stage, and came in more periods. In a healthy sleeper an arousal in REM is as likely to become an awakening as any other: the number is 1',
+  'https://europepmc.org/article/MED/12359675'
+);
 const ONSET = tuned('time to fall asleep and its spread (row night.structure.sleep_onset_latency_25)');
 const WAKE = tuned(
   'wake after sleep onset, number of awakenings and sleep efficiency by age (rows night.structure.waso_*, night.structure.sleep_efficiency_*)'
@@ -90,6 +109,13 @@ export const clock = group({
     'share',
     'How much the body clock lengthens REM periods at its best time and shortens them at its worst.',
     CYCLES
+  ),
+  offset: p(
+    'clock.offset',
+    0,
+    'h',
+    'Hours by which the body clock runs behind the clock on the wall, over and above a sleeper’s own leaning: nothing at home, and as many as the time zones crossed after a journey east.',
+    SHIFTED
   )
 });
 
@@ -214,6 +240,13 @@ export const nrem = group({
     'min',
     'A stretch of wake longer than this starts the NREM-REM cycle afresh when sleep returns.',
     CYCLES
+  ),
+  firstShare: p(
+    'nrem.first_share',
+    1,
+    'share',
+    'Length of the first NREM episode of the night, as a share of what sleep pressure would make it. Less, and the first REM period comes early.',
+    FIRST_REM
   )
 });
 
@@ -268,7 +301,15 @@ export const rem = group({
     'min',
     'Median length of the NREM sleep that leads back into a REM period that was broken off.',
     CYCLES
-  )
+  ),
+  atOnset: p(
+    'rem.at_onset',
+    0,
+    'chance',
+    'Chance that REM sleep comes within minutes of falling asleep at the start of the night, with next to no NREM sleep before it.',
+    EARLY_REM
+  ),
+  atOnsetMinutes: p('rem.at_onset_minutes', 5, 'min', 'Median length of the NREM sleep before it when it does.', EARLY_REM)
 });
 
 /** Arousals and awakenings that come by chance. */
@@ -364,6 +405,20 @@ export const awakening = group({
     'chance',
     'Chance that a briefer awakening comes with a change of body position.',
     TURNS
+  ),
+  clockGain: p(
+    'awakening.clock_gain',
+    3,
+    'per unit of clock drive',
+    'How much likelier and longer awakenings get where the body clock pushes harder toward wake than it ever does in a night at home (as an exponent). At home it changes nothing.',
+    SHIFTED
+  ),
+  inRem: p(
+    'awakening.in_rem',
+    1,
+    'times',
+    'How many times likelier an arousal in REM sleep is to become an awakening than one in NREM sleep.',
+    BROKEN_REM
   )
 });
 

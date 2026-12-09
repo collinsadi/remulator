@@ -52,6 +52,11 @@ const SLOW = tuned(
 );
 const EYES = tuned('eye-movement density in REM and the look of the eye channels (rows night.eyes.*, night.likeness.eyes_in_wake)');
 const MUSCLE = tuned('chin muscle tone in REM against N2 (row night.muscle.rem_over_n2)');
+const HELD = read(
+  'Frauscher B, Iranzo A, Gaig C, et al. 2012. Normative EMG values during REM sleep for the diagnosis of REM sleep behavior disorder. Sleep 35(6):835–847',
+  'Abstract, as Europe PMC gives it: of the stretches of three seconds of REM sleep, 18 % or more show activity of the chin muscle in REM sleep behaviour disorder, and fewer in every one of 30 people without it',
+  'https://europepmc.org/article/MED/22654203'
+);
 const HEART = tuned('heart rate and its variability by stage, as textbooks describe them. No row holds it yet');
 const BREATH = tuned('breathing rate and regularity by stage, as textbooks describe them. No row holds it yet');
 const LOOK = tuned(
@@ -374,7 +379,15 @@ export const muscle = group({
     MUSCLE
   ),
   twitchSeconds: range('muscle.twitch_seconds', 0.08, 0.35, 's', 'Length of a twitch.', MUSCLE),
-  twitchMicrovolts: p('muscle.twitch', 5, 'µV', 'Median height of a twitch.', MUSCLE)
+  twitchMicrovolts: p('muscle.twitch', 5, 'µV', 'Median height of a twitch.', MUSCLE),
+  remHeld: p(
+    'muscle.rem_held',
+    0,
+    'share',
+    'Share of REM sleep in which the chin keeps some of its tone, a few seconds at a time, where it should be slack. Nothing, in a healthy sleeper.',
+    HELD
+  ),
+  remHeldTimes: p('muscle.rem_held_times', 4, 'times', 'How many times its slack level chin tone is while it is kept.', HELD)
 });
 
 /** The heart. */
@@ -398,7 +411,14 @@ export const heart = group({
   beatNoise: p('heart.beat_noise', 0.012, 'share', 'Beat-to-beat scatter that follows no rhythm.', HEART),
   arousalRise: p('heart.arousal_rise', 9, 'beats per minute', 'Median rise in heart rate at an arousal.', HEART),
   arousalPeakSeconds: p('heart.arousal_peak_seconds', 4, 's', 'Time from the start of an arousal to the fastest beat.', HEART),
-  arousalFadeSeconds: p('heart.arousal_fade_seconds', 7, 's', 'Time constant with which the heart settles after an arousal.', HEART)
+  arousalFadeSeconds: p('heart.arousal_fade_seconds', 7, 's', 'Time constant with which the heart settles after an arousal.', HEART),
+  outOfRem: p(
+    'heart.out_of_rem',
+    1,
+    'times',
+    'How many times as much the heart quickens at an awakening out of REM sleep as at any other. More, where a dream has frightened the sleeper awake.',
+    HEART
+  )
 });
 
 /** What the electrodes on the head pick up of the body. */
