@@ -310,11 +310,12 @@ export function patchesOf(config: NightConfig): Patch[] {
     }
   }
   // The mask: worn from the second it is put on to the second it is taken off. It comes last, so that it has the
-  // last word on what a condition raised.
+  // last word on what a condition raised. Put on and taken off at one instant, it is on: the order is by the moment
+  // and then by which it is, never by where each stands in the log, so that two logs of the same events are one night.
   const switches = config.events
     .filter((event) => event.kind === 'cpap-on' || event.kind === 'cpap-off')
     .map((event) => ({ at: event.at, on: event.kind === 'cpap-on' }))
-    .sort((a, b) => a.at - b.at);
+    .sort((a, b) => a.at - b.at || Number(a.on) - Number(b.on));
   if (switches.some((one) => one.on)) {
     patches.push({
       from: 'cpap',

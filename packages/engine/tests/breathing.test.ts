@@ -511,6 +511,24 @@ describe('a mask with air under pressure', () => {
     expect(before(off, Math.floor(at + 3600))).toBe(before(treated, Math.floor(at + 3600)));
   });
 
+  it('put on and taken off at one instant is on, however the log was written down', () => {
+    const [on, off] = [
+      { kind: 'cpap-on' as const, at: 7200 },
+      { kind: 'cpap-off' as const, at: 7200 }
+    ];
+    const worn = createNight({ ...ill.config, events: [on] });
+    for (const events of [
+      [on, off],
+      [off, on]
+    ]) {
+      expect(before(createNight({ ...ill.config, events }), ill.duration)).toBe(before(worn, ill.duration));
+    }
+    // A night reached one event at a time is the night made whole.
+    expect(before(ill.branch(on).branch(off), ill.duration)).toBe(before(worn, ill.duration));
+    expect(before(ill.branch(off).branch(on), ill.duration)).toBe(before(worn, ill.duration));
+    expect(before(worn, ill.duration)).not.toBe(before(ill, ill.duration));
+  });
+
   it('halves the events of an effort that stops, and does not end them', () => {
     const central = withCondition('central-apnea', 1);
     const [without, under] = [
