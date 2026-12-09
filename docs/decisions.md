@@ -3307,3 +3307,29 @@ without bedding, and this one has it.
 a number for the sleep a person needs, and a healthy sleeper given eight hours in bed sleeps seven: the ledger
 would have every ordinary night in debt. The pressure the engine already has says the same thing without the
 number.
+
+## The room is heard only when asked, and what is heard is made from the body
+
+9 December 2026
+
+**Decided.** The page can play what the sleeper's room sounds like: the breath going in and coming out, a snore,
+the silence of a breath that has stopped and the gasp after it, and a sound the visitor makes in the room.
+
+- **Nothing sounds until a loudspeaker is pressed.** The page makes no audio context before that press, so there
+  is nothing that could play. A check in the browser counts the contexts a played night makes: none, and one once
+  the button is pressed.
+- **It is made, not recorded.** Hiss through a band for the breath, a fluttering tone for a snore, a thump and a
+  clap for a door. No file of sound is fetched or shipped.
+- **Its loudness is the engine's.** The body's record of a moment says how much air is moving and how loudly the
+  sleeper snores. The breath is as loud as the air that moves: so an apnea is silent though the chest works, and
+  the breath that ends it is the loudest of the night, with no rule about apneas anywhere in the sound.
+- **It is heard at the night's own speed.** Paused, or played faster than a clock, the room is silent: a breath
+  played at thirty times its speed is not a sound of anything.
+- **A sound made in the room is heard as the playhead passes it,** once, at the moment it was made, louder for a
+  louder one. A jump over it plays nothing.
+- **On a screen as narrow as a phone the loudspeaker is behind the search,** with the other things the bar has no
+  room for.
+
+**Also considered.** Recorded breathing and snoring: truer to the ear, and a file whose licence has to be found and
+kept, for a sound that could not follow this sleeper's own breaths. Playing faster nights at a raised pitch: a
+curiosity, and a noise.
