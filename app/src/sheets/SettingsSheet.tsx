@@ -2,6 +2,7 @@
 import { MODEL_VERSION } from '@remulator/engine';
 import { useEffect, useState } from 'react';
 import { choosePlainControls, glassCannotBeDrawn } from '@/lib/plain-look';
+import { LICENCES, REPORT, SOURCE } from '@/lib/site';
 import { keepTier, useKeptTier } from '@/lib/tier';
 import { canRemember, forgetEverything, setSingleKeys, singleKeysOn } from '@/lib/visited';
 import { useLevel, type Level } from '@/session/levels';
@@ -24,6 +25,13 @@ interface SettingsSheetProps {
 const LEVEL_CHOICES = [
   { value: 'beginner', label: 'Beginner' },
   { value: 'expert', label: 'Expert' }
+] as const;
+
+/** The ways out of the site that Settings ends with. */
+const LINKS = [
+  { name: 'Report a problem', to: REPORT },
+  { name: 'Credits and licences', to: LICENCES },
+  { name: 'The source', to: SOURCE }
 ] as const;
 
 export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel }: SettingsSheetProps) {
@@ -168,6 +176,20 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel }: 
       <p className="mt-4 border-t border-line-subtle pt-4 text-label text-fg-2">
         Remulator is a simulator for education and research. Every signal in it is simulated. It is not a diagnostic tool, and nothing in it
         is medical advice. Model version {MODEL_VERSION}.
+      </p>
+      {/* Where a problem is reported, what the site is made with, and where its code is kept: each leads out of the page. */}
+      <p className="mt-1 flex flex-wrap gap-x-5 text-label" data-links="">
+        {LINKS.map(({ name, to }) => (
+          <a
+            key={name}
+            href={to}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center text-fg-soft underline underline-offset-2 hover:text-fg"
+          >
+            {name}
+          </a>
+        ))}
       </p>
       {print && (
         <p className="mt-2 text-label text-fg-2">

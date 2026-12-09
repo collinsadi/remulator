@@ -528,9 +528,12 @@ dd {
   font-weight: 500;
 }
 
-/* Who makes it: a link out, tall enough for a finger. */
+/* Who makes it, and the ways out of the site: each a link, tall enough for a finger. */
 .foot .by {
+  display: flex;
   flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0 28px;
 }
 
 .foot .by a {

@@ -3451,6 +3451,68 @@ try {
     }
   );
 
+  await step('The site says what it is made with, and where a problem is reported', async () => {
+    const made = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
+    const said = [];
+    made.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+    made.on('pageerror', (error) => said.push(String(error)));
+    const source = 'https://github.com/collinsadi/remulator';
+    await made.goto(studio);
+    await made.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
+    // Settings ends with the ways out of the site: each opens apart from the night, and tells the place it leads to nothing.
+    await made.getByRole('button', { name: 'Settings' }).click();
+    const settings = made.getByRole('dialog', { name: 'Settings' });
+    await settings.waitFor();
+    assert.deepEqual(
+      await settings
+        .locator('[data-links] a')
+        .evaluateAll((all) => all.map((one) => [one.textContent, one.getAttribute('href'), one.target, one.rel])),
+      [
+        ['Report a problem', `${source}/issues/new/choose`, '_blank', 'noreferrer'],
+        ['Credits and licences', '../licences.txt', '_blank', 'noreferrer'],
+        ['The source', source, '_blank', 'noreferrer']
+      ]
+    );
+    // What it is made with is a file of the site's own: the credit each thing is owed, and the licences in full.
+    const file = await made.evaluate(async () => {
+      const answer = await fetch('../licences.txt');
+      return { status: answer.status, type: answer.headers.get('content-type'), text: await answer.text() };
+    });
+    assert.equal(file.status, 200);
+    assert.match(file.type, /^text\/plain/);
+    for (const words of [
+      'Remulator: what it is made with',
+      '  - Liquid Glass UI, the glass controls. MIT. Liquid Glass UI © 2026 Bilal Abdullah Gürşen.',
+      'Copyright (c) 2026 Bilal Abdullah Gürşen',
+      'Copyright © 2010-2026 three.js authors',
+      'TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION',
+      'SIL OPEN FONT LICENSE Version 1.1',
+      'Built from GNM Head 3.0, Copyright 2026 Google LLC',
+      'Copyright (c) 2026 Collins Adi'
+    ])
+      assert.ok(file.text.includes(words), `the licences do not hold "${words}"`);
+    await made.keyboard.press('Escape');
+    await settings.waitFor({ state: 'detached' });
+
+    // The first page ends with who makes it and the same ways out.
+    await made.goto(`${origin}/`);
+    assert.deepEqual(
+      await made.locator('footer .by a').evaluateAll((all) => all.map((one) => [one.textContent.trim(), one.getAttribute('href')])),
+      [
+        ['Collins Adi · Duet Dreaming', 'https://duetdreaming.com'],
+        ['Report a problem', `${source}/issues/new/choose`],
+        ['Credits and licences', './licences.txt'],
+        ['The source', source]
+      ]
+    );
+    for (const link of await made.locator('footer .by a').all()) {
+      const box = await link.boundingBox();
+      assert.ok(box.height >= 44, `a link of the foot is ${box.height} px high`);
+    }
+    assert.deepEqual(said, []);
+    await made.context().close();
+  });
+
   await step('The page holds at three sizes', async () => {
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height });
