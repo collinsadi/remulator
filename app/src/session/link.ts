@@ -22,7 +22,7 @@ import {
   type SubstanceId,
   type UserEvent
 } from '@remulator/engine';
-import { ORDINARY_NIGHT, type Setup, fitWithin } from './setup';
+import { ORDINARY_NIGHT, type Setup, fitWithin } from './setup.ts';
 
 const FORM = 1;
 const PREFIX = `#night=${FORM}.`;

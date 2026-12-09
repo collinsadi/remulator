@@ -2,6 +2,10 @@
 //
 //   npm run clip -- --out folder                    the rehearsal of body states, seen from the bed and from the face
 //   npm run clip -- --out folder --what dream       a stretch of a REM period, close on the face, with the traces
+//   npm run clip -- --out folder --what happens     what happens in a night, as the engine makes it: an apnea and the
+//                                                   breath that ends it, a leg, the jaw, a turn, the mask, a sound
+//   npm run clip -- --out folder --what happens --only sound
+//                                                   those of them whose name holds a word
 //   HEADLESS=1 npm run clip -- --out folder
 //
 // The rehearsal is a minute of a body written out by rule (app/tests/rehearsal.ts): the airway
@@ -9,7 +13,9 @@
 // side. It is played to the stage of a night that is paused, with the page's panels put away,
 // so that what is seen is the sleeper and nothing the rehearsal does not drive. The dream is the
 // night itself, played as a clock goes: the eyes move under their lids as the traces of the
-// forehead say they do, in the same picture.
+// forehead say they do, in the same picture. What happens is the night too: each clip opens a
+// night by its link, a few seconds before a thing the engine made in it (a throat that closes by
+// a condition's own doing, or a thing a visitor made happen), and plays through it as a clock goes.
 //
 // The clips are for looking at and are kept wherever --out says: they are not part of the repository.
 
@@ -29,9 +35,11 @@ import { REHEARSAL_SECONDS, rehearsalAt } from '../app/tests/rehearsal.ts';
 const TOLD = 60;
 const DREAM_SECONDS = 20;
 
-const { values } = parseArgs({ options: { out: { type: 'string' }, what: { type: 'string', default: 'rehearsal' } } });
-if (!values.out || !['rehearsal', 'dream'].includes(values.what)) {
-  console.error('Say where the clips are to be kept, and what of: npm run clip -- --out folder [--what rehearsal|dream]');
+const { values } = parseArgs({
+  options: { out: { type: 'string' }, what: { type: 'string', default: 'rehearsal' }, only: { type: 'string' } }
+});
+if (!values.out || !['rehearsal', 'dream', 'happens'].includes(values.what)) {
+  console.error('Say where the clips are to be kept, and what of: npm run clip -- --out folder [--what rehearsal|dream|happens]');
   process.exit(2);
 }
 await mkdir(values.out, { recursive: true });
@@ -50,25 +58,38 @@ const browser = await chromium.launch({
  * the pictures the browser shows from then until `play` is done are kept, each with its moment,
  * and put together as a film that runs as they came.
  */
-async function clip(name, play) {
+/**
+ * `link`, where it is given, is a night's own link: the page opens on that night, at the moment the
+ * link holds, as someone who reads sleep recordings is shown it. Without one the page is opened as
+ * a first visit, and taken through its three steps to the night it begins with.
+ */
+async function clip(name, play, link) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  if (link) await context.addInitScript(() => localStorage.setItem('remulator:level', 'expert'));
   const page = await context.newPage();
-  await page.goto(studio);
+  await page.goto(link ? `${studio}${link}` : studio);
   await page.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
-  // A first visit is asked one question before anything else: it is answered as someone new to sleep recordings would.
-  await page.locator('[data-first-night="level"] button[data-level="beginner"]').click();
-  await page.locator('button[data-sleeper="sam"]').click();
-  await page.getByRole('button', { name: 'Fit the band' }).click();
-  await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
-  await page.getByRole('slider', { name: 'Slide to say good night' }).focus();
-  await page.keyboard.press('End');
-  await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 15_000 });
+  if (link) {
+    await page.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
+    await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 60_000 });
+  } else {
+    // A first visit is asked one question before anything else: it is answered as someone new to sleep recordings would.
+    await page.locator('[data-first-night="level"] button[data-level="beginner"]').click();
+    await page.locator('button[data-sleeper="sam"]').click();
+    await page.getByRole('button', { name: 'Fit the band' }).click();
+    await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await page.getByRole('slider', { name: 'Slide to say good night' }).focus();
+    await page.keyboard.press('End');
+    await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 15_000 });
+  }
   await page.waitForFunction(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.room === 'bedroom', null, {
     timeout: 15_000
   });
-  const guide = page.locator('[data-guide]');
-  await guide.getByRole('button', { name: 'Skip the guide' }).click();
-  await guide.waitFor({ state: 'detached' });
+  if (!link) {
+    const guide = page.locator('[data-guide]');
+    await guide.getByRole('button', { name: 'Skip the guide' }).click();
+    await guide.waitFor({ state: 'detached' });
+  }
 
   const pictures = join(values.out, `${name}-pictures`);
   await rm(pictures, { recursive: true, force: true });
@@ -154,6 +175,119 @@ try {
         );
       });
     }
+  } else if (values.what === 'happens') {
+    // What is filmed: things the engine made in a night, each from a few seconds before it. A night is opened by
+    // its own link at that moment, and played as a clock goes, with the page's panels put away.
+    const { linkOf } = await import('../app/src/session/link.ts');
+    const { configOf, firstSetup, withCondition, withEvent } = await import('../app/src/session/setup.ts');
+    const { createNight } = await import('@remulator/engine');
+    const still = (night, from, to) => night.events({ from, to }, ['position-change', 'movement']).length === 0;
+    /** A moment of settled sleep on the back with nothing else about to happen: where a thing is made to happen. */
+    const settled = (night, after) => {
+      const { stages } = night.timeline();
+      for (let at = after; at + 60 < night.duration; at += 30) {
+        const epoch = Math.floor(at / 30);
+        if (stages[epoch] !== 'N2' || stages[epoch + 1] !== 'N2') continue;
+        if (night.body(at).position !== 'back' || !still(night, at - 60, at + 40)) continue;
+        if (night.events({ from: at - 5, to: at + 25 }, ['arousal', 'awakening', 'apnea', 'hypopnea']).length > 0) continue;
+        return at + 8;
+      }
+      throw new Error('The night has no settled sleep on the back to film.');
+    };
+    const films = [];
+    // A throat that closes of itself, in a sleeper whose breath stops: for twenty seconds or more, opened by an arousal.
+    const ill = withCondition(firstSetup(), 'obstructive-apnea', 1);
+    const illNight = createNight(configOf(ill));
+    const apnea = illNight
+      .events({ from: 1800, to: illNight.duration }, ['apnea'])
+      .find(
+        (one) =>
+          one.duration >= 20 &&
+          one.values.aroused === 1 &&
+          illNight.body(one.start).position === 'back' &&
+          still(illNight, one.start - 30, one.start + one.duration + 20)
+      );
+    if (!apnea) throw new Error('The night has no apnea of twenty seconds on the back to film.');
+    for (const place of ['bed', 'face'])
+      films.push({ name: `apnea-${place}`, setup: ill, from: apnea.start - 6, seconds: apnea.duration + 18, place });
+    // Things made to happen in an ordinary night, as a visitor makes them: each is an event of the night itself.
+    const plain = firstSetup();
+    const night = createNight(configOf(plain));
+    const at = settled(night, 3600);
+    for (const [name, kind, place, seconds] of [
+      ['leg', 'leg-kick', 'bed', 10],
+      ['jaw', 'teeth-grinding', 'face', 14],
+      ['talking', 'sleep-talking', 'face', 12],
+      ['turn', 'roll-over', 'bed', 14],
+      ['mask-face', 'cpap-on', 'face', 8],
+      ['mask-bed', 'cpap-on', 'bed', 8]
+    ])
+      films.push({ name, setup: withEvent(plain, { kind, at }), from: at - 3, seconds, place });
+    // A sound, with the head looked into from over the sleeper's shoulder. Twice: at a moment where it calls up a
+    // K-complex, which crosses the cortex from the front, and at one where it arouses the sleeper, and the alpha
+    // rhythm comes back for the length of the arousal. Which it does is the engine's to say: moments are tried in turn.
+    const { HEARD } = await import('@remulator/engine');
+    const heardAs = (outcome, after) => {
+      for (let from = after; from + 600 < night.duration;) {
+        const tried = settled(night, from);
+        const heard = createNight(configOf(withEvent(plain, { kind: 'sound', at: tried, loudnessDb: 65 })));
+        if (heard.events({ from: tried, to: tried + 4 }, ['cue'])[0]?.values.outcome === outcome) return tried;
+        from = tried + 30;
+      }
+      throw new Error('No moment of the night answers a sound that way.');
+    };
+    for (const [name, outcome] of [
+      ['sound-k-complex', HEARD.kComplex],
+      ['sound-arousal', HEARD.arousal]
+    ]) {
+      const heard = heardAs(outcome, 3600);
+      films.push({
+        name,
+        setup: withEvent(plain, { kind: 'sound', at: heard, loudnessDb: 65 }),
+        from: heard - 3,
+        seconds: 9,
+        place: 'shoulder',
+        inside: true
+      });
+    }
+    for (const film of films) {
+      if (values.only && !film.name.includes(values.only)) continue;
+      await clip(
+        film.name,
+        async (page, from) => {
+          // The camera at its place, by the page's own button for it.
+          const look = page.locator('[data-action="look"]');
+          for (let press = 0; press < 3 && (await look.getAttribute('data-looking')) !== film.place; press += 1) await look.click();
+          await page.waitForFunction(
+            (place) => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.view === place,
+            film.place,
+            { timeout: 10_000 }
+          );
+          if (film.inside) await page.locator('[data-action="inside"]').click();
+          // The page's panels are put away, and the names by the band's electrodes with them: the body is what is looked at.
+          await page.evaluate(() => {
+            for (const panel of document.querySelectorAll('main > :not([data-stage]), [data-band-labels]'))
+              panel.style.visibility = 'hidden';
+          });
+          await page.waitForTimeout(600);
+          await page.evaluate((inside) => {
+            const stage = document.querySelector('[data-stage] canvas[data-own-context]').stage;
+            stage.setFree({ top: 0, bottom: 1 });
+            // Looked into, the head is seen from nearer: the cortex is what is looked at.
+            if (inside) stage.turn({ near: 2.4 });
+          }, Boolean(film.inside));
+          await page.waitForTimeout(2500);
+          await from();
+          // The night is played by the page's own key for it: the clock that moves the traces moves the sleeper.
+          await page.keyboard.press('Space');
+          await page.waitForTimeout(film.seconds * 1000);
+        },
+        linkOf(film.setup, { time: film.from })
+      );
+    }
+    console.log(
+      `The apnea is ${apnea.duration.toFixed(0)} seconds from second ${apnea.start.toFixed(0)} of a night with severe sleep apnea; the rest are made at second ${at} of the first night.`
+    );
   } else {
     // What is filmed: the twenty seconds of REM, lying on the back, in which the eyes move the most. They are found
     // by asking the engine for the night the page opens on, and reached with the transport's own keys, which go by
