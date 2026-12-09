@@ -2,29 +2,59 @@
 // each night, with the figures of its sleep report. The validation reads these.
 //
 //   node packages/engine/src/cli/cohort.ts --ages 25,45,70 --nights 200 [--first 1]
+//   node packages/engine/src/cli/cohort.ts --ages 25 --nights 200 --sounds 45,55,65,75 [--every 12]
 //
 // Night k of an age has seed `first + k`; odd seeds are women and even seeds men.
+//
+// With `--sounds`, a sound is made in each night every so many minutes, at each of the loudnesses
+// in turn, as a laboratory that studies noise plays them: each begins with an epoch. The line then
+// says of each sound how loud it was, how the epoch before it, its own and the next were scored,
+// what it did, and whether an arousal began within a minute of it. Half way between two sounds
+// the same is said of a moment at which nothing was played, to compare with.
 
 import { parseArgs } from 'node:util';
 import { averageSleeper } from '../model/sleeper.ts';
 import { HEARD } from '../score/drivers.ts';
 import { buildScore } from '../score/score.ts';
 import { summarize } from '../score/summary.ts';
-import type { NightConfig } from '../types.ts';
+import type { NightConfig, UserEvent } from '../types.ts';
 
 const { values } = parseArgs({
   options: {
     ages: { type: 'string', default: '25,45,70' },
     nights: { type: 'string', default: '200' },
-    first: { type: 'string', default: '1' }
+    first: { type: 'string', default: '1' },
+    sounds: { type: 'string', default: '' },
+    every: { type: 'string', default: '12' }
   }
 });
 const ages = values.ages.split(',').map(Number);
 const nights = Number(values.nights);
 const first = Number(values.first);
-if (ages.some((age) => !(age >= 18 && age <= 85)) || !Number.isInteger(nights) || nights < 1 || !Number.isInteger(first) || first < 0) {
-  console.error('Usage: node packages/engine/src/cli/cohort.ts --ages 25,45,70 --nights 200 [--first 1]');
+const loudnesses = values.sounds ? values.sounds.split(',').map(Number) : [];
+const every = Number(values.every);
+if (
+  ages.some((age) => !(age >= 18 && age <= 85)) ||
+  !Number.isInteger(nights) ||
+  nights < 1 ||
+  !Number.isInteger(first) ||
+  first < 0 ||
+  loudnesses.some((loudness) => !(loudness >= 0 && loudness <= 120)) ||
+  !(every >= 1)
+) {
+  console.error(
+    'Usage: node packages/engine/src/cli/cohort.ts --ages 25,45,70 --nights 200 [--first 1] [--sounds 45,55,65,75] [--every 12]'
+  );
   process.exit(2);
+}
+
+/** When the sounds of a night that is played to are made: one every so many minutes from the first half hour on, each at the start of an epoch, begun at another place in each night. */
+function soundTimes(seed: number, seconds: number): number[] {
+  const times: number[] = [];
+  if (loudnesses.length === 0) return times;
+  const begins = 1800 + ((seed * 37) % 100) * 0.01 * every * 60;
+  for (let k = 0; begins + k * every * 60 < seconds - 120; k += 1) times.push(30 * Math.round((begins + k * every * 60) / 30) + 0.5);
+  return times;
 }
 
 for (const age of ages) {
@@ -43,7 +73,11 @@ for (const age of ages) {
       },
       conditions: [],
       substances: [],
-      events: []
+      events: soundTimes(seed, 8 * 3600).map((at, k): UserEvent => ({
+        kind: 'sound',
+        at,
+        loudnessDb: loudnesses[(k + seed) % loudnesses.length]!
+      }))
     };
     const began = performance.now();
     const score = buildScore(config);
@@ -67,6 +101,16 @@ for (const age of ages) {
     for (let i = 0; i < score.slowWaves.count; i += 1) if (score.slowWaves.columns.isolated[i]) kComplexes += 1;
     let heard = 0;
     for (let i = 0; i < run.sounds.count; i += 1) if (run.sounds.columns.outcome[i] !== HEARD.nothing) heard += 1;
+    const stageOf = (epoch: number): number => score.labels.stages[Math.min(score.labels.stages.length - 1, Math.max(0, epoch))]!;
+    const studied = (at: number, loudness: number, outcome: number): number[] => {
+      const epoch = Math.floor(at / 30);
+      let aroused = 0;
+      for (let i = 0; i < run.arousals.count; i += 1) {
+        const start = run.arousals.columns.start[i]!;
+        if (start >= at && start < at + 60) aroused = 1;
+      }
+      return [loudness, stageOf(epoch - 1), stageOf(epoch), stageOf(epoch + 1), outcome, Math.floor(at / 3600), aroused];
+    };
 
     console.log(
       JSON.stringify({
@@ -84,7 +128,15 @@ for (const age of ages) {
         eyeMovementsPerMinuteRem: inStage(score.eyes.columns.start, score.eyes.count, 4) / (stageSeconds(4) / 60 || 1),
         heartbeats: score.heartbeats.count,
         breaths: score.breaths.count,
-        soundsHeard: heard
+        soundsHeard: heard,
+        // Each sound that was made: how loud; how the epoch before it, its own and the next were scored (0 W, 1 N1,
+        // 2 N2, 3 N3, 4 R); what it did (0 nothing, 1 a K-complex, 2 an arousal, 3 an awakening, 4 the sleeper was
+        // awake); the hour of the night; and whether an arousal or an awakening began within a minute of it.
+        sounds: Array.from({ length: run.sounds.count }, (_, i) =>
+          studied(run.sounds.columns.at[i]!, run.sounds.columns.loudness[i]!, run.sounds.columns.outcome[i]!)
+        ),
+        // The same of moments half way between two sounds, at which nothing was played.
+        quiet: soundTimes(seed, 8 * 3600).map((at) => studied(at + every * 30, 0, -1))
       })
     );
   }
