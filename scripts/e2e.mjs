@@ -4,6 +4,8 @@
 //   SCREENSHOTS=some-folder npm run e2e also keep a picture of the page at each of its sizes, and of the sleeper at each of six
 //   HEADED=1 npm run e2e                show the browser while it runs
 //   CHROME_PATH=/path/to/chrome         use a particular Chrome
+//   ONLY='Things happen' npm run e2e    run the steps whose names hold these words, and no others: for a step that
+//                                       opens a page of its own. It says at the end that it was not the whole run.
 //
 // It fails on any console error or warning, and on any request to another origin.
 
@@ -82,7 +84,10 @@ page.on('console', (message) => ['error', 'warning'].includes(message.type()) &&
 page.on('pageerror', (error) => problems.push(String(error)));
 page.on('request', (request) => requested.add(new URL(request.url()).origin));
 
+/** The words a step's name has to hold for it to be run, where only some are asked for. */
+const only = process.env.ONLY;
 async function step(name, run) {
+  if (only && !name.includes(only)) return;
   process.stdout.write(`${name} … `);
   await run();
   console.log('ok');
@@ -2886,7 +2891,7 @@ try {
     );
   });
 
-  console.log('\nAll steps passed.');
+  console.log(only ? `\nThe steps named "${only}" passed. The others were not run.` : '\nAll steps passed.');
 } catch (error) {
   console.log('failed\n');
   console.error(error);
