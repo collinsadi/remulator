@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import type { Condition, ConditionId, FitState, Substance, SubstanceId } from '../types.ts';
+import type { Condition, ConditionId, FitState, Room, Substance, SubstanceId } from '../types.ts';
 
 export interface NightArguments {
   seed: number;
@@ -33,6 +33,10 @@ export interface NightArguments {
   conditions: Condition[];
   /** What the sleeper took, each with how much and when. */
   substances: Substance[];
+  /** The room, where it is not quiet, dark and cool. */
+  room: Partial<Room>;
+  /** Hours in bed on the night before, where the night is to be the one after such a night. */
+  after?: number;
   /** When a mask that holds the throat open is put on, in seconds from lights-out. Left out, none is worn. */
   cpap?: number;
   /** How many threads make the recording. Left out, one for each core of the machine, up to eight. */
@@ -76,6 +80,11 @@ With --device all the same night is written through every device, one file each,
   --substances  what the sleeper took, each as a name, a colon, how many (cups, drinks,
                 tablets), an at sign and the time of day, separated by commas:
                 caffeine:2@21:00,alcohol:3@22:00
+  --room        the room, where it is not quiet, dark and cool, as names and values separated
+                by commas: noise= decibels, light= lux, temperature= degrees Celsius.
+                For example noise=55,temperature=30
+  --after       the night written is the one after a night of this many hours in bed
+                (1 to 12), with the sleep that night left owing
   --cpap        a mask with air under pressure is worn from this second of the night on
                 (0 for the whole night)
   --threads     how many threads make the recording, 1 to 64 (one for each core, up to 8, if left out)`;
@@ -96,6 +105,30 @@ export const CONDITION_IDS: readonly ConditionId[] = [
   'depression',
   'jet-lag'
 ];
+
+/** Reads a room written as `noise=55,light=40,temperature=30`. */
+export function readRoom(text: string): Partial<Room> {
+  const room: Partial<Room> = {};
+  for (const part of text
+    .split(',')
+    .map((piece) => piece.trim())
+    .filter(Boolean)) {
+    const [name, value] = part.split('=');
+    const number = Number(value);
+    if (name === 'noise' && number >= 0 && number <= 100) room.noiseDb = number;
+    else if (name === 'light' && number >= 0 && number <= 10000) room.lightLux = number;
+    else if (name === 'temperature' && number >= 0 && number <= 45) room.temperatureC = number;
+    else throw new UsageError(`--room takes noise=0 to 100, light=0 to 10000 and temperature=0 to 45, not "${part}".`);
+  }
+  return room;
+}
+
+/** A clock time so many hours after another, as "03:00". */
+export function clockAfter(start: string, hours: number): string {
+  const [h, m] = start.split(':').map(Number);
+  const minutes = (h! * 60 + m! + Math.round(hours * 60)) % 1440;
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
 
 /** The substances a sleeper can be given. */
 export const SUBSTANCE_IDS: readonly SubstanceId[] = [
@@ -164,6 +197,8 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     sounds?: string;
     conditions?: string;
     substances?: string;
+    room?: string;
+    after?: string;
     cpap?: string;
     threads?: string;
     help?: boolean;
@@ -189,6 +224,8 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
         sounds: { type: 'string' },
         conditions: { type: 'string' },
         substances: { type: 'string' },
+        room: { type: 'string' },
+        after: { type: 'string' },
         cpap: { type: 'string' },
         threads: { type: 'string' },
         help: { type: 'boolean', short: 'h' }
@@ -264,6 +301,10 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
 
   const conditions = readConditions(values.conditions ?? '');
   const substances = readSubstances(values.substances ?? '');
+  const room = readRoom(values.room ?? '');
+  const after = values.after === undefined ? undefined : Number(values.after);
+  if (after !== undefined && !(after >= 1 && after <= 12))
+    throw new UsageError(`--after takes hours in bed from 1 to 12, not "${values.after}".`);
   const cpap = values.cpap === undefined ? undefined : Number(values.cpap);
   if (cpap !== undefined && !(cpap >= 0))
     throw new UsageError(`--cpap takes seconds from lights-out, such as 0 or 7200, not "${values.cpap}".`);
@@ -282,8 +323,10 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     evidence: values.evidence === true,
     sounds,
     conditions,
-    substances
+    substances,
+    room
   };
+  if (after !== undefined) read.after = after;
   if (cpap !== undefined) read.cpap = cpap;
   if (values['device-file'] !== undefined) read.deviceFile = values['device-file'];
   if (values.sleeper !== undefined) {

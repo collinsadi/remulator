@@ -13,11 +13,13 @@ import { evidenceOf } from '../export/evidence.ts';
 import { recordNight, type Recording } from '../export/recording.ts';
 import { truthOf } from '../export/truth.ts';
 import { castMember } from '../model/cast.ts';
+import { nightAfter } from '../model/nights.ts';
 import { averageSleeper } from '../model/sleeper.ts';
 import { createNight } from '../night.ts';
 import { inOrder } from '../score/drivers.ts';
 import type { NightConfig, UserEvent } from '../types.ts';
-import { readArguments, USAGE, UsageError } from './arguments.ts';
+import { buildScore } from '../score/score.ts';
+import { clockAfter, readArguments, USAGE, UsageError } from './arguments.ts';
 import type { Made, RecordingJob, Stretch } from './record-thread.ts';
 
 /**
@@ -106,7 +108,7 @@ try {
         alarm: read.alarm,
         sleepDebtHours: 0,
         startingPosition: 'back',
-        room: { noiseDb: 30, lightLux: 0, temperatureC: 19, mainsHz: 50 }
+        room: { noiseDb: 30, lightLux: 0, temperatureC: 19, mainsHz: 50, ...read.room }
       },
       conditions: read.conditions,
       substances: read.substances,
@@ -116,7 +118,10 @@ try {
       ])
     };
     const began = performance.now();
-    const night = createNight(config);
+    // The night after a night of so many hours in bed: that night is made first, for what it leaves owing.
+    const first = { ...config, night: { ...config.night, alarm: clockAfter(config.night.bedtime, read.after ?? 0) } };
+    const owing = read.after === undefined ? config : nightAfter(first, buildScore(first));
+    const night = createNight({ ...owing, night: { ...owing.night, alarm: config.night.alarm } });
     if (everyDevice) mkdirSync(read.out, { recursive: true });
     // The truth is the night's, whatever records it: one file, beside the recordings.
     const stem = (path: string): string => path.replace(/\.(edf|bdf)$/i, '');
@@ -129,7 +134,8 @@ try {
         const out = everyDevice ? join(read.out, `${device.id}.${read.format}`) : read.out;
         const job: RecordingJob = {
           ...(deviceFile === undefined ? {} : { deviceFile }),
-          config,
+          // Every thread makes the night that was made here: the one after, where that was asked for.
+          config: night.config,
           lens: { device: device.id, fit: { ...fitFor(sleeper.headCircumferenceCm), ...read.fit }, room: config.night.room },
           options: { format: read.format, ...(read.channels ? { channels: read.channels } : {}) }
         };

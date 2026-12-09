@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readArguments, UsageError } from '../src/cli/arguments.ts';
+import { clockAfter, readArguments, UsageError } from '../src/cli/arguments.ts';
 
 describe('the night command reads its arguments', () => {
   it('takes a seed, a device and a file', () => {
@@ -17,7 +17,8 @@ describe('the night command reads its arguments', () => {
       evidence: false,
       sounds: [],
       conditions: [],
-      substances: []
+      substances: [],
+      room: {}
     });
   });
 
@@ -71,6 +72,27 @@ describe('the night command reads its arguments', () => {
       );
   });
 
+  it('takes a room that is not quiet, dark and cool, and the night after a short one', () => {
+    const read = readArguments([
+      '--seed',
+      '7',
+      '--device',
+      'psg',
+      '--out',
+      'night.edf',
+      '--room',
+      'noise=55, light=40,temperature=30',
+      '--after',
+      '4'
+    ]);
+    expect(read).toMatchObject({ room: { noiseDb: 55, lightLux: 40, temperatureC: 30 }, after: 4 });
+    for (const wrong of ['noise=loud', 'smell=3', 'temperature=80'])
+      expect(() => readArguments(['--seed', '7', '--device', 'psg', '--out', 'night.edf', '--room', wrong])).toThrow(/--room takes/);
+    expect(() => readArguments(['--seed', '7', '--device', 'psg', '--out', 'night.edf', '--after', '0'])).toThrow(/--after takes/);
+    expect(clockAfter('23:00', 4)).toBe('03:00');
+    expect(clockAfter('22:30', 8)).toBe('06:30');
+  });
+
   it('takes a sleeper, a choice of channels, and a wish for the truth alone', () => {
     const argv = [
       '--seed',
@@ -102,7 +124,8 @@ describe('the night command reads its arguments', () => {
       evidence: false,
       sounds: [],
       conditions: [],
-      substances: []
+      substances: [],
+      room: {}
     });
   });
 

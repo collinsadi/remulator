@@ -5,6 +5,7 @@
 //   node packages/engine/src/cli/cohort.ts --ages 25 --nights 200 --sounds 45,55,65,75 [--every 12]
 //   node packages/engine/src/cli/cohort.ts --ages 50 --nights 100 --conditions obstructive-apnea:0.67 [--cpap 0] [--bmi 30]
 //   node packages/engine/src/cli/cohort.ts --ages 35 --nights 100 --substances caffeine:2@21:00
+//   node packages/engine/src/cli/cohort.ts --ages 35 --nights 100 --room temperature=32 [--after 4]
 //
 // Night k of an age has seed `first + k`; odd seeds are women and even seeds men.
 //
@@ -17,7 +18,9 @@
 // With `--conditions`, every sleeper has those conditions, each as severe as is said (0 to 1), and
 // the line also gives the figures of the night's breathing. `--cpap` puts a mask with air under
 // pressure on them from that second of the night, and `--bmi` gives them that build. With
-// `--substances`, every sleeper took what is named, as much and when as is said.
+// `--substances`, every sleeper took what is named, as much and when as is said. `--room` sets the
+// room where it is not quiet, dark and cool. With `--after`, each line is the night after a night
+// of that many hours in bed, with the sleep that night left owing.
 
 import { parseArgs } from 'node:util';
 import { averageSleeper } from '../model/sleeper.ts';
@@ -25,7 +28,8 @@ import { HEARD } from '../score/drivers.ts';
 import { buildScore } from '../score/score.ts';
 import { summarize, summarizeBreathing, summarizeSigns } from '../score/summary.ts';
 import type { NightConfig, UserEvent } from '../types.ts';
-import { readConditions, readSubstances } from './arguments.ts';
+import { nightAfter } from '../model/nights.ts';
+import { clockAfter, readConditions, readRoom, readSubstances } from './arguments.ts';
 
 const { values } = parseArgs({
   options: {
@@ -36,12 +40,16 @@ const { values } = parseArgs({
     every: { type: 'string', default: '12' },
     conditions: { type: 'string', default: '' },
     substances: { type: 'string', default: '' },
+    room: { type: 'string', default: '' },
+    after: { type: 'string' },
     cpap: { type: 'string' },
     bmi: { type: 'string' }
   }
 });
 const conditions = readConditions(values.conditions);
 const taken = readSubstances(values.substances);
+const room = readRoom(values.room);
+const after = values.after === undefined ? undefined : Number(values.after);
 const cpap = values.cpap === undefined ? undefined : Number(values.cpap);
 const bmi = values.bmi === undefined ? undefined : Number(values.bmi);
 const ages = values.ages.split(',').map(Number);
@@ -58,6 +66,7 @@ if (
   loudnesses.some((loudness) => !(loudness >= 0 && loudness <= 120)) ||
   !(every >= 1) ||
   (cpap !== undefined && !(cpap >= 0)) ||
+  (after !== undefined && !(after >= 1 && after <= 12)) ||
   (bmi !== undefined && !(bmi >= 15 && bmi <= 60))
 ) {
   console.error(
@@ -87,7 +96,7 @@ for (const age of ages) {
         alarm: '07:00',
         sleepDebtHours: 0,
         startingPosition: 'back',
-        room: { noiseDb: 30, lightLux: 0, temperatureC: 19, mainsHz: 50 }
+        room: { noiseDb: 30, lightLux: 0, temperatureC: 19, mainsHz: 50, ...room }
       },
       conditions,
       substances: taken,
@@ -101,7 +110,10 @@ for (const age of ages) {
       ]
     };
     const began = performance.now();
-    const score = buildScore(config);
+    // The night after a night of so many hours in bed: that night is made first, for what it leaves owing.
+    const before: NightConfig = { ...config, night: { ...config.night, alarm: clockAfter(config.night.bedtime, after ?? 0) } };
+    const owing = nightAfter(before, buildScore(before));
+    const score = buildScore(after === undefined ? config : { ...owing, night: { ...owing.night, alarm: config.night.alarm } });
     const milliseconds = performance.now() - began;
     const run = score.drivers;
 
@@ -151,8 +163,8 @@ for (const age of ages) {
         breaths: score.breaths.count,
         soundsHeard: heard,
         // The night's breathing, where the sleepers were given something that troubles it.
-        ...(conditions.length > 0 || taken.length > 0 || cpap !== undefined
-          ? { breathing: summarizeBreathing(score), signs: summarizeSigns(score) }
+        ...(conditions.length > 0 || taken.length > 0 || cpap !== undefined || values.room || after !== undefined
+          ? { breathing: summarizeBreathing(score), signs: summarizeSigns(score), owedHours: score.config.night.sleepDebtHours }
           : {}),
         // Each sound that was made: how loud; how the epoch before it, its own and the next were scored (0 W, 1 N1,
         // 2 N2, 3 N3, 4 R); what it did (0 nothing, 1 a K-complex, 2 an arousal, 3 an awakening, 4 the sleeper was
