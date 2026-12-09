@@ -24,9 +24,8 @@ const LIMB_AROUSAL = unread(
   'No source was opened for it. Reviews of periodic limb movements give the share that come with an arousal on the EEG as about a third, and far more with a quickened heart alone',
   'Not taken from a source that was read'
 );
-const LIMB_EMG = unread(
-  'The scoring rule for a leg movement asks for a rise of the tibial EMG of at least 8 microvolts over its level at rest; how large one is beyond that depends on the electrodes',
-  'The rule as free summaries give it. Not read in the manual'
+const LIMB_EMG = tuned(
+  'a leg movement far enough over the 8 microvolts above rest at which a scorer begins to count one (Stefani et al. 2017, BMC Neurol 17:42, "Sleep and LM scoring criteria"). No row holds it'
 );
 const HEART_WITH_LIMB = unread(
   'Winkelman 1999, The evoked heart rate response to periodic leg movements of sleep, Sleep 22(5):575–580',
