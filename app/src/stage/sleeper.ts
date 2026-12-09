@@ -34,7 +34,7 @@ import type { Bend, Bentness } from './creases';
 import type { EyeShape } from './cornea';
 import { eyesOf, lidEdges } from './eyes';
 import type { EyeShade } from './eyes';
-import { BROWS, cropOf, cropOn, lashesOf, nothingPressed, reader, shadeUnder } from './hair';
+import { BROWS, cropOf, cropOn, lashesOf, lightness, noLighter, nothingPressed, reader, shadeUnder } from './hair';
 import type { Crop } from './hair';
 import type { Hair } from './hair';
 import { longOf, longOn } from './long-hair';
@@ -144,6 +144,10 @@ const GHOST = { through: 0.05, edge: 0.55, sharp: 2.5, from: 0.012, to: 0.034, c
 const DOME = ['Fpz', 'Oz', 'T7', 'T8'] as const;
 /** How dark the scalp is where its hair is looked through, against bare skin. */
 const SCALP_SEEN = 0.62;
+/** How dark the scalp of a head shaved clean is where hair would grow, against bare skin. */
+const SHAVEN = 0.9;
+/** The most of the light that brows and lashes give back, whatever the hair on the head does: they go grey later than it, and less. */
+const GREYS = { brows: 0.16, lashes: 0.07 };
 
 /** What something worn on a head needs of the head. All of it is the head at rest, in the measure its skin is kept in. */
 export interface WornOn {
@@ -580,7 +584,8 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     const covered = where.r.mul(shade.oneMinus());
     material.roughnessNode = mix((material.roughnessNode as THREE.Node<'float'> | null) ?? materialRoughness, float(0.95), covered);
     material.clearcoatNode = materialClearcoat.mul(covered.oneMinus());
-    skin.parent?.add(cropOn(skin, grows, 1, colour, BROWS));
+    // Brows and lashes go grey later than the head does, and less: on a head of white hair they are grey and dark.
+    skin.parent?.add(cropOn(skin, grows, 1, noLighter(colour, GREYS.brows), BROWS));
     // The lashes are of the hair's colour, and are there whatever the hair on the head is.
     node.traverse((part) => {
       const mesh = part as THREE.Mesh;
@@ -589,7 +594,7 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
         const { skeleton } = mesh as unknown as THREE.SkinnedMesh;
         const eye = skeleton?.bones.findIndex((bone) => bone === joints.get('left_eye')) ?? -1;
         const height = eye < 0 ? null : new THREE.Matrix4().copy(skeleton.boneInverses[eye]!).invert().elements[13]!;
-        mesh.material = lashesOf(colour, height);
+        mesh.material = lashesOf(noLighter(colour, GREYS.lashes), height);
         mesh.castShadow = false;
       }
     });
@@ -916,7 +921,9 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
         hung = [];
         hangs();
       }
-      shade.value = tresses && long ? long.shade : shadeUnder(crop);
+      // A head that is shaved clean still shows where its hair would grow: the roots under the skin are a faint shadow.
+      const shaven = hair?.style === 'shaved' && !crop;
+      shade.value = tresses && long ? long.shade : shaven ? SHAVEN : shadeUnder(crop, scalp ? lightness(scalp.colour) : 0);
       // Under hair worn long the scalp has short hair on it, where any is to be seen: it is drawn as a crop is.
       const short = crop ?? (tresses && long ? long.under : null);
       for (const head of haired) {

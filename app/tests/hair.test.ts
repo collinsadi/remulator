@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CAST } from '@remulator/engine';
+import * as THREE from 'three/webgpu';
 import {
   BENDS,
   BROWS,
+  COMB,
   FULLEST,
   LASHES,
   LAYER,
@@ -12,6 +14,8 @@ import {
   MOST_LAYERS,
   cropOf,
   grownTriangles,
+  lightness,
+  noLighter,
   shadeUnder,
   type Hair
 } from '../src/stage/hair.ts';
@@ -94,6 +98,44 @@ describe('a crop of hair', () => {
     expect(shadeUnder(full)).toBeLessThan(shadeUnder(thin));
     expect(shadeUnder(full)).toBeGreaterThan(0);
     expect(shadeUnder(cropOf({ ...coily, style: 'shaved', lengthCm: 0.1 }))).toBeGreaterThan(shadeUnder(full));
+  });
+
+  it('lies, combed back, where it is straight and long enough to bend over', () => {
+    const kai = CAST.find((one) => one.id === 'kai')!.profile.hair;
+    const lying = cropOf(kai)!;
+    // Three centimetres of straight hair: about one stands and two lie along the head.
+    expect(lying.lies).toBeGreaterThan(0.015);
+    expect(lying.lies! + lying.length).toBeLessThan(0.031);
+    // Coily hair stands at any length, and stubble is too short to bend.
+    expect(cropOf(CAST.find((one) => one.id === 'sam')!.profile.hair)!.lies).toBeUndefined();
+    expect(cropOf({ ...kai, lengthCm: 0.6 })!.lies).toBeUndefined();
+    expect(COMB.row).toBeLessThan(0.001);
+  });
+
+  it('shades the scalp less, and is less dark at its roots, the lighter it is', () => {
+    const black = new THREE.Color().setRGB(0.012, 0.008, 0.006, THREE.LinearSRGBColorSpace);
+    const brown = new THREE.Color().setRGB(0.045, 0.025, 0.015, THREE.LinearSRGBColorSpace);
+    const grey = new THREE.Color().setRGB(0.46, 0.45, 0.44, THREE.LinearSRGBColorSpace);
+    // Black and brown hair are dark: nothing changes for them. Grey is as light as hair gets.
+    expect([lightness(black), lightness(brown), lightness(grey)]).toEqual([0, 0, 1]);
+    const crop = cropOf({ type: 'straight', style: 'short-crop', density: 0.25, lengthCm: 3 })!;
+    expect(shadeUnder(crop, 0)).toBe(shadeUnder(crop));
+    expect(shadeUnder(crop, 1)).toBeGreaterThan(shadeUnder(crop, 0) + 0.25);
+    expect(shadeUnder(crop, 1)).toBeLessThan(1);
+    expect(shadeUnder(null, 1)).toBe(1);
+  });
+
+  it('gives brows and lashes no more than so much of the light, whatever the hair on the head does', () => {
+    const grey = new THREE.Color().setRGB(0.46, 0.45, 0.44, THREE.LinearSRGBColorSpace);
+    const dark = new THREE.Color().setRGB(0.012, 0.008, 0.006, THREE.LinearSRGBColorSpace);
+    const reflects = (colour: THREE.Color): number => 0.2126 * colour.r + 0.7152 * colour.g + 0.0722 * colour.b;
+    const brows = noLighter(grey, 0.16);
+    expect(reflects(brows)).toBeCloseTo(0.16, 5);
+    // The same hue, darker; and the hair's own colour is left as it was.
+    expect(brows.r / brows.g).toBeCloseTo(grey.r / grey.g, 5);
+    expect(reflects(grey)).toBeGreaterThan(0.4);
+    // Dark hair is not made darker: it is the same colour, itself.
+    expect(noLighter(dark, 0.16)).toBe(dark);
   });
 
   it('can be drawn for the sleepers of the cast whose hair is short', () => {

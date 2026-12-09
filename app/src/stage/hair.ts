@@ -11,6 +11,7 @@ import * as THREE from 'three/webgpu';
 import {
   Fn,
   abs,
+  atan,
   cos,
   float,
   floor,
@@ -59,6 +60,8 @@ export interface Crop {
   turns: number;
   /** The share of the places a hair could grow from that one does. */
   density: number;
+  /** How much of each hair lies along the scalp, in metres: hair that bends over is combed back, and from above each is a line. Nothing for hair that stands. */
+  lies?: number;
 }
 
 /** The longest hair that shells can stand for, in metres: longer hair lies down, and is another kind of thing. */
@@ -125,8 +128,42 @@ export function cropOf(hair: Hair, most = MOST_LAYERS): Crop | null {
     thick: kind.thick,
     wind: kind.wind,
     turns: kind.turnsPerCm * length * 100,
-    density: Math.min(1, 0.35 + 0.65 * hair.density)
+    density: Math.min(1, 0.35 + 0.65 * hair.density),
+    // What does not stand of a hair that has bent over lies along the head.
+    ...(bends ? { lies: length - upright } : {})
   };
+}
+
+/**
+ * How hair that lies is combed. It runs from the front of the head to the back, in rows about
+ * the line through the head from front to back: so far apart where the head is widest, in
+ * metres, and that far out from the line. A hair runs so much of its room, is so thick, and by
+ * its tip has strayed up to so much of a row to one side.
+ */
+export const COMB = { row: 0.0008, out: 0.085, runs: 0.86, thick: 0.0002, strays: 0.9 };
+
+/**
+ * How light a hair's colour is, from 0 (black, or brown) to 1 (grey, or white). Dark hair keeps
+ * the light off the scalp and off its own roots; light hair lets it through.
+ */
+export function lightness(colour: { r: number; g: number; b: number }): number {
+  const reflects = 0.2126 * colour.r + 0.7152 * colour.g + 0.0722 * colour.b;
+  const share = Math.min(1, Math.max(0, (reflects - 0.05) / 0.35));
+  return share * share * (3 - 2 * share);
+}
+
+/** How much of the shade of dark hair is left under hair that is as light as hair gets. */
+const LIGHT_SHADES = 0.25;
+/** How much of its colour a hair shows at its root, deep in a crop: dark hair, and hair as light as hair gets. */
+const ROOTS = { dark: 0.35, light: 0.75 };
+
+/**
+ * A colour that reflects no more than `most` of the light: the same hue, darker. Brows and lashes
+ * turn grey later than the head does, and less: on a head of white hair they are grey, not chalk.
+ */
+export function noLighter(colour: THREE.Color, most: number): THREE.Color {
+  const reflects = 0.2126 * colour.r + 0.7152 * colour.g + 0.0722 * colour.b;
+  return reflects <= most ? colour : colour.clone().multiplyScalar(most / reflects);
 }
 
 /** The brows of every sleeper: short hairs that lie close, of the hair's own kind but never long. They are drawn as hairs that lie along the brow: see LIE. */
@@ -138,11 +175,14 @@ export const BROWS: Crop = { length: 0.0025, layers: 4, across: 900, thick: 0.42
  * begins somewhere near the room's inner end and runs so much of its length. All in metres but
  * the tilt, which is radians above level.
  */
-export const LIE = { tilt: 0.38, row: 0.0003, room: 0.0046, runs: 0.86, thick: 0.00012, strays: 0.7 };
+export const LIE = { tilt: 0.38, row: 0.0003, room: 0.0046, runs: 0.86, thick: 0.00017, strays: 0.7 };
 
-/** How dark the skin is under a full crop of hair, against bare skin: the hair's own shade lies on it. */
-export function shadeUnder(crop: Crop | null): number {
-  return crop ? 1 - 0.88 * crop.density * Math.min(1, crop.length / 0.006) : 1;
+/**
+ * How dark the skin is under a full crop of hair, against bare skin: the hair's own shade lies on
+ * it. `light` is how light the hair is, from 0 to 1: grey hair shades the scalp far less than black.
+ */
+export function shadeUnder(crop: Crop | null, light = 0): number {
+  return crop ? 1 - 0.88 * crop.density * Math.min(1, crop.length / 0.006) * (1 - (1 - LIGHT_SHADES) * light) : 1;
 }
 
 /** Which of a mesh's triangles have hair on them: those with a corner where the picture says any grows. */
@@ -215,6 +255,18 @@ export function cropOn(
   geometry.setIndex(new THREE.BufferAttribute(grownTriangles(from.index!.array, from.attributes.uv!.array, read), 1));
   geometry.boundingSphere = from.boundingSphere;
   geometry.boundingBox = from.boundingBox;
+  // How high on the head the line from its front to its back runs, about which hair that lies is combed: a
+  // quarter of the way up what has hair on it. In the measure the skin is kept in.
+  let [lowest, highest] = [Infinity, -Infinity];
+  const places = from.attributes.position!;
+  const squares = from.attributes.uv!;
+  if ((crop.lies ?? 0) > 0)
+    for (let at = 0; at < places.count; at++) {
+      if (read(squares.getX(at), squares.getY(at)) < 0.5) continue;
+      lowest = Math.min(lowest, places.getY(at));
+      highest = Math.max(highest, places.getY(at));
+    }
+  const middle = Number.isFinite(lowest) ? lowest + 0.25 * (highest - lowest) : 0;
 
   // How far up the hair this layer is: 0 at the root, 1 at the tip. Each layer is told its own.
   const up = userData('up', 'float') as unknown as THREE.Node<'float'>;
@@ -313,11 +365,52 @@ export function cropOn(
       .add(up.mul(MAT.bevel));
     return smoothstep(edge.sub(0.05), edge.add(0.05), grown.mul(crop.density * MAT.covers)).mul(step(up, MAT.deep));
   };
+  // Hair that has bent over is combed back, and lies: from above a hair is a line, from the front of the
+  // head toward the back, rising off the scalp as it goes. The head is ruled in rows about the line through
+  // it from front to back, each row in rooms as long as a hair lies, and a room has one hair or none.
+  const lies = crop.lies ?? 0;
+  const combed = (shift: number): THREE.Node<'float'> => {
+    const from = positionGeometry.sub(vec3(0, middle, 0));
+    const out = length(from.xy);
+    // (Rows and rooms are counted from well below nothing: what tells one from the next is made from whole
+    // numbers above nothing.)
+    const across = atan(from.x, from.y)
+      .mul(COMB.out / COMB.row)
+      .add(shift + 1000);
+    const row = floor(across);
+    const run = positionGeometry.z
+      .negate()
+      .div(lies)
+      .add(hash(row.add(shift * 31)).mul(7))
+      .add(64);
+    const which = floor(run)
+      .add(row.mul(131.3))
+      .add(shift * 7919);
+    const begins = hash(which).mul(0.22);
+    const runs = hash(which.add(0.41)).mul(0.25).add(0.75).mul(COMB.runs);
+    const here = begins.add(runs.mul(up));
+    const under = begins.add(runs.mul(up.sub(1 / crop.layers).max(0)));
+    const place = fract(run);
+    const strays = hash(which.add(1.31)).sub(0.5).mul(COMB.strays).mul(place.sub(begins).div(runs).clamp(0, 1));
+    const aside = fract(across)
+      .sub(0.5)
+      .sub(hash(which.add(0.77)).sub(0.5).mul(0.5))
+      .sub(strays);
+    // Rows are as far apart as they are far out from the line they run about.
+    const off = vec2(place.sub(place.clamp(under, here)).mul(lies), aside.mul(out.mul(COMB.row / COMB.out))).length();
+    const wide = float(COMB.thick).mul(float(1).sub(up.mul(0.45)));
+    const there = step(hash(which.add(2.9)), grown.mul(crop.density));
+    return float(1)
+      .sub(smoothstep(wide.mul(0.7), wide, off))
+      .mul(there);
+  };
   const facing = smoothstep(ALONG.to, ALONG.from, normalView.z.abs());
   const hairs =
     channel === 1
       ? Fn(() => lying(0).max(lying(0.37)).max(lying(0.71)))()
-      : Fn(() => strand(0).max(strand(0.5)).mul(facing).max(matted()))();
+      : lies > 0.004
+        ? Fn(() => combed(0).max(combed(0.37)).max(combed(0.71)).mul(facing).max(matted()))()
+        : Fn(() => strand(0).max(strand(0.5)).mul(facing).max(matted()))();
   material.opacityNode = solid ? hairs.mul(solid) : hairs;
   material.alphaTest = 0.5;
   // The edge of each hair is smoothed by the samples the renderer takes within a pixel: a hair too
@@ -325,8 +418,9 @@ export function cropOn(
   material.alphaToCoverage = true;
   // Deep in the hair little light arrives: the roots are darker than the tips. And the tips are
   // where the light is given back from the outside of each hair.
+  // (Light hair lets the light in: its roots are not much darker than its tips.)
   material.colorNode = vec3(colour.r, colour.g, colour.b)
-    .mul(mix(float(0.35), float(1), up))
+    .mul(mix(float(mix1(ROOTS.dark, ROOTS.light, lightness(colour))), float(1), up))
     .add(up.mul(GLOSS));
 
   const layers = new THREE.Group();
@@ -345,6 +439,9 @@ export function cropOn(
   }
   return layers;
 }
+
+/** A number between two others. */
+const mix1 = (from: number, to: number, share: number): number => from + (to - from) * share;
 
 /** How many lashes a lid has. */
 export const LASHES = 64;
