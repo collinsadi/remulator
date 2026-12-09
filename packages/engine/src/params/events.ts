@@ -4,7 +4,7 @@
 // largest (frontal against a mastoid for slow waves, central for spindles and vertex waves). The
 // synthesizer works back from there to the strength of the source in the cortex.
 
-import { byRegion, p, range, read, tuned, unread } from './registry.ts';
+import { byRegion, group, p, range, read, tuned, unread } from './registry.ts';
 
 const AASM = unread(
   'The AASM Manual for the Scoring of Sleep and Associated Events (the scoring definitions, as restated in open sources)',
@@ -69,7 +69,7 @@ const POLE = tuned(
  * Where on the head each kind of event shows, as a share of where it is largest. The size of an
  * event is given where a lab measures it, and these say how much of it the other regions carry.
  */
-export const where = {
+export const where = group({
   slowWave: byRegion('where.slow_wave', [1, 0.82, 0.5, 0.36, 0.4], 'share', 'How large a slow wave is.', WHERE),
   fastSpindle: byRegion('where.fast_spindle', [0.45, 1, 0.95, 0.3, 0.3], 'share', 'How large a fast spindle is.', WHERE),
   slowSpindle: byRegion('where.slow_spindle', [1, 0.6, 0.3, 0.1, 0.3], 'share', 'How large a slow spindle is.', WHERE),
@@ -117,10 +117,10 @@ export const where = {
     'How far behind the front of the head the back runs in a spindle, in turns of its own rhythm.',
     WHERE
   )
-};
+});
 
 /** Slow waves: slow oscillations in deep sleep, and K-complexes where they stand alone. */
-export const slowWave = {
+export const slowWave = group({
   /** Depth of NREM sleep, and the waves a minute that the cortex makes at that depth. */
   rateByDepth: [
     [0.17, 0],
@@ -203,10 +203,10 @@ export const slowWave = {
     'Chance that a K-complex carries a spindle on its rise, when no spindle has just passed.',
     KOKKINOS
   )
-};
+});
 
 /** Sleep spindles. */
-export const spindle = {
+export const spindle = group({
   /** Depth of NREM sleep, and the spindles a minute that the thalamus sends at that depth. */
   rateByDepth: [
     [0.17, 0],
@@ -273,19 +273,19 @@ export const spindle = {
     ON_THE_RISE
   ),
   offStateFactor: p('spindle.off_state_factor', 0.25, 'times', 'How much rarer a spindle is in the rest of a slow wave.', ON_THE_RISE)
-};
+});
 
 /** Vertex sharp waves, in the lightest sleep. */
-export const vertex = {
+export const vertex = group({
   perMinute: p('vertex.per_minute', 5, 'per minute', 'Vertex sharp waves a minute in the lightest sleep.', LOOK),
   depth: range('vertex.depth', 0.06, 0.26, '0–1', 'The depths of NREM sleep between which vertex sharp waves appear.', LOOK),
   amplitude: p('vertex.amplitude', 48, 'µV', 'Median size of a vertex sharp wave at the centre of the head.', LOOK),
   amplitudeSpread: p('vertex.amplitude_spread', 0.4, 'log units', 'Spread of the size of vertex sharp waves.', LOOK),
   seconds: range('vertex.seconds', 0.12, 0.26, 's', 'Length of a vertex sharp wave. The scoring definition puts it under 0.5 s.', AASM)
-};
+});
 
 /** Sawtooth waves, in REM. */
-export const sawtooth = {
+export const sawtooth = group({
   beforeBurst: p(
     'sawtooth.before_burst',
     0.5,
@@ -297,10 +297,10 @@ export const sawtooth = {
   waves: range('sawtooth.waves', 4, 12, 'waves', 'Number of waves in a train.', LOOK),
   amplitude: p('sawtooth.amplitude', 42, 'µV', 'Median peak-to-peak size of sawtooth waves at the centre of the head.', LOOK),
   leadSeconds: range('sawtooth.lead_seconds', 0.5, 2.5, 's', 'How long before the eye movements a train begins.', LOOK)
-};
+});
 
 /** Eye movements. Sizes are in degrees of gaze. */
-export const eyes = {
+export const eyes = group({
   burstsPerMinute: p(
     'eyes.bursts_per_minute',
     1.6,
@@ -353,10 +353,10 @@ export const eyes = {
     LOOK
   ),
   closedDegrees: p('eyes.closed_degrees', 6, 'degrees', 'Median size of those movements.', LOOK)
-};
+});
 
 /** Muscle tone at the chin, as the height of the EMG in microvolts (RMS). */
-export const muscle = {
+export const muscle = group({
   wake: p('muscle.wake', 5.6, 'µV', 'Chin tone in relaxed wake.', MUSCLE),
   light: p('muscle.light', 1.3, 'µV', 'Chin tone in light NREM sleep.', MUSCLE),
   deep: p('muscle.deep', 0.9, 'µV', 'Chin tone in deep NREM sleep.', MUSCLE),
@@ -375,10 +375,10 @@ export const muscle = {
   ),
   twitchSeconds: range('muscle.twitch_seconds', 0.08, 0.35, 's', 'Length of a twitch.', MUSCLE),
   twitchMicrovolts: p('muscle.twitch', 5, 'µV', 'Median height of a twitch.', MUSCLE)
-};
+});
 
 /** The heart. */
-export const heart = {
+export const heart = group({
   wake: p('heart.wake', 64, 'beats per minute', 'Heart rate lying awake at the start of the night, in a 25-year-old.', HEART),
   light: p('heart.light', 58, 'beats per minute', 'Heart rate in light NREM sleep.', HEART),
   deep: p('heart.deep', 55, 'beats per minute', 'Heart rate in deep NREM sleep.', HEART),
@@ -399,10 +399,10 @@ export const heart = {
   arousalRise: p('heart.arousal_rise', 9, 'beats per minute', 'Median rise in heart rate at an arousal.', HEART),
   arousalPeakSeconds: p('heart.arousal_peak_seconds', 4, 's', 'Time from the start of an arousal to the fastest beat.', HEART),
   arousalFadeSeconds: p('heart.arousal_fade_seconds', 7, 's', 'Time constant with which the heart settles after an arousal.', HEART)
-};
+});
 
 /** What the electrodes on the head pick up of the body. */
-export const pickup = {
+export const pickup = group({
   muscleReach: p(
     'pickup.muscle_reach',
     0.25,
@@ -427,17 +427,17 @@ export const pickup = {
     'How much of the heartbeat reaches the head: microvolts between two electrodes a head apart along the line of the heart, for each millivolt of the R wave at the chest.',
     HEART
   )
-};
+});
 
 /** Oxygen in the blood, as a fingertip sensor reads it. */
-export const blood = {
+export const blood = group({
   awake: p('blood.awake', 97.2, '%', 'Oxygen saturation lying awake, in a healthy adult.', BREATH),
   asleepDrop: p('blood.asleep_drop', 0.8, '%', 'How much lower it sits in sleep.', BREATH),
   wander: p('blood.wander', 0.5, '%', 'How much it drifts over several minutes.', BREATH)
-};
+});
 
 /** Breathing. */
-export const breath = {
+export const breath = group({
   wake: p('breath.wake', 15.5, 'breaths per minute', 'Breathing rate lying awake.', BREATH),
   light: p('breath.light', 14.5, 'breaths per minute', 'Breathing rate in light NREM sleep.', BREATH),
   deep: p('breath.deep', 14, 'breaths per minute', 'Breathing rate in deep NREM sleep.', BREATH),
@@ -449,14 +449,14 @@ export const breath = {
   inShare: p('breath.in_share', 0.4, 'share', 'Share of a breath taken by breathing in.', BREATH),
   sighAfterArousal: p('breath.sigh_after_arousal', 0.5, 'chance', 'Chance that an arousal brings a deep breath.', BREATH),
   sighDepth: p('breath.sigh_depth', 2.1, 'times', 'How much deeper than usual a sigh is.', BREATH)
-};
+});
 
 /** The alpha rhythm of relaxed wake. */
-export const alpha = {
+export const alpha = group({
   hz: p('alpha.hz', 10.1, 'Hz', 'Frequency of the alpha rhythm in a 25-year-old.', LOOK),
   hzPerDecade: p('alpha.hz_per_decade', -0.22, 'Hz per decade', 'How much the alpha rhythm slows with each decade of age past 25.', LOOK),
   hzBetweenPeople: p('alpha.hz_between_people', 0.6, 'Hz', 'Spread of alpha frequency from one person to the next.', LOOK),
   fadeFrom: p('alpha.fade_from', 0.5, '0–1', 'How near sleep a waking person has to be before the alpha rhythm starts to drop out.', LOOK),
   inArousal: range('alpha.in_arousal', 0.45, 1, 'share', 'How much of its waking strength the alpha rhythm shows in an arousal.', LOOK),
   weakInOneIn: p('alpha.weak_in_one_in', 10, 'people', 'About one person in this many shows little or no alpha rhythm.', LOOK)
-};
+});

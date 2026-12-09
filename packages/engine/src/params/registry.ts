@@ -51,6 +51,52 @@ export function byRegion(
 /** Every parameter named so far. */
 export const parameters: readonly Parameter[] = registered;
 
+/** Where a parameter of a group is kept: the field of the group it is, and its place in that field where the field is a list. */
+export interface Slot {
+  field: string;
+  at: number | null;
+}
+
+const grouped = new Map<object, Map<string, Slot>>();
+
+/**
+ * Marks a group of parameters as one a night may be tuned through, and gives the group back. Its
+ * fields are the numbers that were named last, in the order they were named: each field one
+ * number, a range, or a list of numbers named one after another. From then on each of them can be
+ * found in the group by the name it is registered under, and nothing else has to say which is which.
+ * A field that is a table of rows is no parameter by itself, and is left as it is.
+ */
+export function group<T extends Record<string, number | readonly number[] | readonly (readonly number[])[]>>(fields: T): T {
+  const slots = new Map<string, Slot>();
+  // From the last field back: each takes the parameters named last, of those not yet taken.
+  let at = registered.length;
+  for (const field of Object.keys(fields).reverse()) {
+    const value = fields[field]!;
+    // A table of rows is a curve drawn through points, and is not named number by number: it stays as it is.
+    if (typeof value !== 'number' && value.every((row) => typeof row !== 'number')) continue;
+    const last = registered[at - 1];
+    if (typeof value === 'number' || last?.value === value) {
+      // One number, or a range, which is registered as the pair it is.
+      if (!last || last.value !== value) throw new Error(`The field "${field}" of a group is not the parameter named before it.`);
+      slots.set(last.id, { field, at: null });
+      at -= 1;
+    } else {
+      const list = value as readonly number[];
+      for (let item = list.length - 1; item >= 0; item -= 1) {
+        const one = registered[at - 1];
+        if (!one || one.value !== list[item]) throw new Error(`The field "${field}" of a group is not the parameters named before it.`);
+        slots.set(one.id, { field, at: item });
+        at -= 1;
+      }
+    }
+  }
+  grouped.set(fields, slots);
+  return fields;
+}
+
+/** The groups a night may be tuned through, each with where its parameters are kept in it, by name. */
+export const groups: ReadonlyMap<object, ReadonlyMap<string, Slot>> = grouped;
+
 /** A source that was opened and the number found in it. */
 export function read(citation: string, where: string, url: string): ParameterSource {
   return { citation, where, url, read: true };

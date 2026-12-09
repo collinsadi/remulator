@@ -6,7 +6,7 @@
 // say which figure they serve. The targets themselves, with their sources, are in
 // tools/validate/targets.json.
 
-import { p, range, read, tuned, unread } from './registry.ts';
+import { group, p, range, read, tuned, unread } from './registry.ts';
 
 const DAAN = unread(
   'Daan, Beersma and Borbély 1984, Timing of human sleep: recovery process gated by a circadian pacemaker, Am J Physiol 246:R161–R183',
@@ -40,7 +40,7 @@ const CYCLES = tuned(
 const DEEP = tuned('share of N3 by age (rows night.structure.n3_share_*). Where in the night it falls has no row yet');
 
 /** Sleep pressure (Process S of the two-process model). It runs from 0 to 1. */
-export const pressure = {
+export const pressure = group({
   riseHours: p('pressure.rise', 18.18, 'h', 'Time constant with which sleep pressure rises toward its ceiling while awake.', DAAN),
   fallHours: p('pressure.fall', 4.2, 'h', 'Time constant with which sleep pressure falls during NREM sleep.', DAAN),
   remFallShare: p(
@@ -58,10 +58,10 @@ export const pressure = {
     STRUCTURE
   ),
   hoursAwake: p('pressure.hours_awake', 16, 'h', 'Hours awake before bedtime on a normal day. Sleep debt adds to it.', STRUCTURE)
-};
+});
 
 /** The body clock (Process C). */
-export const clock = {
+export const clock = group({
   wakePeak: p(
     'clock.wake_peak',
     20.5,
@@ -91,10 +91,10 @@ export const clock = {
     'How much the body clock lengthens REM periods at its best time and shortens them at its worst.',
     CYCLES
   )
-};
+});
 
 /** Falling asleep: a random walk toward sleep with a steady pull. Sleep begins when it arrives. */
-export const onset = {
+export const onset = group({
   minutes: p(
     'onset.minutes',
     9,
@@ -132,10 +132,10 @@ export const onset = {
     'Sleep pressure at a normal bedtime, against which more or less pressure is measured.',
     ONSET
   )
-};
+});
 
 /** NREM episodes: how long each lasts and how deep it goes. */
-export const nrem = {
+export const nrem = group({
   minMinutes: p('nrem.min_minutes', 42, 'min', 'Length of an NREM episode when sleep pressure is spent.', CYCLES),
   pressureMinutes: p(
     'nrem.pressure_minutes',
@@ -215,10 +215,10 @@ export const nrem = {
     'A stretch of wake longer than this starts the NREM-REM cycle afresh when sleep returns.',
     CYCLES
   )
-};
+});
 
 /** REM periods. */
-export const rem = {
+export const rem = group({
   longestMinutes: p(
     'rem.longest_minutes',
     44,
@@ -269,10 +269,10 @@ export const rem = {
     'Median length of the NREM sleep that leads back into a REM period that was broken off.',
     CYCLES
   )
-};
+});
 
 /** Arousals and awakenings that come by chance. */
-export const arousal = {
+export const arousal = group({
   perHourAt25: p('arousal.per_hour_at_25', 17, 'per hour of sleep', 'Arousals per hour of sleep in a healthy 25-year-old.', AROUSALS),
   perHourPerDecade: p(
     'arousal.per_hour_per_decade',
@@ -309,10 +309,10 @@ export const arousal = {
   ),
   knock: range('arousal.knock', 0.1, 0.45, 'share of depth', 'How much of the depth of NREM sleep an arousal takes away.', DEEP),
   moves: p('arousal.moves', 0.05, 'chance', 'Chance that a brief arousal comes with a change of body position.', TURNS)
-};
+});
 
 /** Awakenings: an arousal that turns into a stretch of wake. */
-export const awakening = {
+export const awakening = group({
   chanceAt25: p('awakening.chance_at_25', 0.17, 'chance', 'Chance that an arousal becomes an awakening, in a healthy 25-year-old.', WAKE),
   chancePerDecade: p(
     'awakening.chance_per_decade',
@@ -365,7 +365,7 @@ export const awakening = {
     'Chance that a briefer awakening comes with a change of body position.',
     TURNS
   )
-};
+});
 
 /** Body position. */
 const HEARING = unread(
@@ -379,7 +379,7 @@ const EVOKED = unread(
 );
 
 /** A sound in the night: what it takes to be heard through sleep. */
-export const sound = {
+export const sound = group({
   thresholdLight: p(
     'sound.threshold_light',
     45,
@@ -409,9 +409,9 @@ export const sound = {
     'Time from a sound to the start of a K-complex it calls up. The trough of the wave comes a fifth of the way into it, so it falls about half a second after the sound.',
     EVOKED
   )
-};
+});
 
-export const position = {
+export const position = group({
   /** Order: back, left, right, front. */
   preference: [
     p('position.back', 0.41, 'share', 'Share of position changes that end on the back.', SKARPSNO),
@@ -419,4 +419,4 @@ export const position = {
     p('position.right', 0.245, 'share', 'Share of position changes that end on the right side.', SKARPSNO),
     p('position.front', 0.1, 'share', 'Share of position changes that end on the front.', SKARPSNO)
   ] as const
-};
+});
