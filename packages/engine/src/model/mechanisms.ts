@@ -61,7 +61,7 @@ const PHILLIPS = read(
 );
 const XU = read(
   'Xu Q, Chen Y, Wang T, Zhu Q, Xu J, Zhang L. 2025. A comprehensive review of current and emerging treatments for narcolepsy type 1. J Clin Med 14(23):8444',
-  'The review’s introduction and its section on the orexin system, as Europe PMC gives them: orexin neurons of the lateral hypothalamus project widely to the regions that regulate arousal, maintaining and stabilizing wakefulness; narcolepsy type 1 is their loss, with orexin in the cerebrospinal fluid under 110 pg/mL',
+  'The review’s introduction and its section on the orexin system, as Europe PMC gives them: orexin neurons of the lateral hypothalamus project widely to the regions that regulate arousal, maintaining and stabilizing wakefulness; narcolepsy type 1 comes with their loss or silencing, and with orexin in the cerebrospinal fluid under 110 pg/mL',
   'https://europepmc.org/article/MED/41375746'
 );
 const FULLER = read(
@@ -94,7 +94,7 @@ export const GROUPS: readonly Group[] = [
     sources: [XU],
     firm: 'firm',
     doubt:
-      'That narcolepsy is the loss of these neurons is firm. What twice as much orexin does to a night is this model’s guess: no source says.',
+      'That narcolepsy comes with the loss of these neurons is firm. What twice as much orexin does to a night is this model’s guess: no source that was read says.',
     tables: {
       less: [
         { id: 'rem.at_onset', plus: narcolepsy.remAtOnset },
@@ -149,14 +149,14 @@ export const GROUPS: readonly Group[] = [
     id: 'preoptic',
     name: 'The preoptic group',
     transmitter: 'GABA and galanin',
-    place: 'the ventrolateral and median preoptic nuclei, at the front of the hypothalamus',
+    place: 'the ventrolateral preoptic nucleus, in the preoptic part of the hypothalamus',
     does: 'Neurons that fire faster in sleep than in wake, and quiet the groups that hold sleep off: the sleep side of the switch.',
-    less: 'Sleep still comes, and does not hold: between two and three fifths of it is left, in pieces.',
+    less: 'Sleep still comes, and does not hold: about half of it is lost, and what is left is in pieces.',
     more: 'Sleep comes sooner, goes deeper and is steadier.',
     sources: [ARRIGONI],
     firm: 'firm',
     doubt:
-      'They are needed to keep sleep going and are not all of it: an animal without them still sleeps, and other groups that this board does not have make up for part of the loss.',
+      'They hold sleep on, and are not all that does: an animal that has lost the whole nucleus still sleeps, and other groups that this board does not have make up for part of the loss.',
     tables: {
       less: [
         { id: 'onset.minutes', times: how.preoptic.less.onset },
@@ -181,7 +181,7 @@ export const GROUPS: readonly Group[] = [
     id: 'adenosine',
     name: 'Adenosine',
     transmitter: 'adenosine',
-    place: 'throughout the brain, and most in the basal forebrain',
+    place: 'wherever the cells of the brain use energy: it is a by-product of that',
     does: 'A substance of the body’s own that regulates sleep. Here it stands for sleep pressure, which builds up through the hours awake and is cleared in sleep.',
     less: 'A night after coffee, which blocks its signal: sleep is slower to come, lighter and more broken.',
     more: 'A night after a day twice as long: sleep comes fast, deep and steady.',
@@ -210,15 +210,15 @@ export const GROUPS: readonly Group[] = [
   {
     id: 'clock',
     name: 'The clock',
-    transmitter: 'a pacemaker, and no transmitter',
-    place: 'the suprachiasmatic nucleus, over the crossing of the optic nerves',
+    transmitter: 'a rhythm of about 24 hours, passed on by way of the dorsomedial hypothalamus',
+    place: 'the suprachiasmatic nucleus',
     does: 'A swing of about 24 hours, set by light, that reaches the sleep switch. In this engine it pushes toward wake through the day, hardest in the evening.',
     less: 'A night with no time of day: falling asleep is no harder in the evening, and a clock that a journey left behind costs nothing.',
     more: 'A night whose hour matters more: harder to fall asleep in the evening, and a clock left behind costs more.',
     sources: [PHILLIPS],
     firm: 'firm',
     doubt:
-      'That there is a clock, and where, is firm. In a night at the usual hours it changes little, here as in an animal without one: it sets when sleep comes more than how much. Its light is not on this board.',
+      'That there is a clock, and where, is firm. In a night at the usual hours it changes little here: in this engine it sets when sleep comes more than how much. Its light is not on this board.',
     tables: { less: swing(how.clock.less.swing), more: swing(how.clock.more.swing) },
     unit: 1
   }
@@ -226,6 +226,109 @@ export const GROUPS: readonly Group[] = [
 
 /** Every group, by name. */
 export const GROUP_IDS: readonly GroupId[] = GROUPS.map((group) => group.id);
+
+/** Something that is said of these groups: how far it can be leaned on, what questions it, and where both were read. */
+export interface Claim {
+  claim: string;
+  firm: Firmness;
+  /** What stands for it, and what stands against it or beside it. */
+  rests: string;
+  sources: readonly ParameterSource[];
+}
+
+/** What is settled and what is being revised, as far as the sources that were read say. */
+export const CLAIMS: readonly Claim[] = [
+  {
+    claim: 'Neurons of the preoptic area hold sleep on.',
+    firm: 'firm',
+    rests:
+      'Many neurons of the ventrolateral preoptic nucleus fire faster in sleep than in wake, and rats with lesions of it on both sides lost about 40 to 50 % of their sleep, with the rest in pieces. They are not all of it: animals that have lost the whole nucleus still sleep, and the parafacial zone and, most likely, the median preoptic nucleus make up for part of the loss.',
+    sources: [ARRIGONI]
+  },
+  {
+    claim: 'The sleep side and the wake side quiet each other, as a switch does.',
+    firm: 'supported',
+    rests:
+      'The groups that make histamine, noradrenaline and serotonin inhibit the sleep-promoting nucleus, and it them. The review that says so also says where this model falls short: it leaves out groups that are neither aminergic nor cholinergic, one of its arms needs relays that are not in it, and the change from one state to the other often takes minutes where a switch would take seconds.',
+    sources: [ARRIGONI]
+  },
+  {
+    claim: 'Narcolepsy type 1 is the loss of orexin.',
+    firm: 'firm',
+    rests:
+      'Orexin neurons of the lateral hypothalamus reach the regions that regulate arousal and hold wakefulness steady. Narcolepsy type 1 comes with their loss or silencing, and with orexin in the cerebrospinal fluid under 110 pg/mL. Nothing that was read says what more orexin than a healthy sleeper has does to a night.',
+    sources: [XU]
+  },
+  {
+    claim: 'Adenosine carries sleep pressure.',
+    firm: 'supported',
+    rests:
+      'Adenosine is widely accepted as a substance of the body’s own that regulates sleep, and caffeine acts as an antagonist at the receptors it binds. A model of the switch does not depend on what carries the pressure, and names adenosine among the candidates; how adenosine reaches the sleep-promoting nucleus is, in a review’s words, a model that remains to be tested.',
+    sources: [REICHERT, PHILLIPS, ARRIGONI]
+  },
+  {
+    claim: 'The groups that make noradrenaline and serotonin hold REM sleep off.',
+    firm: 'unsettled',
+    rests:
+      'Monoamines inhibit REM sleep. Lesions of the nuclei that make them change it relatively little, and the switch into REM sleep is placed in neurons that are neither cholinergic nor monoaminergic.',
+    sources: [FULLER]
+  },
+  {
+    claim: 'The clock reaches the sleep switch.',
+    firm: 'firm',
+    rests:
+      'The drive of the clock is set by light, and goes from the suprachiasmatic nucleus to the sleep-promoting nucleus by way of the dorsomedial hypothalamus. Here the clock is the engine’s own, and light is not something it takes in.',
+    sources: [PHILLIPS]
+  }
+];
+
+/** A group that a brain has and this board does not, as far as the sources that were read name them. */
+export interface Missing {
+  name: string;
+  does: string;
+  source: ParameterSource;
+}
+
+export const MISSING: readonly Missing[] = [
+  {
+    name: 'The parafacial zone',
+    does: 'GABA neurons of the medulla that promote sleep, and make up for part of a lost preoptic nucleus.',
+    source: ARRIGONI
+  },
+  {
+    name: 'The median preoptic nucleus',
+    does: 'A second sleep-promoting group of the preoptic area, which most likely does the same.',
+    source: ARRIGONI
+  },
+  {
+    name: 'GABA neurons of the lateral hypothalamus',
+    does: 'Wake-promoting neurons that may be a part of the switch that is neither aminergic nor cholinergic.',
+    source: ARRIGONI
+  },
+  {
+    name: 'The groups that make acetylcholine and dopamine',
+    does: 'Brainstem groups that the long-accepted model of REM sleep was built on. Lesions of them change REM sleep relatively little.',
+    source: FULLER
+  },
+  {
+    name: 'The switch into REM sleep',
+    does: 'GABA neurons of the brainstem that are on in REM sleep and others that are off in it, each quieting the other, with glutamate neurons beside them for the EEG of REM sleep and for its loss of muscle tone.',
+    source: FULLER
+  }
+];
+
+/** What the model cannot show, and why. */
+export const NOT_SHOWN: readonly { what: string; why: string; source: ParameterSource }[] = [
+  {
+    what: 'More than one sleep a day',
+    why: 'In a model of the switch, sleep breaks into several episodes a day, as it does in most other mammals, when sleep pressure builds and clears with a time constant under 16 hours. This engine makes one night in bed, and has no such constant to set: it cannot be asked.',
+    source: PHILLIPS
+  }
+];
+
+/** What the model says of itself wherever it is shown. */
+export const TEACHING_MODEL =
+  'A teaching model. Each group is a level and nothing more: no dose of anything is shown, and a brain has more groups than these five, which make up for one another more than a strip does.';
 
 const within = (level: number): number => (level > 2 ? 2 : level > 0 ? level : 0);
 

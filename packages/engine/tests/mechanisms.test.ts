@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checksum } from '../src/core/checksum.ts';
 import { groupsOf, patchesOf } from '../src/model/causes.ts';
-import { GROUP_IDS, GROUPS, levelPatches } from '../src/model/mechanisms.ts';
+import { CLAIMS, GROUP_IDS, GROUPS, levelPatches, MISSING, NOT_SHOWN, TEACHING_MODEL } from '../src/model/mechanisms.ts';
 import { tuned } from '../src/model/tuning.ts';
 import { createNight } from '../src/night.ts';
 import { mechanisms as how } from '../src/params/mechanisms.ts';
@@ -66,6 +66,29 @@ describe('the groups of neurons', () => {
         expect(() => tuned([{ from: group.id, changes }])).not.toThrow();
       }
     }
+  });
+
+  it('come with what is settled, what is being revised, and what is not here, each from a source that was read', () => {
+    expect(CLAIMS.length).toBeGreaterThanOrEqual(5);
+    for (const { claim, rests, firm, sources } of CLAIMS) {
+      for (const line of [claim, rests]) expect(line, claim).toMatch(/^[A-Z].*\.$/);
+      expect(['firm', 'supported', 'unsettled']).toContain(firm);
+      expect(sources.length, claim).toBeGreaterThan(0);
+      for (const source of sources)
+        expect([claim, source.read, /^https:\/\/europepmc\.org\//.test(source.url)]).toEqual([claim, true, true]);
+    }
+    // Something of it is unsettled, and says so.
+    expect(CLAIMS.some((one) => one.firm === 'unsettled')).toBe(true);
+    for (const one of [
+      ...MISSING.map(({ name, does, source }) => ({ name, said: does, source })),
+      ...NOT_SHOWN.map(({ what, why, source }) => ({ name: what, said: why, source }))
+    ]) {
+      expect(one.said, one.name).toMatch(/^[A-Z].*\.$/);
+      expect([one.name, one.source.read]).toEqual([one.name, true]);
+    }
+    expect(MISSING.length).toBeGreaterThanOrEqual(4);
+    expect(TEACHING_MODEL).toMatch(/teaching model/);
+    expect(TEACHING_MODEL).toMatch(/no dose/);
   });
 
   it('change nothing at the level they have in a healthy sleeper: the night is the same night', () => {
