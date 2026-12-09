@@ -98,6 +98,8 @@ const LOOSE: Record<
 const UNDER = { wide: 0.65, tip: 1.15, tone: 0.62, from: 0.4, to: 0.95, frays: 90, frayed: 0.22, ends: 0.55, ragged: 0.2 };
 /** How many times as wide as at its root a lock of loose hair is by its tip. */
 const SPREADS = 1.9;
+/** How much of the shine a smooth thing of its dullness would have a loc keeps. */
+const MATTED_SHINE = 0.15;
 /** How many points a lock has for each metre of it, and the fewest and most it has. */
 const POINTS = { each: 0.011, fewest: 6, most: 34 };
 
@@ -258,12 +260,12 @@ const raised = (out: THREE.Node<'vec3'>, height: THREE.Node<'float'>): THREE.Nod
     return normalize(out.mul(abs(area)).sub(slope));
   })() as THREE.Node<'vec3'>;
 
-/** How much of its depth hair keeps at a place, under what presses it: all of it where nothing does. */
-const keptUnder = (pressed: Pressed, at: THREE.Node<'vec3'>): THREE.Node<'float'> =>
+/** How much of its depth hair keeps at a place, under what presses it: all of it where nothing does. `further` is how much further from the edge of what presses it the hair comes back to its full depth, in metres. */
+const keptUnder = (pressed: Pressed, at: THREE.Node<'vec3'>, further = 0): THREE.Node<'float'> =>
   mix(
     pressed.keeps,
     float(1),
-    smoothstep(pressed.half, pressed.half.add(SPRINGS_BACK), at.sub(pressed.centre).dot(pressed.normal).sub(pressed.height).abs())
+    smoothstep(pressed.half, pressed.half.add(SPRINGS_BACK + further), at.sub(pressed.centre).dot(pressed.normal).sub(pressed.height).abs())
   ) as THREE.Node<'float'>;
 
 /**
@@ -361,7 +363,9 @@ export function longOn(
   ];
   const line = lineAt(points, ways, steps, rope, along);
   const aside = cross(line.goes, line.off);
-  const kept = keptUnder(pressed, line.at);
+  // A rope is as thick as a finger: it comes back to its full thickness further from the edge of what presses it
+  // than a hair does, by its own thickness and half as much again. One that did not would stand through that edge.
+  const kept = keptUnder(pressed, line.at, long.kind === 'loose' ? 0 : 3 * long.fall.thick);
   const tone = vec3(colour.r, colour.g, colour.b);
   const group = new THREE.Group();
   group.name = 'long hair';
@@ -562,7 +566,13 @@ export function longOn(
       .mul(float(1).sub(smoothstep(0, FOOT.long / long.length, along)))
       .mul(long.fall.thick);
     const middle = line.at.sub(line.goes.mul(along.min(0).negate().mul(long.length))).sub(line.off.mul(pressedDown));
-    const material = new THREE.MeshStandardNodeMaterial({ roughness: long.kind === 'matted' ? 0.9 : 0.72, metalness: 0 });
+    // Matted hair is dull all over: it gives back almost none of a lamp's light as a shine, even from a lamp behind
+    // it, where a smoother thing shows a bright edge. A braid's strands keep a little of theirs.
+    const material = new THREE.MeshPhysicalNodeMaterial({
+      roughness: long.kind === 'matted' ? 0.95 : 0.72,
+      metalness: 0,
+      specularIntensity: long.kind === 'matted' ? MATTED_SHINE : 1
+    });
     material.name = 'hair';
     material.positionNode = middle.add(ring.mul(thick));
     const out = (
