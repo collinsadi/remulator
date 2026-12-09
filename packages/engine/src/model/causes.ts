@@ -30,7 +30,70 @@ const CONDITIONS: Partial<Record<ConditionId, { changes: readonly Change[]; grow
   'central-apnea': {
     changes: [{ id: 'apnea.central_per_hour', plus: how.central.perHour }],
     grows: (severity) => severity * severity
-  }
+  },
+  // Sleep that is slow to come and does not hold.
+  insomnia: {
+    changes: [
+      { id: 'onset.minutes', times: how.insomnia.onset },
+      { id: 'onset.noise', times: how.insomnia.steady },
+      { id: 'awakening.chance_at_25', times: how.insomnia.awakens },
+      { id: 'awakening.tail', times: how.insomnia.staysAwake },
+      { id: 'arousal.per_hour_at_25', times: how.insomnia.arousals },
+      { id: 'nrem.peak_depth_gain', times: how.insomnia.depth }
+    ]
+  },
+  // Sleep that comes at once, goes straight into REM as often as not, and is broken all night.
+  narcolepsy: {
+    changes: [
+      { id: 'rem.at_onset', plus: how.narcolepsy.remAtOnset },
+      { id: 'onset.minutes', times: how.narcolepsy.onset },
+      { id: 'awakening.chance_at_25', times: how.narcolepsy.awakens },
+      { id: 'arousal.per_hour_at_25', times: how.narcolepsy.arousals }
+    ]
+  },
+  // An early and long first REM period with busy eyes, shallower NREM sleep, and waking before morning.
+  depression: {
+    changes: [
+      { id: 'nrem.first_share', times: how.depression.firstNrem },
+      { id: 'rem.first_share', times: how.depression.firstRem },
+      { id: 'rem.first_skipped', times: how.depression.skips },
+      { id: 'nrem.peak_depth_gain', times: how.depression.depth },
+      { id: 'eyes.bursts_per_minute', times: how.depression.eyes },
+      { id: 'awakening.late_pressure', times: how.depression.early }
+    ]
+  },
+  // Dreams that wake the sleeper: REM sleep broken by awakenings, with a racing heart.
+  nightmares: {
+    changes: [
+      { id: 'arousal.in_rem', times: how.nightmares.arousals },
+      { id: 'awakening.in_rem', times: how.nightmares.awakens },
+      { id: 'heart.out_of_rem', times: how.nightmares.heart },
+      { id: 'eyes.bursts_per_minute', times: how.nightmares.eyes },
+      { id: 'nrem.peak_depth_gain', times: how.nightmares.depth }
+    ]
+  },
+  // Tone that stays in REM sleep, bursts of it, and a dream acted out.
+  'rem-behaviour-disorder': {
+    changes: [
+      { id: 'muscle.rem_held', plus: how.remBehaviour.held },
+      { id: 'muscle.twitches_per_minute', times: how.remBehaviour.twitches },
+      { id: 'muscle.twitch', times: how.remBehaviour.twitchSize },
+      { id: 'limb.rem_per_hour', plus: how.remBehaviour.limbs },
+      { id: 'talking.rem_per_hour', plus: how.remBehaviour.talks }
+    ]
+  },
+  // Leg movements in runs, twenty seconds or so apart. Each class of severity has two or three times the movements of
+  // the one before, so the runs come as the square of the severity.
+  'periodic-limb-movements': {
+    changes: [{ id: 'periodic.per_hour', plus: how.limbs.perHour }],
+    grows: (severity) => severity * severity
+  },
+  // A jaw that grinds, an episode at a time.
+  bruxism: { changes: [{ id: 'grinding.with_arousal', plus: how.bruxism.withArousal }] },
+  // The body roused out of deep sleep while the cortex sleeps on: sitting up, walking, or a terror.
+  sleepwalking: { changes: [{ id: 'partial.per_hour', plus: how.sleepwalking.perHour }] },
+  // A body clock that is still where the journey began, or on another shift.
+  'jet-lag': { changes: [{ id: 'clock.offset', plus: how.jetLag.hours }] }
 };
 
 /**
