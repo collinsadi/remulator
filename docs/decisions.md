@@ -3044,3 +3044,50 @@ arousing has no row: the one figure read (a tone every five seconds) is of sound
 that rise: there is no count for the first kind that was read. Thresholds from studies that play a tone
 louder and louder until the sleeper wakes: none could be opened, and what they measure (the loudness at
 which a rising series wakes) is not what one sound does.
+
+## What is asked of the sleeper's body happens a moment later, with the heart first
+
+9 December 2026
+
+**Decided.** A visitor can have the sleeper's body do four things at a chosen moment: move a leg, grind the
+jaw, talk, and turn over. Each is made by the same rule.
+
+- **The body stirs before it is seen to.** In recordings the heart quickens from about a second before a leg
+  moves, and slows again from about five seconds after it began. So an act is seen a second after the moment
+  it is asked for, and the heart begins at the asking: nothing before the asking is changed, which is the
+  engine's rule for everything a visitor does.
+- **A leg movement** lasts from half a second to five, shows in the muscle of the leg that moved and a little
+  in the other, quickens the heart, and brings an arousal about three times in ten. It happens to one who
+  lies awake too.
+- **Teeth grinding** comes with an arousal: the brain and the heart stir, and a second later the jaw closes
+  again and again, about once a second, for some seven seconds. It shows in the muscles that close the jaw:
+  the temples most, where a band on the head has electrodes, and the chin. One who lies awake does not grind.
+- **Sleep talking** lasts one to four seconds, opens and closes the mouth, shows at the chin, and brings an
+  arousal more often than not.
+- **Turning over** is a turn to another way of lying, with an arousal for one who sleeps.
+- **One shape serves the picture and the recording.** How far an act has got at a moment is one function,
+  and both the muscles' signal and the body that is drawn read it: the jaw that is seen to close is the jaw
+  whose burst is on the trace.
+
+A healthy sleeper's ordinary night has none of these by rule. They are there to be dropped on a night, and
+for conditions to bring: periodic limb movements, bruxism and the rest will change how often they come, and
+nothing else.
+
+**What was read, and what was not.** The length a scorer counts as a leg movement and the timing of the
+heart about one are from a paper that was read (Guggisberg and others 2007). That the jaw's rhythm is about
+1 Hz, that it is heralded by the brain and the heart, and that an episode lasts some seven seconds are from
+a review that was read (Yap and Chua 2016). How often a leg movement or talk brings an arousal, how much the
+heart quickens, how long one closing of the jaw lasts and how long before it the arousal begins are from no
+source that could be opened: each says so in the list of parameters.
+
+**How it is held.** Tests ask for each of the four at forty settled moments of a night: each is seen a second
+later and lasts as long as it may; a kick shows in its own leg and not the other, in the body that is drawn,
+and in more heartbeats over the next six seconds, with none changed before the asking; grinding closes the
+jaw as often as it is long, for the share of each second the parameters give, and loads the temples more
+than the chin and the legs not at all; a turn leaves the sleeper lying another way. Asked in light sleep, in
+deep sleep and in REM, each leaves the night before the asking the same to the bit, signals included, and
+four of them asked one after another make the night that had all four from the start.
+
+**Also considered.** Making the body move at the moment of asking and the heart with it: simpler, and wrong
+by a second in the one thing recordings are clear about. A table for each kind of act: they are one kind of
+thing, and a condition that brings two of them (bruxism with its leg movements) reads one table.
