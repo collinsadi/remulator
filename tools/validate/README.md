@@ -34,7 +34,10 @@ in a folder above the repository, and it does so without a warning. The rule als
 folder: `uv run --project . pytest`.
 
 `uv sync` installs the pinned dependencies and pytest. The second stager is left out because it
-pulls in PyTorch; `uv sync --project tools/validate --group second-stager` adds it.
+pulls in PyTorch; `uv sync --project tools/validate --group second-stager` adds it. That stager,
+`gssc` 0.0.9, is under the GNU Affero General Public License (read on its page at pypi.org on
+9 December 2026): it is run as a program of its own, nothing here imports it, and none of it is
+in the repository or the site.
 
 ## Command line
 
