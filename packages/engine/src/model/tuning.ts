@@ -159,7 +159,15 @@ export function tuned(patches: readonly Patch[]): Tuning {
     at(seconds) {
       if (varying.length === 0 || seconds === last) return false;
       last = seconds;
-      strengthsAt(seconds);
+      // Where no patch is at another strength than it was, no parameter is another number: a cause that is
+      // switched once in a night costs nothing for the rest of it.
+      let moved = false;
+      patches.forEach((patch, which) => {
+        const strength = (patch.amount ?? 1) * (patch.course ? patch.course(seconds) : 1);
+        if (strength !== strengths[which]) moved = true;
+        strengths[which] = strength;
+      });
+      if (!moved) return false;
       let differs = false;
       for (const one of varying) if (write(one)) differs = true;
       return differs;
