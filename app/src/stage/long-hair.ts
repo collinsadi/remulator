@@ -87,6 +87,17 @@ const LOOSE: Record<
   // Coily hair worn long and loose stands out from the head more than it hangs.
   coily: { stiff: 0.95, stands: 0.92, deep: 0.02, shorter: 0.28, far: 0.005, long: 0.014, winds: true, gloss: 0 }
 };
+/**
+ * The broad ribbon under the hairs of a lock of loose hair: how wide it is to either side of the
+ * lock's line, as a share of how far apart locks are rooted; how many times that it is at its
+ * tip, where the lock has spread; how much of the hair's colour it has (it is the hair that is not seen hair by hair, in the
+ * shade of what lies over it); where across it, from its middle (0) to its edge (1), it begins to
+ * thin and where it is gone; how its edge frays: so many times in a metre, by so much; and how far
+ * along the lock it begins to end, give or take so much from one place across it to the next.
+ */
+const UNDER = { wide: 0.65, tip: 1.15, tone: 0.62, from: 0.4, to: 0.95, frays: 90, frayed: 0.22, ends: 0.55, ragged: 0.2 };
+/** How many times as wide as at its root a lock of loose hair is by its tip. */
+const SPREADS = 1.9;
 /** How many points a lock has for each metre of it, and the fewest and most it has. */
 const POINTS = { each: 0.011, fewest: 6, most: 34 };
 
@@ -123,7 +134,7 @@ export function longOf(hair: Hair, most = 28): Long | null {
         wanders: 0.03
       },
       strands: Math.max(4, Math.round((9 + 9 * full) * fine)),
-      wide: 0.0008,
+      wide: 0.0011,
       wave: { far: kind.far, long: kind.long, winds: kind.winds },
       gloss: kind.gloss,
       sides: 0,
@@ -400,7 +411,7 @@ export function longOn(
     const turn = along
       .mul((long.length / long.wave.long) * 2 * Math.PI)
       .add(hash(rope.add(0.37)).mul(2 * Math.PI))
-      .add(own.mul(1.3));
+      .add(own.mul(0.6));
     // Under what is worn over it the hair is pressed flat, and its waves with it.
     const swell = smoothstep(0.02, 0.3, along).mul(long.wave.far).mul(kept.mul(kept));
     const lifted = long.wave.winds ? cos(turn).mul(0.5).add(0.5).mul(swell) : float(0);
@@ -418,15 +429,24 @@ export function longOn(
     const under = new THREE.MeshLambertNodeMaterial();
     under.name = 'hair underneath';
     under.side = THREE.DoubleSide;
-    // It keeps to the lock's own line, and narrows to nothing toward the lock's tip.
-    under.positionNode = line.at.add(aside.mul(beside.z.mul(long.apart * 0.65).mul(float(1).sub(smoothstep(0.8, 1, along)))));
+    // It keeps to the lock's own line, and is as much wider toward the lock's tip as the lock has spread.
+    under.positionNode = line.at.add(
+      aside.mul(beside.z.mul(long.apart * UNDER.wide).mul(mix(float(1), float(UNDER.tip), smoothstep(0.55, 1, along))))
+    );
     under.normalNode = out;
-    under.colorNode = tone.mul(0.45);
-    if (solid) {
-      under.opacityNode = solid;
-      under.alphaTest = 0.5;
-      under.alphaToCoverage = true;
-    }
+    under.colorNode = tone.mul(UNDER.tone);
+    // It has no cut edge: it thins to nothing at either side, unevenly, where it begins at the scalp and
+    // toward its tip. A broad ribbon with straight edges is a strip of card.
+    const frayed = mx_noise_float(vec3(along.mul(long.length * UNDER.frays), rope.mul(3.1), own.mul(7))).mul(UNDER.frayed);
+    // Nor is its end cut square: across it the ribbon stops sooner in one place and later in another.
+    const ends = mx_noise_float(vec3(beside.z.mul(2.3), rope.mul(5.7), own.mul(3))).mul(UNDER.ragged);
+    const whole = float(1)
+      .sub(smoothstep(float(UNDER.from).add(frayed), float(UNDER.to).add(frayed), beside.z.abs()))
+      .mul(smoothstep(0, 0.05, along))
+      .mul(float(1).sub(smoothstep(float(UNDER.ends).add(ends), float(0.97).add(ends), along)));
+    under.opacityNode = solid ? whole.mul(solid) : whole;
+    under.alphaTest = 0.12;
+    under.alphaToCoverage = true;
     add(
       sheaf(
         locks.map((lock, place) => ({ rope: place, aside: 0, off: 0, own: lock.seed, reach: 1 })),
@@ -440,8 +460,9 @@ export function longOn(
     const hairs = new HairMaterial(new HairLighting(goes, float(long.gloss), tone.mul(LOBES.through.much).add(0.002)));
     hairs.name = 'hair';
     hairs.side = THREE.DoubleSide;
-    // Hairs of a lock lie closer together toward its tip.
-    const centre = middleOf(mix(float(1), float(0.8), along));
+    // Hairs of a lock that is not bound spread as they go: by its tip a lock is as wide again as at its root,
+    // and lies among its neighbours. Locks that kept their width would hang, and lie on a pillow, as ropes.
+    const centre = middleOf(mix(float(1), float(SPREADS), smoothstep(0.05, 1, along)));
     hairs.positionNode = centre.add(normalize(cross(line.goes, eye.sub(centre))).mul(beside.z.mul(long.wide / 2)));
     hairs.normalNode = out;
     // No two hairs are quite the same colour, and hair is darker near its root, where less light reaches.
