@@ -18,7 +18,14 @@ export interface ActionInfo {
 export const ACTIONS = [
   { id: 'sleeper', title: 'Choose the sleeper', words: 'who person age hair', where: 'dock' },
   { id: 'band', title: 'Choose the band, and how it is worn', words: 'device headband fit electrodes contact', where: 'dock' },
-  { id: 'night', title: 'Set up the night', words: 'bedtime alarm another seed', where: 'dock' },
+  { id: 'night', title: 'Set up the night', words: 'bedtime alarm condition apnea insomnia alcohol coffee room noise', where: 'dock' },
+  { id: 'another', title: 'Make another night of the same sleeper', words: 'new different seed number again dice', where: 'dock' },
+  {
+    id: 'beside',
+    title: 'Put this night beside another',
+    words: 'side by side what if branch compare mask cpap before after next healthy difference',
+    where: 'dock'
+  },
   { id: 'learn', title: 'Take a lesson', words: 'learn lessons teach course study explain', where: 'dock' },
   {
     id: 'fitting-room',
@@ -30,6 +37,13 @@ export const ACTIONS = [
   { id: 'speed', title: 'Change the speed', words: 'faster slower rate play', key: 's', where: 'transport' },
   { id: 'next-rem', title: 'Go to the next REM period', words: 'dream jump', key: 'r', where: 'transport' },
   { id: 'sound', title: 'Make a sound in the room, here', words: 'noise cue door', key: 'n', where: 'transport' },
+  { id: 'wake', title: 'Wake the sleeper, here', words: 'awakening call rouse get up', where: 'transport' },
+  { id: 'stop-breath', title: 'Stop a breath, here', words: 'apnea breathing throat closes obstructive choke', where: 'transport' },
+  { id: 'kick', title: 'Kick a leg, here', words: 'limb movement jerk twitch', where: 'transport' },
+  { id: 'grind', title: 'Grind the teeth, here', words: 'bruxism jaw clench', where: 'transport' },
+  { id: 'talk', title: 'Talk in sleep, here', words: 'sleep talking mutter speak', where: 'transport' },
+  { id: 'roll', title: 'Roll the sleeper over, here', words: 'turn position side back move', where: 'transport' },
+  { id: 'mask', title: 'Put the mask on or take it off, here', words: 'cpap pressure air apnea treatment', where: 'transport' },
   {
     id: 'listen',
     title: 'Listen to the room, or stop',

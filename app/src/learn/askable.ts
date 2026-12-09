@@ -279,7 +279,12 @@ const WHY: Readonly<Record<ActionId, string>> = {
   sleeper:
     'Six sleepers, each with an age, a head and a way of sleeping. Age changes a night more than anything else here: deep sleep thins with the years.',
   band: 'What the night is recorded with. The night stays the same; a device changes only what is picked up of it.',
-  night: 'When the sleeper goes to bed and gets up, what came before, and the number that makes this night.',
+  night:
+    'When the sleeper goes to bed and gets up, what came before, what they have and what they took, the room, and the number that makes this night.',
+  another:
+    'The same sleeper and the same settings on a different night. No two nights are alike: the number that makes the night is all that changes.',
+  beside:
+    'This night beside another that differs in one thing: before the last thing you did, with or without the mask, with nothing given, or the night after. Each is a whole night made by the same engine.',
   learn: 'Short lessons, each taken over a night: a lesson goes to the thing, in the night on show, and says what to look at.',
   'fitting-room':
     'The sleeper sits up, awake, with the band on, and does what a laboratory asks before every study. It is where a band is seen on the head, and where closing the eyes shows at the back of the head.',
@@ -289,6 +294,15 @@ const WHY: Readonly<Record<ActionId, string>> = {
     'Goes to the start of the next stretch of REM sleep. The first comes about ninety minutes after sleep begins, and they lengthen toward morning.',
   sound:
     'A door is shut in the next room, at 65 dB, at this moment of the night. What follows depends on how deep the sleep is: a K-complex, an arousal, an awakening, or nothing. The night from here on is made again with it.',
+  wake: 'The sleeper is called until they wake, at this moment of the night. How long they then lie awake is theirs: longer with age, and toward morning.',
+  'stop-breath':
+    'The throat closes at this moment: the air stops while the chest goes on working, the oxygen falls some twenty seconds later, and an arousal opens the throat. It happens only to a sleeper, and not under the mask.',
+  kick: 'A leg jerks, at this moment. It shows on the leg electrodes and under the covers, and now and then it breaks sleep.',
+  grind:
+    'The jaw grinds for some seconds, with an arousal. The muscle is next to the electrodes at the temples and the ears, and swamps them. Awake, nobody grinds by this rule.',
+  talk: 'The sleeper mutters for a few seconds. It shows on the chin, and now and then it comes with an arousal.',
+  roll: 'The sleeper turns onto another side, with a brief arousal. On their back a throat closes more easily, and snoring is louder.',
+  mask: 'A mask with air under gentle pressure, put on or taken off at this moment. While it is worn the throat is held open: a breath that would have stopped does not.',
   listen:
     'Plays what the sleeper’s room sounds like: the breath, a snore, the silence when a breath has stopped and the gasp after it, a door you shut. It is made here from what the body is doing, and is heard while the night plays at the speed of a clock. Nothing sounds until this is pressed.',
   back: 'Turns back a page of traces.',
@@ -297,7 +311,7 @@ const WHY: Readonly<Record<ActionId, string>> = {
   larger: 'How tall a microvolt is drawn. The bar beside the first trace says what its height stands for.',
   smaller: 'How tall a microvolt is drawn. The bar beside the first trace says what its height stands for.',
   marks:
-    'Marks over the traces show where the engine made a spindle, a K-complex, an arousal or a sound. In a real recording nobody says: a scorer finds them by eye.',
+    'Marks over the traces show where the engine made a spindle, a K-complex, an arousal or a sound, where a breath stopped or grew shallow, and where the body moved, ground its teeth or talked. In a real recording nobody says: a scorer finds them by eye.',
   polarity:
     'On a sleep record negative is drawn upward: a convention as old as the pen recorders it began on. This draws positive upward, as most other plots do.',
   why: 'Each thirty seconds is given a stage by a rule. This gives the rule, or what is happening in plain words.',

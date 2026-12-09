@@ -2,9 +2,9 @@ import {
   AS_DESIGNED,
   bodyAt,
   castMember,
+  debtAfter,
   deviceById,
   emptyBrain,
-  HEARD,
   landings,
   scalpRadiusOf,
   sizeFor,
@@ -39,6 +39,7 @@ import type { EngineClient, OpenNight } from '@/engine/client';
 import { SceneGlassButton } from '@/glass/SceneGlass';
 import { ACTIONS } from '@/actions/actions';
 import { act, useActions } from '@/actions/handlers';
+import { doneWords } from '@/explain/done';
 import { pageSummary } from '@/explain/notes';
 import { plainReason, stageInWords } from '@/explain/plain';
 import { lessonLink, lessonLinked } from '@/learn/address';
@@ -61,14 +62,16 @@ import { createClock } from '@/session/clock';
 import { first as shownFirst, keptLevel, setLevel, useFirst, type Level } from '@/session/levels';
 import { linkOf, openLink } from '@/session/link';
 import { SPEEDS } from '@/session/clock';
-import { configOf, firstSetup, withEvent, withFit, withSleeper, WORN_AS, type Setup } from '@/session/setup';
+import { besideOf, type BesideId } from '@/session/beside';
+import { configOf, firstSetup, withEvent, withFit, withNight, withSeed, withSleeper, WORN_AS, type Setup } from '@/session/setup';
 import { BandSheet } from '@/sheets/BandSheet';
+import { BesideSheet } from '@/sheets/BesideSheet';
 import { LearnSheet } from '@/sheets/LearnSheet';
 import { NightSheet } from '@/sheets/NightSheet';
 import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
 import { clockSeconds, clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
-import { TraceDeck, type TraceMark } from '@/traces/TraceDeck';
+import { MARKED, TraceDeck, type TraceMark } from '@/traces/TraceDeck';
 import {
   askFor,
   lookFrom,
@@ -84,6 +87,7 @@ import {
 import { VIEWS, roomOf, type Room, type View } from '@/stage/framing';
 import { WaitingFor, WaitingPlace } from '@/stage/WaitingLine';
 import { nextStart } from '@/transport/ribbon';
+import { eventOf, happeningsAt } from '@/transport/happenings';
 import { Transport } from '@/transport/Transport';
 import { Dock, type DockItem } from '@/ui/Dock';
 import { Palette } from '@/ui/Palette';
@@ -104,7 +108,7 @@ const PAGES = [30, 10] as const;
 /** How many times taller than usual the head's channels can be drawn. */
 const GAINS = [0.5, 1, 2, 4] as const;
 
-type SheetId = 'sleeper' | 'band' | 'night' | 'learn' | 'settings';
+type SheetId = 'sleeper' | 'band' | 'night' | 'learn' | 'settings' | 'beside';
 /** What the button that moves the camera says it will do, by where the camera will then stand. */
 const LOOKS: Record<View, string> = {
   seated: 'Look at the head and shoulders',
@@ -126,8 +130,8 @@ const GUIDE = 'a-night';
 
 /** A setup on the lesson's own night: the first sleeper's ordinary night, which a test holds to have all that every lesson shows. The band and how it is worn stay the visitor's. */
 function onLessonNight(own: Setup): Setup {
-  const { sleeperId, profile, night, seed, events } = firstSetup();
-  return { ...own, sleeperId, profile, night, seed, events };
+  const { sleeperId, profile, night, seed, conditions, substances, mask, events } = firstSetup();
+  return { ...own, sleeperId, profile, night, seed, conditions, substances, mask, events };
 }
 
 /**
@@ -230,7 +234,7 @@ export default function Workbench() {
   // The moment the fitting room is at: its clock is its own.
   const sat = useRef(0);
   // The night's configuration stays the same object until the night itself changes: a device only listens.
-  const { profile, night, seed, events } = setup;
+  const { profile, night, seed, conditions, substances, mask, events } = setup;
   // While a lesson's step asks for a band, or for it to be worn some way, that is what the night is listened to
   // with. The visitor's own band, and how they wear it, are as they left them.
   const deviceId = lessonWith?.device ?? setup.deviceId;
@@ -243,8 +247,11 @@ export default function Workbench() {
   const config = useMemo(
     () =>
       // In the fitting room the same sleeper sits awake, and what they are asked to do is all that happens.
-      fitting ? configOf({ profile, night: { ...night, awake: true }, seed, events: asked }) : configOf({ profile, night, seed, events }),
-    [fitting, asked, profile, night, seed, events]
+      // What the sleeper has and took is of the night: awake in the chair, none of it shows.
+      fitting
+        ? configOf({ profile, night: { ...night, awake: true }, seed, events: asked })
+        : configOf({ profile, night, seed, conditions, substances, mask, events }),
+    [fitting, asked, profile, night, seed, conditions, substances, mask, events]
   );
   const state = useNight(config);
   const lens = useMemo<Lens>(() => ({ device: deviceId, fit, room: night.room }), [deviceId, fit, night.room]);
@@ -421,6 +428,8 @@ export default function Workbench() {
     // In the fitting room the band can be changed too: it is where a band is tried on.
     band: (atNight && !lesson) || phase === 'fitting' ? () => openSheet('band') : undefined,
     night: atNight && !lesson ? () => openSheet('night') : undefined,
+    another: atNight && !lesson ? () => change(withSeed(own, freshSeed())) : undefined,
+    beside: atNight && !lesson ? () => openBeside() : undefined,
     learn: atNight ? () => openSheet('learn') : undefined,
     compare:
       (atNight || fitting) && comparable
@@ -450,7 +459,7 @@ export default function Workbench() {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target instanceof Element ? event.target : null;
       // A key typed into a field is text, and a key pressed in a sheet is the sheet's.
-      if (target?.closest('input, textarea, select, [contenteditable], [role="dialog"]')) return;
+      if (target?.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="menu"]')) return;
       // Space and Enter press whatever has the focus; the arrows move a slider or a choice that has it.
       if (
         (key === ' ' || key === 'Enter') &&
@@ -468,6 +477,24 @@ export default function Workbench() {
   }, []);
   // Seeds for "another night": counted on from the one in use, so that asking twice gives two nights.
   const freshSeed = (): number => (setup.seed + 1) % 0x100000000;
+  // The visitor's own night as the engine made it, once it is made: not a lesson's night, and not the sleeper sat in the fitting room.
+  const made = atNight && !lessonNight && state.status === 'ready' && state.settled ? state.night : null;
+  // The night that follows it: the same sleeper and settings, the next number, and the sleep this night leaves owing.
+  const after = useMemo(
+    () =>
+      made
+        ? withNight(withSeed(own, (own.seed + 1) % 0x100000000), { sleepDebtHours: Math.round(debtAfter(made.score) * 10) / 10 })
+        : undefined,
+    [made, own]
+  );
+  // What this night can be put beside, and which of them the sheet opens on where it was asked for by name.
+  const others = useMemo(() => besideOf(own, after), [own, after]);
+  const [besidePicked, setBesidePicked] = useState<BesideId | null>(null);
+  const openBeside = (first?: BesideId): void => {
+    setBesidePicked(first ?? null);
+    openSheet('beside');
+  };
+  const shown = useMemo(() => (made ? { stages: made.view.timeline().stages, score: made.score } : null), [made]);
 
   return (
     <>
@@ -610,7 +637,9 @@ export default function Workbench() {
             settled={state.settled}
             height={deck}
             onResize={setDeck}
-            onSound={(at, loudnessDb) => setSetup((now) => withEvent(now, { kind: 'sound', at, loudnessDb }))}
+            onEvent={(event) => setSetup((now) => withEvent(now, event))}
+            last={setup.events.at(-1)}
+            onBeside={lesson ? undefined : () => openBeside('before')}
             autoplay={fitting ? 1 : first ? FIRST_SPEED : undefined}
             // A lesson waits for the night it is to go through: until then the one from before is still on show.
             lesson={!fitting && state.settled ? lesson : null}
@@ -673,7 +702,7 @@ export default function Workbench() {
             {/* While a lesson is taken, who sleeps, what with and when are not to be changed: the lesson has set them. */}
             <Dock<SheetId>
               items={DOCK}
-              open={sheet === 'settings' ? null : sheet}
+              open={sheet === 'settings' || sheet === 'beside' ? null : sheet}
               onOpen={openSheet}
               held={lesson ? ['sleeper', 'band', 'night'] : NONE}
               why="Leave the lesson to set up the night"
@@ -695,7 +724,25 @@ export default function Workbench() {
             : null
         }
       />
-      <NightSheet open={sheet === 'night'} onClose={() => setSheet(null)} setup={own} onChange={change} freshSeed={freshSeed} />
+      <NightSheet
+        open={sheet === 'night'}
+        onClose={() => setSheet(null)}
+        setup={own}
+        onChange={change}
+        freshSeed={freshSeed}
+        after={after}
+        onBeside={() => openBeside()}
+      />
+      <BesideSheet
+        open={sheet === 'beside'}
+        onClose={() => setSheet(null)}
+        setup={own}
+        own={shown}
+        others={others}
+        picked={besidePicked}
+        onPick={setBesidePicked}
+        onGo={change}
+      />
       <LearnSheet open={sheet === 'learn'} onClose={() => setSheet(null)} onTake={take} taking={lesson?.id ?? null} />
       <SettingsSheet
         open={sheet === 'settings'}
@@ -722,16 +769,6 @@ function InsideNote({ className }: { className?: string }) {
   );
 }
 
-/** How loud the sound is that the transport makes: a door shut in the next room. */
-const SOUND_DB = 65;
-const HEARD_WORDS: Readonly<Record<number, string>> = {
-  [HEARD.nothing]: 'the sleeper did not stir',
-  [HEARD.kComplex]: 'the sleeper answered with a K-complex and slept on',
-  [HEARD.arousal]: 'it caused an arousal',
-  [HEARD.awakening]: 'it woke the sleeper',
-  [HEARD.awake]: 'the sleeper was already awake'
-};
-
 interface NightDeckProps {
   night: OpenNight;
   client: EngineClient;
@@ -743,7 +780,12 @@ interface NightDeckProps {
   /** The share of the window's height the traces take. */
   height: number;
   onResize(height: number): void;
-  onSound(at: number, loudnessDb: number): void;
+  /** Does something to the night: a sound in the room, a breath that stops, the mask. The night from that moment on is made again. */
+  onEvent(event: UserEvent): void;
+  /** The last thing that was done to the night, in the order the visitor did things: the night keeps them by the clock. */
+  last: UserEvent | undefined;
+  /** Puts the night beside the one before the last thing was done to it. Left out where that is not offered. */
+  onBeside?: (() => void) | undefined;
   /** Starts the clock running as the deck appears, at this many seconds of the night for each second. */
   autoplay?: number | undefined;
   /** The moment the deck opens on, and where it is told of every moment it moves to. */
@@ -780,7 +822,9 @@ function NightDeck({
   settled,
   height,
   onResize,
-  onSound,
+  onEvent,
+  last,
+  onBeside,
   autoplay,
   startAt,
   onTime,
@@ -993,7 +1037,7 @@ function NightDeck({
   const marks = useMemo<TraceMark[]>(
     () =>
       view
-        .events({ from, to: from + shownSeconds }, ['spindle', 'k-complex', 'arousal', 'cue'])
+        .events({ from, to: from + shownSeconds }, [...MARKED])
         .map(({ id, kind, start, duration }) => ({ id, kind: kind as TraceMark['kind'], start, duration })),
     [view, from, shownSeconds]
   );
@@ -1010,8 +1054,19 @@ function NightDeck({
     [view, timeline, from, shownSeconds, stagesInWords]
   );
   const sounds = useMemo(() => view.events({ from: 0, to: view.duration }, ['cue']), [view]);
-  const ticks = useMemo(() => sounds.map(({ start }) => ({ time: start })), [sounds]);
-  const lastSound = sounds.at(-1);
+  // What the visitor has done to this night, each marked on the ribbon at its moment; and what came of the last of them,
+  // as the night itself tells it.
+  const done = view.config.events;
+  const ticks = useMemo(() => done.map(({ at }) => ({ time: at })), [done]);
+  // Nothing is said of the last of them until the night on show is the night that holds it.
+  const held = !fitting && last !== undefined && done.some((one) => JSON.stringify(one) === JSON.stringify(last));
+  const lastDone = useMemo(() => (held && last ? doneWords(last, view, clockAt) : ''), [held, last, view, clockAt]);
+  // What can be made to happen at the playhead: the mask goes on where it is off, and comes off where it is on.
+  const happenings = useMemo(() => happeningsAt(done, time), [done, time]);
+  const happen = (id: (typeof happenings)[number]['id']): void => {
+    const happening = happenings.find((one) => one.id === id);
+    if (happening) onEvent(eventOf(happening, time));
+  };
   // What the room sounds like, for whoever asks to hear it: made from the same body the stage shows, and from the sounds
   // that were made in the room. Nothing of it exists until the loudspeaker is pressed.
   const room = useRef<RoomSound | null>(null);
@@ -1106,7 +1161,14 @@ function NightDeck({
     play: fitting ? undefined : playing ? pause : play,
     speed: fitting ? undefined : () => faster(SPEEDS[(SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]!),
     'next-rem': fitting || nextRem === null ? undefined : () => seek(nextRem),
-    sound: fitting ? undefined : () => onSound(time, SOUND_DB),
+    sound: fitting ? undefined : () => happen('sound'),
+    wake: fitting ? undefined : () => happen('wake'),
+    'stop-breath': fitting ? undefined : () => happen('stop-breath'),
+    kick: fitting ? undefined : () => happen('kick'),
+    grind: fitting ? undefined : () => happen('grind'),
+    talk: fitting ? undefined : () => happen('talk'),
+    roll: fitting ? undefined : () => happen('roll'),
+    mask: fitting ? undefined : () => happen('mask'),
     listen: fitting ? undefined : listen,
     back: fitting ? undefined : () => seek(Math.max(0, from - pageLength)),
     forward: fitting ? undefined : () => seek(Math.min(view.duration - 1, from + pageLength)),
@@ -1177,11 +1239,7 @@ function NightDeck({
         </div>
         {/* What the last request or the last sound did, for a reader that does not see it land beside the rule. */}
         <p className="sr-only" role="status" data-answer="">
-          {fitting?.last
-            ? `${fitting.name} ${CHECKS.find((check) => check.kind === fitting.last!.kind)?.done}.`
-            : lastSound
-              ? `A sound of ${Math.round(lastSound.values.loudness!)} dB: ${HEARD_WORDS[lastSound.values.outcome!]}.`
-              : ''}
+          {fitting?.last ? `${fitting.name} ${CHECKS.find((check) => check.kind === fitting.last!.kind)?.done}.` : lastDone}
         </p>
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-subtle px-3 pb-1.5">
           <p className="min-w-[240px] flex-1 text-label text-fg-2" data-epoch-rule="" data-said={inPlainWords ? 'plain' : 'rule'}>
@@ -1217,11 +1275,20 @@ function NightDeck({
                 · The battery ran out at {clockText(bedtime, batteryEnds)}. Nothing was recorded after that.
               </span>
             )}
-            {lastSound && (
-              <span data-last-sound="">
+            {last && lastDone && (
+              <span data-last-done={last.kind} {...(last.kind === 'sound' ? { 'data-last-sound': '' } : {})}>
                 {' '}
-                · A sound of {Math.round(lastSound.values.loudness!)} dB at {clockText(bedtime, lastSound.values.at!)}:{' '}
-                {HEARD_WORDS[lastSound.values.outcome!]}.
+                · {lastDone} {/* What it changed is a press away: the night with it, beside the night without. */}
+                {onBeside && (
+                  <button
+                    type="button"
+                    data-action="beside"
+                    onClick={onBeside}
+                    className="inline-flex h-11 items-center rounded-full px-1.5 align-middle font-medium text-fg-soft underline decoration-line-strong underline-offset-4 hover:text-fg sm:h-10"
+                  >
+                    Side by side
+                  </button>
+                )}
               </span>
             )}
           </p>
@@ -1291,8 +1358,8 @@ function NightDeck({
               type="button"
               aria-pressed={marked}
               data-action="marks"
-              aria-label="Mark what happened: spindles, K-complexes, arousals, sounds"
-              title="Mark what happened: spindles, K-complexes, arousals, sounds"
+              aria-label="Mark what happened: spindles, K-complexes, arousals, sounds, the breath and the body"
+              title="Mark what happened: spindles, K-complexes, arousals, sounds, the breath and the body"
               onClick={() => setMarked(!marked)}
               className={`grid size-11 shrink-0 place-items-center rounded-full sm:size-10 ${marked ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
             >
@@ -1364,7 +1431,9 @@ function NightDeck({
           onSpeed={faster}
           onSeek={seek}
           onNextRem={nextRem === null ? undefined : () => seek(nextRem)}
-          onSound={() => onSound(time, SOUND_DB)}
+          onSound={() => happen('sound')}
+          happenings={happenings}
+          onHappen={(happening) => onEvent(eventOf(happening, time))}
           listening={listening}
           onListen={listen}
         />
