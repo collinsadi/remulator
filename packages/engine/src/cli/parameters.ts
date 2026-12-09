@@ -29,7 +29,22 @@ const AREAS: Readonly<Record<string, string>> = {
   where: 'Where events show on the head',
   background: 'The background of the cortex',
   topography: 'Where the background is largest',
-  head: 'The head'
+  head: 'The head',
+  limb: 'Limb movements',
+  periodic: 'Leg movements in runs',
+  partial: 'Arousals out of deep sleep',
+  acts: 'What the body is asked to do',
+  grinding: 'Teeth grinding',
+  talking: 'Sleep talking',
+  apnea: 'Breathing that stops or grows shallow',
+  snore: 'Snoring',
+  condition: 'Conditions',
+  substance: 'What was taken',
+  room: 'The room',
+  mechanism: 'Groups of neurons',
+  contact: 'How an electrode touches the head',
+  fit: 'How a band is worn',
+  hair: 'Hair under an electrode'
 };
 
 const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
