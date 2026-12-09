@@ -9,6 +9,7 @@
 import { exp } from '../core/maths.ts';
 import { clockHours } from '../core/time.ts';
 import { conditions as how } from '../params/conditions.ts';
+import { room as where } from '../params/room.ts';
 import { substances as what } from '../params/substances.ts';
 import type { ConditionId, NightConfig, SleeperProfile, SubstanceId } from '../types.ts';
 import { quirksOf, sleeperModel, type Of, type SleeperModel } from './sleeper.ts';
@@ -248,9 +249,46 @@ function hoursSince(config: NightConfig, takenAt: string): (seconds: number) => 
   return (seconds) => seconds / 3600 + before;
 }
 
-/** The patches of a night: one for each condition it has and each thing that was taken, in the order they are given. */
+/** What each 10 dB of steady noise over a quiet room does. */
+const NOISE: readonly Change[] = [
+  { id: 'arousal.per_hour_at_25', times: where.noiseArousals },
+  { id: 'awakening.chance_at_25', times: where.noiseAwakens }
+];
+/** What a light left on by the bed does. */
+const LIGHT: readonly Change[] = [
+  { id: 'arousal.per_hour_at_25', times: where.lightArousals },
+  { id: 'awakening.chance_at_25', times: where.lightAwakens },
+  { id: 'nrem.peak_depth_gain', times: where.lightDepth },
+  { id: 'spindle.more', times: where.lightSpindles }
+];
+/** What a hot night does. */
+const HEAT: readonly Change[] = [
+  { id: 'awakening.chance_at_25', times: where.heatAwakens },
+  { id: 'arousal.per_hour_at_25', times: where.heatArousals },
+  { id: 'nrem.peak_depth_gain', times: where.heatDepth },
+  { id: 'rem.longest_minutes', times: where.heatRem }
+];
+
+/** How much of what a light left on does, a light of so many lux does: nothing in the dark, most of it already when dim. */
+function lit(lux: number): number {
+  if (lux <= where.dark) return 0;
+  if (lux < where.dim) return (where.dimShare * (lux - where.dark)) / (where.dim - where.dark);
+  if (lux < where.lit) return where.dimShare + ((1 - where.dimShare) * (lux - where.dim)) / (where.lit - where.dim);
+  return 1;
+}
+
+/**
+ * The patches of a night: one for what its room does, where it is not quiet, dark and cool, then
+ * one for each condition the sleeper has and each thing that was taken, in the order they are given.
+ */
 export function patchesOf(config: NightConfig): Patch[] {
   const patches: Patch[] = [];
+  const { noiseDb, lightLux, temperatureC } = config.night.room;
+  if (noiseDb > where.quiet) patches.push({ from: 'noise', changes: NOISE, amount: (noiseDb - where.quiet) / 10 });
+  if (lit(lightLux) > 0) patches.push({ from: 'light', changes: LIGHT, amount: lit(lightLux) });
+  if (temperatureC > where.warmest) {
+    patches.push({ from: 'heat', changes: HEAT, amount: Math.min(1.5, (temperatureC - where.warmest) / (where.hot - where.warmest)) });
+  }
   for (const { id, severity } of config.conditions) {
     const table = CONDITIONS[id];
     if (!table) continue;
