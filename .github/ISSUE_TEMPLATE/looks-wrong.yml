@@ -1,0 +1,43 @@
+name: This looks wrong to a sleep expert
+description: A trace, an event, a stage, a device or a number that is not what a real night shows.
+labels: [science]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is the most useful report there is. No code and no reference is needed: say what you see and what you would expect.
+  - type: textarea
+    id: what
+    attributes:
+      label: What looks wrong
+      description: What you were looking at, and what is not as it would be in a real recording.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What a real night shows
+      description: What you would expect to see, in your own words. Rough is fine.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: A link to the night
+      description: The link button at the top of the Studio copies a link to the night on show, at the moment you are looking at.
+      placeholder: https://remulator.duetdreaming.com/studio/#night=...
+  - type: textarea
+    id: reference
+    attributes:
+      label: A reference, if one comes to mind
+      description: Optional. A paper, a manual and its rule, an atlas.
+  - type: dropdown
+    id: reads
+    attributes:
+      label: How you come to sleep recordings
+      description: Optional. It helps to weigh the report, and nothing else is done with it.
+      options:
+        - I score or read them in my work
+        - I study or teach sleep
+        - I build or use sleep devices
+        - Something else

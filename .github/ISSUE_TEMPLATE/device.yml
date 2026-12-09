@@ -1,0 +1,32 @@
+name: A device to add
+description: A headband or a montage that Remulator should be able to record a night with.
+labels: [device]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A device is a file of data: where it listens, how fast, through what kind of electrode, and where each figure was found. CONTRIBUTING.md has a worked example, if you would like to write the file yourself.
+  - type: input
+    id: name
+    attributes:
+      label: The device
+      description: Its maker and its name.
+    validations:
+      required: true
+  - type: textarea
+    id: sites
+    attributes:
+      label: Where it listens
+      description: Its electrodes and its reference, as places of the 10-20 system if you know them, and what each electrode is made of (gel, saline felt, dry fabric, dry pins).
+    validations:
+      required: true
+  - type: textarea
+    id: figures
+    attributes:
+      label: Its figures, and where each is published
+      description: Sampling rate, range and resolution, filters, noise, battery life. A link to the maker's own page or to a paper for each, where there is one. A figure that is not published is said to be so.
+  - type: textarea
+    id: why
+    attributes:
+      label: What it would be used for
+      description: Optional.
