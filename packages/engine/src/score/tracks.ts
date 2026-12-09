@@ -6,6 +6,7 @@ import { clamp, exp, smoothstep, tanh } from '../core/maths.ts';
 import { wander } from '../core/noise.ts';
 import { stream, STREAM, uniform } from '../core/rng.ts';
 import type { Tuned } from '../model/causes.ts';
+import { partial as partialParams } from '../params/acts.ts';
 import * as events from '../params/events.ts';
 import { ASKED, NREM, REM, WAKE, type DriverRun } from './drivers.ts';
 
@@ -23,10 +24,10 @@ export interface Tracks {
 }
 
 // Which draw of the tracks' stream is for what.
-const T = { flicker: 0, tone: 1, arousalAlpha: 2, arousalTone: 3, opens: 4, openAfter: 5, openFor: 6 } as const;
+const T = { flicker: 0, tone: 1, arousalAlpha: 2, arousalTone: 3, opens: 4, openAfter: 5, openFor: 6, held: 7 } as const;
 
 export function buildTracks(seed: number, run: DriverRun, night: Tuned): Tracks {
-  const [alphaParams, muscle] = [night.of(events.alpha), night.of(events.muscle)];
+  const [alphaParams, muscle, roused] = [night.of(events.alpha), night.of(events.muscle), night.of(partialParams)];
   const n = run.seconds;
   const draws = stream(seed, STREAM.tracks);
   const alpha = new Float32Array(n);
@@ -84,6 +85,13 @@ export function buildTracks(seed: number, run: DriverRun, night: Tuned): Tracks 
     }
   }
 
+  // The seconds in which the body is roused out of deep sleep while the cortex sleeps on.
+  const rousedAt = new Uint8Array(n);
+  for (let i = 0; i < run.partials.count; i += 1) {
+    const [start, end] = [run.partials.columns.start[i]!, run.partials.columns.start[i]! + run.partials.columns.duration[i]!];
+    for (let t = Math.ceil(start); t < end && t < n; t += 1) rousedAt[t] = 1;
+  }
+
   for (let t = 0; t < n; t += 1) {
     night.at(t);
     const hidden = run.hidden[t]!;
@@ -109,9 +117,12 @@ export function buildTracks(seed: number, run: DriverRun, night: Tuned): Tracks 
     else {
       level = muscle.rem;
       drift *= 0.4;
+      // Tone that is kept where it should be let go, a few seconds at a time.
+      if (muscle.remHeld > 0 && 0.5 + 0.5 * tanh(1.3 * wander(draws, t, 4, T.held)) < muscle.remHeld) level *= muscle.remHeldTimes;
     }
     level *= exp(drift * wander(draws, t, 70, T.tone));
     if (hidden !== WAKE && arousalTone[t]! > 0) level = Math.max(level * arousalTone[t]!, hidden === REM ? muscle.light : level);
+    if (rousedAt[t]) level = Math.max(level, muscle.wake * roused.toneTimes);
     tone[t] = clamp(level, 0.3, 200);
   }
 
