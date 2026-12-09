@@ -2689,8 +2689,14 @@ try {
         await learner.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.through),
         true
       );
-      if (steps < 4) await guide.getByRole('button', { name: 'Next' }).click();
-      await learner.waitForTimeout(250);
+      if (steps === 4) break;
+      // The next step is on show once the band it asks for is the one the page listens with: on a busy machine that
+      // is not at once.
+      const was = await bench.getAttribute('data-device');
+      await guide.getByRole('button', { name: 'Next' }).click();
+      await learner.waitForFunction((before) => document.querySelector('[data-workbench]')?.getAttribute('data-device') !== before, was, {
+        timeout: 15_000
+      });
     }
     assert.deepEqual(
       heard.map((one) => one.split(' ')[0]),
