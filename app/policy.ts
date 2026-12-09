@@ -58,7 +58,8 @@ export function hostConfiguration() {
     $schema: 'https://openapi.vercel.sh/vercel.json',
     framework: null,
     installCommand: 'npm ci',
-    buildCommand: 'npm run build',
+    // Each build's log begins with the Node that built it: it is the line the project is pinned to, or the pin is not being read.
+    buildCommand: 'node --version && npm run build',
     outputDirectory: 'app/dist',
     // The Studio stands in a folder of its own and asks for its files by addresses that begin there: an address without the folder's last stroke is sent on to the one with it.
     trailingSlash: true,
