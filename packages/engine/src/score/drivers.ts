@@ -30,7 +30,17 @@ export const POSITIONS = ['back', 'left', 'right', 'front', 'upright'] as const;
 const BACK = 0;
 
 /** Why an arousal happened. */
-export const CAUSE = { chance: 0, remEnd: 1, sound: 2, forced: 3, movement: 4, grinding: 5, talking: 6, breathing: 7 } as const;
+export const CAUSE = {
+  chance: 0,
+  remEnd: 1,
+  sound: 2,
+  forced: 3,
+  movement: 4,
+  grinding: 5,
+  talking: 6,
+  breathing: 7,
+  parasomnia: 8
+} as const;
 
 /**
  * The kinds of breathing event, by number. In an apnea no air moves: with the throat closed and
@@ -116,6 +126,11 @@ export interface DriverRun {
    * (`planned`), and `duration` is how long it did last.
    */
   apneas: EventTable<'start' | 'duration' | 'planned' | 'kind' | 'flow' | 'aroused'>;
+  /**
+   * Arousals out of deep sleep that do not reach the cortex: the body rouses and moves while the
+   * EEG goes on in slow waves. `kind` is 0 for a quiet one (sitting up, walking) and 1 for a terror.
+   */
+  partials: EventTable<'start' | 'duration' | 'kind'>;
   /** What the sleeper was asked to do while awake: `start` is when, `kind` one of ASKED. */
   asked: EventTable<'start' | 'kind'>;
   /** True if the sleeper stays awake throughout: the fitting room. */
@@ -157,7 +172,22 @@ const D = {
   apneaShallow: 28,
   apneaMixed: 29,
   apneaFlow: 30,
-  apneaArouses: 31
+  apneaArouses: 31,
+  remAtOnset: 32,
+  remAtOnsetMinutes: 33,
+  plmRun: 34,
+  plmCount: 35,
+  plmOffset: 36,
+  plmInterval: 37,
+  grind: 38,
+  remLimb: 40,
+  remTalk: 41,
+  remActOffset: 42,
+  partial: 43,
+  partialOffset: 44,
+  partialSeconds: 45,
+  partialKind: 46,
+  partialWakes: 47
 } as const;
 
 // The fields of the saved state.
@@ -192,7 +222,11 @@ const FIELDS = [
   'lastSound',
   'apneaEnd',
   'apneaRow',
-  'lastApneaEnd'
+  'lastApneaEnd',
+  'plmNext',
+  'plmLeft',
+  'partialEnd',
+  'partialOpen'
 ] as const;
 type Field = (typeof FIELDS)[number];
 type State = Record<Field, number>;
@@ -234,6 +268,10 @@ function saveState(st: State, out: Float64Array, at: number): void {
   out[at + 28] = st.apneaEnd;
   out[at + 29] = st.apneaRow;
   out[at + 30] = st.lastApneaEnd;
+  out[at + 31] = st.plmNext;
+  out[at + 32] = st.plmLeft;
+  out[at + 33] = st.partialEnd;
+  out[at + 34] = st.partialOpen;
 }
 
 /** The body clock's push toward wake at a clock time: a skewed sine that peaks in the evening. With the clock as a night has it, or as it is registered. */
@@ -311,6 +349,7 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
   ];
   const [acts, limb, grinding, talking] = [of(bodily.acts), of(bodily.limb), of(bodily.grinding), of(bodily.talking)];
   const apnea = of(breathing.apnea);
+  const [periodic, partial] = [of(bodily.periodic), of(bodily.partial)];
   const seconds = secondsBetween(config.night.bedtime, config.night.alarm);
   // The night begins as its parameters are at lights-out.
   night.at(0);
@@ -338,6 +377,7 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     sounds: earlier ? keepUpTo(earlier.sounds, from) : createTable(['start', 'at', 'loudness', 'outcome'], 16),
     acts: earlier ? keepUpTo(earlier.acts, from) : createTable(['start', 'duration', 'kind', 'strength', 'side', 'aroused'], 64),
     apneas: earlier ? keepUpTo(earlier.apneas, from) : createTable(['start', 'duration', 'planned', 'kind', 'flow', 'aroused'], 256),
+    partials: earlier ? keepUpTo(earlier.partials, from) : createTable(['start', 'duration', 'kind'], 16),
     asked: createTable(['start', 'kind'], 16),
     awake: config.night.awake === true,
     checkpoints: new Float64Array(seconds * STATE_SIZE)
@@ -376,7 +416,11 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     lastSound: -1e9,
     apneaEnd: -1,
     apneaRow: -1,
-    lastApneaEnd: -1e9
+    lastApneaEnd: -1e9,
+    plmNext: -1,
+    plmLeft: 0,
+    partialEnd: -1e9,
+    partialOpen: 0
   };
 
   if (earlier) {
@@ -395,13 +439,37 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
 
   // ---------------------------------------------------------------- transitions
 
-  function planEpisode(t: number): void {
+  function planEpisode(t: number, first = false): void {
     st.cycle = 0;
     st.nremPlan =
       (nrem.minMinutes + nrem.pressureMinutes * st.s * sleeper.remHold) * 60 * exp(nrem.spread * normal(draws, t, D.nremLength));
     st.peakDepth = clamp(nrem.peakDepthBase + nrem.peakDepthGain * st.s + nrem.peakDepthSpread * normal(draws, t, D.nremDepth), 0.2, 1);
+    if (first) {
+      // The first episode of the night may be cut short, and now and then to a few minutes: REM then comes
+      // almost at once, from sleep that has not had the time to deepen, and is not passed over.
+      st.nremPlan *= nrem.firstShare;
+      if (rem.atOnset > 0 && uniform(draws, t, D.remAtOnset) < rem.atOnset) {
+        st.nremPlan = clamp(lognormal(rem.atOnsetMinutes * 60, 0.5, t, D.remAtOnsetMinutes), 60, 13 * 60);
+        st.peakDepth = Math.min(st.peakDepth, nrem.remGateDepth);
+        st.skippedRem = 1;
+      }
+    }
     st.episodeStart = t;
     st.episode = addEvent(run.nremEpisodes, { start: t, duration: 0, peakDepth: st.peakDepth, planned: st.nremPlan });
+  }
+
+  /**
+   * How much likelier and longer awakenings are where the body clock pushes harder toward wake
+   * than it ever does in a night at home: in the evening zone, which a clock that has been left
+   * behind brings into the night. Nothing, for a clock that is where the sleeper's days have set it.
+   */
+  function displaced(t: number): number {
+    if (clock.offset === 0) return 1;
+    // The hardest push of a night at home, looked for every ten minutes from lights-out to the alarm.
+    let most = -Infinity;
+    for (let at = 0; at <= seconds; at += 600) most = Math.max(most, wakeDrive(bedHour + at / 3600, clock));
+    const over = wakeDrive(bedHour - clock.offset + t / 3600, clock) - most;
+    return over > 0 ? exp(awakening.clockGain * over) : 1;
   }
 
   function closeEpisode(t: number): void {
@@ -420,9 +488,10 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     st.lastArousalEnd = t;
     if (!st.sleptOnce || awakeFor > nrem.restartAfterMinutes * 60) {
       // The first sleep of the night, or sleep after a long stretch of wake: the cycle starts afresh.
+      const first = !st.sleptOnce;
       st.sleptOnce = 1;
       closeEpisode(t);
-      planEpisode(t);
+      planEpisode(t, first);
       st.depth = onset.firstDepth;
     } else if (st.wasRem && st.remLeft > rem.resumeAbove) {
       // A REM period was broken off with much of it left: a short stretch of light sleep leads back in.
@@ -446,7 +515,7 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     } else {
       st.remIndex += 1;
       st.cycle = 1;
-      const hour = bedHour + t / 3600;
+      const hour = bedHour - clock.offset + t / 3600;
       const room = Math.max(0, 1 - st.s / rem.pressureLimit);
       const first = st.remIndex === 0 ? rem.firstShare : 1;
       const minutes = rem.longestMinutes * room * remDrive(hour, clock) * first * exp(rem.spread * normal(draws, t, D.remLength));
@@ -515,9 +584,10 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
 
   /** `still` says that the sleeper does not turn over with it by chance: whatever brings it says so itself. */
   function awaken(time: number, t: number, cause: number, arousalSeconds: number, still = false): void {
-    // Whoever wakes breathes again.
+    // Whoever wakes breathes again, and a run of leg movements is over.
     endApnea(time, 2);
-    const late = exp(awakening.latePressure * Math.max(0, onset.referencePressure - st.s));
+    st.plmLeft = 0;
+    const late = exp(awakening.latePressure * Math.max(0, onset.referencePressure - st.s)) * displaced(t);
     addEvent(run.arousals, { start: time, duration: arousalSeconds, awakening: 1, cause, from: st.hidden });
     st.lastArousalEnd = time + arousalSeconds;
     st.arousedUntil = -1;
@@ -545,9 +615,11 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
 
   function arouse(time: number, t: number, cause: number, still = false): void {
     const length = clamp(lognormal(arousal.seconds, arousal.secondsSpread, t, D.arousalSeconds), arousal.shortest, arousal.longest);
-    const late = exp(awakening.latePressure * Math.max(0, onset.referencePressure - st.s));
+    const late = exp(awakening.latePressure * Math.max(0, onset.referencePressure - st.s)) * displaced(t);
     // The arousal that ends a breathing event is brief, and less often becomes an awakening.
-    const chance = Math.min(0.95, sleeper.awakeningChance * late) * (cause === CAUSE.breathing ? apnea.awakens : 1);
+    const chance =
+      Math.min(0.95, sleeper.awakeningChance * late * (st.hidden === REM ? awakening.inRem : 1)) *
+      (cause === CAUSE.breathing ? apnea.awakens : 1);
     if (cause === CAUSE.forced || uniform(draws, t, D.awakens) < chance) {
       awaken(time, t, cause, length, still);
       return;
@@ -557,6 +629,11 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     endApnea(time, 2);
     st.arousedUntil = time + length;
     st.lastArousalEnd = time + length;
+    // A jaw that grinds by habit does so with an arousal that has come anyway, in light sleep above all.
+    if (grinding.withArousal > 0 && cause !== CAUSE.grinding && cause !== CAUSE.talking) {
+      const where = st.hidden === NREM && st.depth < 0.5 ? 1 : grinding.elsewhere;
+      if (uniform(draws, t, D.grind) < grinding.withArousal * where) make(ACT.grind, Math.min(t + 0.999, time + 0.01), t);
+    }
     if (st.hidden === NREM) {
       const [low, high] = arousal.knock;
       st.depth *= 1 - (low + (high - low) * uniform(draws, t, D.knock)) * (cause === CAUSE.breathing ? apnea.lightens : 1);
@@ -569,7 +646,7 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     st.hidden = NREM;
     planEpisode(t);
     st.depth = rem.endDepth;
-    const late = exp(awakening.latePressure * Math.max(0, onset.referencePressure - st.s));
+    const late = exp(awakening.latePressure * Math.max(0, onset.referencePressure - st.s)) * displaced(t);
     if (t >= st.lastArousalEnd + arousal.gap && uniform(draws, t, D.remEnds) < Math.min(0.9, rem.endsAwake * late)) {
       st.wasRem = 0;
       awaken(
@@ -664,8 +741,17 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
       if (asleep && st.apneaRow < 0 && apnea.heldOpen < 1) beginApnea(time, t, false, APNEA.obstructive);
       return;
     }
+    make(one.kind, time, t);
+  }
+
+  /** An act of the body: a limb that moves, a jaw that grinds, a sleeper who talks. Asked for by hand, or come by a habit of the sleeper's. */
+  function make(kind: number, time: number, t: number, quiet = false): void {
+    const asleep = st.hidden !== WAKE;
+    // An arousal that has only just begun, or is still going on, is the one it comes with: it brings no second.
+    // Nor does an act that is `quiet`: the sleeper sleeps on through it.
+    const busy = quiet || t < st.lastArousalEnd;
     const strength = exp(0.3 * normal(draws, t, D.actStrength));
-    if (one.kind === ACT.kick) {
+    if (kind === ACT.kick) {
       // A limb moves whether its owner sleeps or not, and now and then sleep is broken by it.
       const duration = clamp(lognormal(limb.seconds, limb.secondsSpread, t, D.actSeconds), limb.shortest, limb.longest);
       const arouses = asleep && !busy && uniform(draws, t, D.actArouses) < limb.arouses;
@@ -676,14 +762,14 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
         kind: ACT.kick,
         strength: limb.microvolts * strength,
         side,
-        aroused: arouses || (asleep && busy) ? 1 : 0
+        aroused: arouses || (asleep && !quiet && busy) ? 1 : 0
       });
       if (arouses) arouse(Math.min(t + 0.999, time + 0.2), t, CAUSE.movement, true);
       return;
     }
     // The jaw grinds, and a sleeper talks, in sleep: one who lies awake does neither by this rule.
     if (!asleep) return;
-    if (one.kind === ACT.grind) {
+    if (kind === ACT.grind) {
       // It comes with an arousal: the brain and the heart stir, and then the jaw closes, again and again.
       const closing = Math.max(grinding.fewest / grinding.hz, lognormal(grinding.seconds, grinding.secondsSpread, t, D.actSeconds));
       addEvent(run.acts, {
@@ -705,7 +791,7 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
       kind: ACT.talk,
       strength: talking.microvolts * strength,
       side: 0,
-      aroused: arouses || busy ? 1 : 0
+      aroused: arouses || (!quiet && busy) ? 1 : 0
     });
     if (arouses) arouse(time, t, CAUSE.talking, true);
   }
@@ -746,7 +832,7 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     // The parameters as they are at this second.
     if (night.at(t)) derive();
 
-    const hour = bedHour + t / 3600;
+    const hour = bedHour - clock.offset + t / 3600;
     const push = wakeDrive(hour, clock);
     run.hidden[t] = st.hidden;
     run.depth[t] = st.depth;
@@ -843,6 +929,50 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
       const stops = (apnea.centralPerHour / 3600) * (st.hidden === REM ? apnea.centralInRem : deep) * lying;
       const drawn = uniform(draws, t, D.apnea);
       if (drawn < closes + stops) beginApnea(t + 0.001 + 0.998 * uniform(draws, t, D.apneaOffset), t, drawn >= closes);
+    }
+
+    // Leg movements in runs: the next of a run that is under way, or the first of a new one, in NREM sleep.
+    if (st.plmLeft > 0) {
+      if (st.hidden === REM) st.plmLeft = 0;
+      else if (st.plmNext < t + 1) {
+        make(ACT.kick, clamp(st.plmNext, t + 0.001, t + 0.999), t);
+        st.plmLeft -= 1;
+        st.plmNext += clamp(lognormal(periodic.interval, periodic.intervalSpread, t, D.plmInterval), periodic.closest, periodic.furthest);
+      }
+    } else if (periodic.perHour > 0 && st.hidden === NREM) {
+      const deep = 1 + (periodic.inDeep - 1) * smoothstep(0.45, 0.8, st.depth);
+      if (uniform(draws, t, D.plmRun) < (periodic.perHour / 3600) * deep) {
+        st.plmLeft = Math.max(periodic.fewest, Math.round(lognormal(periodic.inRun, periodic.inRunSpread, t, D.plmCount)));
+        st.plmNext = t + 1 + uniform(draws, t, D.plmOffset);
+      }
+    }
+
+    // A dream acted out: in REM sleep a limb jerks, or the sleeper talks.
+    if (st.hidden === REM && (limb.remPerHour > 0 || talking.remPerHour > 0)) {
+      const time = t + 0.001 + 0.998 * uniform(draws, t, D.remActOffset);
+      // The sleeper sleeps on through it: what is acted out belongs to the dream.
+      if (uniform(draws, t, D.remLimb) < limb.remPerHour / 3600) make(ACT.kick, time, t, true);
+      else if (uniform(draws, t, D.remTalk) < talking.remPerHour / 3600) make(ACT.talk, time, t, true);
+    }
+
+    // An arousal out of deep sleep that does not reach the cortex: the body rouses, and nothing here touches the
+    // depth of sleep, so the slow waves go on through it. It ends by itself, now and then with the sleeper awake.
+    if (st.partialOpen) {
+      if (st.partialEnd < t + 1) {
+        st.partialOpen = 0;
+        if (st.hidden !== WAKE && uniform(draws, t, D.partialWakes) < partial.wakes) {
+          const length = clamp(lognormal(arousal.seconds, arousal.secondsSpread, t, D.arousalSeconds), arousal.shortest, arousal.longest);
+          awaken(clamp(st.partialEnd, t + 0.001, t + 0.999), t, CAUSE.parasomnia, length, true);
+        }
+      }
+    } else if (partial.perHour > 0 && st.hidden === NREM && st.depth >= partial.fromDepth && t >= st.partialEnd + partial.gap) {
+      if (uniform(draws, t, D.partial) < partial.perHour / 3600) {
+        const start = t + 0.001 + 0.998 * uniform(draws, t, D.partialOffset);
+        const length = clamp(lognormal(partial.seconds, partial.secondsSpread, t, D.partialSeconds), partial.shortest, partial.longest);
+        addEvent(run.partials, { start, duration: length, kind: uniform(draws, t, D.partialKind) < partial.terrors ? 1 : 0 });
+        st.partialEnd = start + length;
+        st.partialOpen = 1;
+      }
     }
 
     for (; call < calls.length && calls[call]!.second === t; call += 1) hear(calls[call]!, t);
