@@ -12,6 +12,7 @@ import { conditions as how } from '../params/conditions.ts';
 import { room as where } from '../params/room.ts';
 import { substances as what } from '../params/substances.ts';
 import type { ConditionId, NightConfig, SleeperProfile, SubstanceId, UserEvent } from '../types.ts';
+import { GROUPS, levelPatches } from './mechanisms.ts';
 import { quirksOf, sleeperModel, type Of, type SleeperModel } from './sleeper.ts';
 import { tuned, type Change, type Patch, type Tuning } from './tuning.ts';
 
@@ -46,15 +47,9 @@ const CONDITIONS: Partial<Record<ConditionId, { changes: readonly Change[]; grow
       { id: 'nrem.peak_depth_gain', times: how.insomnia.depth }
     ]
   },
-  // Sleep that comes at once, goes straight into REM as often as not, and is broken all night.
-  narcolepsy: {
-    changes: [
-      { id: 'rem.at_onset', plus: how.narcolepsy.remAtOnset },
-      { id: 'onset.minutes', times: how.narcolepsy.onset },
-      { id: 'awakening.chance_at_25', times: how.narcolepsy.awakens },
-      { id: 'arousal.per_hour_at_25', times: how.narcolepsy.arousals }
-    ]
-  },
+  // Sleep that comes at once, goes straight into REM as often as not, and is broken all night: what is left of a
+  // night when the orexin is gone. The table is that group's own, and is written there (./mechanisms.ts).
+  narcolepsy: { changes: GROUPS.find((group) => group.id === 'orexin')!.tables.less },
   // An early and long first REM period with busy eyes, shallower NREM sleep, and waking before morning.
   depression: {
     changes: [
@@ -285,7 +280,8 @@ function lit(lux: number): number {
 
 /**
  * The patches of a night: one for what its room does, where it is not quiet, dark and cool, then
- * one for each condition the sleeper has and each thing that was taken, in the order they are given.
+ * one for each condition the sleeper has and each thing that was taken, in the order they are
+ * given, then those of the groups of neurons whose level is not a healthy sleeper's.
  */
 export function patchesOf(config: NightConfig): Patch[] {
   const patches: Patch[] = [];
@@ -309,6 +305,8 @@ export function patchesOf(config: NightConfig): Patch[] {
       else patches.push({ from: id, changes: action.changes, amount: strengthOf(dose) });
     }
   }
+  // The levels of the groups of neurons, where any is not as it is in a healthy sleeper.
+  patches.push(...levelPatches(config.levels, config.events));
   // The mask: worn from the second it is put on to the second it is taken off. It comes last, so that it has the
   // last word on what a condition raised.
   const switches = maskSwitches(config.events);

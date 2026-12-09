@@ -21,6 +21,8 @@ export { CAST, castMember, type CastMember } from './model/cast.ts';
 export { averageSleeper } from './model/sleeper.ts';
 export { debtAfter, nightAfter } from './model/nights.ts';
 export { CONDITION_IDS, maskWorn, SUBSTANCE_IDS } from './model/causes.ts';
+export { GROUP_IDS, GROUPS } from './model/mechanisms.ts';
+export type { Firmness, Group } from './model/mechanisms.ts';
 export { summarize, summarizeBreathing, summarizeSigns } from './score/summary.ts';
 export type { BreathingSummary, NightSigns, NightSummary } from './score/summary.ts';
 export type { Channel, ChannelKind, Device, Place } from './lens/device.ts';

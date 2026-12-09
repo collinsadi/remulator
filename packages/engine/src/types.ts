@@ -115,6 +115,8 @@ export type UserEventKind =
   // A mask that holds the throat open with air under pressure, put on or taken off: it is worn from then on.
   | 'cpap-on'
   | 'cpap-off'
+  // The level of a group of neurons, set from this moment on.
+  | 'level'
   // What an awake sleeper can be asked to do, as when a band is being fitted.
   | 'eyes-open'
   | 'eyes-closed'
@@ -128,6 +130,9 @@ export interface UserEvent {
   at: Seconds;
   /** For a sound. */
   loudnessDb?: number;
+  /** For a level: which group, and what its level is from then on. */
+  group?: GroupId;
+  level?: number;
 }
 
 export type CueKind = 'sound' | 'light' | 'vibration';
@@ -138,12 +143,23 @@ export interface Protocol {
   awakenings: Seconds[];
 }
 
+/** A group of neurons whose level a night can be played with. */
+export type GroupId = 'orexin' | 'wake-tone' | 'preoptic' | 'adenosine' | 'clock';
+
+/**
+ * The level of each group that is not as it is in a healthy sleeper: none of it (0, as a lesion
+ * would leave), as it is (1), twice as much (2). A group that is left out is at 1.
+ */
+export type Levels = Partial<Record<GroupId, number>>;
+
 export interface NightConfig {
   seed: number;
   sleeper: SleeperProfile;
   night: NightSetup;
   conditions: Condition[];
   substances: Substance[];
+  /** The levels of the groups of neurons, from lights-out: a teaching model, which changes the engine's own parameters and nothing else. */
+  levels?: Levels;
   protocol?: Protocol;
   /** What the visitor dropped on the timeline, in time order. */
   events: UserEvent[];
