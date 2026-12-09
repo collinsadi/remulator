@@ -256,7 +256,11 @@ export default function Workbench() {
     const device = deviceById(deviceId);
     const radius = scalpRadiusOf(headCm / 100);
     const on = (phase === 'fitting' || phase === 'night') && isWorn(device);
-    wearBand(on ? { fit, scalpRadius: radius, electrodes: landings(device, fit, radius) } : null);
+    wearBand(
+      on && device.electrode !== 'gel-cup'
+        ? { kind: device.electrode, fit, scalpRadius: radius, electrodes: landings(device, fit, radius) }
+        : null
+    );
   }, [phase, deviceId, fit, headCm]);
   // In the fitting room an expert has the laboratory's rows beside the band's from the first: the back of the head is
   // where closing the eyes shows. A beginner has the band's own, and the laboratory's once they are asked for.

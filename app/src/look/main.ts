@@ -96,12 +96,12 @@ const device = shot.band !== null && Object.hasOwn(DEVICES, shot.band) ? DEVICES
 const began = performance.now();
 const worn = device && isWorn(device) && sleeper.head ? wearerOf(sleeper.head) : null;
 const looked = performance.now();
-if (device && worn) {
+if (device && worn && device.electrode !== 'gel-cup') {
   const round = CAST.find((one) => shot.asset.includes(`/${one.id}/`))?.profile.headCircumferenceCm ?? 57;
   const [heightMm, tiltDeg, turnDeg] = shot.fit;
   const fit = { ...fitFor(round), heightMm, tiltDeg, turnDeg };
   const radius = scalpRadiusOf(round / 100);
-  const laid = worn.put({ fit, scalpRadius: radius, electrodes: landings(device, fit, radius) });
+  const laid = worn.put({ kind: device.electrode, fit, scalpRadius: radius, electrodes: landings(device, fit, radius) });
   // No night is played here to say how each electrode touches: the band is shown as it is on a head it fits, every electrode touching well.
   worn.worn.touch(Object.fromEntries(laid.electrodes.map((electrode) => [electrode.place, 'good' as const])));
   if (shot.through) worn.worn.fade(1);

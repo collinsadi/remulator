@@ -226,7 +226,12 @@ export interface Stage {
     inside: boolean;
     /** How the sleeper's hair is drawn: not at all, as a crop, or as hair worn long. */
     hair: 'none' | 'crop' | 'long';
-    band: { clearance: number; electrodes: { place: string; at: readonly [number, number, number]; contact: string | null }[] } | null;
+    band: {
+      /** The kind of electrode it holds, which says how it is made. */
+      kind: string | null;
+      clearance: number;
+      electrodes: { place: string; at: readonly [number, number, number]; contact: string | null }[];
+    } | null;
   };
   /**
    * Tells the stage which part of the window nothing covers: the sleeper is put in that part.
@@ -1063,6 +1068,7 @@ export async function createStage({
         hair: sleeper?.hair ?? 'none',
         band: laid
           ? {
+              kind: band?.kind ?? null,
               clearance: laid.clearance,
               electrodes: laid.electrodes.map(({ place, at }) => ({ place, at, contact: touching?.[place] ?? null }))
             }
