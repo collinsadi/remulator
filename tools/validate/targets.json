@@ -3367,6 +3367,693 @@
       },
       "status": "starting",
       "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. That the chin should be three times as active is this project's own floor."
+    },
+    {
+      "id": "conditions.caffeine.sleep",
+      "suite": "conditions",
+      "metric": "Total sleep time after four cups of coffee six hours before bed, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.98,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Drake C, Roehrs T, Shambroom J, Roth T. 2013. Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. J Clin Sleep Med 9(11):1195-1200",
+        "where": "Abstract: 400 mg of caffeine six hours before bedtime still reduced total sleep time against a placebo",
+        "url": "https://europepmc.org/article/MED/24235903",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. A cup of coffee is taken as 100 mg of caffeine."
+    },
+    {
+      "id": "conditions.caffeine.onset",
+      "suite": "conditions",
+      "metric": "Time to fall asleep after two cups at nine in the evening, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.15,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Drake C, Roehrs T, Shambroom J, Roth T. 2013. Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. J Clin Sleep Med 9(11):1195-1200",
+        "where": "Abstract: 400 mg at bedtime, three hours before and six hours before each disturbed sleep against a placebo",
+        "url": "https://europepmc.org/article/MED/24235903",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. The abstract speaks of disturbed sleep and does not name the time to fall asleep. A cup of coffee is taken as 100 mg of caffeine."
+    },
+    {
+      "id": "conditions.caffeine.deep_sleep",
+      "suite": "conditions",
+      "metric": "N3 as a share of sleep after two cups at nine in the evening, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.97,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Landolt HP, Werth E, Borbély AA, Dijk DJ. 1995. Caffeine intake (200 mg) in the morning affects human sleep and EEG power spectra at night. Brain Res 675(1-2):67-74",
+        "where": "Abstract: after caffeine the slowest waves of NREM sleep (0.25 to 0.5 Hz) had less power",
+        "url": "https://europepmc.org/article/MED/7796154",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. A cup of coffee is taken as 100 mg of caffeine."
+    },
+    {
+      "id": "conditions.caffeine.fades",
+      "suite": "conditions",
+      "metric": "Sleep lost to two cups at seven in the morning, against sleep lost to the same at nine in the evening",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.02, 0.6],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Landolt HP, Werth E, Borbély AA, Dijk DJ. 1995. Caffeine intake (200 mg) in the morning affects human sleep and EEG power spectra at night. Brain Res 675(1-2):67-74",
+        "where": "Abstract: after 200 mg at 07:10 the caffeine in the saliva fell from 17 to 3 µmol/l by 23:00, under a fifth, and the night's sleep was still shorter and less efficient",
+        "url": "https://europepmc.org/article/MED/7796154",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. That what is left costs some sleep, and far less than the fresh dose, is how it is read here. A cup of coffee is taken as 100 mg of caffeine."
+    },
+    {
+      "id": "conditions.alcohol.onset",
+      "suite": "conditions",
+      "metric": "Time to fall asleep after three drinks at ten, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.9,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Ebrahim IO, Shapiro CM, Williams AJ, Fenwick PB. 2013. Alcohol and sleep I: effects on normal sleep. Alcohol Clin Exp Res 37(4):539-549",
+        "where": "Abstract: at every dose alcohol shortens the time to fall asleep",
+        "url": "https://europepmc.org/article/MED/23347102",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.alcohol.first_half",
+      "suite": "conditions",
+      "metric": "Wake in the first half of the night after three drinks, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.97,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Ebrahim IO, Shapiro CM, Williams AJ, Fenwick PB. 2013. Alcohol and sleep I: effects on normal sleep. Alcohol Clin Exp Res 37(4):539-549",
+        "where": "Abstract: sleep in the first half of the night is more consolidated",
+        "url": "https://europepmc.org/article/MED/23347102",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.alcohol.second_half",
+      "suite": "conditions",
+      "metric": "Wake in the second half of the night after three drinks, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.15,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Ebrahim IO, Shapiro CM, Williams AJ, Fenwick PB. 2013. Alcohol and sleep I: effects on normal sleep. Alcohol Clin Exp Res 37(4):539-549",
+        "where": "Abstract: sleep in the second half of the night is more disrupted",
+        "url": "https://europepmc.org/article/MED/23347102",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.alcohol.deep_first_half",
+      "suite": "conditions",
+      "metric": "Minutes of N3 in the first half of the night after three drinks, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.03,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Ebrahim IO, Shapiro CM, Williams AJ, Fenwick PB. 2013. Alcohol and sleep I: effects on normal sleep. Alcohol Clin Exp Res 37(4):539-549",
+        "where": "Abstract: slow wave sleep in the first half of the night is increased in most studies",
+        "url": "https://europepmc.org/article/MED/23347102",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.alcohol.rem",
+      "suite": "conditions",
+      "metric": "REM as a share of sleep after three drinks, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.97,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Ebrahim IO, Shapiro CM, Williams AJ, Fenwick PB. 2013. Alcohol and sleep I: effects on normal sleep. Alcohol Clin Exp Res 37(4):539-549",
+        "where": "Abstract: REM sleep over the whole night is reduced at moderate and high doses",
+        "url": "https://europepmc.org/article/MED/23347102",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.alcohol.rem_latency",
+      "suite": "conditions",
+      "metric": "Time from falling asleep to the first REM sleep after three drinks, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.05,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Ebrahim IO, Shapiro CM, Williams AJ, Fenwick PB. 2013. Alcohol and sleep I: effects on normal sleep. Alcohol Clin Exp Res 37(4):539-549",
+        "where": "Abstract: the first REM period is delayed at every dose",
+        "url": "https://europepmc.org/article/MED/23347102",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.alcohol.apnea",
+      "suite": "conditions",
+      "metric": "Apneas and hypopneas an hour in moderate obstructive sleep apnea after three drinks, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.02,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100,
+        "condition": "moderate obstructive sleep apnea"
+      },
+      "source": {
+        "citation": "Simou E, Britton J, Leonardi-Bee J. 2018. Alcohol and the risk of sleep apnoea: a systematic review and meta-analysis. Sleep Med 42:38-46",
+        "where": "Abstract: over 21 studies, people who drink more have sleep apnoea a quarter more often (relative risk 1.25, 95 % confidence interval 1.13 to 1.38)",
+        "url": "https://europepmc.org/article/MED/29458744",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. The study is of who has sleep apnoea, not of a night after drinking: that a night's drinks make the events of a sleeper who has them more frequent is how it is read here."
+    },
+    {
+      "id": "conditions.cannabis.onset",
+      "suite": "conditions",
+      "metric": "Time to fall asleep after cannabis, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.95,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Babson KA, Sottile J, Morabito D. 2017. Cannabis, cannabinoids, and sleep: a review of the literature. Curr Psychiatry Rep 19(4):23",
+        "where": "Abstract: THC may decrease the time to fall asleep",
+        "url": "https://europepmc.org/article/MED/28349316",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.cannabis.rem",
+      "suite": "conditions",
+      "metric": "REM as a share of sleep after cannabis, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.97,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Babson KA, Sottile J, Morabito D. 2017. Cannabis, cannabinoids, and sleep: a review of the literature. Curr Psychiatry Rep 19(4):23",
+        "where": "Not in the abstract. The literature the review covers describes less REM sleep after cannabis",
+        "url": "https://europepmc.org/article/MED/28349316",
+        "read": false,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "A direction that is widely described and was not read in a source."
+    },
+    {
+      "id": "conditions.sleeping_pill.rem",
+      "suite": "conditions",
+      "metric": "REM as a share of sleep after a sleeping pill, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.995,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Brunner DP, Dijk DJ, Münch M, Borbély AA. 1991. Effect of zolpidem on sleep and sleep EEG spectra in healthy young men. Psychopharmacology 104(1):1-5",
+        "where": "Abstract: 10 mg of zolpidem at bedtime reduced REM sleep; the other stages were not significantly changed",
+        "url": "https://europepmc.org/article/MED/1881993",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.sleeping_pill.spindles",
+      "suite": "conditions",
+      "metric": "Spindles a minute of N2 after a sleeping pill, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.05,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Brunner DP, Dijk DJ, Münch M, Borbély AA. 1991. Effect of zolpidem on sleep and sleep EEG spectra in healthy young men. Psychopharmacology 104(1):1-5",
+        "where": "Abstract: in NREM sleep the EEG had more power in the spindle range (12.25 to 13 Hz)",
+        "url": "https://europepmc.org/article/MED/1881993",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.sleeping_pill.slow_waves",
+      "suite": "conditions",
+      "metric": "Size of the slow waves of the first four hours after a sleeping pill, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.97,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Brunner DP, Dijk DJ, Münch M, Borbély AA. 1991. Effect of zolpidem on sleep and sleep EEG spectra in healthy young men. Psychopharmacology 104(1):1-5",
+        "where": "Abstract: in NREM sleep the EEG had less power at 1.25 to 2.5 Hz, over the first four hours of sleep",
+        "url": "https://europepmc.org/article/MED/1881993",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.sleeping_pill.awakenings",
+      "suite": "conditions",
+      "metric": "Awakenings in a night after a sleeping pill, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.95,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Holbrook AM, Crowther R, Lotter A, Cheng C, King D. 2000. Meta-analysis of benzodiazepine use in the treatment of insomnia. CMAJ 162(2):225-233",
+        "where": "Abstract: over 45 trials, benzodiazepines lengthened the sleep of people with insomnia by an hour",
+        "url": "https://europepmc.org/article/MED/10674059",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. That longer sleep is fewer awakenings is how it is read here."
+    },
+    {
+      "id": "conditions.sleeping_pill.onset",
+      "suite": "conditions",
+      "metric": "Minutes sooner that sleep comes with a sleeping pill, in moderate insomnia",
+      "unit": "min",
+      "comparison": "between",
+      "range": [-0.7, 9.2],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100,
+        "condition": "moderate insomnia"
+      },
+      "source": {
+        "citation": "Holbrook AM, Crowther R, Lotter A, Cheng C, King D. 2000. Meta-analysis of benzodiazepine use in the treatment of insomnia. CMAJ 162(2):225-233",
+        "where": "Abstract: sleep came 4.2 minutes sooner than with a placebo (95 % confidence interval -0.7 to 9.2), in 2,672 people with insomnia",
+        "url": "https://europepmc.org/article/MED/10674059",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.sleeping_pill.sleep",
+      "suite": "conditions",
+      "metric": "Minutes more sleep with a sleeping pill, in moderate insomnia",
+      "unit": "min",
+      "comparison": "between",
+      "range": [37.4, 86.2],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100,
+        "condition": "moderate insomnia"
+      },
+      "source": {
+        "citation": "Holbrook AM, Crowther R, Lotter A, Cheng C, King D. 2000. Meta-analysis of benzodiazepine use in the treatment of insomnia. CMAJ 162(2):225-233",
+        "where": "Abstract: sleep was 61.8 minutes longer than with a placebo (95 % confidence interval 37.4 to 86.2)",
+        "url": "https://europepmc.org/article/MED/10674059",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.antidepressant.rem",
+      "suite": "conditions",
+      "metric": "REM as a share of sleep on an antidepressant, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.85,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Wichniak A, Wierzbicka A, Walęcka M, Jernajczyk W. 2017. Effects of antidepressants on sleep. Curr Psychiatry Rep 19(9):63",
+        "where": "Not in the abstract. The review describes most antidepressants as reducing REM sleep",
+        "url": "https://europepmc.org/article/MED/28791566",
+        "read": false,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "A direction that is widely described and was not read in a source."
+    },
+    {
+      "id": "conditions.antidepressant.rem_latency",
+      "suite": "conditions",
+      "metric": "Time from falling asleep to the first REM sleep on an antidepressant, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.2,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Wichniak A, Wierzbicka A, Walęcka M, Jernajczyk W. 2017. Effects of antidepressants on sleep. Curr Psychiatry Rep 19(9):63",
+        "where": "Not in the abstract. The review describes most antidepressants as delaying the first REM period",
+        "url": "https://europepmc.org/article/MED/28791566",
+        "read": false,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "A direction that is widely described and was not read in a source."
+    },
+    {
+      "id": "conditions.antidepressant.eyes",
+      "suite": "conditions",
+      "metric": "Rapid eye movements a minute of N1 and N2 on an antidepressant",
+      "unit": "per minute",
+      "comparison": ">=",
+      "value": 0.1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Schenck CH, Mahowald MW, Kim SW, O’Connor KA, Hurwitz TD. 1992. Prominent eye movements during NREM sleep and REM sleep behavior disorder associated with fluoxetine treatment of depression and obsessive-compulsive disorder. Sleep 15(3):226-235",
+        "where": "Abstract: prominent eye movements in NREM sleep in 20 of 41 people taking fluoxetine (48.8 %), and in 1 of 30 normal sleepers",
+        "url": "https://europepmc.org/article/MED/1621023",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It counts people, not movements: one every ten minutes or more is this project's own floor for \"prominent\"."
+    },
+    {
+      "id": "conditions.antidepressant.limbs",
+      "suite": "conditions",
+      "metric": "Leg movements in series an hour of sleep on an antidepressant",
+      "unit": "per hour",
+      "comparison": ">=",
+      "value": 5,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Haba-Rubio J, Marti-Soler H, Marques-Vidal P, et al. 2016. Prevalence and determinants of periodic limb movements in the general population. Ann Neurol 79(3):464-474",
+        "where": "Abstract: in 2,162 people, taking an antidepressant went with more than 15 periodic limb movements an hour, whatever else was allowed for",
+        "url": "https://europepmc.org/article/MED/26703954",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.antidepressant.chin",
+      "suite": "conditions",
+      "metric": "Three-second stretches of REM sleep with the chin active on an antidepressant, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.5,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Wichniak A, Wierzbicka A, Walęcka M, Jernajczyk W. 2017. Effects of antidepressants on sleep. Curr Psychiatry Rep 19(9):63",
+        "where": "Abstract: some antidepressants may bring on or worsen REM sleep behaviour disorder",
+        "url": "https://europepmc.org/article/MED/28791566",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.melatonin.onset",
+      "suite": "conditions",
+      "metric": "Minutes sooner that sleep comes with melatonin, in moderate insomnia",
+      "unit": "min",
+      "comparison": "between",
+      "range": [4.37, 9.75],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100,
+        "condition": "moderate insomnia"
+      },
+      "source": {
+        "citation": "Ferracioli-Oda E, Qawasmi A, Bloch MH. 2013. Meta-analysis: melatonin for the treatment of primary sleep disorders. PLoS One 8(5):e63773",
+        "where": "Abstract: over 19 studies and 1,683 people with a primary sleep disorder, sleep came 7.06 minutes sooner (95 % confidence interval 4.37 to 9.75)",
+        "url": "https://europepmc.org/article/MED/23691095",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.melatonin.sleep",
+      "suite": "conditions",
+      "metric": "Minutes more sleep with melatonin, in moderate insomnia",
+      "unit": "min",
+      "comparison": "between",
+      "range": [1.74, 14.75],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100,
+        "condition": "moderate insomnia"
+      },
+      "source": {
+        "citation": "Ferracioli-Oda E, Qawasmi A, Bloch MH. 2013. Meta-analysis: melatonin for the treatment of primary sleep disorders. PLoS One 8(5):e63773",
+        "where": "Abstract: sleep was 8.25 minutes longer (95 % confidence interval 1.74 to 14.75)",
+        "url": "https://europepmc.org/article/MED/23691095",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.withdrawal.rem_latency",
+      "suite": "conditions",
+      "metric": "Time from falling asleep to the first REM sleep in the nights after stopping, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.9,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Bolla KI, Lesage SR, Gamaldo CE, et al. 2008. Sleep disturbance in heavy marijuana users. Sleep 31(6):901-908",
+        "where": "Abstract: on the second night after stopping, 17 heavy users of marijuana came to REM sleep sooner than 14 people who used nothing",
+        "url": "https://europepmc.org/article/MED/18548836",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.withdrawal.rem",
+      "suite": "conditions",
+      "metric": "REM as a share of sleep in the nights after stopping, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.02,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Bolla KI, Lesage SR, Gamaldo CE, et al. 2008. Sleep disturbance in heavy marijuana users. Sleep 31(6):901-908",
+        "where": "Not in the abstract. REM sleep that comes back longer and busier when what held it down is stopped is widely described",
+        "url": "https://europepmc.org/article/MED/18548836",
+        "read": false,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "A direction that is widely described and was not read in a source."
+    },
+    {
+      "id": "conditions.withdrawal.onset",
+      "suite": "conditions",
+      "metric": "Time to fall asleep in the nights after stopping, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Bolla KI, Lesage SR, Gamaldo CE, et al. 2008. Sleep disturbance in heavy marijuana users. Sleep 31(6):901-908",
+        "where": "Abstract: on the second night they took longer to fall asleep",
+        "url": "https://europepmc.org/article/MED/18548836",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.withdrawal.deep_sleep",
+      "suite": "conditions",
+      "metric": "N3 as a share of sleep in the nights after stopping, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.95,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Bolla KI, Lesage SR, Gamaldo CE, et al. 2008. Sleep disturbance in heavy marijuana users. Sleep 31(6):901-908",
+        "where": "Abstract: less slow wave sleep on both nights",
+        "url": "https://europepmc.org/article/MED/18548836",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.withdrawal.efficiency",
+      "suite": "conditions",
+      "metric": "Sleep efficiency in the nights after stopping, against the same sleepers without",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.99,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Bolla KI, Lesage SR, Gamaldo CE, et al. 2008. Sleep disturbance in heavy marijuana users. Sleep 31(6):901-908",
+        "where": "Abstract: worse sleep efficiency on the second night",
+        "url": "https://europepmc.org/article/MED/18548836",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
     }
   ]
 }

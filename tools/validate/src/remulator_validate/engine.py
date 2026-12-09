@@ -71,19 +71,23 @@ def sound_study(ages: tuple[int, ...], nights: int, loudnesses: tuple[int, ...],
 
 @functools.cache
 def breathing_cohort(
-    age: int, nights: int, conditions: str, cpap: float | None = None, bmi: float | None = None, first: int = 1
+    age: int, nights: int, conditions: str, cpap: float | None = None, bmi: float | None = None, first: int = 1, substances: str = ""
 ) -> list[dict[str, Any]]:
     """Score `nights` nights of sleepers who have `conditions`, without signals. Returns each night's figures.
 
     `conditions` is as the engine's commands take it: "obstructive-apnea:0.67". `cpap` puts a mask
     with air under pressure on the sleepers from that second of the night, and `bmi` gives them
-    that build. Each night's "breathing" holds the figures of its breathing.
+    that build. `substances` says what every sleeper took, as the commands take it:
+    "caffeine:2@21:00". Each night's "breathing" holds the figures of its breathing, and its
+    "signs" those a condition or a substance is known by.
     """
     arguments = ["--ages", str(age), "--nights", str(nights), "--first", str(first), "--conditions", conditions]
     if cpap is not None:
         arguments += ["--cpap", f"{cpap:g}"]
     if bmi is not None:
         arguments += ["--bmi", f"{bmi:g}"]
+    if substances:
+        arguments += ["--substances", substances]
     return [json.loads(line) for line in _node("cohort.ts", *arguments).splitlines()]
 
 

@@ -13,6 +13,10 @@ scored from the recording alone, by the rules a laboratory applies.
 Then the other conditions, each held to the one or two signs it is known by: what is published of
 the sleep of people who have it, measured on the nights of sleepers who are given it, against the
 same sleepers' nights without it.
+
+And what a sleeper took: coffee, alcohol, cannabis, a sleeping pill, an antidepressant, melatonin,
+and the nights after stopping. Each is given at a dose and a time of day, and held to what is
+published of sleep after it, against the same sleepers' nights without.
 """
 
 from typing import Any
@@ -267,7 +271,7 @@ def _figure(night: dict[str, Any], name: str) -> float:
         return float(night["summary"]["stagePercent"][("N1", "N2", "N3", "REM").index(name)])
     if name in ("N3 minutes", "REM minutes"):
         return float(night["summary"]["stageMinutes"][3 if name.startswith("N3") else 4])
-    value = night["summary"].get(name, night["signs"].get(name))
+    value = night["summary"].get(name, night["signs"].get(name, night.get(name)))
     return float("nan") if value is None else float(value)
 
 
@@ -402,3 +406,91 @@ def _slow_waves(context: RunContext) -> float:
 @suite.row("conditions.sleepwalking.body_rouses", "Chin EMG over the 15 s after the body rouses, against the 15 s before, on recordings (median)")
 def _body(context: RunContext) -> float:
     return float(np.median([chin for _, chin in _walks(context)]))
+
+
+# ---------------------------------------------------------------- what the sleeper took
+
+# A night with nothing taken and no condition: a condition set to none, so that the engine gives the night's signs.
+NOTHING = "insomnia:0.0000"
+INSOMNIA = "insomnia:0.6667"
+
+
+def _after(context: RunContext, substances: str, conditions: str = NOTHING) -> list[dict[str, Any]]:
+    """The nights of sleepers of 35 who took something, or (with nothing named) the same sleepers' nights without."""
+    return engine.breathing_cohort(AGE, 30 if context.quick else 100, conditions, substances=substances)
+
+
+def _mean_after(context: RunContext, substances: str, name: str, conditions: str = NOTHING) -> float:
+    return float(np.nanmean([_figure(night, name) for night in _after(context, substances, conditions)]))
+
+
+def _times(context: RunContext, substances: str, name: str, conditions: str = NOTHING) -> float:
+    """The mean of one figure after something was taken, against the same sleepers without it."""
+    return _mean_after(context, substances, name, conditions) / _mean_after(context, "", name, conditions)
+
+
+def _more(context: RunContext, substances: str, name: str, conditions: str = NOTHING) -> float:
+    """How much larger the mean of one figure is after something was taken than without it."""
+    return _mean_after(context, substances, name, conditions) - _mean_after(context, "", name, conditions)
+
+
+# Coffee: four cups six hours before bed, two cups at nine in the evening, and two cups at seven in the morning.
+_row("conditions.caffeine.sleep", "Total sleep time after four cups of coffee six hours before bed, against without", lambda c: _times(c, "caffeine:4@17:00", "totalSleepMinutes"))
+_row("conditions.caffeine.onset", "Time to fall asleep after two cups at nine in the evening, against without", lambda c: _times(c, "caffeine:2@21:00", "sleepOnsetLatencyMinutes"))
+_row("conditions.caffeine.deep_sleep", "N3 as a share of sleep after two cups at nine in the evening, against without", lambda c: _times(c, "caffeine:2@21:00", "N3"))
+
+
+@suite.row("conditions.caffeine.fades", "Sleep lost to two cups at seven in the morning, against sleep lost to the same at nine in the evening")
+def _fades(context: RunContext) -> float:
+    return _more(context, "caffeine:2@07:00", "totalSleepMinutes") / _more(context, "caffeine:2@21:00", "totalSleepMinutes")
+
+
+# Alcohol: three drinks at ten.
+DRINKS = "alcohol:3@22:00"
+_row("conditions.alcohol.onset", "Time to fall asleep after three drinks at ten, against without", lambda c: _times(c, DRINKS, "sleepOnsetLatencyMinutes"))
+_row("conditions.alcohol.first_half", "Wake in the first half of the night after three drinks, against without", lambda c: _times(c, DRINKS, "wakeFirstHalfMinutes"))
+_row("conditions.alcohol.second_half", "Wake in the second half of the night after three drinks, against without", lambda c: _times(c, DRINKS, "wakeSecondHalfMinutes"))
+_row("conditions.alcohol.deep_first_half", "Minutes of N3 in the first half of the night after three drinks, against without", lambda c: _times(c, DRINKS, "n3FirstHalfMinutes"))
+_row("conditions.alcohol.rem", "REM as a share of sleep after three drinks, against without", lambda c: _times(c, DRINKS, "REM"))
+_row("conditions.alcohol.rem_latency", "Time from falling asleep to the first REM sleep after three drinks, against without", lambda c: _times(c, DRINKS, "remLatencyMinutes"))
+
+
+@suite.row("conditions.alcohol.apnea", "Apneas and hypopneas an hour in moderate obstructive sleep apnea after three drinks, against without")
+def _drinks_and_apnea(context: RunContext) -> float:
+    has = "obstructive-apnea:0.6667"
+    index = lambda substances: float(np.mean([night["breathing"]["index"] for night in _after(context, substances, has)]))  # noqa: E731
+    return index(DRINKS) / index("")
+
+
+# Cannabis: a dose half an hour before bed.
+_row("conditions.cannabis.onset", "Time to fall asleep after cannabis, against without", lambda c: _times(c, "cannabis:1@22:30", "sleepOnsetLatencyMinutes"))
+_row("conditions.cannabis.rem", "REM as a share of sleep after cannabis, against without", lambda c: _times(c, "cannabis:1@22:30", "REM"))
+
+# A sleeping pill: a tablet a quarter of an hour before bed, in healthy sleepers and in sleepers with moderate insomnia.
+PILL = "sleeping-pill:1@22:45"
+_row("conditions.sleeping_pill.rem", "REM as a share of sleep after a sleeping pill, against without", lambda c: _times(c, PILL, "REM"))
+_row("conditions.sleeping_pill.spindles", "Spindles a minute of N2 after a sleeping pill, against without", lambda c: _times(c, PILL, "spindlesPerMinuteN2"))
+_row("conditions.sleeping_pill.slow_waves", "Size of the slow waves of the first four hours after a sleeping pill, against without", lambda c: _times(c, PILL, "slowWaveMicrovoltsEarly"))
+_row("conditions.sleeping_pill.awakenings", "Awakenings in a night after a sleeping pill, against without", lambda c: _times(c, PILL, "awakenings"))
+_row("conditions.sleeping_pill.onset", "Minutes sooner that sleep comes with a sleeping pill, in moderate insomnia", lambda c: -_more(c, PILL, "sleepOnsetLatencyMinutes", INSOMNIA))
+_row("conditions.sleeping_pill.sleep", "Minutes more sleep with a sleeping pill, in moderate insomnia", lambda c: _more(c, PILL, "totalSleepMinutes", INSOMNIA))
+
+# An antidepressant, taken every day.
+DAILY = "antidepressant:1@08:00"
+_row("conditions.antidepressant.rem", "REM as a share of sleep on an antidepressant, against without", lambda c: _times(c, DAILY, "REM"))
+_row("conditions.antidepressant.rem_latency", "Time from falling asleep to the first REM sleep on an antidepressant, against without", lambda c: _times(c, DAILY, "remLatencyMinutes"))
+_row("conditions.antidepressant.eyes", "Rapid eye movements a minute of N1 and N2 on an antidepressant", lambda c: _mean_after(c, DAILY, "eyeMovementsPerMinuteLight"))
+_row("conditions.antidepressant.limbs", "Leg movements in series an hour of sleep on an antidepressant", lambda c: _mean_after(c, DAILY, "limbSeriesPerHour"))
+_row("conditions.antidepressant.chin", "Three-second stretches of REM sleep with the chin active on an antidepressant, against without", lambda c: _times(c, DAILY, "chinActiveShareRem"))
+
+# Melatonin: a tablet at nine in the evening, in sleepers with moderate insomnia.
+_row("conditions.melatonin.onset", "Minutes sooner that sleep comes with melatonin, in moderate insomnia", lambda c: -_more(c, "melatonin:1@21:00", "sleepOnsetLatencyMinutes", INSOMNIA))
+_row("conditions.melatonin.sleep", "Minutes more sleep with melatonin, in moderate insomnia", lambda c: _more(c, "melatonin:1@21:00", "totalSleepMinutes", INSOMNIA))
+
+# The nights after stopping what held REM sleep down.
+STOPPED = "withdrawal:1@08:00"
+_row("conditions.withdrawal.rem_latency", "Time from falling asleep to the first REM sleep in the nights after stopping, against without", lambda c: _times(c, STOPPED, "remLatencyMinutes"))
+_row("conditions.withdrawal.rem", "REM as a share of sleep in the nights after stopping, against without", lambda c: _times(c, STOPPED, "REM"))
+_row("conditions.withdrawal.onset", "Time to fall asleep in the nights after stopping, against without", lambda c: _times(c, STOPPED, "sleepOnsetLatencyMinutes"))
+_row("conditions.withdrawal.deep_sleep", "N3 as a share of sleep in the nights after stopping, against without", lambda c: _times(c, STOPPED, "N3"))
+_row("conditions.withdrawal.efficiency", "Sleep efficiency in the nights after stopping, against without", lambda c: _times(c, STOPPED, "efficiencyPercent"))
