@@ -342,6 +342,11 @@ export interface Night {
   brain(t: Seconds, into?: BrainState): BrainState;
   /** How well each electrode of a device touches the head at one moment, in the order the device's channels name them. */
   contact(lens: Lens, t: Seconds): ElectrodeContact[];
+  /**
+   * How a device is worn at a moment: as it was put on, and as far up or down the head as the
+   * sleeper's turns have carried it since. A laboratory's electrodes are glued on, and stay.
+   */
+  wornAt(lens: Lens, t: Seconds): FitState;
   /** What a device records. Changing the lens never re-runs the night. */
   signals(lens: Lens, range: TimeRange): SignalBlock;
   /** A what-if: the same night with one more event. Nothing before the event changes. */

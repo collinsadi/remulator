@@ -30,6 +30,8 @@ export interface Contact {
   restless(e: number): number;
   /** The same as a word. */
   state(e: number, second: number): ContactState;
+  /** How far up the head (or, below nothing, down it) the sleeper's turns have carried a worn device by a second of the night, in millimetres. */
+  ridden(second: number): number;
 }
 
 /** The sites that lie on bare skin in everyone: the forehead under the hairline, and behind the ears. */
@@ -198,6 +200,10 @@ export function createContact(score: Score, device: Device, places: readonly Pla
     state(e, second) {
       const share = kohm(e, second) / (inputMohm * 1000);
       return share <= cp.good ? 'good' : share <= cp.fair ? 'fair' : share <= cp.poor ? 'poor' : 'off';
+    },
+    ridden(second) {
+      const turned = turnsBy(second < 0 ? 0 : second > last ? last : second);
+      return turned > 0 ? ridden[turned - 1]! : 0;
     }
   };
 }

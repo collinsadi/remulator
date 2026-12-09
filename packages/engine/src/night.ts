@@ -133,6 +133,11 @@ function viewOf(score: Score, weights: () => EventWeights): NightView {
   const tables = readers(score);
   // The contact of each device asked about so far, as it is fitted.
   const contacts = new Map<string, Contact>();
+  const contactOf = (lens: Lens): Contact =>
+    kept(contacts, `${lens.device} ${fitKey(lens.fit)}`, 24, () => {
+      const device = deviceById(lens.device);
+      return createContact(score, device, electrodePlaces(device), lens.fit);
+    });
 
   function timeline(): Timeline {
     const run = score.drivers;
@@ -179,12 +184,13 @@ function viewOf(score: Score, weights: () => EventWeights): NightView {
     patches: CORTEX_PATCHES,
     brain: (t, into) => brainAt(score, weights(), t, into),
     contact(lens, t) {
-      const made = kept(contacts, `${lens.device} ${fitKey(lens.fit)}`, 24, () => {
-        const device = deviceById(lens.device);
-        return createContact(score, device, electrodePlaces(device), lens.fit);
-      });
+      const made = contactOf(lens);
       const second = Math.floor(t);
       return made.places.map((place, e) => ({ place, kohm: made.kohm(e, second), state: made.state(e, second) }));
+    },
+    wornAt(lens, t) {
+      const ridden = contactOf(lens).ridden(Math.floor(t));
+      return ridden === 0 ? lens.fit : { ...lens.fit, heightMm: lens.fit.heightMm + ridden };
     }
   };
 }

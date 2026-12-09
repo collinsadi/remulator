@@ -33,6 +33,41 @@ const middle = (device: Device, second: number, fit?: FitState, of = score): num
   return all[Math.floor(all.length / 2)]!;
 };
 
+describe('how a band is worn as the night goes on', () => {
+  const night = createNight(config);
+  const turns: number[] = [];
+  const moves = night.score.drivers.moves;
+  for (let m = 0; m < moves.count; m += 1)
+    if (moves.columns.from[m] !== moves.columns.to[m]) turns.push(Math.floor(moves.columns.start[m]!));
+
+  it('rides a little up or down the head each time the sleeper turns over, and not between', () => {
+    expect(turns.length).toBeGreaterThan(3);
+    const lens = { device: FOREHEAD_BAND.id, fit: AS_DESIGNED, room: config.night.room };
+    // Until the first turn it is as it was put on: the very fit it was given.
+    expect(night.wornAt(lens, 0)).toBe(lens.fit);
+    expect(night.wornAt(lens, turns[0]! - 1)).toBe(lens.fit);
+    const heights = turns.map((at) => night.wornAt(lens, at).heightMm - AS_DESIGNED.heightMm);
+    turns.forEach((at, which) => {
+      const next = turns[which + 1] ?? night.duration;
+      // It has moved at the turn, by millimetres, and stays there until the next.
+      expect(heights[which]).not.toBe(which === 0 ? 0 : heights[which - 1]);
+      expect(Math.abs(heights[which]!)).toBeLessThan(12);
+      expect(night.wornAt(lens, next - 1).heightMm - AS_DESIGNED.heightMm).toBe(heights[which]);
+      // Nothing else of how it is worn changes.
+      expect({ ...night.wornAt(lens, at), heightMm: 0 }).toEqual({ ...AS_DESIGNED, heightMm: 0 });
+    });
+    expect(Math.max(...heights.map(Math.abs))).toBeGreaterThan(0.5);
+    // It is the same shift the contact is worked out with.
+    const contact = contactOf(FOREHEAD_BAND);
+    expect(contact.ridden(turns[1]!)).toBe(heights[1]);
+  });
+
+  it('does not move at all where the electrodes are glued on', () => {
+    const lens = { device: LAB.id, fit: AS_DESIGNED, room: config.night.room };
+    for (const at of [0, ...turns, night.duration - 1]) expect(night.wornAt(lens, at)).toBe(lens.fit);
+  });
+});
+
 describe('how well an electrode touches the head', () => {
   it('is low and flat all night for the gel cups of a laboratory', () => {
     const contact = contactOf(LAB);
