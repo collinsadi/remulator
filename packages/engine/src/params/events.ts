@@ -57,6 +57,16 @@ const HELD = read(
   'Abstract, as Europe PMC gives it: of the stretches of three seconds of REM sleep, 18 % or more show activity of the chin muscle in REM sleep behaviour disorder, and fewer in every one of 30 people without it',
   'https://europepmc.org/article/MED/22654203'
 );
+const IN_NREM = read(
+  'Schenck CH, Mahowald MW, Kim SW, O’Connor KA, Hurwitz TD. 1992. Prominent eye movements during NREM sleep and REM sleep behavior disorder associated with fluoxetine treatment of depression and obsessive-compulsive disorder. Sleep 15(3):226–235',
+  'Abstract, as Europe PMC gives it: prominent eye movements in NREM sleep in 1 of 30 normal sleepers, and in 20 of 41 people taking fluoxetine',
+  'https://europepmc.org/article/MED/1621023'
+);
+const MORE_SPINDLES = read(
+  'Brunner DP, Dijk DJ, Münch M, Borbély AA. 1991. Effect of zolpidem on sleep and sleep EEG spectra in healthy young men. Psychopharmacology 104(1):1–5',
+  'Abstract, as Europe PMC gives it: a sleeping pill raised the power of the EEG in the spindle range (12.25 to 13 Hz) in NREM sleep. Without one there are as many spindles as the sleeper has: the number is 1',
+  'https://europepmc.org/article/MED/1881993'
+);
 const HEART = tuned('heart rate and its variability by stage, as textbooks describe them. No row holds it yet');
 const BREATH = tuned('breathing rate and regularity by stage, as textbooks describe them. No row holds it yet');
 const LOOK = tuned(
@@ -226,6 +236,13 @@ export const spindle = group({
   rateNote: p('spindle.rate', 3.5, 'per minute', 'Spindles a minute in settled N2, before a detector has missed the small ones.', SPINDLES),
   ratePerDecade: p('spindle.rate_per_decade', -0.07, 'share per decade', 'How much rarer spindles get with each decade of age.', PURCELL),
   rateFemale: p('spindle.rate_female', 1.07, 'times', 'How many more spindles women have.', PURCELL),
+  more: p(
+    'spindle.more',
+    1,
+    'times',
+    'How many times the spindles a sleeper would have there are: as many, but for what was taken. Some medicines bring more of them.',
+    MORE_SPINDLES
+  ),
   fastShare: p(
     'spindle.fast_share',
     0.72,
@@ -327,6 +344,13 @@ export const eyes = group({
   degrees: p('eyes.degrees', 9, 'degrees', 'Median size of a rapid eye movement.', EYES),
   degreesSpread: p('eyes.degrees_spread', 0.55, 'log units', 'Spread of the size of rapid eye movements.', EYES),
   sideways: p('eyes.sideways', 0.62, 'share', 'Share of rapid eye movements that are mostly sideways.', EYES),
+  nremPerMinute: p(
+    'eyes.nrem_per_minute',
+    0,
+    'per minute',
+    'Rapid eye movements a minute in light NREM sleep. A healthy sleeper by this rule has none: some medicines set the eyes moving there.',
+    IN_NREM
+  ),
   returnSeconds: p(
     'eyes.return_seconds',
     1.4,
