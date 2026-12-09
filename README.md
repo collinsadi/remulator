@@ -60,6 +60,10 @@ empty, lit studio.
   each as how much and when ("two cups at nine", "three drinks at ten"), acting for as long as the body takes to clear it.
   Coffee fades by half every six hours. Alcohol brings sleep fast and deep and holds REM off while it is in the blood, and
   leaves a restless second half of the night once it is cleared. A unit is a cup, a drink or a tablet, never a weight.
+- **The room, and the night after.** A steady noise, a light left on and a hot night each break or lighten sleep, past a
+  level; a quiet, dark, cool room changes nothing. A night hands the next one the sleep pressure its sleeper woke with: after
+  four hours in bed, the following night comes sooner and has more deep sleep early. Two nights that share a beginning (a
+  night and the same night with a sound dropped on it) make that beginning once.
 - **Awake, on request.** For fitting a band: a sleeper who sits awake and opens or closes the eyes, looks left and right, blinks and
   clenches the jaw when asked.
 - **Files.** A night is written as EDF+ or BDF+ with its hypnogram, and beside it the truth: every stage with the rule that decided
@@ -156,7 +160,8 @@ npm run cohort -- --ages 25,70 --nights 5                 # the sleep reports of
 `npm run night` also takes `--sleeper` (one of the six by name), `--age`, `--sex`, `--bedtime`, `--alarm`, `--fit` (how the device is
 worn: `tension=0.1,height=12`), `--device-file` (a device of your own, as a file), `--channels`, `--truth-only`, `--threads`,
 `--sounds` (sounds in the sleeper's room), `--conditions` (what the sleeper has and how severe it is: `obstructive-apnea:0.67`),
-`--substances` (what was taken, how much and when: `caffeine:2@21:00`), `--cpap` (the second from which a mask with air under
+`--substances` (what was taken, how much and when: `caffeine:2@21:00`), `--room` (`noise=55,light=40,temperature=30`), `--after`
+(the night written is the one after a night of that many hours in bed), `--cpap` (the second from which a mask with air under
 pressure is worn) and `--evidence` (what the scoring rules read of the night,
 for anyone who wants to apply them again). Beside each recording it writes the truth of the night and the truth of the device: how each electrode touched the
 head minute by minute, what the link lost, how far the clock ran off. A full night of the laboratory is about 190 MB.
