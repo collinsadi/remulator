@@ -21,7 +21,7 @@ import { parseArgs } from 'node:util';
 import { averageSleeper } from '../model/sleeper.ts';
 import { HEARD } from '../score/drivers.ts';
 import { buildScore } from '../score/score.ts';
-import { summarize, summarizeBreathing } from '../score/summary.ts';
+import { summarize, summarizeBreathing, summarizeSigns } from '../score/summary.ts';
 import type { NightConfig, UserEvent } from '../types.ts';
 import { readConditions } from './arguments.ts';
 
@@ -147,7 +147,7 @@ for (const age of ages) {
         breaths: score.breaths.count,
         soundsHeard: heard,
         // The night's breathing, where the sleepers were given something that troubles it.
-        ...(conditions.length > 0 || cpap !== undefined ? { breathing: summarizeBreathing(score) } : {}),
+        ...(conditions.length > 0 || cpap !== undefined ? { breathing: summarizeBreathing(score), signs: summarizeSigns(score) } : {}),
         // Each sound that was made: how loud; how the epoch before it, its own and the next were scored (0 W, 1 N1,
         // 2 N2, 3 N3, 4 R); what it did (0 nothing, 1 a K-complex, 2 an arousal, 3 an awakening, 4 the sleeper was
         // awake); the hour of the night; and whether an arousal or an awakening began within a minute of it.

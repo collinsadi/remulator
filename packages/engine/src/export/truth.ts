@@ -99,7 +99,8 @@ export function truthOf(night: EngineNight): Truth {
       heartbeats: tableOf(score.heartbeats),
       sounds: tableOf(run.sounds),
       acts: tableOf(run.acts),
-      breathing: tableOf(score.breathing)
+      breathing: tableOf(score.breathing),
+      partialArousals: tableOf(run.partials)
     }
   };
 }

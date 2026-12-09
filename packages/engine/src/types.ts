@@ -171,6 +171,8 @@ export type EventKind =
   | 'limb-movement'
   | 'teeth-grinding'
   | 'sleep-talking'
+  // The body roused out of deep sleep while the cortex sleeps on: sleepwalking, or a sleep terror.
+  | 'partial-arousal'
   | 'cue';
 
 /** One event of the ground truth. */

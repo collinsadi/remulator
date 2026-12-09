@@ -48,7 +48,8 @@ export const EVENT_KINDS: readonly EventKind[] = [
   'teeth-grinding',
   'sleep-talking',
   'apnea',
-  'hypopnea'
+  'hypopnea',
+  'partial-arousal'
 ];
 /** What each act of the body is called among the events. */
 const ACT_KINDS: Readonly<Record<number, EventKind>> = {
@@ -110,7 +111,8 @@ function readers(score: Score): Reader[] {
       },
       values: ['kind', 'flow', 'aroused', 'fall'],
       family: 12
-    }
+    },
+    { table: run.partials, kind: () => 'partial-arousal', values: ['kind'], family: 13 }
   ];
 }
 

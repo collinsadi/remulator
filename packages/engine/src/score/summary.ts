@@ -1,7 +1,10 @@
 // The usual figures of a sleep report, worked out from the stages of a night.
 
 import { oxygenAt } from '../synth/body-sources.ts';
-import { APNEA } from './drivers.ts';
+import { grinding as grindingParams, periodic as periodicParams } from '../params/acts.ts';
+import { muscle as muscleParams } from '../params/events.ts';
+import { ACT, APNEA, REM } from './drivers.ts';
+import { EYE } from './eyes.ts';
 import { EPOCH, STAGE } from './labels.ts';
 import type { Score } from './score.ts';
 import { firstFrom } from './table.ts';
@@ -239,5 +242,166 @@ export function summarizeBreathing(score: Score): BreathingSummary {
     heartAfterAroused: mean(after.aroused),
     heartAfterQuiet: mean(after.quiet),
     heartSlowed: mean(slowed)
+  };
+}
+
+/** Figures of a night that a sleep report does not give and a condition may be known by. */
+export interface NightSigns {
+  /** Minutes awake in the first and in the second half of the time in bed, and in its last two hours. */
+  wakeFirstHalfMinutes: number;
+  wakeSecondHalfMinutes: number;
+  wakeLastTwoHoursMinutes: number;
+  /** Rapid eye movements for each minute of REM sleep. */
+  eyeMovementsPerMinuteRem: number;
+  /** Mean length of a stretch of epochs of REM with no other stage between, in minutes. NaN where there was no REM. */
+  remStretchMinutes: number;
+  /** Awakenings out of REM sleep, and the mean rise of the heart rate over them, in beats a minute. NaN where there were none. */
+  remAwakenings: number;
+  heartRiseOutOfRem: number;
+  /** Share of the three-second stretches of REM sleep in which the chin muscle is at twice its slack level or more, by tone or by a twitch. */
+  chinActiveShareRem: number;
+  /** Limb movements and utterances for each hour of REM sleep. */
+  actsPerHourRem: number;
+  /** Leg movements that belong to a series (four or more, each 5 to 90 s after the one before) for each hour of sleep. */
+  limbSeriesPerHour: number;
+  /** The median time from one movement of a series to the next, in seconds, and the share of them that came with an arousal. NaN where there were none. */
+  limbIntervalSeconds: number;
+  limbArousedShare: number;
+  /** Episodes of teeth grinding for each hour of sleep, and the mean number of closings of the jaw in one. */
+  grindingPerHour: number;
+  grindingClosings: number;
+  /** Arousals out of deep sleep that left the cortex asleep: how many, the share that began in the first third of the night, and the share that began in an epoch of N3. */
+  partialArousals: number;
+  partialsInFirstThird: number;
+  partialsFromN3: number;
+}
+
+export function summarizeSigns(score: Score): NightSigns {
+  const { stages } = score.labels;
+  const run = score.drivers;
+  const epochs = stages.length;
+  const stageAt = (time: number): number => stages[Math.min(epochs - 1, Math.floor(time / EPOCH))]!;
+  const minutes = EPOCH / 60;
+  let [first, second, late, sleep, rem, stretches, inStretch] = [0, 0, 0, 0, 0, 0, false];
+  for (let e = 0; e < epochs; e += 1) {
+    const stage = stages[e]!;
+    if (stage === STAGE.W) {
+      if (e < epochs / 2) first += minutes;
+      else second += minutes;
+      if (e >= epochs - 7200 / EPOCH) late += minutes;
+    } else sleep += minutes;
+    if (stage === STAGE.R) {
+      rem += minutes;
+      if (!inStretch) stretches += 1;
+    }
+    inStretch = stage === STAGE.R;
+  }
+
+  let eyeMovements = 0;
+  for (let i = 0; i < score.eyes.count; i += 1) {
+    if (score.eyes.columns.kind[i] === EYE.rapid && stageAt(score.eyes.columns.start[i]!) === STAGE.R) eyeMovements += 1;
+  }
+
+  // Awakenings out of REM, and what the heart does over each: the six seconds after it began against the ten before.
+  const beats = score.heartbeats;
+  const rate = (from: number, to: number): number => {
+    let [sum, count] = [0, 0];
+    for (let i = firstFrom(beats, from); i < beats.count && beats.columns.start[i]! < to; i += 1) {
+      sum += beats.columns.rr[i]!;
+      count += 1;
+    }
+    return count ? 60 / (sum / count) : NaN;
+  };
+  let [outOfRem, rises, risen] = [0, 0, 0];
+  for (let i = 0; i < run.arousals.count; i += 1) {
+    if (!run.arousals.columns.awakening[i] || run.arousals.columns.from[i] !== REM) continue;
+    outOfRem += 1;
+    const at = run.arousals.columns.start[i]!;
+    const rise = rate(at + 2, at + 8) - rate(at - 12, at - 2);
+    if (rise === rise) {
+      rises += rise;
+      risen += 1;
+    }
+  }
+
+  // The chin in REM, three seconds at a time: active where its tone is at twice the slack level, or a twitch falls in it.
+  const tone = score.tracks.tone;
+  const twitched = new Uint8Array(Math.ceil(score.seconds / 3) + 1);
+  for (let i = 0; i < score.twitches.count; i += 1) {
+    if (score.twitches.columns.strength[i]! >= 2 * muscleParams.rem) twitched[Math.floor(score.twitches.columns.start[i]! / 3)] = 1;
+  }
+  let [stretchesOfThree, active] = [0, 0];
+  for (let e = 0; e < epochs; e += 1) {
+    if (stages[e] !== STAGE.R) continue;
+    for (let k = 0; k < EPOCH / 3; k += 1) {
+      const from = e * EPOCH + 3 * k;
+      stretchesOfThree += 1;
+      let high = twitched[Math.floor(from / 3)] === 1;
+      for (let t = from; t < from + 3 && t < score.seconds; t += 1) if (tone[t]! >= 2 * muscleParams.rem) high = true;
+      if (high) active += 1;
+    }
+  }
+
+  // What the body did: limb movements and their series, grinding, and what was acted out in REM.
+  const done = run.acts;
+  const kicks: number[] = [];
+  const kickAroused: number[] = [];
+  let [inRem, grinds, closings] = [0, 0, 0];
+  for (let i = 0; i < done.count; i += 1) {
+    const [kind, at] = [done.columns.kind[i]!, done.columns.start[i]!];
+    const asleep = stageAt(at) !== STAGE.W;
+    if (stageAt(at) === STAGE.R && kind !== ACT.grind) inRem += 1;
+    if (kind === ACT.kick && asleep) {
+      kicks.push(at);
+      kickAroused.push(done.columns.aroused[i]!);
+    } else if (kind === ACT.grind && asleep) {
+      grinds += 1;
+      closings += (done.columns.duration[i]! - grindingParams.jawAfter) * grindingParams.hz;
+    }
+  }
+  // A series: four or more movements, each from 5 to 90 s after the one before.
+  const [nearest, furthest] = [5, 90];
+  const intervals: number[] = [];
+  let [inSeries, arousedInSeries] = [0, 0];
+  for (let from = 0; from < kicks.length;) {
+    let to = from;
+    while (to + 1 < kicks.length && kicks[to + 1]! - kicks[to]! >= nearest && kicks[to + 1]! - kicks[to]! <= furthest) to += 1;
+    if (to - from + 1 >= periodicParams.fewest) {
+      inSeries += to - from + 1;
+      for (let k = from; k <= to; k += 1) {
+        arousedInSeries += kickAroused[k]!;
+        if (k > from) intervals.push(kicks[k]! - kicks[k - 1]!);
+      }
+    }
+    from = to + 1;
+  }
+  intervals.sort((a, b) => a - b);
+
+  const partials = run.partials;
+  let [early, fromDeep] = [0, 0];
+  for (let i = 0; i < partials.count; i += 1) {
+    if (partials.columns.start[i]! < score.seconds / 3) early += 1;
+    if (stageAt(partials.columns.start[i]!) === STAGE.N3) fromDeep += 1;
+  }
+
+  const hours = sleep / 60;
+  return {
+    wakeFirstHalfMinutes: first,
+    wakeSecondHalfMinutes: second,
+    wakeLastTwoHoursMinutes: late,
+    eyeMovementsPerMinuteRem: rem ? eyeMovements / rem : NaN,
+    remStretchMinutes: stretches ? rem / stretches : NaN,
+    remAwakenings: outOfRem,
+    heartRiseOutOfRem: risen ? rises / risen : NaN,
+    chinActiveShareRem: stretchesOfThree ? active / stretchesOfThree : NaN,
+    actsPerHourRem: rem ? inRem / (rem / 60) : NaN,
+    limbSeriesPerHour: hours ? inSeries / hours : 0,
+    limbIntervalSeconds: intervals.length ? intervals[Math.floor(intervals.length / 2)]! : NaN,
+    limbArousedShare: inSeries ? arousedInSeries / inSeries : NaN,
+    grindingPerHour: hours ? grinds / hours : 0,
+    grindingClosings: grinds ? closings / grinds : NaN,
+    partialArousals: partials.count,
+    partialsInFirstThird: partials.count ? early / partials.count : NaN,
+    partialsFromN3: partials.count ? fromDeep / partials.count : NaN
   };
 }
