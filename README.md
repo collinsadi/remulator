@@ -49,6 +49,13 @@ empty, lit studio.
   the oxygen at the fingertip is lowest some twenty seconds after the breath comes back, the heart slows and then races, most
   events end with an arousal, and the night is broken up. A mask with air under pressure can be put on at any moment of the
   night: the events stop there, and nothing before it changes. Events are listed as a scorer would count them.
+- **Nine more conditions.** Insomnia, narcolepsy, REM sleep behaviour disorder, periodic limb movements, bruxism, sleepwalking
+  and sleep terrors, nightmares, depression and jet lag, each from none to severe. Each is a short table of changes to the same
+  engine, and is held to the signs it is known by: sleep that takes over half an hour to come; REM sleep within a quarter of
+  an hour of falling asleep on every other night; a chin that is active through a fifth of REM sleep; a leg that moves every
+  twenty seconds or so, in runs; five episodes of grinding an hour in sleep that is otherwise untouched; the body roused out
+  of deep sleep while the slow waves go on; awakenings out of REM sleep with a racing heart; an early first REM period; an
+  hour or more of sleep lost to a clock six hours behind.
 - **Awake, on request.** For fitting a band: a sleeper who sits awake and opens or closes the eyes, looks left and right, blinks and
   clenches the jaw when asked.
 - **Files.** A night is written as EDF+ or BDF+ with its hypnogram, and beside it the truth: every stage with the rule that decided
@@ -155,7 +162,7 @@ The validation tool keeps its own Python environment, managed by [uv](https://do
 npm run validate -- --suite night --quick     # two minutes; without --quick, twenty
 npm run validate -- --suite lens --quick      # three minutes; without --quick, eight
 npm run validate -- --suite exports
-npm run validate -- --suite conditions        # sounds in the night, and sleep apnea scored from the recording
+npm run validate -- --suite conditions        # sounds in the night, and each condition held to its signs
 uv run --project tools/validate python -m remulator_validate.compass --quick
 ```
 
