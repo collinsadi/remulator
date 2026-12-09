@@ -259,15 +259,20 @@ export default function Workbench() {
   // From the moment it is fitted the band is on the sleeper's head, worn as it is set to be: its
   // electrodes are drawn where the engine listens. A laboratory's cups are glued on where it listens, and are no band.
   const headCm = profile.headCircumferenceCm;
+  // How far up the head the sleeper's turns have carried the band by the moment on show, in millimetres: it is drawn there.
+  const [ridden, setRidden] = useState(0);
   useEffect(() => {
     const device = deviceById(deviceId);
     const radius = scalpRadiusOf(headCm / 100);
     const on = phase === 'fitting' || phase === 'night';
+    const worn = ridden === 0 ? fit : { ...fit, heightMm: fit.heightMm + ridden };
     // A device that listens to the breath at the nose has a cannula there, and one that reads the blood's oxygen a clip on a finger.
     const breath = device.channels.some(({ kind }) => kind === 'nasal-pressure' || kind === 'airflow');
     const pulse = device.channels.some(({ kind }) => kind === 'oximetry');
-    wearBand(on ? { kind: device.electrode, fit, scalpRadius: radius, electrodes: landings(device, fit, radius), breath, pulse } : null);
-  }, [phase, deviceId, fit, headCm]);
+    wearBand(
+      on ? { kind: device.electrode, fit: worn, scalpRadius: radius, electrodes: landings(device, worn, radius), breath, pulse } : null
+    );
+  }, [phase, deviceId, fit, headCm, ridden]);
   // In the fitting room an expert has the laboratory's rows beside the band's from the first: the back of the head is
   // where closing the eyes shows. A beginner has the band's own, and the laboratory's once they are asked for.
   // Either can be said otherwise there, and what is said holds for the room.
@@ -639,6 +644,7 @@ export default function Workbench() {
             onResize={setDeck}
             onEvent={(event) => setSetup((now) => withEvent(now, event))}
             last={setup.events.at(-1)}
+            onRide={setRidden}
             onBeside={lesson ? undefined : () => openBeside('before')}
             autoplay={fitting ? 1 : first ? FIRST_SPEED : undefined}
             // A lesson waits for the night it is to go through: until then the one from before is still on show.
@@ -784,6 +790,8 @@ interface NightDeckProps {
   onEvent(event: UserEvent): void;
   /** The last thing that was done to the night, in the order the visitor did things: the night keeps them by the clock. */
   last: UserEvent | undefined;
+  /** Told how far up the head the band has ridden by the moment on show, in millimetres, whenever that changes. */
+  onRide(millimetres: number): void;
   /** Puts the night beside the one before the last thing was done to it. Left out where that is not offered. */
   onBeside?: (() => void) | undefined;
   /** Starts the clock running as the deck appears, at this many seconds of the night for each second. */
@@ -824,6 +832,7 @@ function NightDeck({
   onResize,
   onEvent,
   last,
+  onRide,
   onBeside,
   autoplay,
   startAt,
@@ -851,6 +860,10 @@ function NightDeck({
   const making = useRef(emptyBrain());
   useEffect(() => showBrain(own && inside ? view.brain(time, making.current) : null), [own, inside, view, time]);
   useEffect(() => () => showBrain(null), []);
+  // And where the band has ridden to by then: a worn band shifts a little each time the sleeper turns over.
+  const ridden = own && !fitting ? view.wornAt(lens, time).heightMm - lens.fit.heightMm : 0;
+  useEffect(() => onRide(ridden), [ridden, onRide]);
+  useEffect(() => () => onRide(0), [onRide]);
   // And what time it is then: the bedroom is lit by the clock.
   const lightsOut = view.config.night.bedtime;
   useEffect(() => showClock(own ? { hour: clockSeconds(lightsOut, time) / 3600, since: time } : null), [own, lightsOut, time]);
