@@ -155,30 +155,81 @@ try {
       });
     }
   } else {
+    // What is filmed: the twenty seconds of REM, lying on the back, in which the eyes move the most. They are found
+    // by asking the engine for the night the page opens on, and reached with the transport's own keys, which go by
+    // half minutes. A REM period begins with the eyes still: its first seconds would show nothing.
+    const { configOf, firstSetup } = await import('../app/src/session/setup.ts');
+    const { createNight } = await import('@remulator/engine');
+    const night = createNight(configOf(firstSetup()));
+    let dream = { at: -1, moved: 0, movements: 0 };
+    for (let at = 0; at + DREAM_SECONDS < night.duration; at += 30) {
+      const body = night.body(at + 1);
+      if (body.stage !== 'R' || body.position !== 'back') continue;
+      // And lying still on the back, from a minute before: a turn in bed would take the camera with it.
+      if (night.body(Math.max(0, at - 60)).position !== 'back') continue;
+      if (night.events({ from: Math.max(0, at - 60), to: at + DREAM_SECONDS }, ['position-change', 'movement']).length > 0) continue;
+      const movements = night.events({ from: at + 2, to: at + DREAM_SECONDS }, ['eye-movement']);
+      const moved = movements.reduce((sum, movement) => sum + Math.hypot(movement.values.dx, movement.values.dy), 0);
+      if (moved > dream.moved) dream = { at, moved, movements: movements.length };
+    }
+    if (dream.at < 0) throw new Error('The night the page opens on has no REM sleep on the back to film.');
     await clip('dream-face', async (page, from) => {
-      // To a REM period in which the sleeper lies on their back, if the night has one among its first: from
-      // over the face both eyes are seen then. The camera is at the face, and goes round with a sleeper who turns over.
       await page.getByRole('button', { name: 'Pause' }).click();
-      await page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.setView('face'));
-      let lies = null;
-      for (let period = 0; period < 6 && lies !== 'back'; period += 1) {
-        const next = page.getByRole('button', { name: 'Next REM period' });
-        if (!(await next.isEnabled().catch(() => false))) break;
-        await next.click();
-        await page.waitForTimeout(3000);
-        lies = await page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.pose);
-      }
-      await page.evaluate((over) => {
+      const playhead = page.locator('[data-transport] [role="slider"]');
+      await playhead.focus();
+      await page.keyboard.press('Home');
+      for (let step = 0; step < Math.floor(dream.at / 300); step += 1) await page.keyboard.press('Shift+ArrowRight');
+      for (let step = 0; step < (dream.at % 300) / 30; step += 1) await page.keyboard.press('ArrowRight');
+      // Nothing is drawn while a paused night is still: so the stage has come to rest when its count of frames stands.
+      const drawn = () => page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.framesDrawn);
+      const atRest = async () => {
+        for (let tries = 0; tries < 60; tries += 1) {
+          const before = await drawn();
+          await page.waitForTimeout(500);
+          if ((await drawn()) === before) return;
+        }
+        throw new Error('The stage did not come to rest.');
+      };
+      // The sleeper turns onto their back, if they lay otherwise where the night was left. The film waits until
+      // they have: a camera that was turned by hand is put back when a turn in bed ends.
+      await page.waitForFunction(
+        () => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.pose === 'back',
+        null,
+        {
+          timeout: 20_000
+        }
+      );
+      await atRest();
+      // The camera at the face, by the page's own button for it: the page is what tells the stage where to look from.
+      const look = page.locator('[data-action="look"]');
+      for (let press = 0; press < 3 && (await look.getAttribute('data-looking')) !== 'face'; press += 1) await look.click();
+      await page.waitForFunction(
+        () => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.view === 'face',
+        null,
+        {
+          timeout: 10_000
+        }
+      );
+      await atRest();
+      await page.evaluate(() => {
         const stage = document.querySelector('[data-stage] canvas[data-own-context]').stage;
         // As near as the place allows: the lids are what is looked at. Over the face of one who lies on their back.
         stage.turn(null);
-        stage.turn({ round: 0, high: over ? 50 : 0, near: 2.2 });
-      }, lies === 'back');
-      await page.waitForTimeout(2000);
+        stage.turn({ round: 0, high: 50, near: 2.2 });
+      });
+      await atRest();
+      const turned = await page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.turned);
+      if (!(turned.high > 20)) throw new Error('The camera did not go over the face.');
       await from();
       await page.getByRole('button', { name: 'Play' }).click();
       await page.waitForTimeout(DREAM_SECONDS * 1000);
     });
+    // The time of night by the clock: the night begins at its bedtime.
+    const [hour, minute] = firstSetup().night.bedtime.split(':').map(Number);
+    const clock = (seconds) => new Date((hour * 3600 + minute * 60 + seconds) * 1000).toISOString().slice(11, 19);
+    console.log(
+      `The dream is ${DREAM_SECONDS} seconds from ${clock(dream.at)} of the night: ${dream.movements} movements of the eyes, ${dream.moved.toFixed(0)} degrees in all.`
+    );
   }
 } finally {
   await browser.close();
