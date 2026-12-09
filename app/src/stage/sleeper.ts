@@ -241,6 +241,11 @@ export interface Sleeper {
    * toes, as X and Z. What stands on a floor darkens it close about where it stands.
    */
   stands(): [heelX: number, heelZ: number, toeX: number, toeZ: number][];
+  /**
+   * Lets go of all that was made of the sleeper: its shapes, its surfaces, its pictures, its hair
+   * and its bed. For a sleeper who has been taken out of the scene, and is not drawn again.
+   */
+  dispose(): void;
 }
 
 /** How far a body's skin may be toned toward its head's: no part of its colour is taken by less than the least of these, or by more than the most. */
@@ -326,6 +331,9 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
     }
   });
 
+  // The pictures that are read from beside the file, to be let go with the sleeper: a surface may read one where
+  // nothing that looks through the surface afterwards can find it.
+  const fromBeside: THREE.Texture[] = [];
   // The joints, from the skins themselves: a mesh and a joint may share a name.
   const joints = new Map<string, THREE.Object3D>();
   const morphed: THREE.Mesh[] = [];
@@ -460,6 +468,7 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
                 picture.colorSpace = THREE.NoColorSpace;
                 picture.flipY = false;
               }
+              fromBeside.push(picture);
               return picture;
             })
             .catch(() => null)
@@ -973,6 +982,48 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
         skinned = true;
       });
       return skinned ? box : box.setFromObject(scene);
+    },
+    dispose() {
+      tresses?.dispose();
+      tresses = null;
+      // Each thing is let go once, however many meshes share it.
+      const gone = new Set<object>();
+      const free = (thing: { dispose(): void } | null | undefined): void => {
+        if (!thing || gone.has(thing)) return;
+        gone.add(thing);
+        thing.dispose();
+      };
+      // A surface holds its pictures by name, or reads them through its nodes: each node is looked into once, however
+      // many of a surface's nodes it is part of.
+      const looked = new Set<object>();
+      type Looked = { isTextureNode?: boolean; value?: unknown; getChildren?(): Iterable<Looked> };
+      const lookInto = (node: Looked): void => {
+        if (looked.has(node)) return;
+        looked.add(node);
+        if (node.isTextureNode && (node.value as THREE.Texture | null)?.isTexture) free(node.value as THREE.Texture);
+        for (const part of node.getChildren?.() ?? []) lookInto(part);
+      };
+      const freeSurface = (material: THREE.Material): void => {
+        for (const held of Object.values(material)) {
+          if ((held as THREE.Texture | null)?.isTexture) free(held as THREE.Texture);
+          else if ((held as { isNode?: boolean } | null)?.isNode) lookInto(held as Looked);
+        }
+        free(material);
+      };
+      // The sleeper's own scene holds its body, what it wears, its hair, its eyes and its bed.
+      scene.traverse((node) => {
+        const mesh = node as THREE.SkinnedMesh;
+        free(mesh.geometry as THREE.BufferGeometry | undefined);
+        const surface = mesh.material as THREE.Material | THREE.Material[] | undefined;
+        for (const one of Array.isArray(surface) ? surface : surface ? [surface] : []) freeSurface(one);
+        if (mesh.isSkinnedMesh) free(mesh.skeleton);
+      });
+      // A head's two skins, of which one is worn at a time; the pictures of where hair grows; and the file's own pictures,
+      // which the surfaces read through their nodes.
+      for (const head of opened) for (const skin of [head.whole, head.open]) if (skin) freeSurface(skin);
+      for (const head of haired) free(head.grows);
+      for (const picture of fromBeside) free(picture);
+      for (const made of file.parser.associations.keys()) if ((made as THREE.Texture).isTexture) free(made as THREE.Texture);
     }
   };
 }
