@@ -1,6 +1,6 @@
 // The Night sheet: when the sleeper goes to bed and gets up, in what state, with what, and in what
 // room. Presets come first; each is only a set of the same settings that can be changed below it.
-import { ArrowRight, Check, Columns2, Dice5 } from 'lucide-react';
+import { ArrowRight, Check, Columns2, Dice5, Waypoints } from 'lucide-react';
 import { Icon } from '@/components/Icon';
 import {
   hoursInBed,
@@ -43,6 +43,8 @@ interface NightSheetProps {
   after?: Setup | undefined;
   /** Opens the sheet that puts this night beside another. */
   onBeside(): void;
+  /** Opens the sheet of the groups of neurons. */
+  onNeurons(): void;
 }
 
 const POSITIONS = [
@@ -57,7 +59,7 @@ const BUTTON = 'flex h-11 items-center gap-2 rounded-full bg-track px-4 text-sma
 /** The three words for a condition that is there. */
 const SEVERE = SEVERITIES.filter((one) => one.severity > 0);
 
-export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, onBeside }: NightSheetProps) {
+export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, onBeside, onNeurons }: NightSheetProps) {
   const { night } = setup;
   const hours = hoursInBed(night);
   // The number that makes the night: among the first rows for an expert, and under "More" for a beginner.
@@ -220,6 +222,12 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, o
           >
             <button type="button" data-open-beside="" onClick={onBeside} className={BUTTON}>
               <Icon as={Columns2} />
+              Open
+            </button>
+          </Row>
+          <Row label="Neurons" does="Five groups of neurons that hold a sleeper awake or asleep, each turned down or up: a teaching model.">
+            <button type="button" data-open-neurons="" onClick={onNeurons} className={BUTTON}>
+              <Icon as={Waypoints} />
               Open
             </button>
           </Row>

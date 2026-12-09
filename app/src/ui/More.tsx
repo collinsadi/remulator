@@ -4,10 +4,13 @@ import { useId, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { useFirst } from '@/session/levels';
 
-/** A group of settings under a name, folded away until asked for. `set` says how many of them are not as they come. */
-export function Fold({ title, set, children }: { title: string; set: number; children: ReactNode }) {
+/**
+ * A group of settings under a name, folded away until asked for. `set` says how many of them are
+ * not as they come, and `opens` that it is open from the first, for whoever has everything in reach.
+ */
+export function Fold({ title, set, opens = false, children }: { title: string; set: number; opens?: boolean; children: ReactNode }) {
   // It opens by itself where something in it is set: what a night has is not hidden.
-  const [open, setOpen] = useState(set > 0);
+  const [open, setOpen] = useState(set > 0 || opens);
   const id = useId();
   return (
     <div className="border-t border-line-subtle" data-fold={title}>

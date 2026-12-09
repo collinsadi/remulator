@@ -281,6 +281,8 @@ const WHY: Readonly<Record<ActionId, string>> = {
   band: 'What the night is recorded with. The night stays the same; a device changes only what is picked up of it.',
   night:
     'When the sleeper goes to bed and gets up, what came before, what they have and what they took, the room, and the number that makes this night.',
+  neurons:
+    'Five groups of neurons that hold a sleeper awake or asleep, each a strip from none of it to twice as much. It is a teaching model: a strip changes numbers of the same engine, and the night is made again.',
   another:
     'The same sleeper and the same settings on a different night. No two nights are alike: the number that makes the night is all that changes.',
   beside:

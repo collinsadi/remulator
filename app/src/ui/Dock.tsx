@@ -9,6 +9,8 @@ export interface DockItem<Id extends string> {
   id: Id;
   label: string;
   icon: LucideIcon;
+  /** True for one that stands in the dock only where there is room: in a window as narrow as a phone it is a search away, and in the Night sheet. */
+  wide?: boolean;
 }
 
 interface DockProps<Id extends string> {
@@ -42,7 +44,7 @@ export function Dock<Id extends string>({ items, open, onOpen, held = [], why }:
           title={held.includes(item.id) ? why : undefined}
           onClick={() => onOpen(item.id)}
           // In a window as narrow as a phone four of them have room only with less about each.
-          className="flex h-12 items-center gap-2 rounded-full px-4 text-small font-medium text-fg hover:bg-track disabled:opacity-40 disabled:hover:bg-transparent aria-expanded:bg-track-raised max-sm:gap-1.5 max-sm:px-2.5"
+          className={`flex h-12 items-center gap-2 rounded-full px-4 text-small font-medium text-fg hover:bg-track disabled:opacity-40 disabled:hover:bg-transparent aria-expanded:bg-track-raised max-sm:gap-1.5 max-sm:px-2.5 ${item.wide ? 'max-sm:hidden' : ''}`}
         >
           <Icon as={item.icon} />
           {item.label}

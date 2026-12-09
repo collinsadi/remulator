@@ -2,17 +2,17 @@
 // on one clock, and the figures of a sleep report for each. The other night is a whole night,
 // made by an engine of its own; it can be gone to.
 import { ArrowRight } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import type { Score, Stage } from '@remulator/engine';
 import { Icon } from '@/components/Icon';
 import { useBeside } from '@/engine/useBeside';
 import { figuresOf, minutesInWords, type Figure } from '@/explain/figures';
 import { type Beside, type BesideId } from '@/session/beside';
 import { configOf, hoursInBed, type Setup } from '@/session/setup';
-import { drawRibbon, ribbonColours } from '@/transport/ribbon';
 import { radioKeys, radioStop } from '@/ui/radio-keys';
 import { Sheet } from '@/ui/Sheet';
 import { NOT_A_DIAGNOSIS } from './given';
+import { NightRibbon } from './NightRibbon';
 
 interface BesideSheetProps {
   open: boolean;
@@ -27,66 +27,6 @@ interface BesideSheetProps {
   onPick(id: BesideId): void;
   /** Makes one of them the night on show. */
   onGo(setup: Setup): void;
-}
-
-const HEIGHT = 36;
-
-/** A night as a ribbon, with the moments something was done to it. In words too, for whoever cannot see it. */
-function Ribbon({
-  name,
-  stages,
-  marks,
-  seconds,
-  said
-}: {
-  name: string;
-  stages: readonly Stage[] | null;
-  marks: readonly number[];
-  seconds: number;
-  said: string;
-}) {
-  const frame = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const element = frame.current!;
-    const observer = new ResizeObserver(() => setWidth(element.clientWidth));
-    observer.observe(element);
-    setWidth(element.clientWidth);
-    return () => observer.disconnect();
-  }, []);
-  useEffect(() => {
-    const element = canvas.current;
-    if (!element || !stages || width === 0) return;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    element.width = Math.round(width * ratio);
-    element.height = Math.round(HEIGHT * ratio);
-    const context = element.getContext('2d', { alpha: false })!;
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    drawRibbon(
-      context,
-      stages,
-      width,
-      HEIGHT,
-      ribbonColours(element),
-      marks.map((time) => ({ time })),
-      seconds
-    );
-  }, [stages, marks, seconds, width]);
-  return (
-    <div className="flex items-center gap-3 py-1">
-      <span className="w-[104px] shrink-0 text-label font-medium text-fg sm:w-[132px]">{name}</span>
-      <div
-        ref={frame}
-        role="img"
-        aria-label={`${name}: ${said}`}
-        data-ribbon={stages ? stages.join('') : undefined}
-        className="h-9 min-w-0 flex-1 overflow-hidden rounded-[10px] bg-night"
-      >
-        {stages && <canvas ref={canvas} aria-hidden className="block h-full w-full" />}
-      </div>
-    </div>
-  );
 }
 
 /** What a ribbon shows, in a sentence. */
@@ -139,14 +79,14 @@ export function BesideSheet({ open, onClose, setup, own, others, picked, onPick,
           </p>
 
           <div className="mt-3" data-beside-ribbons="">
-            <Ribbon
+            <NightRibbon
               name="This night"
               stages={own?.stages ?? null}
               marks={setup.events.map((event) => event.at)}
               seconds={seconds}
               said={inWords(ownFigures, seconds)}
             />
-            <Ribbon
+            <NightRibbon
               name={other.name}
               stages={otherStages}
               marks={other.setup.events.map((event) => event.at)}

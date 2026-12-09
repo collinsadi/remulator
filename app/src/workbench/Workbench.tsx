@@ -31,6 +31,7 @@ import {
   Settings,
   Tag,
   UserRound,
+  Waypoints,
   X
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -67,6 +68,7 @@ import { configOf, firstSetup, withEvent, withFit, withNight, withSeed, withSlee
 import { BandSheet } from '@/sheets/BandSheet';
 import { BesideSheet } from '@/sheets/BesideSheet';
 import { LearnSheet } from '@/sheets/LearnSheet';
+import { NeuronsSheet } from '@/sheets/NeuronsSheet';
 import { NightSheet } from '@/sheets/NightSheet';
 import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
@@ -108,7 +110,7 @@ const PAGES = [30, 10] as const;
 /** How many times taller than usual the head's channels can be drawn. */
 const GAINS = [0.5, 1, 2, 4] as const;
 
-type SheetId = 'sleeper' | 'band' | 'night' | 'learn' | 'settings' | 'beside';
+type SheetId = 'sleeper' | 'band' | 'night' | 'neurons' | 'learn' | 'settings' | 'beside';
 /** What the button that moves the camera says it will do, by where the camera will then stand. */
 const LOOKS: Record<View, string> = {
   seated: 'Look at the head and shoulders',
@@ -122,6 +124,7 @@ const DOCK: readonly DockItem<SheetId>[] = [
   { id: 'sleeper', label: 'Sleeper', icon: UserRound },
   { id: 'band', label: 'Band', icon: Headphones },
   { id: 'night', label: 'Night', icon: Moon },
+  { id: 'neurons', label: 'Neurons', icon: Waypoints, wide: true },
   { id: 'learn', label: 'Learn', icon: GraduationCap }
 ];
 const NONE: readonly SheetId[] = [];
@@ -130,8 +133,8 @@ const GUIDE = 'a-night';
 
 /** A setup on the lesson's own night: the first sleeper's ordinary night, which a test holds to have all that every lesson shows. The band and how it is worn stay the visitor's. */
 function onLessonNight(own: Setup): Setup {
-  const { sleeperId, profile, night, seed, conditions, substances, mask, events } = firstSetup();
-  return { ...own, sleeperId, profile, night, seed, conditions, substances, mask, events };
+  const { sleeperId, profile, night, seed, conditions, substances, mask, groups, events } = firstSetup();
+  return { ...own, sleeperId, profile, night, seed, conditions, substances, mask, groups, events };
 }
 
 /**
@@ -234,7 +237,7 @@ export default function Workbench() {
   // The moment the fitting room is at: its clock is its own.
   const sat = useRef(0);
   // The night's configuration stays the same object until the night itself changes: a device only listens.
-  const { profile, night, seed, conditions, substances, mask, events } = setup;
+  const { profile, night, seed, conditions, substances, mask, groups, events } = setup;
   // While a lesson's step asks for a band, or for it to be worn some way, that is what the night is listened to
   // with. The visitor's own band, and how they wear it, are as they left them.
   const deviceId = lessonWith?.device ?? setup.deviceId;
@@ -250,8 +253,8 @@ export default function Workbench() {
       // What the sleeper has and took is of the night: awake in the chair, none of it shows.
       fitting
         ? configOf({ profile, night: { ...night, awake: true }, seed, events: asked })
-        : configOf({ profile, night, seed, conditions, substances, mask, events }),
-    [fitting, asked, profile, night, seed, conditions, substances, mask, events]
+        : configOf({ profile, night, seed, conditions, substances, mask, groups, events }),
+    [fitting, asked, profile, night, seed, conditions, substances, mask, groups, events]
   );
   const state = useNight(config);
   const lens = useMemo<Lens>(() => ({ device: deviceId, fit, room: night.room }), [deviceId, fit, night.room]);
@@ -433,6 +436,7 @@ export default function Workbench() {
     // In the fitting room the band can be changed too: it is where a band is tried on.
     band: (atNight && !lesson) || phase === 'fitting' ? () => openSheet('band') : undefined,
     night: atNight && !lesson ? () => openSheet('night') : undefined,
+    neurons: atNight && !lesson ? () => openSheet('neurons') : undefined,
     another: atNight && !lesson ? () => change(withSeed(own, freshSeed())) : undefined,
     beside: atNight && !lesson ? () => openBeside() : undefined,
     learn: atNight ? () => openSheet('learn') : undefined,
@@ -710,7 +714,7 @@ export default function Workbench() {
               items={DOCK}
               open={sheet === 'settings' || sheet === 'beside' ? null : sheet}
               onOpen={openSheet}
-              held={lesson ? ['sleeper', 'band', 'night'] : NONE}
+              held={lesson ? ['sleeper', 'band', 'night', 'neurons'] : NONE}
               why="Leave the lesson to set up the night"
             />
           </div>
@@ -738,7 +742,9 @@ export default function Workbench() {
         freshSeed={freshSeed}
         after={after}
         onBeside={() => openBeside()}
+        onNeurons={() => openSheet('neurons')}
       />
+      <NeuronsSheet open={sheet === 'neurons'} onClose={() => setSheet(null)} setup={own} onChange={change} own={shown} />
       <BesideSheet
         open={sheet === 'beside'}
         onClose={() => setSheet(null)}

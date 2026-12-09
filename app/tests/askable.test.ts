@@ -31,9 +31,10 @@ describe('what can be asked about', () => {
       expect(what.length, name).toBeGreaterThan(20);
       // With no moment to speak of, nothing is said of one.
       expect(here, name).toBeUndefined();
-      // What it is ends as a sentence does, and names no single cell.
+      // What it is ends as a sentence does, and names no single cell. A group of neurons is not one: that phrase
+      // is let through, and no other use of the word.
       expect(what, name).toMatch(/[.:]$/);
-      expect(`${title} ${what}`, name).not.toMatch(/\bneurons?\b|\bfiring\b|\bfires?\b/i);
+      expect(`${title} ${what}`.replace(/\bgroups? of neurons\b/gi, ''), name).not.toMatch(/\bneurons?\b|\bfiring\b|\bfires?\b/i);
     }
   });
 

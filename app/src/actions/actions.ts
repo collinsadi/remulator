@@ -19,6 +19,13 @@ export const ACTIONS = [
   { id: 'sleeper', title: 'Choose the sleeper', words: 'who person age hair', where: 'dock' },
   { id: 'band', title: 'Choose the band, and how it is worn', words: 'device headband fit electrodes contact', where: 'dock' },
   { id: 'night', title: 'Set up the night', words: 'bedtime alarm condition apnea insomnia alcohol coffee room noise', where: 'dock' },
+  {
+    id: 'neurons',
+    title: 'Turn groups of neurons down or up',
+    words:
+      'brain switches switchboard orexin adenosine caffeine noradrenaline serotonin histamine preoptic clock transmitter mechanism narcolepsy',
+    where: 'dock'
+  },
   { id: 'another', title: 'Make another night of the same sleeper', words: 'new different seed number again dice', where: 'dock' },
   {
     id: 'beside',
