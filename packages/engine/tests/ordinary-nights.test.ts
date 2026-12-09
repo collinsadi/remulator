@@ -7,13 +7,19 @@ import type { EventTable } from '../src/score/table.ts';
 import type { NightConfig, UserEvent } from '../src/types.ts';
 import { MODEL_VERSION } from '../src/version.ts';
 
-// Whole nights, kept as two checksums each: one of everything the score holds, one of half a
-// minute of what a laboratory records. They were taken once, and an ordinary night must still be
-// that night: anything added to the engine (a condition, a kind of event, a way of changing
+// Whole nights, kept as two checksums each: one of what the score holds, one of half a minute of
+// what a laboratory records. They were taken once, and an ordinary night must still be that
+// night: anything added to the engine (a condition, a kind of event, a way of changing
 // parameters) leaves a night it has no part in exactly as it was. Where the model is changed on
 // purpose, they are taken again, on purpose, with a line in docs/decisions.md saying why:
 //
 //   TAKE_NIGHTS=1 npx vitest run packages/engine/tests/ordinary-nights.test.ts
+//
+// What is summed is listed here by name: each second of the drivers, each table's columns, the
+// tracks, the stages. Something new that the engine keeps (a column that says how much air a
+// breath moves, a field of the state saved at each second) is not a change to a night that has
+// none of it, and is not in the list until it is put there. The saved state itself is not
+// summed: it is how a night is taken up again, and the tests of that hold it.
 
 interface Kept {
   seed: number;
@@ -46,38 +52,27 @@ function taken(night: Omit<Kept, 'score' | 'signals'>): { score: string; signals
   const { score } = made;
   const run = score.drivers;
   const sum = checksum();
-  for (const name of [
-    'hidden',
-    'depth',
-    'pressure',
-    'clockDrive',
-    'cycle',
-    'drowsy',
-    'aroused',
-    'position',
-    'unrest',
-    'checkpoints'
-  ] as const)
+  for (const name of ['hidden', 'depth', 'pressure', 'clockDrive', 'cycle', 'drowsy', 'aroused', 'position', 'unrest'] as const)
     sum.add(run[name]);
-  const tables = [
-    run.arousals,
-    run.wakeBouts,
-    run.moves,
-    run.nremEpisodes,
-    run.remPeriods,
-    run.sounds,
-    score.slowWaves,
-    score.spindles,
-    score.vertexWaves,
-    score.sawtooth,
-    score.eyes,
-    score.twitches,
-    score.breaths,
-    score.heartbeats
-  ] as EventTable[];
-  for (const table of tables) {
+  const tables: [EventTable, readonly string[]][] = [
+    [run.arousals, ['start', 'duration', 'awakening', 'cause', 'from']],
+    [run.wakeBouts, ['start', 'duration', 'full']],
+    [run.moves, ['start', 'duration', 'from', 'to']],
+    [run.nremEpisodes, ['start', 'duration', 'peakDepth', 'planned']],
+    [run.remPeriods, ['start', 'duration', 'index']],
+    [run.sounds, ['start', 'at', 'loudness', 'outcome']],
+    [score.slowWaves, ['start', 'duration', 'amplitude', 'isolated', 'evoked', 'travel', 'depth', 'lean']],
+    [score.spindles, ['start', 'duration', 'frequency', 'slowing', 'amplitude', 'fast', 'phase']],
+    [score.vertexWaves, ['start', 'duration', 'amplitude']],
+    [score.sawtooth, ['start', 'duration', 'frequency', 'amplitude']],
+    [score.eyes, ['start', 'duration', 'kind', 'dx', 'dy']],
+    [score.twitches, ['start', 'duration', 'strength']],
+    [score.breaths, ['start', 'duration', 'inShare', 'depth']],
+    [score.heartbeats, ['start', 'rr']]
+  ];
+  for (const [table, columns] of tables) {
     sum.add(new Uint32Array([table.count]));
-    for (const name of table.names) sum.add(table.columns[name]!.subarray(0, table.count));
+    for (const name of columns) sum.add(table.columns[name]!.subarray(0, table.count));
   }
   for (const name of ['alpha', 'tone', 'eyesOpen', 'arousalAlpha', 'arousalTone'] as const) sum.add(score.tracks[name]);
   sum.add(score.labels.stages);

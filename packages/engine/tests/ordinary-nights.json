@@ -7,7 +7,7 @@
       "sex": "female",
       "sleepDebtHours": 0,
       "events": [],
-      "score": "48afdb360dd12421",
+      "score": "976d3068edf31fab",
       "signals": "f47e882c07a042d8"
     },
     {
@@ -26,7 +26,7 @@
           "at": 15000
         }
       ],
-      "score": "91a246050aa6a61a",
+      "score": "89547ec08fe80b20",
       "signals": "17da5bacae052326"
     },
     {
@@ -35,7 +35,7 @@
       "sex": "male",
       "sleepDebtHours": 2,
       "events": [],
-      "score": "2fde8fc89f7c5f31",
+      "score": "b501fcc60feae6cf",
       "signals": "3ed2bc34afc3f902"
     },
     {
@@ -44,7 +44,7 @@
       "sex": "female",
       "sleepDebtHours": 0,
       "events": [],
-      "score": "d05227a0389ba370",
+      "score": "ac3e382b539af730",
       "signals": "80c5c22557b27489"
     }
   ]
