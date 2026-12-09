@@ -6,10 +6,12 @@ The simulator's engine exports each simulated night as an EDF+ file with a JSON 
 truth. This tool reads those exports, measures them, and prints one table per suite: metric, value,
 target, and PASS, FAIL or NOT RUN. It exits non-zero when any row fails.
 
-Six suites are registered. Three have rows: `night` (the structure of nights, an automatic stager
+Seven suites are registered. Five have rows: `night` (the structure of nights, an automatic stager
 and its detectors, spectra against real nights, the scoring rules applied twice), `lens` (the head
-model, contact, the hardware of each device, a band beside a laboratory) and `exports` (the files).
-`conditions`, `dreams` and `scoring` have none yet. Every row has a target in `targets.json`.
+model, contact, the hardware of each device, a band beside a laboratory), `conditions` (sounds in
+the night, and each condition, substance and room held to the signs it is known by), `mechanisms`
+(five groups of neurons, each turned down and up, held to what was read of it) and `exports` (the
+files). `dreams` and `scoring` have none yet. Every row has a target in `targets.json`.
 
 A row can fail and stay: two rows of `lens` do, and the last entries of `docs/decisions.md` say
 why. Suites with timing rows (`lens`, `exports`, `night`) are run with nothing else going on the

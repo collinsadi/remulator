@@ -4363,6 +4363,446 @@
       },
       "status": "cited",
       "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. \"About 20 %\" is taken as 8 to 35 %. Read here from the frontal channel of recordings of three sleepers, over the epochs scored N2 and N3."
+    },
+    {
+      "id": "mechanisms.healthy.same_nights",
+      "suite": "mechanisms",
+      "metric": "Nights with every group of neurons at its healthy level that are the nights with no level set",
+      "unit": "share",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Each night is compared by a checksum of its stages, of the course of its sleep second by second, and of when each arousal, movement, breath, heartbeat, eye movement, spindle and slow wave began. A level is a patch of changes to the engine's own parameters: at its healthy level a group makes no patch, and the night must be the same night."
+    },
+    {
+      "id": "mechanisms.orexin.is_narcolepsy",
+      "suite": "mechanisms",
+      "metric": "Nights with no orexin that are the same sleepers' nights of narcolepsy at its most severe",
+      "unit": "share",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Compared by the same checksum. Narcolepsy has no table of its own: it takes of the orexin group as much as it is severe, and the group's level is what a night is made from."
+    },
+    {
+      "id": "mechanisms.clock.no_journey",
+      "suite": "mechanisms",
+      "metric": "Nights after a day moved forward by six hours that, with no clock, are the nights at home with no clock",
+      "unit": "share",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Compared by the same checksum. Where the clock has no swing, a clock that a journey left behind has nothing to be late with."
+    },
+    {
+      "id": "mechanisms.orexin.early_rem",
+      "suite": "mechanisms",
+      "metric": "Nights with no orexin on which REM sleep comes within 15 minutes of falling asleep",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.463, 0.549],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 300
+      },
+      "source": {
+        "citation": "Andlauer O, Moore H, Jouhier L, et al. 2013. Nocturnal rapid eye movement sleep latency for identifying patients with narcolepsy/hypocretin deficiency. JAMA Neurol 70(7):891-902",
+        "where": "Abstract: REM sleep within 15 minutes of falling asleep on the night study of 50.6 % of 516 people with narcolepsy and low hypocretin (95 % confidence interval 46.3 to 54.9 %)",
+        "url": "https://europepmc.org/article/MED/23649748",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. The paper's people had narcolepsy with low hypocretin, which is another name for orexin: here the group is set to none."
+    },
+    {
+      "id": "mechanisms.orexin.broken",
+      "suite": "mechanisms",
+      "metric": "Awakenings in a night with no orexin, against the same sleepers",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.3,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Roth T, Dauvilliers Y, Mignot E, et al. 2013. Disrupted nighttime sleep in narcolepsy. J Clin Sleep Med 9(9):955-965",
+        "where": "Abstract: frequent, brief awakenings in the night, more shifts to wake or to the lightest sleep, and more of the lightest sleep",
+        "url": "https://europepmc.org/article/MED/23997709",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. The paper is of people with narcolepsy: here the group is set to none."
+    },
+    {
+      "id": "mechanisms.wake_tone.rem",
+      "suite": "mechanisms",
+      "metric": "Minutes of REM sleep with wake tone doubled, against the same sleepers",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.9,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Fuller PM, Saper CB, Lu J. 2007. The pontine REM switch: past and present. J Physiol 584(3):735-741",
+        "where": "Abstract: monoamines inhibit REM sleep",
+        "url": "https://europepmc.org/article/MED/17884926",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. The same abstract says that lesions of the nuclei that make noradrenaline or serotonin change REM sleep relatively little: the strip is held only to what more of them does, and what it does with none of them is this model's own."
+    },
+    {
+      "id": "mechanisms.wake_tone.onset",
+      "suite": "mechanisms",
+      "metric": "Time to fall asleep with wake tone doubled, against the same sleepers",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.15,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Arrigoni E, Fuller PM. 2022. The sleep-promoting ventrolateral preoptic nucleus: what have we learned over the past 25 years? Int J Mol Sci 23(6):2905",
+        "where": "Section 5: the nuclei that make histamine, noradrenaline and serotonin inhibit the sleep-promoting nucleus",
+        "url": "https://europepmc.org/article/MED/35328326",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "The review's text was read, as Europe PMC gives it. It gives the circuit and no night: that more of what quiets the sleep-promoting group makes sleep slower to come is read from the circuit, and the number here is this project's own floor."
+    },
+    {
+      "id": "mechanisms.preoptic.sleep_kept",
+      "suite": "mechanisms",
+      "metric": "Total sleep time with the preoptic group gone, against the same sleepers",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.5, 0.6],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Arrigoni E, Fuller PM. 2022. The sleep-promoting ventrolateral preoptic nucleus: what have we learned over the past 25 years? Int J Mol Sci 23(6):2905",
+        "where": "Section 2: rats with verified lesions of the nucleus on both sides had a reduction of about 40 to 50 % in total sleep time, along with sleep in pieces, for as long as they were followed",
+        "url": "https://europepmc.org/article/MED/35328326",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "The review's text was read, as Europe PMC gives it. The figure is of rats, over the whole day; here it is asked of one night in bed of a person, which no one has measured."
+    },
+    {
+      "id": "mechanisms.preoptic.broken",
+      "suite": "mechanisms",
+      "metric": "Awakenings an hour of sleep with the preoptic group gone, against the same sleepers",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.3,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Arrigoni E, Fuller PM. 2022. The sleep-promoting ventrolateral preoptic nucleus: what have we learned over the past 25 years? Int J Mol Sci 23(6):2905",
+        "where": "Section 2: the reduction in total sleep time came along with sleep fragmentation",
+        "url": "https://europepmc.org/article/MED/35328326",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "The review's text was read, as Europe PMC gives it. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "mechanisms.preoptic.still_sleeps",
+      "suite": "mechanisms",
+      "metric": "Nights with the preoptic group gone on which the sleeper still sleeps an hour or more",
+      "unit": "share",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Arrigoni E, Fuller PM. 2022. The sleep-promoting ventrolateral preoptic nucleus: what have we learned over the past 25 years? Int J Mol Sci 23(6):2905",
+        "where": "Section 2: animals with a complete loss of the nucleus on both sides still sleep, other groups making up for it in part",
+        "url": "https://europepmc.org/article/MED/35328326",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "The review's text was read, as Europe PMC gives it. It gives no amount: the hour is this project's own."
+    },
+    {
+      "id": "mechanisms.adenosine.onset_less",
+      "suite": "mechanisms",
+      "metric": "Time to fall asleep with adenosine's signal at half, against the same sleepers",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.15,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Drake C, Roehrs T, Shambroom J, Roth T. 2013. Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. J Clin Sleep Med 9(11):1195-1200",
+        "where": "Abstract: 400 mg at bedtime, three hours before and six hours before each disturbed sleep against a placebo",
+        "url": "https://europepmc.org/article/MED/24235903",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. The abstract speaks of disturbed sleep and does not name the time to fall asleep. Caffeine is read as a lowered level of adenosine's signal: it acts as an antagonist at the receptors adenosine binds (Reichert, Deboer and Landolt 2022, abstract: https://europepmc.org/article/MED/35575450). Half the signal is about two cups at their strongest, held all night."
+    },
+    {
+      "id": "mechanisms.adenosine.deep_less",
+      "suite": "mechanisms",
+      "metric": "N3 as a share of sleep with adenosine's signal at half, against the same sleepers",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.97,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Landolt HP, Werth E, Borbély AA, Dijk DJ. 1995. Caffeine intake (200 mg) in the morning affects human sleep and EEG power spectra at night. Brain Res 675(1-2):67-74",
+        "where": "Abstract: after caffeine the slowest waves of NREM sleep (0.25 to 0.5 Hz) had less power",
+        "url": "https://europepmc.org/article/MED/7796154",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. Caffeine is read as a lowered level of adenosine's signal, as in the row before."
+    },
+    {
+      "id": "mechanisms.adenosine.deep_more",
+      "suite": "mechanisms",
+      "metric": "Minutes of N3 in the first half of the night with adenosine doubled, against the same sleepers",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.05,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Brunner DP, Dijk DJ, Borbély AA. 1993. Repeated partial sleep deprivation progressively changes in EEG during sleep and wakefulness. Sleep 16(2):100-113",
+        "where": "Abstract: after four nights of 4 h in bed, slow wave sleep was increased in the first night of recovery",
+        "url": "https://europepmc.org/article/MED/8446828",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. The paper cut sleep short for four nights: here twice the adenosine stands for the sleep pressure of a longer day, which is this model's reading and not the paper's."
+    },
+    {
+      "id": "mechanisms.adenosine.onset_more",
+      "suite": "mechanisms",
+      "metric": "Time to fall asleep with adenosine doubled, against the same sleepers",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.95,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Brunner DP, Dijk DJ, Borbély AA. 1993. Repeated partial sleep deprivation progressively changes in EEG during sleep and wakefulness. Sleep 16(2):100-113",
+        "where": "Abstract: in the recovery nights sleep came sooner",
+        "url": "https://europepmc.org/article/MED/8446828",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. Twice the adenosine stands for the sleep pressure of a longer day, as in the row before."
+    },
+    {
+      "id": "mechanisms.clock.journey_more",
+      "suite": "mechanisms",
+      "metric": "Sleep lost to a day moved forward by six hours with the clock doubled, against with the clock as it is",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.2,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "No source gives a clock of twice the swing. The row holds the strip to its own meaning: the more the clock pushes, the more a clock that a journey left behind costs. The floor is this project's own."
+    },
+    {
+      "id": "mechanisms.orexin.graded",
+      "suite": "mechanisms",
+      "metric": "Steps of orexin from none to twice at which awakenings fall",
+      "unit": "share",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "A strip is a dial and not a switch: the figure is followed through none, half, as it is, one and a half and twice, on the same sleepers, and must move the same way at each of the four steps."
+    },
+    {
+      "id": "mechanisms.wake_tone.graded",
+      "suite": "mechanisms",
+      "metric": "Steps of wake tone from none to twice at which the time to fall asleep rises",
+      "unit": "share",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "A strip is a dial and not a switch: the figure is followed through none, half, as it is, one and a half and twice, on the same sleepers, and must move the same way at each of the four steps."
+    },
+    {
+      "id": "mechanisms.preoptic.graded",
+      "suite": "mechanisms",
+      "metric": "Steps of the preoptic group from none to twice at which total sleep time rises",
+      "unit": "share",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "A strip is a dial and not a switch: the figure is followed through none, half, as it is, one and a half and twice, on the same sleepers, and must move the same way at each of the four steps."
+    },
+    {
+      "id": "mechanisms.adenosine.graded",
+      "suite": "mechanisms",
+      "metric": "Steps of adenosine from none to twice at which minutes of N3 rise",
+      "unit": "share",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "A strip is a dial and not a switch: the figure is followed through none, half, as it is, one and a half and twice, on the same sleepers, and must move the same way at each of the four steps."
+    },
+    {
+      "id": "mechanisms.clock.graded",
+      "suite": "mechanisms",
+      "metric": "Steps of the clock from none to twice at which the time to fall asleep rises",
+      "unit": "share",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "A strip is a dial and not a switch: the figure is followed through none, half, as it is, one and a half and twice, on the same sleepers, and must move the same way at each of the four steps."
     }
   ]
 }

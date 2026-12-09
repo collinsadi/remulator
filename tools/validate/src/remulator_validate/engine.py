@@ -80,6 +80,7 @@ def breathing_cohort(
     substances: str = "",
     room: str = "",
     after: float | None = None,
+    levels: str = "",
 ) -> list[dict[str, Any]]:
     """Score `nights` nights of sleepers who have `conditions`, without signals. Returns each night's figures.
 
@@ -88,8 +89,10 @@ def breathing_cohort(
     that build. `substances` says what every sleeper took, as the commands take it:
     "caffeine:2@21:00". `room` sets the room where it is not quiet, dark and cool, as the
     commands take it ("temperature=32"), and `after` makes each night the one after a night of
-    that many hours in bed. Each night's "breathing" holds the figures of its breathing, and its
-    "signs" those a condition or a substance is known by.
+    that many hours in bed. `levels` sets groups of neurons to a level between none and twice what
+    a healthy sleeper has, as the commands take it: "orexin:0,adenosine:0.7". Each night's
+    "breathing" holds the figures of its breathing, its "signs" those a condition or a substance
+    is known by, and its "checksum" is the same for two nights only if they are the same night.
     """
     arguments = ["--ages", str(age), "--nights", str(nights), "--first", str(first), "--conditions", conditions]
     if cpap is not None:
@@ -102,6 +105,8 @@ def breathing_cohort(
         arguments += ["--room", room]
     if after is not None:
         arguments += ["--after", f"{after:g}"]
+    if levels:
+        arguments += ["--levels", levels]
     return [json.loads(line) for line in _node("cohort.ts", *arguments).splitlines()]
 
 

@@ -29,7 +29,7 @@
         },
         "suite": {
           "description": "Suite the target belongs to.",
-          "enum": ["night", "lens", "conditions", "dreams", "scoring", "exports"]
+          "enum": ["night", "lens", "conditions", "mechanisms", "dreams", "scoring", "exports"]
         },
         "metric": {
           "description": "What is measured.",

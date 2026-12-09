@@ -219,5 +219,5 @@ def test_the_module_runs_as_a_program_with_the_real_registry():
     assert completed.stdout == ""
     assert (
         "error: unknown suite 'nonsense'. "
-        "Valid names: night, lens, conditions, dreams, scoring, exports, all\n"
+        "Valid names: night, lens, conditions, mechanisms, dreams, scoring, exports, all\n"
     ) in completed.stderr

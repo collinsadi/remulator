@@ -188,6 +188,7 @@ npm run validate -- --suite night --quick     # two minutes; without --quick, tw
 npm run validate -- --suite lens --quick      # three minutes; without --quick, eight
 npm run validate -- --suite exports
 npm run validate -- --suite conditions        # sounds in the night, and each condition held to its signs
+npm run validate -- --suite mechanisms        # five groups of neurons, each turned down and up; a quarter of an hour
 uv run --project tools/validate python -m remulator_validate.compass --quick
 ```
 
