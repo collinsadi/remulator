@@ -251,8 +251,15 @@ export interface NightSigns {
   wakeFirstHalfMinutes: number;
   wakeSecondHalfMinutes: number;
   wakeLastTwoHoursMinutes: number;
-  /** Rapid eye movements for each minute of REM sleep. */
+  /** Minutes of N3 and of REM sleep in the first half of the time in bed, and of REM sleep in the second. */
+  n3FirstHalfMinutes: number;
+  remFirstHalfMinutes: number;
+  remSecondHalfMinutes: number;
+  /** Mean size of the slow waves of the night's first four hours, in microvolts. NaN where there were none. */
+  slowWaveMicrovoltsEarly: number;
+  /** Rapid eye movements for each minute of REM sleep, and for each minute of N1 and N2. */
   eyeMovementsPerMinuteRem: number;
+  eyeMovementsPerMinuteLight: number;
   /** Mean length of a stretch of epochs of REM with no other stage between, in minutes. NaN where there was no REM. */
   remStretchMinutes: number;
   /** Awakenings out of REM sleep, and the mean rise of the heart rate over them, in beats a minute. NaN where there were none. */
@@ -283,8 +290,15 @@ export function summarizeSigns(score: Score): NightSigns {
   const stageAt = (time: number): number => stages[Math.min(epochs - 1, Math.floor(time / EPOCH))]!;
   const minutes = EPOCH / 60;
   let [first, second, late, sleep, rem, stretches, inStretch] = [0, 0, 0, 0, 0, 0, false];
+  let [deepEarly, remEarly, remLate, light] = [0, 0, 0, 0];
   for (let e = 0; e < epochs; e += 1) {
     const stage = stages[e]!;
+    if (stage === STAGE.N3 && e < epochs / 2) deepEarly += minutes;
+    if (stage === STAGE.R) {
+      if (e < epochs / 2) remEarly += minutes;
+      else remLate += minutes;
+    }
+    if (stage === STAGE.N1 || stage === STAGE.N2) light += minutes;
     if (stage === STAGE.W) {
       if (e < epochs / 2) first += minutes;
       else second += minutes;
@@ -297,9 +311,18 @@ export function summarizeSigns(score: Score): NightSigns {
     inStretch = stage === STAGE.R;
   }
 
-  let eyeMovements = 0;
+  let [eyeMovements, eyesInLight] = [0, 0];
   for (let i = 0; i < score.eyes.count; i += 1) {
-    if (score.eyes.columns.kind[i] === EYE.rapid && stageAt(score.eyes.columns.start[i]!) === STAGE.R) eyeMovements += 1;
+    if (score.eyes.columns.kind[i] !== EYE.rapid) continue;
+    const stage = stageAt(score.eyes.columns.start[i]!);
+    if (stage === STAGE.R) eyeMovements += 1;
+    else if (stage === STAGE.N1 || stage === STAGE.N2) eyesInLight += 1;
+  }
+
+  let [waves, sizes] = [0, 0];
+  for (let i = 0; i < score.slowWaves.count && score.slowWaves.columns.start[i]! < 4 * 3600; i += 1) {
+    waves += 1;
+    sizes += score.slowWaves.columns.amplitude[i]!;
   }
 
   // Awakenings out of REM, and what the heart does over each: the six seconds after it began against the ten before.
@@ -389,7 +412,12 @@ export function summarizeSigns(score: Score): NightSigns {
     wakeFirstHalfMinutes: first,
     wakeSecondHalfMinutes: second,
     wakeLastTwoHoursMinutes: late,
+    n3FirstHalfMinutes: deepEarly,
+    remFirstHalfMinutes: remEarly,
+    remSecondHalfMinutes: remLate,
+    slowWaveMicrovoltsEarly: waves ? sizes / waves : NaN,
     eyeMovementsPerMinuteRem: rem ? eyeMovements / rem : NaN,
+    eyeMovementsPerMinuteLight: light ? eyesInLight / light : NaN,
     remStretchMinutes: stretches ? rem / stretches : NaN,
     remAwakenings: outOfRem,
     heartRiseOutOfRem: risen ? rises / risen : NaN,
