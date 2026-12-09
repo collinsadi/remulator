@@ -978,10 +978,15 @@ try {
     }
     for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowLeft');
     assert.deepEqual(await drawn(), designed);
-    // A laboratory's cups are glued on: no band is drawn for it.
+    // A laboratory's cups are glued on: no band is drawn for it, and a cup is at each place on the head it listens at.
     await sheet.getByRole('radio', { name: 'Which band' }).click();
     await page.locator('[data-device="psg"]').click();
-    assert.equal((await stageInfo()).showing.band, null);
+    await page.waitForFunction(
+      () => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.band?.kind === 'gel-cup'
+    );
+    const glued = (await stageInfo()).showing.band;
+    assert.deepEqual(glued.electrodes.map((one) => one.place).sort(), ['C3', 'C4', 'E1', 'E2', 'F3', 'F4', 'M1', 'M2', 'O1', 'O2']);
+    assert.ok(glued.clearance > 0 && glued.clearance < 0.003, `clear by ${glued.clearance}`);
     await page.locator('[data-device="forehead-4"]').click();
     assert.deepEqual(await drawn(), designed);
     await page.keyboard.press('Escape');
@@ -2135,7 +2140,7 @@ try {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  await step('Each of the six sleepers lies in the bed when chosen, with their own hair, and every band fits them', async () => {
+  await step('Each of the six sleepers lies in the bed when chosen, with their own hair, and every band and the kit fit them', async () => {
     const cast = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
     cast.on('console', (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`));
     cast.on('pageerror', (error) => problems.push(String(error)));
@@ -2181,14 +2186,15 @@ try {
         await cast.waitForTimeout(1200);
         await cast.screenshot({ path: `${shots}/cast-${id}.png` });
       }
-      // Every band there is to wear is put on this head in turn: each is made for its kind of electrode, has a
-      // place for every electrode the engine listens at, and lies clear of the skin.
+      // Every band there is to wear is put on this head in turn, and the laboratory's kit glued to it: each is made
+      // for its kind of electrode, has a place for every electrode the engine listens at, and lies clear of the skin.
       await cast.getByRole('button', { name: 'Band', exact: true }).click();
       const bands = cast.getByRole('dialog', { name: 'Band' });
       for (const [device, kind, places] of [
         ['frontal-2', 'hydrogel', 3],
         ['dry-headband', 'dry-pins', 4],
         ['saline-14', 'saline-felt', 15],
+        ['psg', 'gel-cup', 10],
         ['forehead-4', 'dry-fabric', 5]
       ]) {
         await bands.locator(`[data-device="${device}"]`).click();
