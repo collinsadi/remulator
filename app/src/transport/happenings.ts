@@ -2,7 +2,7 @@
 // the engine takes: the night from that moment on is made again with it, and nothing before the
 // moment changes. The transport's plus lists them; the palette reaches each by typing.
 
-import type { UserEvent, UserEventKind } from '@remulator/engine';
+import { maskWorn, type UserEvent, type UserEventKind } from '@remulator/engine';
 import type { ActionId } from '../actions/actions';
 
 export interface Happening {
@@ -39,22 +39,6 @@ const MASK_OFF: Happening = {
   name: 'Take the mask off',
   does: 'From here on nothing holds the throat open.'
 };
-
-/**
- * Whether the sleeper wears the mask at a moment of the night: it is worn from the second it is
- * put on to the second it is taken off. Put on and taken off at one instant, it is on, wherever
- * each stands in the log: as the engine has it.
- */
-export function maskWorn(events: readonly UserEvent[], at: number): boolean {
-  let worn = false;
-  let last = -Infinity;
-  for (const event of events) {
-    if ((event.kind !== 'cpap-on' && event.kind !== 'cpap-off') || event.at > at || event.at < last) continue;
-    worn = event.kind === 'cpap-on' || (event.at === last && worn);
-    last = event.at;
-  }
-  return worn;
-}
 
 /** What can be made to happen at a moment of a night: the mask is put on where it is off, and taken off where it is on. */
 export function happeningsAt(events: readonly UserEvent[], at: number): readonly Happening[] {

@@ -1,9 +1,9 @@
-import { createNight, type NightView, type UserEvent } from '@remulator/engine';
+import { createNight, maskWorn, type NightView, type UserEvent } from '@remulator/engine';
 import { describe, expect, it } from 'vitest';
 import { ACTIONS } from '../src/actions/actions.ts';
 import { doneWords } from '../src/explain/done.ts';
 import { configOf, firstSetup, withCondition, withEvent, withMask, type Setup } from '../src/session/setup.ts';
-import { eventOf, happeningsAt, maskWorn, SOUND_DB } from '../src/transport/happenings.ts';
+import { eventOf, happeningsAt, SOUND_DB } from '../src/transport/happenings.ts';
 
 const clock = (second: number): string => `at ${Math.round(second)}`;
 const nightOf = (setup: Setup): NightView => createNight(configOf(setup));
