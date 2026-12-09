@@ -41,7 +41,8 @@ const E = {
   movement: 100,
   roll: 300,
   open: 400,
-  closed: 500
+  closed: 500,
+  nrem: 600
 } as const;
 // Within a movement's ten.
 const M = { size: 0, angle: 1, sideways: 2, sign: 3, gap: 4 } as const;
@@ -136,6 +137,17 @@ export function buildEyeEvents(seed: number, run: DriverRun, tracks: Tracks, nig
         busyUntil = t + 1.5;
       }
     }
+  }
+
+  // ---------------------------------------------------------------- light NREM, where the eyes should be still
+  // Some medicines set the eyes moving in NREM sleep: single quick movements, now and then, while the chin holds the
+  // tone of NREM sleep. With the chin as slack as in REM they would be REM's own, and a scorer would read them so.
+  for (let t = 0; t < run.seconds; t += 1) {
+    if (run.hidden[t] !== NREM || run.aroused[t] || run.depth[t]! >= 0.6) continue;
+    night.at(t);
+    if (ey.nremPerMinute <= 0 || tracks.tone[t]! < 2 * muscle.rem) continue;
+    if (uniform(draws, t, E.nrem) >= ey.nremPerMinute / 60) continue;
+    rapid(t + uniform(draws, t, E.nrem + 1), t, 19);
   }
 
   // ---------------------------------------------------------------- slow rolling at sleep onset

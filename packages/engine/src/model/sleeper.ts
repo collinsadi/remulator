@@ -127,7 +127,7 @@ export function sleeperModel(profile: SleeperProfile, of: Of = asRegistered, qui
       (female ? slowWave.amplitudeFemale : 1) *
       quirks.slowWave,
     slowWaveRate: Math.max(0.3, 1 + slowWave.ratePerDecade * decades),
-    spindleRate: Math.max(0.2, 1 + spindle.ratePerDecade * decades) * (female ? spindle.rateFemale : 1) * quirks.spindleRate,
+    spindleRate: Math.max(0.2, 1 + spindle.ratePerDecade * decades) * (female ? spindle.rateFemale : 1) * quirks.spindleRate * spindle.more,
     spindleAmplitude: spindle.amplitude * Math.max(0.3, 1 + spindle.amplitudePerDecade * decades) * quirks.spindleSize,
     fastSpindleHz: spindle.fastHz + spindle.hzPerDecade * decades + spindle.hzBetweenPeople * quirk(Q.fastHz),
     slowSpindleHz: spindle.slowHz + spindle.hzPerDecade * decades + spindle.hzBetweenPeople * 0.8 * quirk(Q.slowHz),
