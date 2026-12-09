@@ -87,6 +87,98 @@
         "pillow-shade.png": "cdc8afe22eb4368550678bdef430bc14879801585fbe46227697dc2fd3a153ed"
       }
     },
+    "ada": {
+      "bytes": 8523240,
+      "files": {
+        "sleeper.gltf": {
+          "bytes": 62237,
+          "sha256": "15b600f7960cd336ee9fbeff5a7839c5bce9144a062d663e58cfd4c69ce34190"
+        },
+        "sleeper.bin": {
+          "bytes": 2448072,
+          "sha256": "b6bd4afee99d6ae7b5113d665fd2071302959c290031a6f345824ecb60b40634"
+        },
+        "orm.png": {
+          "bytes": 1817294,
+          "sha256": "3f948f2e1037d96724e53a2f996fbba4f88a8afbd0d63546552845804a773d62"
+        },
+        "colour.png": {
+          "bytes": 1309519,
+          "sha256": "ea8f855b1d201dc5790f91e23192be7432f868df4d51adb6e175fbe875834ab7"
+        },
+        "eye.png": {
+          "bytes": 217027,
+          "sha256": "93a717ac203407798960d59a4092f216ac4238dec8817d78d2b954e8616950d6"
+        },
+        "body-orm.png": {
+          "bytes": 273469,
+          "sha256": "0cf6c916e0a9365c8f736d2544409a5aec98ac43534b5fac1832c230a138eae9"
+        },
+        "body.png": {
+          "bytes": 398496,
+          "sha256": "1d36e715fee97d90f93cd378a652e1f35d6b0c2debda192a381e73effb749e27"
+        },
+        "flush.png": {
+          "bytes": 97942,
+          "sha256": "8eda8b1462d81153aefeeca624db48bc5e3426fe93f52f7bfcfa653fd7b5fa64"
+        },
+        "thickness.png": {
+          "bytes": 56180,
+          "sha256": "875de39bccb35e9e4ecac693c50cd65d01f1b1eb7a40709b4c43f901047fdebb"
+        },
+        "relief.png": {
+          "bytes": 624603,
+          "sha256": "4ee9f19ac07e92011ca923623e3ac160e5caae4858fa5d434b54aa4068443981"
+        },
+        "hair.png": {
+          "bytes": 35134,
+          "sha256": "028f5bbf032b5477944524bc652dda89b28844a2a3dc2a3b857bac717913c647"
+        },
+        "poses.json": {
+          "bytes": 16112,
+          "sha256": "df6bf364481c8bebddf542ebb4baf8e23dd93f7667c67603471686aa0e9c1779"
+        },
+        "bed.gltf": {
+          "bytes": 9397,
+          "sha256": "b0282c1611ff4e637c73f3fdaee6cde52ba2929649ce4a0ca2f4e34b24ddcbdf"
+        },
+        "bed.bin": {
+          "bytes": 1090564,
+          "sha256": "57c474c3e94271a7cfef9d54009fbae1dd74fde07d5d7a556c3d34fb301bac14"
+        },
+        "duvet-shade.png": {
+          "bytes": 27651,
+          "sha256": "d5280fa74d1f6ca4b8d32e0ef28d1d0fe59160b0910fac5aedee563e5c9c5120"
+        },
+        "mattress-shade.png": {
+          "bytes": 33273,
+          "sha256": "1b8479367b20b976210dd172a4fa6b76696e5513cdb56e4440e85e7223c43821"
+        },
+        "pillow-shade.png": {
+          "bytes": 6270,
+          "sha256": "fb14a1b433066198f5cd328cb3c26d5b369547bfe3d279703bd25d8e46a82fab"
+        }
+      },
+      "built": {
+        "sleeper.gltf": "f59d3c96a5baa0e08b9a02556f40f19f883baeb9e4a9ad4308b08636afff11ce",
+        "sleeper.bin": "dde7d98faf29dc3b8ed1b0159ec33a6638584b39e02c6ad3a9dc9ce7946f73e5",
+        "orm.png": "3f948f2e1037d96724e53a2f996fbba4f88a8afbd0d63546552845804a773d62",
+        "colour.png": "ea8f855b1d201dc5790f91e23192be7432f868df4d51adb6e175fbe875834ab7",
+        "eye.png": "93a717ac203407798960d59a4092f216ac4238dec8817d78d2b954e8616950d6",
+        "body-orm.png": "0cf6c916e0a9365c8f736d2544409a5aec98ac43534b5fac1832c230a138eae9",
+        "body.png": "1d36e715fee97d90f93cd378a652e1f35d6b0c2debda192a381e73effb749e27",
+        "flush.png": "8eda8b1462d81153aefeeca624db48bc5e3426fe93f52f7bfcfa653fd7b5fa64",
+        "thickness.png": "875de39bccb35e9e4ecac693c50cd65d01f1b1eb7a40709b4c43f901047fdebb",
+        "relief.png": "4ee9f19ac07e92011ca923623e3ac160e5caae4858fa5d434b54aa4068443981",
+        "hair.png": "028f5bbf032b5477944524bc652dda89b28844a2a3dc2a3b857bac717913c647",
+        "poses.json": "df6bf364481c8bebddf542ebb4baf8e23dd93f7667c67603471686aa0e9c1779",
+        "bed.gltf": "91f76835432bd71f5b97ebaf5a478fb27080b80688767bc38f4a6e116cb35fa9",
+        "bed.bin": "9875d4b5167ac6f378b0b6ebfcd655f511e18d7c12bdd8d4df86707d1fc639f3",
+        "duvet-shade.png": "d5280fa74d1f6ca4b8d32e0ef28d1d0fe59160b0910fac5aedee563e5c9c5120",
+        "mattress-shade.png": "1b8479367b20b976210dd172a4fa6b76696e5513cdb56e4440e85e7223c43821",
+        "pillow-shade.png": "fb14a1b433066198f5cd328cb3c26d5b369547bfe3d279703bd25d8e46a82fab"
+      }
+    },
     "kai": {
       "bytes": 9181516,
       "files": {
@@ -177,6 +269,277 @@
         "duvet-shade.png": "2868783b1a9b5761282e9cf74d4280fa40c71ab0e5726b4cf4bf3a186043a69e",
         "mattress-shade.png": "1cb0a761651e79ae51065f8cb387c5fb59e5016febd19b2858245081e1c1c0ed",
         "pillow-shade.png": "6cd1a4d7fe126a56831e01ff600c30a7f290ca9aa6012108edccc19686a2f558"
+      }
+    },
+    "leo": {
+      "bytes": 8610647,
+      "files": {
+        "sleeper.gltf": {
+          "bytes": 62257,
+          "sha256": "67cfe0140e84dcd0f1f9e417b60129047c312a773ce9d9775ce921f91a7a5c5b"
+        },
+        "sleeper.bin": {
+          "bytes": 2442192,
+          "sha256": "d19c6a45c32a287229a43ec24840bcf6744241242e2855f27b677ec9794a5cfa"
+        },
+        "orm.png": {
+          "bytes": 1853120,
+          "sha256": "9bfa8702639bee12275bdd68230a243344a10d0236ac9823476f4fe946f604a9"
+        },
+        "colour.png": {
+          "bytes": 1453463,
+          "sha256": "3160b8fd4b7eca91e43255a090c9137d934785e6b3cb4d4cfd69a76ee9ae189f"
+        },
+        "eye.png": {
+          "bytes": 250514,
+          "sha256": "c5a941e4ab781fc656607a9349293249c56c580ce3f96c578172a3b91aeb5bc3"
+        },
+        "body-orm.png": {
+          "bytes": 282102,
+          "sha256": "4eaacb3e0a21b834b6cc7667aab6ce4b0ea0885539d909ed95efaf9ae5543bbb"
+        },
+        "body.png": {
+          "bytes": 418464,
+          "sha256": "1d6bb08477bedda5ac0f8a58945508026d1af99dcd32fc140ca664ff95db025c"
+        },
+        "flush.png": {
+          "bytes": 97942,
+          "sha256": "8eda8b1462d81153aefeeca624db48bc5e3426fe93f52f7bfcfa653fd7b5fa64"
+        },
+        "thickness.png": {
+          "bytes": 56180,
+          "sha256": "875de39bccb35e9e4ecac693c50cd65d01f1b1eb7a40709b4c43f901047fdebb"
+        },
+        "relief.png": {
+          "bytes": 494674,
+          "sha256": "d8635ab1936a27ec4cdebbfa4cc0f77f28858ce9e7727ee1e87e9b319434a000"
+        },
+        "hair.png": {
+          "bytes": 38318,
+          "sha256": "e5abaf5f99cb550c2f550962a9978c525a689b80ab65c6b1aea7486be5ca2da9"
+        },
+        "poses.json": {
+          "bytes": 16062,
+          "sha256": "da3a1fbad8bd14927d8ba864e7cf9130cdd65847aef65aa44f9029d7c4e5b92b"
+        },
+        "bed.gltf": {
+          "bytes": 9398,
+          "sha256": "46eef4967736d0ce2b8f345a6cf093f1f8accd6d486bdf0eb1b760810ac39708"
+        },
+        "bed.bin": {
+          "bytes": 1070076,
+          "sha256": "280c3cb5dbbeace9f1ca834d4be9ead1dac65bf788b170f855e49242052c829a"
+        },
+        "duvet-shade.png": {
+          "bytes": 27638,
+          "sha256": "8733cebf452990d706cb88534665593db29ab875209539064dc7b8872e381127"
+        },
+        "mattress-shade.png": {
+          "bytes": 32190,
+          "sha256": "ff5039aa1e04493d600100887c0199246504ca5de15480c0bbbb1794d720694d"
+        },
+        "pillow-shade.png": {
+          "bytes": 6057,
+          "sha256": "c3ffc9b6101902600b63a2ff37339542ca77d08b472d892ccc18ab164876a3e9"
+        }
+      },
+      "built": {
+        "sleeper.gltf": "e01225422d624ab9e7958d2ab5062276ebc5198cefc99759d80c9bf23b05c8e9",
+        "sleeper.bin": "1afec2348b48b5b57d8f28cef91f3e0fdc52aedcb6ddc836812eea07aae96d54",
+        "orm.png": "9bfa8702639bee12275bdd68230a243344a10d0236ac9823476f4fe946f604a9",
+        "colour.png": "3160b8fd4b7eca91e43255a090c9137d934785e6b3cb4d4cfd69a76ee9ae189f",
+        "eye.png": "c5a941e4ab781fc656607a9349293249c56c580ce3f96c578172a3b91aeb5bc3",
+        "body-orm.png": "4eaacb3e0a21b834b6cc7667aab6ce4b0ea0885539d909ed95efaf9ae5543bbb",
+        "body.png": "1d6bb08477bedda5ac0f8a58945508026d1af99dcd32fc140ca664ff95db025c",
+        "flush.png": "8eda8b1462d81153aefeeca624db48bc5e3426fe93f52f7bfcfa653fd7b5fa64",
+        "thickness.png": "875de39bccb35e9e4ecac693c50cd65d01f1b1eb7a40709b4c43f901047fdebb",
+        "relief.png": "d8635ab1936a27ec4cdebbfa4cc0f77f28858ce9e7727ee1e87e9b319434a000",
+        "hair.png": "e5abaf5f99cb550c2f550962a9978c525a689b80ab65c6b1aea7486be5ca2da9",
+        "poses.json": "da3a1fbad8bd14927d8ba864e7cf9130cdd65847aef65aa44f9029d7c4e5b92b",
+        "bed.gltf": "525e26d5325d04fe37502bd50ca1e79be6668a87eafca3110f48250fbbb825c2",
+        "bed.bin": "a692b0c97ef2e1c9a1c393acf046c8f5dc62da1cba898c54167cbd9254e906d1",
+        "duvet-shade.png": "8733cebf452990d706cb88534665593db29ab875209539064dc7b8872e381127",
+        "mattress-shade.png": "ff5039aa1e04493d600100887c0199246504ca5de15480c0bbbb1794d720694d",
+        "pillow-shade.png": "c3ffc9b6101902600b63a2ff37339542ca77d08b472d892ccc18ab164876a3e9"
+      }
+    },
+    "maya": {
+      "bytes": 8058337,
+      "files": {
+        "sleeper.gltf": {
+          "bytes": 62172,
+          "sha256": "7c2bc3018cd3ac9364e3d5d5efb0ba12051c4bc4cf24177a0d223c1194f0df7e"
+        },
+        "sleeper.bin": {
+          "bytes": 2452048,
+          "sha256": "87966604c7f12ef2ac73ca663b77601fc4681a5f711bc0fe1daabf315b70b49f"
+        },
+        "orm.png": {
+          "bytes": 1781857,
+          "sha256": "e710e06b90f748264bc1cd5e4bbbc23047eb8b3c1102ca979a05e2c788677f5d"
+        },
+        "colour.png": {
+          "bytes": 1450273,
+          "sha256": "b5a43047b6948b1ce38087276163dfa4bd168e26cc0db3cee0878389591c52f4"
+        },
+        "eye.png": {
+          "bytes": 248724,
+          "sha256": "c7d44316f9ca0aa52d945d3c2cdd190476d5f6fc0ac62fa75affd30b9e52096d"
+        },
+        "body-orm.png": {
+          "bytes": 270543,
+          "sha256": "cff54ef85cabbe34d7b19923700908aecc4f168e8d69a68e65380ba2e544afb7"
+        },
+        "body.png": {
+          "bytes": 416177,
+          "sha256": "dc060cd064eb42db89707a71956962768597674aafeea7c5491a44b892e09a7b"
+        },
+        "flush.png": {
+          "bytes": 97942,
+          "sha256": "8eda8b1462d81153aefeeca624db48bc5e3426fe93f52f7bfcfa653fd7b5fa64"
+        },
+        "thickness.png": {
+          "bytes": 56180,
+          "sha256": "875de39bccb35e9e4ecac693c50cd65d01f1b1eb7a40709b4c43f901047fdebb"
+        },
+        "hair.png": {
+          "bytes": 34819,
+          "sha256": "05df25252d76a5569c4e930aaad192ed21d79d61fdcd6604e2668a2cbeac5d50"
+        },
+        "poses.json": {
+          "bytes": 16104,
+          "sha256": "db738f24c896a9a9dc61480fe6e1d49ec9f4e6734d32a38380e1244740e816db"
+        },
+        "bed.gltf": {
+          "bytes": 9403,
+          "sha256": "aa935619f3d4fa1f0027056598b3b0cc4c789fb781835f105ef7fc3cb4929dfd"
+        },
+        "bed.bin": {
+          "bytes": 1094252,
+          "sha256": "cfb7c3da9aacc5b4f224148893461156cafa1316db52376734d8e03b24adb1fe"
+        },
+        "duvet-shade.png": {
+          "bytes": 27259,
+          "sha256": "51d5dea3c3780f97a347b0dd0894c5f1ac99098e425546869e8d0acb0cc10670"
+        },
+        "mattress-shade.png": {
+          "bytes": 34387,
+          "sha256": "99ad2889a5dc3f405470fd5b5b1b0364fede030650e591fe8329a3ea74f2b602"
+        },
+        "pillow-shade.png": {
+          "bytes": 6197,
+          "sha256": "27175b258db0d015cc14087bfb1282dd078ebaafdb371ee801dea2ddf65936bd"
+        }
+      },
+      "built": {
+        "sleeper.gltf": "0a5110d605c4cdde97a09cbba0835ffff89af754cf3222691ff7145a8e81aa21",
+        "sleeper.bin": "47436fb5c339c100262a1f3ffb364a77a8eadfe1775084b00295323d93c66924",
+        "orm.png": "e710e06b90f748264bc1cd5e4bbbc23047eb8b3c1102ca979a05e2c788677f5d",
+        "colour.png": "b5a43047b6948b1ce38087276163dfa4bd168e26cc0db3cee0878389591c52f4",
+        "eye.png": "c7d44316f9ca0aa52d945d3c2cdd190476d5f6fc0ac62fa75affd30b9e52096d",
+        "body-orm.png": "cff54ef85cabbe34d7b19923700908aecc4f168e8d69a68e65380ba2e544afb7",
+        "body.png": "dc060cd064eb42db89707a71956962768597674aafeea7c5491a44b892e09a7b",
+        "flush.png": "8eda8b1462d81153aefeeca624db48bc5e3426fe93f52f7bfcfa653fd7b5fa64",
+        "thickness.png": "875de39bccb35e9e4ecac693c50cd65d01f1b1eb7a40709b4c43f901047fdebb",
+        "hair.png": "05df25252d76a5569c4e930aaad192ed21d79d61fdcd6604e2668a2cbeac5d50",
+        "poses.json": "db738f24c896a9a9dc61480fe6e1d49ec9f4e6734d32a38380e1244740e816db",
+        "bed.gltf": "01ee2ea811c652d08ca63ad1493ca0aa6f9c0bc5d0f52de7a1f8354d763a0416",
+        "bed.bin": "d741dd2d333de6de21187a0d900af185261112e0a3fddd7e2ebb39c2257d02c0",
+        "duvet-shade.png": "51d5dea3c3780f97a347b0dd0894c5f1ac99098e425546869e8d0acb0cc10670",
+        "mattress-shade.png": "99ad2889a5dc3f405470fd5b5b1b0364fede030650e591fe8329a3ea74f2b602",
+        "pillow-shade.png": "27175b258db0d015cc14087bfb1282dd078ebaafdb371ee801dea2ddf65936bd"
+      }
+    },
+    "noa": {
+      "bytes": 8199901,
+      "files": {
+        "sleeper.gltf": {
+          "bytes": 62165,
+          "sha256": "2030ba4ff634b9f4317bbdaf89209e50945b941f3f50b338e3350613201a1f9a"
+        },
+        "sleeper.bin": {
+          "bytes": 2445200,
+          "sha256": "02f30c69f17a05f613526ad9702d1c1362cdb5c9f8ff9c16071224eeaaedac5c"
+        },
+        "orm.png": {
+          "bytes": 1794095,
+          "sha256": "2f146d905042b85f3c87b7fea7d273a8c43883ccc698cba4ba8ca27af1aa88e0"
+        },
+        "colour.png": {
+          "bytes": 1542449,
+          "sha256": "150e901ee47b7f5116853168ce499564567629935587edd9adc113a2c2fe0124"
+        },
+        "eye.png": {
+          "bytes": 267715,
+          "sha256": "076a1240dc44a94bf3e9e50bcaface8b920fc33fa7de22ca1c11877c4a0cf6fd"
+        },
+        "body-orm.png": {
+          "bytes": 272912,
+          "sha256": "a20bbd7095ea18a29eb28035d5e9f0cf081fb8e8843dbf904d3b6805c062ebbf"
+        },
+        "body.png": {
+          "bytes": 426708,
+          "sha256": "3d24c9d9ebbaf07cf7205288893ee4bf7811b93a73c167e6c897609c558a2445"
+        },
+        "flush.png": {
+          "bytes": 97942,
+          "sha256": "8eda8b1462d81153aefeeca624db48bc5e3426fe93f52f7bfcfa653fd7b5fa64"
+        },
+        "thickness.png": {
+          "bytes": 56180,
+          "sha256": "875de39bccb35e9e4ecac693c50cd65d01f1b1eb7a40709b4c43f901047fdebb"
+        },
+        "relief.png": {
+          "bytes": 14844,
+          "sha256": "c4b446fe916c8ce83b7930f7bdac955722a0b9572b081ede2e36173698251b22"
+        },
+        "hair.png": {
+          "bytes": 34230,
+          "sha256": "4d39685e6a93616fe4e61c50cf0d8059d27469d2883a76c06802b396c1cca258"
+        },
+        "poses.json": {
+          "bytes": 16059,
+          "sha256": "6cef6648cabac1279f6da3bb33ca3a668cc1ac8c9f527e299f200c55f7334380"
+        },
+        "bed.gltf": {
+          "bytes": 9404,
+          "sha256": "d3cb33b8aa330e2259d1660756f38351c239b3af6498ee09fe9f45ba72457e69"
+        },
+        "bed.bin": {
+          "bytes": 1093028,
+          "sha256": "a930e86102177e3de5c39d66caecf03ba6afcbf151986ecf99f176d8f05a1f8e"
+        },
+        "duvet-shade.png": {
+          "bytes": 27269,
+          "sha256": "40eb55c3984361ba1b89e3352fd33ffdf9ec83676673d85451ed0484691fdb3a"
+        },
+        "mattress-shade.png": {
+          "bytes": 33536,
+          "sha256": "6c37d0bbb0033f09dafb437730fdd0cf910fe60cf9c08cbea33f743454f91825"
+        },
+        "pillow-shade.png": {
+          "bytes": 6165,
+          "sha256": "bbb6ddc6bfa26ece486b6e9227de08074682ecccafdf51ebd7196faf39c25c0f"
+        }
+      },
+      "built": {
+        "sleeper.gltf": "4821ab22b349d00068b4f8b15847cbb1d023aacf79903d431fba5c16c02da0d0",
+        "sleeper.bin": "e3123ab55b8cab3bb8d8b6d24416c83afaed7333b0b127eae90a4db1264a1711",
+        "orm.png": "2f146d905042b85f3c87b7fea7d273a8c43883ccc698cba4ba8ca27af1aa88e0",
+        "colour.png": "150e901ee47b7f5116853168ce499564567629935587edd9adc113a2c2fe0124",
+        "eye.png": "076a1240dc44a94bf3e9e50bcaface8b920fc33fa7de22ca1c11877c4a0cf6fd",
+        "body-orm.png": "a20bbd7095ea18a29eb28035d5e9f0cf081fb8e8843dbf904d3b6805c062ebbf",
+        "body.png": "3d24c9d9ebbaf07cf7205288893ee4bf7811b93a73c167e6c897609c558a2445",
+        "flush.png": "8eda8b1462d81153aefeeca624db48bc5e3426fe93f52f7bfcfa653fd7b5fa64",
+        "thickness.png": "875de39bccb35e9e4ecac693c50cd65d01f1b1eb7a40709b4c43f901047fdebb",
+        "relief.png": "c4b446fe916c8ce83b7930f7bdac955722a0b9572b081ede2e36173698251b22",
+        "hair.png": "4d39685e6a93616fe4e61c50cf0d8059d27469d2883a76c06802b396c1cca258",
+        "poses.json": "6cef6648cabac1279f6da3bb33ca3a668cc1ac8c9f527e299f200c55f7334380",
+        "bed.gltf": "82612ffbecbcc2d313a3130f17da183517df750510a03181e43f3f6eb6887767",
+        "bed.bin": "ac41290efedf16f9f20421bdd8c7bbc8352dff243015c0b8d8ab0826eb6b96ae",
+        "duvet-shade.png": "40eb55c3984361ba1b89e3352fd33ffdf9ec83676673d85451ed0484691fdb3a",
+        "mattress-shade.png": "6c37d0bbb0033f09dafb437730fdd0cf910fe60cf9c08cbea33f743454f91825",
+        "pillow-shade.png": "bbb6ddc6bfa26ece486b6e9227de08074682ecccafdf51ebd7196faf39c25c0f"
       }
     }
   }
