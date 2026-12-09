@@ -110,12 +110,8 @@ describe('what makes a night unlike an ordinary one', () => {
     expect(readers.map((name) => name.replaceAll('\\', '/'))).toEqual(['model/causes.ts']);
   });
 
-  it('gives the same night for a condition whose table is not written yet as for none', () => {
-    const named = createNight({
-      ...config,
-      conditions: [{ id: 'insomnia', severity: 1 }],
-      substances: [{ id: 'caffeine', dose: 1, takenAt: '21:00' }]
-    });
+  it('gives the same night for a substance whose table is not written yet as for none', () => {
+    const named = createNight({ ...config, substances: [{ id: 'caffeine', dose: 1, takenAt: '21:00' }] });
     // When a table is written this is the test that says so: the night is then another night.
     expect(nightSum(named)).toBe(nightSum(createNight(config)));
   });
