@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util';
+import { CONDITION_IDS, SUBSTANCE_IDS } from '../model/causes.ts';
 import type { Condition, ConditionId, FitState, Room, Substance, SubstanceId } from '../types.ts';
 
 export interface NightArguments {
@@ -91,21 +92,6 @@ With --device all the same night is written through every device, one file each,
 
 export class UsageError extends Error {}
 
-/** The conditions a night can be given. */
-export const CONDITION_IDS: readonly ConditionId[] = [
-  'obstructive-apnea',
-  'central-apnea',
-  'insomnia',
-  'narcolepsy',
-  'rem-behaviour-disorder',
-  'periodic-limb-movements',
-  'bruxism',
-  'sleepwalking',
-  'nightmares',
-  'depression',
-  'jet-lag'
-];
-
 /** Reads a room written as `noise=55,light=40,temperature=30`. */
 export function readRoom(text: string): Partial<Room> {
   const room: Partial<Room> = {};
@@ -129,17 +115,6 @@ export function clockAfter(start: string, hours: number): string {
   const minutes = (h! * 60 + m! + Math.round(hours * 60)) % 1440;
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
-
-/** The substances a sleeper can be given. */
-export const SUBSTANCE_IDS: readonly SubstanceId[] = [
-  'caffeine',
-  'alcohol',
-  'cannabis',
-  'sleeping-pill',
-  'antidepressant',
-  'melatonin',
-  'withdrawal'
-];
 
 /** Reads substances written as `name:dose@time`, separated by commas. */
 export function readSubstances(text: string): Substance[] {

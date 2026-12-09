@@ -110,6 +110,9 @@ const UNDER_PRESSURE: readonly Change[] = [
   { id: 'apnea.central_per_hour', times: how.pressure.central }
 ];
 
+/** Every condition a sleeper can be given. */
+export const CONDITION_IDS = Object.keys(CONDITIONS) as ConditionId[];
+
 /** How strong some units of a substance are: each after the first adds less than as much again. */
 const strengthOf = (units: number): number => (units <= 1 ? Math.max(0, units) : 1 + (units - 1) * what.more);
 
@@ -235,6 +238,9 @@ const SUBSTANCES: Partial<Record<SubstanceId, readonly Action[]>> = {
     }
   ]
 };
+
+/** Everything a sleeper can have taken. */
+export const SUBSTANCE_IDS = Object.keys(SUBSTANCES) as SubstanceId[];
 
 /**
  * Hours since a clock time, at each second of a night. A time that falls in the night is that
