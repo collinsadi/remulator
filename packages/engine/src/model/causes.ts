@@ -11,7 +11,7 @@ import { clockHours } from '../core/time.ts';
 import { conditions as how } from '../params/conditions.ts';
 import { room as where } from '../params/room.ts';
 import { substances as what } from '../params/substances.ts';
-import type { ConditionId, NightConfig, SleeperProfile, SubstanceId } from '../types.ts';
+import type { ConditionId, NightConfig, SleeperProfile, SubstanceId, UserEvent } from '../types.ts';
 import { quirksOf, sleeperModel, type Of, type SleeperModel } from './sleeper.ts';
 import { tuned, type Change, type Patch, type Tuning } from './tuning.ts';
 
@@ -310,28 +310,44 @@ export function patchesOf(config: NightConfig): Patch[] {
     }
   }
   // The mask: worn from the second it is put on to the second it is taken off. It comes last, so that it has the
-  // last word on what a condition raised. Put on and taken off at one instant, it is on: the order is by the moment
-  // and then by which it is, never by where each stands in the log, so that two logs of the same events are one night.
-  const switches = config.events
-    .filter((event) => event.kind === 'cpap-on' || event.kind === 'cpap-off')
-    .map((event) => ({ at: event.at, on: event.kind === 'cpap-on' }))
-    .sort((a, b) => a.at - b.at || Number(a.on) - Number(b.on));
+  // last word on what a condition raised.
+  const switches = maskSwitches(config.events);
   if (switches.some((one) => one.on)) {
-    patches.push({
-      from: 'cpap',
-      changes: UNDER_PRESSURE,
-      course(seconds) {
-        let worn = false;
-        for (const one of switches) {
-          if (one.at > seconds) break;
-          worn = one.on;
-        }
-        return worn ? 1 : 0;
-      }
-    });
+    patches.push({ from: 'cpap', changes: UNDER_PRESSURE, course: (seconds) => (maskWornAt(switches, seconds) ? 1 : 0) });
   }
   return patches;
 }
+
+/** The mask going on, or coming off, at a moment of a night. */
+export interface MaskSwitch {
+  at: number;
+  on: boolean;
+}
+
+/**
+ * The moments of a night at which the mask goes on or comes off, in order. Put on and taken off
+ * at one instant, it is on: the order is by the moment and then by which it is, never by where
+ * each stands in the log, so that two logs of the same events are one night.
+ */
+export function maskSwitches(events: readonly UserEvent[]): MaskSwitch[] {
+  return events
+    .filter((event) => event.kind === 'cpap-on' || event.kind === 'cpap-off')
+    .map((event) => ({ at: event.at, on: event.kind === 'cpap-on' }))
+    .sort((a, b) => a.at - b.at || Number(a.on) - Number(b.on));
+}
+
+/** Whether the mask is worn at a moment, by switches in that order. */
+export function maskWornAt(switches: readonly MaskSwitch[], seconds: number): boolean {
+  let worn = false;
+  for (const one of switches) {
+    if (one.at > seconds) break;
+    worn = one.on;
+  }
+  return worn;
+}
+
+/** Whether the sleeper of a night wears the mask at a moment of it, by what was done to the night. */
+export const maskWorn = (events: readonly UserEvent[], seconds: number): boolean => maskWornAt(maskSwitches(events), seconds);
 
 /** A night's parameters: as registered, but for what its conditions and substances change. */
 export const tuningOf = (config: NightConfig): Tuning => tuned(patchesOf(config));

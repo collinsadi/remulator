@@ -475,6 +475,58 @@ describe('central sleep apnea', () => {
   });
 });
 
+describe('a struggle for breath, in the body', () => {
+  const ill = createNight(withCondition('obstructive-apnea', 1));
+  const made = ill.score.drivers.apneas;
+  // A throat that closed for twenty seconds or more, and opened with an arousal.
+  let chosen = 20;
+  while (made.columns.kind[chosen] !== APNEA.obstructive || made.columns.duration[chosen]! < 20 || made.columns.aroused[chosen] !== 1)
+    chosen += 1;
+  const [from, to] = [made.columns.start[chosen]!, made.columns.start[chosen]! + made.columns.duration[chosen]!];
+  const through = (start: number, end: number): ReturnType<typeof ill.body>[] => {
+    const all = [];
+    for (let at = start; at < end; at += 0.1) all.push(ill.body(at));
+    return all;
+  };
+
+  it('draws the chest in as the belly goes out, and the brow as the efforts grow', () => {
+    const during = through(from + 6, to - 0.5);
+    // The two are out of step: where the belly is fullest the chest is drawn in.
+    const fullest = during.reduce((best, one) => (one.abdomen.full > best.abdomen.full ? one : best));
+    expect(fullest.abdomen.full).toBeGreaterThan(0.3);
+    expect(fullest.chest.full).toBeLessThan(-0.15);
+    // And through all of it no air moves.
+    expect(during.filter((one) => one.airflow === 0).length).toBeGreaterThan(during.length * 0.95);
+    // The first effort is no harder than a breath; the last ones are, and the brow shows it.
+    const [early, late] = [through(from + 0.5, from + 4), through(to - 6, to - 0.5)];
+    expect(Math.max(...late.map((one) => one.browTension))).toBeGreaterThan(Math.max(...early.map((one) => one.browTension)) + 0.2);
+    expect(Math.max(...late.map((one) => one.browTension))).toBeLessThanOrEqual(0.7);
+    for (const one of during) expect(one.head).toEqual([0, 0, 0]);
+  });
+
+  it('ends in the deepest breath there is: the mouth opens and the head comes up with it', () => {
+    const after = through(to, to + 8);
+    const deepest = after.reduce((best, one) => (one.chest.full > best.chest.full ? one : best));
+    expect(deepest.chest.full).toBeGreaterThan(0.8);
+    expect(deepest.head[1]).toBeLessThan(-2.5);
+    expect(deepest.head[1]).toBeGreaterThanOrEqual(-5);
+    expect(deepest.mouthOpen).toBeGreaterThan(0.25);
+    // More air is moved in drawing it than a usual breath moves.
+    expect(Math.max(...after.map((one) => one.airflow))).toBeGreaterThan(1);
+    // And lies back as the breath is let out.
+    expect(Math.min(...through(to + 20, to + 24).map((one) => Math.abs(one.head[1])))).toBe(0);
+  });
+
+  it('shows nothing of the kind in one who breathes as they should', () => {
+    const well = createNight({ ...ill.config, conditions: [] });
+    for (let at = 1800; at < well.duration; at += 97.3) {
+      const body = well.body(at);
+      expect(body.chest.full).toBeGreaterThanOrEqual(0);
+      expect(body.browTension).toBeLessThanOrEqual(0.3);
+    }
+  });
+});
+
 describe('a mask with air under pressure', () => {
   const ill = createNight(withCondition('obstructive-apnea', 1));
   const made = ill.score.drivers.apneas;
@@ -509,6 +561,20 @@ describe('a mask with air under pressure', () => {
     expect(again.count).toBeGreaterThan(chosen + 5);
     for (let i = chosen + 1; i < again.count; i += 1) expect(again.columns.start[i]!).toBeGreaterThan(at + 3600);
     expect(before(off, Math.floor(at + 3600))).toBe(before(treated, Math.floor(at + 3600)));
+  });
+
+  it('is in the body’s record for as long as it is worn', () => {
+    const [on, off] = [made.columns.start[30]!, made.columns.start[30]! + 1800];
+    const worn = ill.branch({ kind: 'cpap-on', at: on }).branch({ kind: 'cpap-off', at: off });
+    expect([on - 1, on, on + 900, off - 0.01, off, off + 60].map((at) => worn.body(at).mask)).toEqual([
+      false,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]);
+    expect([0, on, ill.duration - 1].map((at) => ill.body(at).mask)).toEqual([false, false, false]);
   });
 
   it('put on and taken off at one instant is on, however the log was written down', () => {

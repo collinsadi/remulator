@@ -2,7 +2,9 @@
 // this on every frame, so it allocates nothing but the record it returns.
 
 import { clamp } from './core/maths.ts';
+import { maskSwitches, maskWornAt, type MaskSwitch } from './model/causes.ts';
 import { ACT, ASKED, POSITIONS, WAKE } from './score/drivers.ts';
+import { apnea as ap } from './params/breathing.ts';
 import { eyes as ey, muscle as mu } from './params/events.ts';
 import { EPOCH, STAGE_NAMES } from './score/labels.ts';
 import type { Score } from './score/score.ts';
@@ -11,6 +13,14 @@ import { actAt, airflowAt, breathFullness, gazeAt, snoreAt } from './synth/body-
 import type { BodyState } from './types.ts';
 
 const scratch: [number, number, number] = [0, 0, 0];
+/**
+ * What a struggle for breath shows of itself. A breath deeper than so many usual ones, with no
+ * air wanting, is the breath that ends an event: the head comes up with it by so many degrees at
+ * the most, and the mouth opens so far. The brow is drawn so far by the hardest efforts.
+ */
+const GASP = { from: 1.45, nods: 5, opens: 0.4, brow: 0.7 };
+// When the mask goes on and comes off is found once for a night: the body is asked for on every frame.
+let masked: { of: Score; switches: MaskSwitch[] } | null = null;
 
 export function bodyAt(score: Score, time: number): BodyState {
   const t = clamp(time, 0, score.seconds - 1e-6);
@@ -28,6 +38,8 @@ export function bodyAt(score: Score, time: number): BodyState {
   let chestOut = 1;
   let snoring = 0;
   let airflow = 0;
+  let struggle = 0;
+  let gasp = 0;
   const breath = firstFrom(breaths, t + 1e-9) - 1;
   if (breath >= 0) {
     phase = clamp((t - breaths.columns.start[breath]!) / breaths.columns.duration[breath]!, 0, 1);
@@ -41,6 +53,12 @@ export function bodyAt(score: Score, time: number): BodyState {
       breaths.columns.depth[breath]! *
       breaths.columns.air[breath]! *
       airflowAt(phase, breaths.columns.duration[breath]!, breaths.columns.inShare[breath]!);
+    // Against a throat that is closed or narrowed the efforts grow: how far this one has, where air is wanting. And
+    // the breath that ends them is the deepest there is: how far beyond a deep breath this one is, as it is drawn.
+    const work = breaths.columns.depth[breath]!;
+    const wanting = breaths.columns.short[breath]!;
+    struggle = wanting * clamp((work - 1) / (ap.effortGrows - 1), 0, 1);
+    if (wanting === 0 && phase < 1) gasp = clamp((work - GASP.from) / (ap.gasp - GASP.from), 0, 1) * (full / (depth || 1));
   }
 
   // A twitch of REM shows in the face; a change of position moves the limbs.
@@ -66,6 +84,7 @@ export function bodyAt(score: Score, time: number): BodyState {
   if (endRoused > firstRoused) moving = 1;
 
   const awake = run.hidden[second] === WAKE;
+  if (masked?.of !== score) masked = { of: score, switches: maskSwitches(score.config.events) };
 
   // The jaw, clenched on request.
   let clench = 0;
@@ -82,14 +101,16 @@ export function bodyAt(score: Score, time: number): BodyState {
     abdomen: { phase, depth, full },
     airflow: phase < 1 ? airflow : 0,
     // A mouth that talks opens a little way, and no further; a snorer's hangs open as the air is drawn in.
-    mouthOpen: Math.max(0.45 * talks, 0.35 * snoring),
+    mouthOpen: Math.max(0.45 * talks, 0.35 * snoring, GASP.opens * gasp),
     snoring,
     jawClench: Math.max(clench, grinds),
-    browTension: awake ? 0.15 : run.aroused[second]! ? 0.3 : 0,
+    browTension: Math.max(awake ? 0.15 : run.aroused[second]! ? 0.3 : 0, GASP.brow * struggle),
     facialTwitch: twitch,
     limbMovement: moving,
     skinFlush: 0,
+    mask: maskWornAt(masked.switches, t),
     position: POSITIONS[run.position[second]!]!,
-    head: [0, 0, 0]
+    // The head comes up a little with the breath that ends a struggle.
+    head: [0, gasp > 0 ? -GASP.nods * gasp : 0, 0]
   };
 }

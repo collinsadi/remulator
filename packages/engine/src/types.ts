@@ -221,6 +221,8 @@ export interface BodyState {
   facialTwitch: number;
   limbMovement: number;
   skinFlush: number;
+  /** True while the sleeper wears a mask that gives air under gentle pressure. */
+  mask: boolean;
   position: BodyPosition;
   /**
    * Head rotation in degrees, beyond how the head lies in that position: its turn to the sleeper's

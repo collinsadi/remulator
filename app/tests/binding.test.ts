@@ -19,6 +19,7 @@ const awake: BodyState = {
   facialTwitch: 0,
   limbMovement: 0,
   skinFlush: 0,
+  mask: false,
   position: 'upright',
   head: [0, 0, 0]
 };
