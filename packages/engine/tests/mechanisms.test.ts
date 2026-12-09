@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checksum } from '../src/core/checksum.ts';
-import { patchesOf } from '../src/model/causes.ts';
+import { groupsOf, patchesOf } from '../src/model/causes.ts';
 import { GROUP_IDS, GROUPS, levelPatches } from '../src/model/mechanisms.ts';
 import { tuned } from '../src/model/tuning.ts';
 import { createNight } from '../src/night.ts';
@@ -86,9 +86,11 @@ describe('the groups of neurons', () => {
     expect(none).not.toBe(plain);
     expect(twice).not.toBe(plain);
     expect(none).not.toBe(twice);
-    // And less of the change the nearer the level is to a healthy sleeper's.
+    // And less of the change the nearer the level is to a healthy sleeper's: the table for less is as strong as the
+    // share of the group that is gone, counted in the table's own unit.
     const patch = (level: number) => patchesOf(nightOf(43, { [id]: level }))[0]!;
-    expect(patch(0.5).amount).toBeCloseTo(0.5, 12);
+    const unit = GROUPS.find((group) => group.id === id)!.unit;
+    expect(patch(0.5).amount! * unit).toBeCloseTo(0.5, 12);
     expect(patch(1.25).amount).toBeCloseTo(0.25, 12);
     expect(patch(0.5).changes).toBe(patch(0).changes);
     expect(patch(1.25).changes).not.toBe(patch(0).changes);
@@ -143,13 +145,14 @@ describe('what each group does to a night', () => {
     const cup = { adenosine: 1 - how.adenosine.cup };
     expect(over(cup, (s) => s.sleepOnsetLatencyMinutes)).toBeGreaterThan(over(home, (s) => s.sleepOnsetLatencyMinutes) * 1.2);
     expect(over(cup, (s) => s.stageMinutes[3])).toBeLessThan(over(home, (s) => s.stageMinutes[3]));
-    // The cup's own table and the level's are the same changes, the one a share of the other.
-    const coffee = patchesOf({ ...nightOf(43), substances: [{ id: 'caffeine', dose: 1, takenAt: '22:00' }] })[0]!;
-    const level = patchesOf(nightOf(43, cup))[0]!;
-    expect(level.changes.map((change) => change.id)).toEqual(coffee.changes.map((change) => change.id));
-    level.changes.forEach((change, which) => {
-      expect(1 + (change.times! - 1) * level.amount!).toBeCloseTo(coffee.changes[which]!.times!, 12);
-    });
+    // Coffee has no table of its own: it takes of this group. A cup an hour before bed is at its strongest at
+    // lights-out, and is then the level's own patch, as strong.
+    const coffee = patchesOf({ ...nightOf(43), substances: [{ id: 'caffeine', dose: 1, takenAt: '22:00' }] });
+    const level = patchesOf(nightOf(43, cup));
+    expect([coffee.length, level.length]).toEqual([1, 1]);
+    expect(coffee[0]!.changes).toBe(level[0]!.changes);
+    expect(coffee[0]!.course!(0)).toBeCloseTo(1, 9);
+    expect(level[0]!.amount).toBeCloseTo(1, 9);
     expect(over({ adenosine: 2 }, (s) => s.sleepOnsetLatencyMinutes)).toBeLessThan(over(home, (s) => s.sleepOnsetLatencyMinutes) * 0.8);
     expect(over({ adenosine: 2 }, (s) => s.stageMinutes[3])).toBeGreaterThan(over(home, (s) => s.stageMinutes[3]));
   });
@@ -183,6 +186,68 @@ describe('what each group does to a night', () => {
   });
 });
 
+describe('a condition or a substance that takes of a group', () => {
+  const ill = (severity: number, levels?: Levels): NightConfig => ({
+    ...nightOf(44, levels),
+    conditions: [{ id: 'narcolepsy', severity }]
+  });
+  const cup = (levels?: Levels): NightConfig => ({ ...nightOf(44, levels), substances: [{ id: 'caffeine', dose: 1, takenAt: '22:00' }] });
+
+  it('is that group at a lower level, and says so', () => {
+    const half = groupsOf(ill(0.6)).orexin;
+    expect([half.steady, half.by]).toEqual([true, ['narcolepsy']]);
+    expect(half.level(0)).toBeCloseTo(0.4, 12);
+    expect(half.set(0)).toBe(1);
+    // Coffee an hour before bed: at lights-out a cup's share of the signal is blocked, and less of it by morning.
+    const blocked = groupsOf(cup()).adenosine;
+    expect([blocked.steady, blocked.by]).toEqual([false, ['caffeine']]);
+    expect(blocked.level(0)).toBeCloseTo(1 - how.adenosine.cup, 9);
+    expect(blocked.level(8 * 3600)).toBeGreaterThan(blocked.level(0));
+    expect(blocked.level(8 * 3600)).toBeLessThan(1);
+    // Nothing takes of the others, and a plain night has every group as it is.
+    for (const id of GROUP_IDS) {
+      const plain = groupsOf(nightOf(44))[id];
+      expect([id, plain.steady, plain.by, plain.level(0), plain.level(20000)]).toEqual([id, true, [], 1, 1]);
+    }
+  });
+
+  it('has its share of what a set level leaves: none of a group twice over is still none of it', () => {
+    const sum = (config: NightConfig): string => sumOf(buildScore(config));
+    // Narcolepsy at its most severe leaves no orexin, whatever the group is set to.
+    expect(sum(ill(1, { orexin: 0 }))).toBe(sum(ill(1)));
+    expect(sum(ill(1, { orexin: 2 }))).toBe(sum(ill(1)));
+    expect(groupsOf(ill(1, { orexin: 2 })).orexin.level(0)).toBe(0);
+    // Half of the neurons gone and what is left at half: a quarter. And at twice: as a healthy sleeper has it.
+    expect(sum(ill(0.5, { orexin: 0.5 }))).toBe(sum(nightOf(44, { orexin: 0.25 })));
+    expect(patchesOf(ill(0.5, { orexin: 2 }))).toEqual([]);
+    expect(sum(ill(0.5, { orexin: 2 }))).toBe(sum(nightOf(44)));
+    // Coffee blocks a share of whatever adenosine there is: of twice as much, twice as much is left.
+    const [plain, doubled] = [groupsOf(cup()).adenosine, groupsOf(cup({ adenosine: 2 })).adenosine];
+    expect(doubled.level(0)).toBeCloseTo(2 * plain.level(0), 9);
+    expect(doubled.set(0)).toBe(2);
+    // One patch for a group, whatever bears on it: nothing is applied twice.
+    expect(patchesOf(ill(0.7, { orexin: 0.4 })).length).toBe(1);
+    expect(patchesOf(cup({ adenosine: 0.5 })).length).toBe(1);
+  });
+
+  it('leaves the past as it was when the group is set in the night', () => {
+    const plain = createNight(cup());
+    const at = 4 * 3600;
+    const set = plain.branch({ kind: 'level', at, group: 'adenosine', level: 2 });
+    const before = (score: Score): string => {
+      const sum = checksum();
+      sum.add(score.drivers.hidden.subarray(0, at));
+      sum.add(score.drivers.depth.subarray(0, at));
+      return sum.digest();
+    };
+    expect(before(set.score)).toBe(before(plain.score));
+    expect(sumOf(set.score)).not.toBe(sumOf(plain.score));
+    const adenosine = groupsOf(set.score.config).adenosine;
+    expect(adenosine.level(at - 1)).toBeLessThan(1);
+    expect(adenosine.level(at)).toBeGreaterThan(1.5);
+  });
+});
+
 describe('a level set in the night', () => {
   it('changes nothing before its moment, and is the level from then on', () => {
     const plain = createNight(nightOf(45));
@@ -207,17 +272,20 @@ describe('a level set in the night', () => {
       return awake;
     };
     expect(awakeAfter(set.score)).toBeGreaterThan(awakeAfter(plain.score) * 1.5);
-    // Set back, the rest of the night is the sleeper's own again in its parameters.
-    const back = patchesOf({
-      ...nightOf(45),
-      events: [
-        { kind: 'level', at, group: 'preoptic', level: 0 },
-        { kind: 'level', at: at + 3600, group: 'preoptic', level: 1 }
-      ]
-    });
-    expect(back.map((patch) => [patch.course!(at - 1), patch.course!(at), patch.course!(at + 3599), patch.course!(at + 3600)])).toEqual([
+    // Set back, the rest of the night is the sleeper's own again in its parameters. Its table for more has no part
+    // in a night in which it is never set over a healthy sleeper's.
+    const then = (level: number) =>
+      patchesOf({
+        ...nightOf(45),
+        events: [
+          { kind: 'level', at, group: 'preoptic', level: 0 },
+          { kind: 'level', at: at + 3600, group: 'preoptic', level }
+        ]
+      }).map((patch) => [patch.course!(at - 1), patch.course!(at), patch.course!(at + 3599), patch.course!(at + 3600)]);
+    expect(then(1)).toEqual([[0, 1, 1, 0]]);
+    expect(then(2)).toEqual([
       [0, 1, 1, 0],
-      [0, 0, 0, 0]
+      [0, 0, 0, 1]
     ]);
   });
 });

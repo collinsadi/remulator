@@ -7,8 +7,10 @@
 // (./causes.ts): the night is still made by the same drivers and scored by the same rules. With
 // every level as it is, there is no patch, and the night is the same night to the last sample.
 //
-// Two of the tables are a condition's and a substance's own. With no orexin a night is a night
-// of narcolepsy; with adenosine's signal lowered it is a night after coffee.
+// A condition and a substance are levels too. Narcolepsy is orexin gone, as much of it as the
+// condition is severe; coffee blocks adenosine's signal for as long as it is in the body. Each
+// takes its share of a group, and the group's level is what it is set to, times what they leave
+// of it: none of a group twice over is still none of it.
 
 import { mechanisms as how } from '../params/mechanisms.ts';
 import { read } from '../params/registry.ts';
@@ -38,8 +40,13 @@ export interface Group {
   firm: Firmness;
   /** What the doubt is, in a sentence a reader can act on. */
   doubt: string;
-  /** What it changes of a night with none of it, and with twice as much: each a list of changes to parameters by name. */
+  /** What it changes of a night with less of it, and with twice as much: each a list of changes to parameters by name. */
   tables: { less: readonly Change[]; more: readonly Change[] };
+  /**
+   * How much of the group is gone where its table for less is at full strength: all of it, but
+   * for adenosine, whose table is what a cup of coffee does.
+   */
+  unit: number;
 }
 
 const ARRIGONI = read(
@@ -71,8 +78,6 @@ const REICHERT = read(
 
 const narcolepsy = how.orexin.less;
 const coffee = how.adenosine.less;
-/** A cup's change to a number, as many times over as it takes to block all of adenosine's signal. */
-const whole = (times: number): number => 1 + (times - 1) / how.adenosine.cup;
 const HARMONICS = [1, 2, 3, 4, 5].map((which) => `clock.harmonic_${which}`);
 const swing = (times: number): Change[] => [...HARMONICS, 'clock.rem_swing'].map((id) => ({ id, times }));
 
@@ -102,7 +107,8 @@ export const GROUPS: readonly Group[] = [
         { id: 'awakening.chance_at_25', times: how.orexin.more.awakens },
         { id: 'nrem.first_share', times: how.orexin.more.firstNrem }
       ]
-    }
+    },
+    unit: 1
   },
   {
     id: 'wake-tone',
@@ -136,7 +142,8 @@ export const GROUPS: readonly Group[] = [
         { id: 'heart.deep', plus: how.wakeTone.more.heart },
         { id: 'heart.rem', plus: how.wakeTone.more.heart }
       ]
-    }
+    },
+    unit: 1
   },
   {
     id: 'preoptic',
@@ -167,7 +174,8 @@ export const GROUPS: readonly Group[] = [
         { id: 'awakening.chance_at_25', times: how.preoptic.more.awakens },
         { id: 'nrem.peak_depth_gain', times: how.preoptic.more.depth }
       ]
-    }
+    },
+    unit: 1
   },
   {
     id: 'adenosine',
@@ -182,12 +190,13 @@ export const GROUPS: readonly Group[] = [
     doubt:
       'That adenosine carries sleep pressure is the usual account, and it is not the only candidate; how it reaches the sleep switch is, in a review’s words, a model that remains to be tested.',
     tables: {
+      // What a cup of coffee does, when the caffeine in the body is at its highest.
       less: [
-        { id: 'onset.minutes', times: whole(coffee.onset) },
-        { id: 'nrem.peak_depth_gain', times: whole(coffee.depth) },
-        { id: 'arousal.per_hour_at_25', times: whole(coffee.arousals) },
-        { id: 'awakening.chance_at_25', times: whole(coffee.awakens) },
-        { id: 'spindle.more', times: whole(coffee.spindles) }
+        { id: 'onset.minutes', times: coffee.onset },
+        { id: 'nrem.peak_depth_gain', times: coffee.depth },
+        { id: 'arousal.per_hour_at_25', times: coffee.arousals },
+        { id: 'awakening.chance_at_25', times: coffee.awakens },
+        { id: 'spindle.more', times: coffee.spindles }
       ],
       more: [
         { id: 'onset.minutes', times: how.adenosine.more.onset },
@@ -195,7 +204,8 @@ export const GROUPS: readonly Group[] = [
         { id: 'arousal.per_hour_at_25', times: how.adenosine.more.arousals },
         { id: 'awakening.chance_at_25', times: how.adenosine.more.awakens }
       ]
-    }
+    },
+    unit: how.adenosine.cup
   },
   {
     id: 'clock',
@@ -209,7 +219,8 @@ export const GROUPS: readonly Group[] = [
     firm: 'firm',
     doubt:
       'That there is a clock, and where, is firm. In a night at the usual hours it changes little, here as in an animal without one: it sets when sleep comes more than how much. Its light is not on this board.',
-    tables: { less: swing(how.clock.less.swing), more: swing(how.clock.more.swing) }
+    tables: { less: swing(how.clock.less.swing), more: swing(how.clock.more.swing) },
+    unit: 1
   }
 ];
 
@@ -219,34 +230,97 @@ export const GROUP_IDS: readonly GroupId[] = GROUPS.map((group) => group.id);
 const within = (level: number): number => (level > 2 ? 2 : level > 0 ? level : 0);
 
 /**
- * The patches that the levels of a night make. `levels` are as they are from lights-out; an
- * event of the kind `level` sets a group's level from its moment on, and nothing before it. A
- * group at 1 all night makes no patch.
+ * What something takes of a group: a strength of the group's table for less, all night or at
+ * each second of it. For orexin that is the share of it that is gone; for adenosine it is cups
+ * of coffee at their strongest.
  */
-export function levelPatches(levels: Levels | undefined, events: readonly UserEvent[]): Patch[] {
-  const patches: Patch[] = [];
+export type Taken = number | ((seconds: number) => number);
+
+/** What is taken of each group in a night, each by what takes it. */
+export type TakenOf = Partial<Record<GroupId, readonly Taken[]>>;
+
+/** How a group stands through a night. */
+export interface Standing {
+  /** True where it is the same all night. */
+  steady: boolean;
+  /** The level it is set to at a second, before anything is taken of it. */
+  set(seconds: number): number;
+  /** How strong its table for less is at that second, and its table for more: one of them is nothing. */
+  less(seconds: number): number;
+  more(seconds: number): number;
+  /** Its level at that second: what it is set to, times what is left of it. Never under none. */
+  level(seconds: number): number;
+}
+
+/**
+ * How each group stands through a night. `levels` are as they are from lights-out; an event of
+ * the kind `level` sets a group's level from its moment on, and nothing before it; `taken` is
+ * what the night's conditions and substances take of each group.
+ *
+ * Whatever takes of a group has its share of what the others leave, and the group's level is
+ * what it is set to, times what is left. With one thing taking and the level as it is, the
+ * table for less is exactly as strong as that thing says; with nothing taking, exactly as
+ * strong as the level says.
+ */
+export function standingOf(levels: Levels | undefined, events: readonly UserEvent[], taken: TakenOf = {}): Record<GroupId, Standing> {
+  const standing = {} as Record<GroupId, Standing>;
   for (const group of GROUPS) {
     const from = within(levels?.[group.id] ?? 1);
     // The moments its level is set at, in order: by the moment and then by the level, never by where each stands in the log.
-    const set = events
+    const moments = events
       .filter((event) => event.kind === 'level' && event.group === group.id)
       .map((event) => ({ at: event.at, level: within(event.level ?? 1) }))
       .sort((a, b) => a.at - b.at || a.level - b.level);
-    if (set.length === 0) {
-      if (from < 1) patches.push({ from: group.id, changes: group.tables.less, amount: 1 - from });
-      else if (from > 1) patches.push({ from: group.id, changes: group.tables.more, amount: from - 1 });
-      continue;
-    }
-    const at = (seconds: number): number => {
+    const takers = taken[group.id] ?? [];
+    const set = (seconds: number): number => {
       let level = from;
-      for (const one of set) {
+      for (const one of moments) {
         if (one.at > seconds) break;
         level = one.level;
       }
       return level;
     };
-    patches.push({ from: group.id, changes: group.tables.less, course: (seconds) => Math.max(0, 1 - at(seconds)) });
-    patches.push({ from: group.id, changes: group.tables.more, course: (seconds) => Math.max(0, at(seconds) - 1) });
+    const gone = (seconds: number): number => {
+      let all = 0;
+      for (const one of takers) {
+        const share = typeof one === 'number' ? one : one(seconds);
+        all = all + share - group.unit * all * share;
+      }
+      return all;
+    };
+    const less = (seconds: number): number => Math.max(0, (1 - set(seconds)) / group.unit + set(seconds) * gone(seconds));
+    const more = (seconds: number): number => Math.max(0, set(seconds) * (1 - group.unit * gone(seconds)) - 1);
+    standing[group.id] = {
+      steady: moments.length === 0 && takers.every((one) => typeof one === 'number'),
+      set,
+      less,
+      more,
+      level: (seconds) => Math.max(0, set(seconds) * (1 - group.unit * gone(seconds)))
+    };
+  }
+  return standing;
+}
+
+/**
+ * The patches that the groups of a night make: for each, its table for less or its table for
+ * more, as strong as the group stands from a healthy sleeper's. A group that is as it is all
+ * night, with nothing taken of it, makes no patch.
+ */
+export function levelPatches(levels: Levels | undefined, events: readonly UserEvent[], taken: TakenOf = {}): Patch[] {
+  const patches: Patch[] = [];
+  const standing = standingOf(levels, events, taken);
+  for (const group of GROUPS) {
+    const { steady, less, more } = standing[group.id];
+    if (steady) {
+      if (less(0) > 0) patches.push({ from: group.id, changes: group.tables.less, amount: less(0) });
+      else if (more(0) > 0) patches.push({ from: group.id, changes: group.tables.more, amount: more(0) });
+      continue;
+    }
+    patches.push({ from: group.id, changes: group.tables.less, course: less });
+    // Its table for more has a part only where it is set over a healthy sleeper's at some moment.
+    const over =
+      (levels?.[group.id] ?? 1) > 1 || events.some((event) => event.kind === 'level' && event.group === group.id && (event.level ?? 1) > 1);
+    if (over) patches.push({ from: group.id, changes: group.tables.more, course: more });
   }
   return patches;
 }

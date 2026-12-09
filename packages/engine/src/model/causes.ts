@@ -11,17 +11,20 @@ import { clockHours } from '../core/time.ts';
 import { conditions as how } from '../params/conditions.ts';
 import { room as where } from '../params/room.ts';
 import { substances as what } from '../params/substances.ts';
-import type { ConditionId, NightConfig, SleeperProfile, SubstanceId, UserEvent } from '../types.ts';
-import { GROUPS, levelPatches } from './mechanisms.ts';
+import type { ConditionId, GroupId, NightConfig, SleeperProfile, SubstanceId, UserEvent } from '../types.ts';
+import { levelPatches, standingOf, type Standing, type Taken } from './mechanisms.ts';
 import { quirksOf, sleeperModel, type Of, type SleeperModel } from './sleeper.ts';
 import { tuned, type Change, type Patch, type Tuning } from './tuning.ts';
 
 /**
  * What a condition does at its most severe: the changes, each to a parameter by name, by a
  * number that is itself a parameter (see ../params/conditions.ts). `grows` says how much of
- * them a severity brings, where that is not simply the severity.
+ * them a severity brings, where that is not simply the severity. Or the condition is the loss
+ * of a group of neurons, and takes as much of that group as it is severe: what that does to a
+ * night is the group's own table (./mechanisms.ts).
  */
-const CONDITIONS: Partial<Record<ConditionId, { changes: readonly Change[]; grows?: (severity: number) => number }>> = {
+type Table = { changes: readonly Change[]; grows?: (severity: number) => number } | { takes: GroupId };
+const CONDITIONS: Partial<Record<ConditionId, Table>> = {
   // A throat that closes or narrows in sleep, again and again, and snores between. Each of the three classes of
   // severity has two or three times the events of the one before, so they come as the square of the severity.
   'obstructive-apnea': {
@@ -48,8 +51,8 @@ const CONDITIONS: Partial<Record<ConditionId, { changes: readonly Change[]; grow
     ]
   },
   // Sleep that comes at once, goes straight into REM as often as not, and is broken all night: what is left of a
-  // night when the orexin is gone. The table is that group's own, and is written there (./mechanisms.ts).
-  narcolepsy: { changes: GROUPS.find((group) => group.id === 'orexin')!.tables.less },
+  // night when the orexin is gone.
+  narcolepsy: { takes: 'orexin' },
   // An early and long first REM period with busy eyes, shallower NREM sleep, and waking before morning.
   depression: {
     changes: [
@@ -125,28 +128,21 @@ function afterDrinks(drinks: number, hours: number): number {
   return since < 0 ? 0 : since < 0.5 ? since / 0.5 : Math.max(0, 1 - (since - 0.5) / what.alcohol.reboundHours);
 }
 
-/** One way a substance acts: the changes one unit of it makes, and how strong they are some hours after a dose was taken. */
-interface Action {
-  changes: readonly Change[];
+/**
+ * One way a substance acts: the changes one unit of it makes, and how strong they are some hours
+ * after a dose was taken. Or it acts by taking from a group of neurons, and what that does to a
+ * night is the group's own table.
+ */
+type Action = ({ changes: readonly Change[] } | { takes: GroupId }) & {
   /** Left out, it is as strong as the dose all night: something taken every day, or the lack of it. */
   course?(dose: number, hours: number): number;
-}
+};
 
 /** What each substance does: one action, or two where what it does while it lasts and what follows are not the same. */
 const SUBSTANCES: Partial<Record<SubstanceId, readonly Action[]>> = {
-  // Coffee: sleep is slower to come, lighter and more broken, by as much as there is caffeine left in the body.
-  caffeine: [
-    {
-      changes: [
-        { id: 'onset.minutes', times: what.caffeine.onset },
-        { id: 'nrem.peak_depth_gain', times: what.caffeine.depth },
-        { id: 'arousal.per_hour_at_25', times: what.caffeine.arousals },
-        { id: 'awakening.chance_at_25', times: what.caffeine.awakens },
-        { id: 'spindle.more', times: what.caffeine.spindles }
-      ],
-      course: (dose, hours) => strengthOf(dose) * worn(hours, what.caffeine.rises, what.caffeine.halfLife)
-    }
-  ],
+  // Coffee blocks adenosine's signal, by as much as there is caffeine left in the body: sleep is slower to come,
+  // lighter and more broken.
+  caffeine: [{ takes: 'adenosine', course: (dose, hours) => strengthOf(dose) * worn(hours, what.caffeine.rises, what.caffeine.halfLife) }],
   // Alcohol: while it is in the blood, sleep comes fast and deep and holds, REM is held off, the throat is slacker.
   // Once it is cleared, sleep is restless and REM comes back.
   alcohol: [
@@ -278,10 +274,55 @@ function lit(lux: number): number {
   return 1;
 }
 
+/** A severity, held between none and the most severe. */
+const within = (severity: number): number => (severity < 0 ? 0 : severity > 1 ? 1 : severity);
+
+/** What a night's conditions and substances take of each group of neurons, each with what takes it. */
+function takenOf(config: NightConfig): Partial<Record<GroupId, { by: ConditionId | SubstanceId; share: Taken }[]>> {
+  const taken: Partial<Record<GroupId, { by: ConditionId | SubstanceId; share: Taken }[]>> = {};
+  for (const { id, severity } of config.conditions) {
+    const table = CONDITIONS[id];
+    if (table && 'takes' in table) (taken[table.takes] ??= []).push({ by: id, share: within(severity) });
+  }
+  for (const { id, dose, takenAt } of config.substances) {
+    const since = hoursSince(config, takenAt);
+    for (const action of SUBSTANCES[id] ?? []) {
+      if (!('takes' in action)) continue;
+      const course = action.course;
+      (taken[action.takes] ??= []).push({ by: id, share: course ? (seconds) => course(dose, since(seconds)) : strengthOf(dose) });
+    }
+  }
+  return taken;
+}
+
+/** What is taken of each group, without who takes it. */
+const sharesOf = (config: NightConfig): Partial<Record<GroupId, Taken[]>> =>
+  Object.fromEntries(Object.entries(takenOf(config)).map(([group, takers]) => [group, takers.map((one) => one.share)]));
+
+/** How a group of neurons stands through a night, and which of the night's conditions and substances take of it. */
+export interface GroupCourse extends Standing {
+  by: readonly (ConditionId | SubstanceId)[];
+}
+
+/**
+ * How each group of neurons stands through a night: the level it is set to, what the night's
+ * conditions and substances take of it, and the level that leaves, second by second.
+ */
+export function groupsOf(config: NightConfig): Record<GroupId, GroupCourse> {
+  const taken = takenOf(config);
+  const standing = standingOf(config.levels, config.events, sharesOf(config));
+  const groups = {} as Record<GroupId, GroupCourse>;
+  for (const group of Object.keys(standing) as GroupId[]) {
+    groups[group] = { ...standing[group], by: (taken[group] ?? []).map((taker) => taker.by) };
+  }
+  return groups;
+}
+
 /**
  * The patches of a night: one for what its room does, where it is not quiet, dark and cool, then
  * one for each condition the sleeper has and each thing that was taken, in the order they are
- * given, then those of the groups of neurons whose level is not a healthy sleeper's.
+ * given, then those of the groups of neurons that are not as a healthy sleeper has them: by the
+ * level each is set to, and by what a condition or a substance takes of it.
  */
 export function patchesOf(config: NightConfig): Patch[] {
   const patches: Patch[] = [];
@@ -293,20 +334,20 @@ export function patchesOf(config: NightConfig): Patch[] {
   }
   for (const { id, severity } of config.conditions) {
     const table = CONDITIONS[id];
-    if (!table) continue;
-    const within = severity < 0 ? 0 : severity > 1 ? 1 : severity;
-    patches.push({ from: id, changes: table.changes, amount: table.grows ? table.grows(within) : within });
+    if (!table || 'takes' in table) continue;
+    patches.push({ from: id, changes: table.changes, amount: table.grows ? table.grows(within(severity)) : within(severity) });
   }
   for (const { id, dose, takenAt } of config.substances) {
     const since = hoursSince(config, takenAt);
     for (const action of SUBSTANCES[id] ?? []) {
+      if ('takes' in action) continue;
       const course = action.course;
       if (course) patches.push({ from: id, changes: action.changes, course: (seconds) => course(dose, since(seconds)) });
       else patches.push({ from: id, changes: action.changes, amount: strengthOf(dose) });
     }
   }
-  // The levels of the groups of neurons, where any is not as it is in a healthy sleeper.
-  patches.push(...levelPatches(config.levels, config.events));
+  // The groups of neurons, where any is not as it is in a healthy sleeper.
+  patches.push(...levelPatches(config.levels, config.events, sharesOf(config)));
   // The mask: worn from the second it is put on to the second it is taken off. It comes last, so that it has the
   // last word on what a condition raised.
   const switches = maskSwitches(config.events);
