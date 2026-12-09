@@ -2135,6 +2135,56 @@ try {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
+  await step('Each of the six sleepers lies in the bed when chosen, with their own hair', async () => {
+    const cast = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
+    cast.on('console', (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`));
+    cast.on('pageerror', (error) => problems.push(String(error)));
+    await cast.goto(studio);
+    await cast.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+    await cast.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    const bench = cast.locator('[data-workbench]');
+    // Who each is, by the engine's cast, and how the stage draws their hair: worn long, as a crop, or not at all.
+    const all = [
+      ['maya', '24', 'long'],
+      ['noa', '38', 'long'],
+      ['leo', '52', 'none'],
+      ['ada', '63', 'long'],
+      ['kai', '74', 'crop'],
+      ['sam', '31', 'crop']
+    ];
+    for (const [id, age, hair] of all) {
+      // A sleeper who is not in the bed yet has their files fetched: the one who was there first has theirs already.
+      const fetched =
+        id === 'sam' ? null : cast.waitForResponse((response) => response.url().endsWith(`/pack/sleepers/${id}/sleeper.gltf`));
+      await cast.getByRole('button', { name: 'Sleeper', exact: true }).click();
+      await cast.locator(`button[data-sleeper="${id}"]`).click();
+      await cast.keyboard.press('Escape');
+      await cast.getByRole('dialog').waitFor({ state: 'detached' });
+      assert.equal((await fetched)?.ok() ?? true, true, `${id}'s file`);
+      assert.equal(await bench.getAttribute('data-sleeper'), id);
+      assert.equal(await bench.getAttribute('data-age'), age);
+      await cast.locator('[data-deck][aria-busy="false"]').waitFor();
+      await cast.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+      await cast.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
+      await cast.waitForFunction(
+        (drawn) => document.querySelector('[data-stage] canvas[data-own-context]')?.stage?.showing.hair === drawn,
+        hair,
+        { timeout: 30_000 }
+      );
+      // The band is on their head, clear of the skin, wherever that head's sites are.
+      await cast.waitForFunction(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.band !== null, null, {
+        timeout: 15_000
+      });
+      const { band } = await cast.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing);
+      assert.ok(band.clearance > 0 && band.clearance < 0.004, `${id}: the band is clear of the head by ${band.clearance}`);
+      if (shots) {
+        await cast.waitForTimeout(1200);
+        await cast.screenshot({ path: `${shots}/cast-${id}.png` });
+      }
+    }
+    await cast.context().close();
+  });
+
   await step('The sleeper is seen at every size, from a phone to a wide monitor', async () => {
     const sized = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     sized.on(
