@@ -42,7 +42,13 @@ empty, lit studio.
   million off, a battery that runs out before morning.
 - **What if.** A sound can be dropped on the night: by its loudness and the depth of sleep it does nothing, calls up a K-complex
   (its trough half a second after the sound), arouses or wakes the sleeper. No signal before it changes. Of the stages before it,
-  only REM that no eye movement had yet confirmed can, as when a scorer reads the night again.
+  only REM that no eye movement had yet confirmed can, as when a scorer reads the night again. The sleeper's body can be asked
+  for a leg movement, a bout of teeth grinding or of sleep talking, or a turn: each comes a moment later, the heart first.
+- **Sleep apnea.** A sleeper can be given obstructive or central sleep apnea, from mild to severe. The throat closes or narrows,
+  or the effort to breathe stops, for ten seconds and more: the airflow goes flat while the belts work on and fall out of step,
+  the oxygen at the fingertip is lowest some twenty seconds after the breath comes back, the heart slows and then races, most
+  events end with an arousal, and the night is broken up. A mask with air under pressure can be put on at any moment of the
+  night: the events stop there, and nothing before it changes. Events are listed as a scorer would count them.
 - **Awake, on request.** For fitting a band: a sleeper who sits awake and opens or closes the eyes, looks left and right, blinks and
   clenches the jaw when asked.
 - **Files.** A night is written as EDF+ or BDF+ with its hypnogram, and beside it the truth: every stage with the rule that decided
@@ -138,8 +144,9 @@ npm run cohort -- --ages 25,70 --nights 5                 # the sleep reports of
 
 `npm run night` also takes `--sleeper` (one of the six by name), `--age`, `--sex`, `--bedtime`, `--alarm`, `--fit` (how the device is
 worn: `tension=0.1,height=12`), `--device-file` (a device of your own, as a file), `--channels`, `--truth-only`, `--threads`,
-`--sounds` (sounds in the sleeper's room) and `--evidence` (what the scoring rules read of the night, for anyone who wants to apply
-them again). Beside each recording it writes the truth of the night and the truth of the device: how each electrode touched the
+`--sounds` (sounds in the sleeper's room), `--conditions` (what the sleeper has and how severe it is: `obstructive-apnea:0.67`),
+`--cpap` (the second from which a mask with air under pressure is worn) and `--evidence` (what the scoring rules read of the night,
+for anyone who wants to apply them again). Beside each recording it writes the truth of the night and the truth of the device: how each electrode touched the
 head minute by minute, what the link lost, how far the clock ran off. A full night of the laboratory is about 190 MB.
 
 The validation tool keeps its own Python environment, managed by [uv](https://docs.astral.sh/uv/):
@@ -148,6 +155,7 @@ The validation tool keeps its own Python environment, managed by [uv](https://do
 npm run validate -- --suite night --quick     # two minutes; without --quick, twenty
 npm run validate -- --suite lens --quick      # three minutes; without --quick, eight
 npm run validate -- --suite exports
+npm run validate -- --suite conditions        # sounds in the night, and sleep apnea scored from the recording
 uv run --project tools/validate python -m remulator_validate.compass --quick
 ```
 
