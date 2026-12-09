@@ -26,6 +26,7 @@ import {
 import { arrive } from './arriving';
 import type { Arrived, Arriving } from './arriving';
 import { loadBed } from './bedding';
+import { DRAWN_IN } from './binding';
 import { letOut, swelling } from './breathing';
 import type { Bed, Piece } from './bedding';
 import { clothOf } from './cloth';
@@ -852,7 +853,7 @@ async function read(address: string, lids: boolean, files: Arrived | null, tier:
       return pose;
     },
     setBreath(full, belly = 0) {
-      breath = Math.min(1, Math.max(0, full));
+      breath = Math.min(1, Math.max(DRAWN_IN, full));
       chestFull.value = breath;
       bellyFull.value = Math.min(1, Math.max(0, belly));
       lift();

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { breathFullness } from '@remulator/engine';
 import type { BodyState } from '@remulator/engine';
-import { AWAKE, LOOK, OPEN_LIDS, sameShown, shownFor } from '../src/stage/binding.ts';
+import { AWAKE, DRAWN_IN, LOOK, OPEN_LIDS, sameShown, shownFor } from '../src/stage/binding.ts';
 
 const awake: BodyState = {
   stage: 'W',
@@ -104,14 +104,17 @@ describe('what a sleeper is told for what the body is doing', () => {
     }
   });
 
-  it('has the chest as full as the engine says it is, and never more than full or less than empty', () => {
+  it('has the chest as full as the engine says it is: never more than full, and drawn in no further than a chest is', () => {
     const lying = { ...awake, position: 'back' } as const;
     const at = (full: number): number => shownFor({ ...lying, chest: { phase: 0.3, depth: 1, full } }).breath;
     expect(at(0)).toBe(0);
     expect(at(0.4)).toBe(0.4);
     expect(at(1)).toBe(1);
     expect(at(3)).toBe(1);
-    expect(at(-0.2)).toBe(0);
+    // Against a closed throat the chest is pulled in as the belly goes out: under its rest, by so much and no more.
+    expect(at(-0.2)).toBe(-0.2);
+    expect(at(-3)).toBe(DRAWN_IN);
+    expect(shownFor({ ...lying, abdomen: { phase: 0.3, depth: 1, full: -0.5 } }).belly).toBe(0);
     // It is the fullness that is drawn, whatever the phase and the depth beside it say.
     expect(shownFor({ ...lying, chest: { phase: 0.9, depth: 0.2, full: 0.7 } }).breath).toBe(0.7);
     expect(sameShown(shownFor(lying), shownFor({ ...lying, chest: { phase: 0.2, depth: 1, full: 0.6 } }))).toBe(false);

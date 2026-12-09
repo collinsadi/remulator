@@ -13,13 +13,20 @@ export const LOOK = 30;
  */
 export const OPEN_LIDS = 0.4;
 
+/**
+ * How far under its rest a chest can be drawn, as a share of how far it fills: against a closed
+ * throat the belly goes out and the chest is pulled in.
+ */
+export const DRAWN_IN = -0.4;
+
 /** What a sleeper on the stage is told for one moment of the night. */
 export interface Shown {
   /** How the sleeper lies, or that they sit: the pose they are put in, and with it the room they are in. */
   pose: BodyPosition;
   /**
-   * How full the chest is, from 0 (let out) to 1 (the deepest breath drawn in). It swells the
-   * chest of whoever is seen, and lifts the duvet over one who lies under it.
+   * How full the chest is, from 0 (let out) to 1 (the deepest breath drawn in), and a little
+   * under nothing where it is pulled in against a closed throat. It swells the chest of whoever
+   * is seen, and lifts the duvet over one who lies under it.
    */
   breath: number;
   /** How full the abdomen is, likewise. In a quiet breath it goes with the chest. In a struggle for one, against it. */
@@ -60,7 +67,7 @@ export function shownFor(body: BodyState): Shown {
     pose: body.position,
     // Whoever is seen breathes: one who sits, under their top, and one who lies, under the duvet, which is lifted.
     // Each is as full as the engine says it is: the engine has the shape of a breath, and the belts read the same.
-    breath: within(body.chest.full),
+    breath: Math.min(1, Math.max(DRAWN_IN, body.chest.full)),
     belly: within(body.abdomen.full),
     faces: {
       eyes_closed: 1 - open,
