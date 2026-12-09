@@ -13,6 +13,7 @@
 //   npm run soak -- --plain   with plain controls, and no glass: what the glass costs is the difference
 //   npm run soak -- --fitting the fitting room in place of a night: the sitter awake, breathing, the traces running
 //   npm run soak -- --speed 30   the night played at thirty times the speed of a clock
+//   npm run soak -- --sleeper maya   another of the six sleepers in the bed: hair worn long costs more to draw than a crop
 //   npm run soak -- --size 2560x1440   in a window of another size. The frame's budget is for 1440 × 900:
 //                             in a window of another size the rows about frames are told and not judged
 //   HEADLESS=1 npm run soak
@@ -44,11 +45,16 @@ const { values } = parseArgs({
     plain: { type: 'boolean', default: false },
     fitting: { type: 'boolean', default: false },
     speed: { type: 'string', default: '1' },
-    size: { type: 'string', default: '1440x900' }
+    size: { type: 'string', default: '1440x900' },
+    sleeper: { type: 'string', default: 'sam' }
   }
 });
 const seconds = values.long ? 600 : 60;
 const [width, height] = values.size.split('x').map(Number);
+if (!/^[a-z]+$/.test(values.sleeper)) {
+  console.error('A sleeper is named as the cast names them: sam, maya.');
+  process.exit(2);
+}
 if (!(width >= 320 && height >= 320)) {
   console.error('A size is written as 2560x1440.');
   process.exit(2);
@@ -79,7 +85,7 @@ try {
   // Into a night, which plays from its first minute at the speed of a clock.
   // A first visit is asked one question before anything else: it is answered as someone new to sleep recordings would.
   await page.locator('[data-first-night="level"] button[data-level="beginner"]').click();
-  await page.locator('button[data-sleeper="sam"]').click();
+  await page.locator(`button[data-sleeper="${values.sleeper}"]`).click();
   await page.getByRole('button', { name: 'Fit the band' }).click();
   await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
   if (!values.fitting) {
