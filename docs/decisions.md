@@ -3411,3 +3411,38 @@ branch a visitor has made: one comparison at a time is what is looked at, and a 
 Keeping "another night" in the first view: with one condition and its severity there, that would be six things
 to set, and the first view of a sheet holds five. The glass kit's own menu: it is clear glass, and this is a list
 of words.
+
+## On the stage, the mask and the band are where the night has them
+
+9 December 2026
+
+**Decided.** What the sleeper on the stage shows of the things that happen in a night, and what was added to the
+body's record for it.
+
+- **The stage draws the body's record and nothing else, as before.** What is new is in the record. A struggle for
+  breath: the chest is drawn in while the belly goes out (the stage lets a chest go a little under its rest for
+  it), and the brow is drawn as the efforts grow. The breath that ends it: the deepest there is, with the mouth
+  open and the head coming up a little. And whether a mask is worn at that moment.
+- **A mask is drawn where the night says one is worn:** from the second it is put on to the second it is taken off,
+  in bed. It is an original design, of no maker's: a soft cushion under the nose, a frame of sleeved tubing over
+  the cheeks and up the sides of the head to a swivel at its top, a strap round the back, and a hose from the swivel
+  to a small pump on the bedside table. It is found on each head from the head itself, as the laboratory's cannula
+  is: the nose, the ears, the top.
+- **It lies over the band.** Where the frame crosses a band's strip it is lifted by the strip's thickness, and
+  where the box of a band's workings sits at the top of the head the swivel sits further forward. Under a headset
+  with arms, parts of the two still meet: a mask and a fourteen-channel headset are not worn together with care,
+  here or anywhere.
+- **The hose is one smooth line from the head to the pump,** drawn again whenever the head has moved, as the
+  laboratory's bundle of leads is. It lies on nothing: where a real hose would rest on the pillow, this one passes
+  just over it.
+- **A band is drawn where the sleeper's turns have carried it.** The contact model already let a worn band ride a
+  millimetre or two up or down the head at each turn; the night now says how far it has ridden by any moment, and
+  the band and its electrodes are drawn there. A laboratory's cups are glued on, and do not move.
+- **Inside the head nothing was added.** A sound that calls up a K-complex is seen as the engine makes it: one slow
+  wave that starts at the front and crosses the cortex. An arousal is seen as the alpha rhythm coming back for its
+  length, strongest at the back. The cortex is tinted by what the engine says it is making, and by nothing else.
+
+**Also considered.** A full-face mask: it hides the mouth, which is where snoring and the gasp show. A hose from
+the front of the mask: it would lie across the chest and the duvet, which the stage cannot yet lay a thing on.
+Moving the band by more than the contact model does, so that it is easier to see: what is drawn is what the
+engine says.
