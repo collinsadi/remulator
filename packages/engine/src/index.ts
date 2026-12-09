@@ -19,6 +19,7 @@ export { scalpRadiusOf } from './head/sphere.ts';
 export type { Vec3 } from './head/vector.ts';
 export { CAST, castMember, type CastMember } from './model/cast.ts';
 export { averageSleeper } from './model/sleeper.ts';
+export { debtAfter, nightAfter } from './model/nights.ts';
 export type { Channel, ChannelKind, Device, Place } from './lens/device.ts';
 export { parameters } from './params/index.ts';
 export type { Parameter, ParameterSource } from './params/index.ts';
