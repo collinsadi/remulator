@@ -1,12 +1,34 @@
-// The Night sheet: when the sleeper goes to bed and gets up, and in what state. Presets come
-// first; each is only a set of the same settings that can be changed below it.
-import { Check, Dice5 } from 'lucide-react';
-import type { NightSetup } from '@remulator/engine';
+// The Night sheet: when the sleeper goes to bed and gets up, in what state, with what, and in what
+// room. Presets come first; each is only a set of the same settings that can be changed below it.
+import { ArrowRight, Check, Columns2, Dice5 } from 'lucide-react';
 import { Icon } from '@/components/Icon';
-import { hoursInBed, ORDINARY_NIGHT, withNight, withSeed, type Setup } from '@/session/setup';
-import { ChoiceRow, Row, SliderRow } from '@/ui/controls';
+import {
+  hoursInBed,
+  ORDINARY_NIGHT,
+  withCondition,
+  withGiven,
+  withMask,
+  withNight,
+  withOnly,
+  withSeed,
+  withSubstance,
+  type Setup
+} from '@/session/setup';
+import { ChoiceRow, PickRow, Row, SliderRow, SwitchRow } from '@/ui/controls';
 import { useFirst } from '@/session/levels';
-import { More } from '@/ui/More';
+import { Fold, More } from '@/ui/More';
+import {
+  CONDITION_WORDS,
+  doseWords,
+  isPreset,
+  NOT_A_DIAGNOSIS,
+  NOTHING,
+  owedWords,
+  PRESETS,
+  SEVERITIES,
+  severityWord,
+  SUBSTANCE_WORDS
+} from './given';
 import { radioKeys, radioStop } from '@/ui/radio-keys';
 import { Sheet } from '@/ui/Sheet';
 
@@ -17,30 +39,11 @@ interface NightSheetProps {
   onChange(setup: Setup): void;
   /** A whole number no night has been given yet, for another night of the same sleeper. */
   freshSeed(): number;
+  /** The night that follows the one on show, once that one is made: the same sleeper, with the sleep it leaves owing. */
+  after?: Setup | undefined;
+  /** Opens the sheet that puts this night beside another. */
+  onBeside(): void;
 }
-
-interface Preset {
-  id: string;
-  name: string;
-  about: string;
-  night: Partial<NightSetup>;
-}
-
-const PRESETS: readonly Preset[] = [
-  { id: 'ordinary', name: 'An ordinary night', about: 'Eleven to seven, after a normal day.', night: ORDINARY_NIGHT },
-  {
-    id: 'short',
-    name: 'A short night',
-    about: 'To bed late, up early: five and a half hours.',
-    night: { ...ORDINARY_NIGHT, bedtime: '00:30', alarm: '06:00' }
-  },
-  {
-    id: 'recovery',
-    name: 'After a night without sleep',
-    about: 'A whole night of sleep owed: sleep comes fast and goes deep.',
-    night: { ...ORDINARY_NIGHT, bedtime: '22:00', alarm: '08:00', sleepDebtHours: 24 }
-  }
-];
 
 const POSITIONS = [
   { value: 'back', label: 'Back' },
@@ -50,11 +53,11 @@ const POSITIONS = [
 ] as const;
 
 const TIME = 'h-11 rounded-full border border-line bg-track px-4 text-body text-fg tabular-nums [color-scheme:dark]';
+const BUTTON = 'flex h-11 items-center gap-2 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised';
+/** The three words for a condition that is there. */
+const SEVERE = SEVERITIES.filter((one) => one.severity > 0);
 
-const isPreset = (night: NightSetup, preset: Preset): boolean =>
-  (Object.keys(preset.night) as (keyof NightSetup)[]).every((key) => JSON.stringify(night[key]) === JSON.stringify(preset.night[key]));
-
-export function NightSheet({ open, onClose, setup, onChange, freshSeed }: NightSheetProps) {
+export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, onBeside }: NightSheetProps) {
   const { night } = setup;
   const hours = hoursInBed(night);
   // The number that makes the night: among the first rows for an expert, and under "More" for a beginner.
@@ -72,11 +75,14 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed }: NightS
       />
     </Row>
   );
+  // The first view sets one condition. Where several are set, under "More", it says so and leaves them be.
+  const only = setup.conditions.length === 1 ? setup.conditions[0]! : null;
+  const several = setup.conditions.length > 1;
   return (
-    <Sheet open={open} onClose={onClose} title="Night" about="When the sleeper goes to bed and gets up, and what came before.">
+    <Sheet open={open} onClose={onClose} title="Night" about="When the sleeper sleeps, what came before, and what the night is given.">
       <div role="radiogroup" aria-label="Nights to start from" className="grid grid-cols-1 gap-2 sm:grid-cols-3" onKeyDown={radioKeys}>
         {PRESETS.map((preset, index) => {
-          const chosen = isPreset(night, preset);
+          const chosen = isPreset(setup, preset);
           return (
             <button
               key={preset.id}
@@ -86,10 +92,13 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed }: NightS
               tabIndex={radioStop(
                 chosen,
                 index === 0,
-                PRESETS.some((one) => isPreset(night, one))
+                PRESETS.some((one) => isPreset(setup, one))
               )}
               data-night={preset.id}
-              onClick={() => onChange(withNight(setup, preset.night))}
+              onClick={() => {
+                const given = preset.given ?? NOTHING;
+                onChange(withGiven(withNight(setup, preset.night), given.conditions, given.substances));
+              }}
               className={`flex flex-col rounded-tile border p-3 text-left ${chosen ? 'border-accent bg-tile-raised' : 'border-line bg-tile hover:bg-tile-raised'}`}
             >
               <span className="flex items-center gap-1.5 text-body font-medium text-fg">
@@ -103,7 +112,7 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed }: NightS
       </div>
 
       <div className="mt-2">
-        <Row label="Lights out" does="When the sleeper goes to bed. Sleep comes sooner at the hour the body clock expects it.">
+        <Row label="Lights out" does="Bedtime. Sleep comes sooner at the hour the body clock expects it.">
           <input
             type="time"
             aria-label="Lights out"
@@ -112,7 +121,7 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed }: NightS
             onChange={(event) => event.target.value && onChange(withNight(setup, { bedtime: event.target.value }))}
           />
         </Row>
-        <Row label="Alarm" does={`When the recording ends: ${hours} hours in bed. The long REM periods come toward morning.`}>
+        <Row label="Alarm" does={`The recording ends: ${hours} hours in bed. REM sleep is longest near morning.`}>
           <input
             type="time"
             aria-label="Alarm"
@@ -121,27 +130,99 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed }: NightS
             onChange={(event) => event.target.value && onChange(withNight(setup, { alarm: event.target.value }))}
           />
         </Row>
-        <Row label="Another night" does="The same sleeper and the same settings, on a different night. No two nights are alike.">
-          <button
-            type="button"
-            onClick={() => onChange(withSeed(setup, freshSeed()))}
-            className="flex h-11 items-center gap-2 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised"
+        <Row
+          label="A condition"
+          does={
+            only
+              ? CONDITION_WORDS.find((words) => words.id === only.id)!.does
+              : several
+                ? 'Several are set: each is under More.'
+                : 'What the sleeper has. All of them are under More.'
+          }
+        >
+          <select
+            aria-label="A condition"
+            data-condition=""
+            className={`${TIME} max-w-full`}
+            value={only ? only.id : several ? 'several' : 'none'}
+            onChange={(event) => {
+              const id = CONDITION_WORDS.find((words) => words.id === event.target.value)?.id;
+              // One that is newly chosen is moderate; the one already set keeps how severe it is.
+              onChange(withOnly(setup, id ?? null, id && id === only?.id ? only.severity : 2 / 3));
+            }}
           >
-            <Icon as={Dice5} />
-            Make another
-          </button>
+            <option value="none">None</option>
+            {several && (
+              <option value="several" disabled>
+                Several
+              </option>
+            )}
+            {CONDITION_WORDS.map((words) => (
+              <option key={words.id} value={words.id}>
+                {words.name}
+              </option>
+            ))}
+          </select>
         </Row>
+        {only && (
+          <ChoiceRow
+            label="How severe"
+            does="Mild, moderate or severe: how often it shows in the night, and how strongly."
+            value={severityWord(only.severity) === 'none' ? 'mild' : severityWord(only.severity)}
+            options={SEVERE}
+            onChange={(word) => onChange(withCondition(setup, only.id, SEVERE.find((one) => one.value === word)!.severity))}
+          />
+        )}
+        {/* Wherever a condition is named, the page says what it is. */}
+        <p className="border-t border-line-subtle py-2.5 text-label text-fg-2" data-not-a-diagnosis="">
+          {NOT_A_DIAGNOSIS}
+        </p>
         {numberFirst && number}
         <More>
+          <Row label="Another night" does="The same sleeper and the same settings, on a different night. No two nights are alike.">
+            <button type="button" onClick={() => onChange(withSeed(setup, freshSeed()))} className={BUTTON}>
+              <Icon as={Dice5} />
+              Make another
+            </button>
+          </Row>
+          {!numberFirst && number}
           <SliderRow
             label="Sleep owed"
             does="Hours awake beyond a normal day. More of them bring sleep on faster and make the first hours deeper."
             value={night.sleepDebtHours}
-            shown={night.sleepDebtHours === 0 ? 'None' : `${night.sleepDebtHours} hours`}
+            shown={owedWords(night.sleepDebtHours)}
             min={0}
             max={36}
             onChange={(sleepDebtHours) => onChange(withNight(setup, { sleepDebtHours }))}
           />
+          <Row
+            label="The night after"
+            does={
+              after
+                ? `The same sleeper, the night after this one, with the sleep this night leaves owing: ${owedWords(after.night.sleepDebtHours).toLowerCase()}.`
+                : 'The same sleeper, the night after this one, with the sleep this night leaves owing. It can be gone to once this night is made.'
+            }
+          >
+            <button
+              type="button"
+              disabled={!after}
+              data-night-after=""
+              onClick={() => after && onChange(after)}
+              className={`${BUTTON} disabled:opacity-40`}
+            >
+              <Icon as={ArrowRight} />
+              Go to it
+            </button>
+          </Row>
+          <Row
+            label="Side by side"
+            does="This night beside another that differs in one thing: the mask, what it was given, the last thing done, a day."
+          >
+            <button type="button" data-open-beside="" onClick={onBeside} className={BUTTON}>
+              <Icon as={Columns2} />
+              Open
+            </button>
+          </Row>
           <ChoiceRow
             label="Falls asleep on"
             does="How the sleeper lies at lights-out. They turn a few times in the night."
@@ -149,7 +230,96 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed }: NightS
             options={POSITIONS}
             onChange={(startingPosition) => onChange(withNight(setup, { startingPosition }))}
           />
-          {!numberFirst && number}
+          <Fold title="What the sleeper has" set={setup.conditions.length + (setup.mask ? 1 : 0)}>
+            {CONDITION_WORDS.map((words) => (
+              <PickRow
+                key={words.id}
+                label={words.name}
+                does={words.does}
+                value={severityWord(setup.conditions.find((one) => one.id === words.id)?.severity ?? 0)}
+                options={SEVERITIES}
+                onChange={(word) => onChange(withCondition(setup, words.id, SEVERITIES.find((one) => one.value === word)!.severity))}
+              />
+            ))}
+            <SwitchRow
+              label="A mask at night"
+              does="Air under gentle pressure, worn from lights-out. It holds the throat open: a breath that would have stopped does not."
+              checked={setup.mask}
+              onChange={(mask) => onChange(withMask(setup, mask))}
+            />
+          </Fold>
+          <Fold title="What was taken" set={setup.substances.length}>
+            {SUBSTANCE_WORDS.map((words) => {
+              const taken = setup.substances.find((one) => one.id === words.id);
+              const dose = taken?.dose ?? 0;
+              const at = taken?.takenAt ?? words.at;
+              return (
+                <div key={words.id} data-substance={words.id} className="border-t border-line-subtle first:border-t-0">
+                  <SliderRow
+                    label={words.name}
+                    does={words.does}
+                    value={dose}
+                    shown={doseWords(words, dose)}
+                    min={0}
+                    max={words.daily ? 2 : 4}
+                    onChange={(amount) => onChange(withSubstance(setup, words.id, amount, at))}
+                  />
+                  {dose > 0 && !words.daily && (
+                    <Row
+                      label={`${words.name}: taken at`}
+                      does="The time of day. How much of it is left by the night depends on how long before."
+                    >
+                      <input
+                        type="time"
+                        aria-label={`${words.name}: taken at`}
+                        className={TIME}
+                        value={at}
+                        onChange={(event) => event.target.value && onChange(withSubstance(setup, words.id, dose, event.target.value))}
+                      />
+                    </Row>
+                  )}
+                </div>
+              );
+            })}
+          </Fold>
+          <Fold
+            title="The room"
+            set={
+              (night.room.noiseDb > ORDINARY_NIGHT.room.noiseDb ? 1 : 0) +
+              (night.room.lightLux > 0 ? 1 : 0) +
+              (night.room.temperatureC !== ORDINARY_NIGHT.room.temperatureC ? 1 : 0)
+            }
+          >
+            <SliderRow
+              label="Noise"
+              does="A steady noise in the room. Over 35 dB it breaks sleep: more arousals, and more of them become awakenings."
+              value={night.room.noiseDb}
+              shown={night.room.noiseDb <= 35 ? `Quiet, ${night.room.noiseDb} dB` : `${night.room.noiseDb} dB`}
+              min={30}
+              max={70}
+              step={5}
+              onChange={(noiseDb) => onChange(withNight(setup, { room: { ...night.room, noiseDb } }))}
+            />
+            <SliderRow
+              label="Light"
+              does="A light left on. Even a dim one lightens sleep: more arousals, and less deep sleep."
+              value={night.room.lightLux}
+              shown={night.room.lightLux === 0 ? 'Dark' : `${night.room.lightLux} lux`}
+              min={0}
+              max={40}
+              step={5}
+              onChange={(lightLux) => onChange(withNight(setup, { room: { ...night.room, lightLux } }))}
+            />
+            <SliderRow
+              label="Warmth"
+              does="How warm the room is. Over 24 degrees sleep is broken, with less deep sleep and less REM. A cool room, under bedding, changes nothing."
+              value={night.room.temperatureC}
+              shown={`${night.room.temperatureC} °C`}
+              min={12}
+              max={34}
+              onChange={(temperatureC) => onChange(withNight(setup, { room: { ...night.room, temperatureC } }))}
+            />
+          </Fold>
         </More>
       </div>
     </Sheet>
