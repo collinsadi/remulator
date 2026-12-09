@@ -2,7 +2,7 @@
 
 - Suite: conditions
 - Date: 2026-12-09
-- Rows: 65 (65 passed, 0 failed, 0 not run)
+- Rows: 96 (96 passed, 0 failed, 0 not run)
 
 | Metric                                                                                                           | Value     | Target         | Result |
 | ---------------------------------------------------------------------------------------------------------------- | --------- | -------------- | ------ |
@@ -71,3 +71,34 @@
 | Sleep efficiency with severe sleepwalking, against without it (ratio)                                            | 0.998882  | 0.97 to 1.03   | PASS   |
 | Slow waves over the 20 s after the body rouses, against the 20 s before, on recordings (median) (ratio)          | 0.930456  | >= 0.6         | PASS   |
 | Chin EMG over the 15 s after the body rouses, against the 15 s before, on recordings (median) (ratio)            | 22.0239   | >= 3           | PASS   |
+| Total sleep time after four cups of coffee six hours before bed, against without (ratio)                         | 0.964202  | <= 0.98        | PASS   |
+| Time to fall asleep after two cups at nine in the evening, against without (ratio)                               | 1.37203   | >= 1.15        | PASS   |
+| N3 as a share of sleep after two cups at nine in the evening, against without (ratio)                            | 0.870724  | <= 0.97        | PASS   |
+| Sleep lost to two cups at seven in the morning, against sleep lost to the same at nine in the evening (ratio)    | 0.116034  | 0.02 to 0.6    | PASS   |
+| Time to fall asleep after three drinks at ten, against without (ratio)                                           | 0.709324  | <= 0.9         | PASS   |
+| Wake in the first half of the night after three drinks, against without (ratio)                                  | 0.81835   | <= 0.97        | PASS   |
+| Wake in the second half of the night after three drinks, against without (ratio)                                 | 1.45071   | >= 1.15        | PASS   |
+| Minutes of N3 in the first half of the night after three drinks, against without (ratio)                         | 1.10574   | >= 1.03        | PASS   |
+| REM as a share of sleep after three drinks, against without (ratio)                                              | 0.915664  | <= 0.97        | PASS   |
+| Time from falling asleep to the first REM sleep after three drinks, against without (ratio)                      | 1.26915   | >= 1.05        | PASS   |
+| Apneas and hypopneas an hour in moderate obstructive sleep apnea after three drinks, against without (ratio)     | 1.05948   | >= 1.02        | PASS   |
+| Time to fall asleep after cannabis, against without (ratio)                                                      | 0.860146  | <= 0.95        | PASS   |
+| REM as a share of sleep after cannabis, against without (ratio)                                                  | 0.960414  | <= 0.97        | PASS   |
+| REM as a share of sleep after a sleeping pill, against without (ratio)                                           | 0.899179  | <= 0.995       | PASS   |
+| Spindles a minute of N2 after a sleeping pill, against without (ratio)                                           | 1.10526   | >= 1.05        | PASS   |
+| Size of the slow waves of the first four hours after a sleeping pill, against without (ratio)                    | 0.872864  | <= 0.97        | PASS   |
+| Awakenings in a night after a sleeping pill, against without (ratio)                                             | 0.69466   | <= 0.95        | PASS   |
+| Minutes sooner that sleep comes with a sleeping pill, in moderate insomnia (min)                                 | 4.495     | -0.7 to 9.2    | PASS   |
+| Minutes more sleep with a sleeping pill, in moderate insomnia (min)                                              | 43.355    | 37.4 to 86.2   | PASS   |
+| REM as a share of sleep on an antidepressant, against without (ratio)                                            | 0.645263  | <= 0.85        | PASS   |
+| Time from falling asleep to the first REM sleep on an antidepressant, against without (ratio)                    | 1.53638   | >= 1.2         | PASS   |
+| Rapid eye movements a minute of N1 and N2 on an antidepressant (per minute)                                      | 0.275372  | >= 0.1         | PASS   |
+| Leg movements in series an hour of sleep on an antidepressant (per hour)                                         | 10.9549   | >= 5           | PASS   |
+| Three-second stretches of REM sleep with the chin active on an antidepressant, against without (ratio)           | 4.4171    | >= 1.5         | PASS   |
+| Minutes sooner that sleep comes with melatonin, in moderate insomnia (min)                                       | 6.875     | 4.37 to 9.75   | PASS   |
+| Minutes more sleep with melatonin, in moderate insomnia (min)                                                    | 4.98      | 1.74 to 14.75  | PASS   |
+| Time from falling asleep to the first REM sleep in the nights after stopping, against without (ratio)            | 0.607387  | <= 0.9         | PASS   |
+| REM as a share of sleep in the nights after stopping, against without (ratio)                                    | 1.10299   | >= 1.02        | PASS   |
+| Time to fall asleep in the nights after stopping, against without (ratio)                                        | 1.38163   | >= 1.1         | PASS   |
+| N3 as a share of sleep in the nights after stopping, against without (ratio)                                     | 0.822829  | <= 0.95        | PASS   |
+| Sleep efficiency in the nights after stopping, against without (ratio)                                           | 0.959729  | <= 0.99        | PASS   |
