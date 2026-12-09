@@ -2,7 +2,7 @@
 // It is for judging what the asset build makes, and is not part of the site.
 import * as THREE from 'three/webgpu';
 import './look.css';
-import { CAST, CORTEX_PATCHES, DEVICES, emptyBrain, fitFor, isWorn, landings, scalpRadiusOf } from '@remulator/engine';
+import { CAST, CORTEX_PATCHES, DEVICES, emptyBrain, fitFor, landings, scalpRadiusOf } from '@remulator/engine';
 import { buildBedroom } from '../stage/bedroom';
 import { brainOn } from '../stage/brain';
 import { daylightAt, openedFor } from '../stage/daylight';
@@ -12,6 +12,8 @@ import { picturesFor } from '../stage/files';
 import { loadSleeper } from '../stage/sleeper';
 import { buildStool } from '../stage/stool';
 import { buildStudio } from '../stage/studio';
+import { buildHeadBox } from '../stage/lab';
+import { buildOximeter } from '../stage/oximeter';
 import { wearerOf } from '../stage/worn';
 import { frameOf, label, marksOf } from '../stage/sites';
 import { shotOf } from './shot';
@@ -91,17 +93,28 @@ if (shot.hair !== 'none') {
   sleeper.setHair(shot.hair === 'cast' ? (cast?.profile.hair ?? null) : shot.hair);
 }
 
-// A device on the head, where the shot asks for one that is worn: on the sleeper the file is of, in the size that fits.
+// The box a laboratory's leads go to, where the shot asks for a laboratory's kit.
+let headBox: ReturnType<typeof buildHeadBox> | null = null;
+let oximeter: ReturnType<typeof buildOximeter> = null;
+// A device on the head, where the shot asks for one: on the sleeper the file is of, in the size that fits.
 const device = shot.band !== null && Object.hasOwn(DEVICES, shot.band) ? DEVICES[shot.band] : undefined;
 const began = performance.now();
-const worn = device && isWorn(device) && sleeper.head ? wearerOf(sleeper.head) : null;
+const worn = device && sleeper.head ? wearerOf(sleeper.head) : null;
 const looked = performance.now();
-if (device && worn && device.electrode !== 'gel-cup') {
+if (device && worn) {
   const round = CAST.find((one) => shot.asset.includes(`/${one.id}/`))?.profile.headCircumferenceCm ?? 57;
   const [heightMm, tiltDeg, turnDeg] = shot.fit;
   const fit = { ...fitFor(round), heightMm, tiltDeg, turnDeg };
   const radius = scalpRadiusOf(round / 100);
-  const laid = worn.put({ kind: device.electrode, fit, scalpRadius: radius, electrodes: landings(device, fit, radius) });
+  const breath = device.channels.some(({ kind }) => kind === 'nasal-pressure' || kind === 'airflow');
+  const laid = worn.put({ kind: device.electrode, fit, scalpRadius: radius, electrodes: landings(device, fit, radius), breath });
+  // A laboratory's leads go on from the head to a box, which hangs in the room the shot is of.
+  if (laid.gathered) {
+    headBox = buildHeadBox();
+    headBox.from(worn.worn.group, laid.gathered.at, laid.gathered.out);
+  }
+  // And one that reads the blood's oxygen has a clip on a finger.
+  if (device.channels.some(({ kind }) => kind === 'oximetry')) oximeter = buildOximeter(sleeper.joints);
   // No night is played here to say how each electrode touches: the band is shown as it is on a head it fits, every electrode touching well.
   worn.worn.touch(Object.fromEntries(laid.electrodes.map((electrode) => [electrode.place, 'good' as const])));
   if (shot.through) worn.worn.fade(1);
@@ -200,6 +213,7 @@ const lying = posed ? sleeper.reach() : null;
 if (shot.clock !== null && sleeper.inBed && sleeper.mattress) {
   const room = buildBedroom();
   room.setBed(sleeper.mattress);
+  if (headBox) room.hang(headBox.group);
   room.setLight(daylightAt(shot.clock), shot.lamp);
   scene.remove(...plainLight);
   scene.add(room.group);
@@ -210,6 +224,7 @@ if (shot.clock !== null && sleeper.inBed && sleeper.mattress) {
   // One who sits, in the fitting room as the site has it: its lamps go round with the camera.
   const room = buildStudio();
   room.setSeat(posed.seat, sleeper.stands());
+  if (headBox) room.setStand(headBox.group);
   room.setRound(carried);
   scene.remove(...plainLight);
   scene.add(room.group);
@@ -272,6 +287,8 @@ const draw = (): void => {
   }
   camera.updateProjectionMatrix();
   scene.updateMatrixWorld();
+  headBox?.beforeFrame();
+  oximeter?.beforeFrame();
   sleeper.beforeFrame();
   renderer.render(scene, camera);
 };

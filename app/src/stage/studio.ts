@@ -27,6 +27,11 @@ const CONTACT = { foot: 0.042, soft: 0.05, dark: 0.55, stool: 0.225, forward: 0.
 const FLOOR = 0x3a3a3e;
 /** The wall: how far it is from the middle of its curve, how high, and how wide the curve is in which it comes up off the floor. Metres. */
 const WALL = { radius: 7, high: 9, cove: 1.1 };
+/**
+ * The pole a thing is hung on: where it stands (X to the sitter's left, Z behind the middle of the
+ * room), how high it is, how thick, how wide its foot, and how far below its top the thing hangs.
+ */
+const STAND = { at: [0.44, -0.3] as const, high: 1.2, pole: 0.011, foot: 0.15, below: 0.06 };
 export interface Studio {
   /** What to add to a scene. */
   readonly group: THREE.Group;
@@ -42,6 +47,11 @@ export interface Studio {
    * floor is darker close about them, and about the stool's foot, as a floor is about what stands on it.
    */
   setSeat(height: number | null, feet?: readonly (readonly [number, number, number, number])[]): void;
+  /**
+   * Stands a thing on a pole behind the sitter's left shoulder, as a laboratory hangs the box its
+   * leads go to, or takes the pole away. The thing's own +Z is turned toward the front of the room.
+   */
+  setStand(thing: THREE.Object3D | null): void;
   /** Carries the lamps so many degrees round the middle of the room, toward the right of a camera that stands in front of the sitter. */
   setRound(degrees: number): void;
   dispose(): void;
@@ -82,6 +92,22 @@ export function buildStudio(tier: Pick<Tier, 'shadows'> = TIERS.fine): Studio {
 
   const stool = buildStool();
   stool.group.visible = false;
+  // A pole to hang a thing on: a foot, the pole, and whatever is hung, which is not the room's to let go of.
+  const steel = new THREE.MeshStandardNodeMaterial({ color: 0x2c2c30, roughness: 0.3, metalness: 0 });
+  const stand = new THREE.Group();
+  stand.name = 'stand';
+  stand.position.set(STAND.at[0], 0, STAND.at[1]);
+  stand.visible = false;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(STAND.pole, STAND.pole, STAND.high, 16), steel);
+  pole.position.y = STAND.high / 2;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(STAND.foot, STAND.foot, 0.012, 40), steel);
+  base.position.y = 0.006;
+  for (const part of [pole, base]) {
+    part.castShadow = true;
+    part.receiveShadow = true;
+  }
+  stand.add(pole, base);
+  let hung: THREE.Object3D | null = null;
 
   // A curved wall with no corner, so the light falls away instead of meeting an edge. It comes
   // up off the floor in a curve as well, and is of the floor's own colour: where the one becomes
@@ -143,7 +169,7 @@ export function buildStudio(tier: Pick<Tier, 'shadows'> = TIERS.fine): Studio {
   // What goes round the sitter with the camera: the lamps, and the wall behind the sitter that one of them lights.
   const rig = new THREE.Group();
   rig.add(wall, key, key.target, board, board.target, edge, edge.target, wash, wash.target);
-  group.add(floor, stool.group, rig, fill);
+  group.add(floor, stool.group, stand, rig, fill);
 
   return {
     group,
@@ -162,6 +188,16 @@ export function buildStudio(tier: Pick<Tier, 'shadows'> = TIERS.fine): Studio {
         foot.value.set(heelX, heelZ, toeX, toeZ);
       });
     },
+    setStand(thing) {
+      if (hung && hung !== thing) hung.removeFromParent();
+      hung = thing;
+      stand.visible = thing !== null;
+      if (!thing) return;
+      // Near the top of the pole, on the side of it that faces the front of the room.
+      thing.position.set(0, STAND.high - STAND.below, STAND.pole);
+      thing.rotation.set(0, 0, 0);
+      stand.add(thing);
+    },
     setRound(degrees) {
       rig.rotation.y = (degrees * Math.PI) / 180;
     },
@@ -171,6 +207,9 @@ export function buildStudio(tier: Pick<Tier, 'shadows'> = TIERS.fine): Studio {
         (mesh.material as THREE.Material).dispose();
       }
       stool.dispose();
+      hung?.removeFromParent();
+      for (const part of [pole, base]) part.geometry.dispose();
+      steel.dispose();
       key.dispose();
       board.dispose();
       edge.dispose();

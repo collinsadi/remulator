@@ -5,7 +5,6 @@ import {
   deviceById,
   emptyBrain,
   HEARD,
-  isWorn,
   landings,
   scalpRadiusOf,
   sizeFor,
@@ -250,17 +249,16 @@ export default function Workbench() {
   const lens = useMemo<Lens>(() => ({ device: deviceId, fit, room: night.room }), [deviceId, fit, night.room]);
   const comparable = deviceId !== REFERENCE_DEVICE;
   // From the moment it is fitted the band is on the sleeper's head, worn as it is set to be: its
-  // electrodes are drawn where the engine listens. A laboratory's cups are glued on, and are no band.
+  // electrodes are drawn where the engine listens. A laboratory's cups are glued on where it listens, and are no band.
   const headCm = profile.headCircumferenceCm;
   useEffect(() => {
     const device = deviceById(deviceId);
     const radius = scalpRadiusOf(headCm / 100);
-    const on = (phase === 'fitting' || phase === 'night') && isWorn(device);
-    wearBand(
-      on && device.electrode !== 'gel-cup'
-        ? { kind: device.electrode, fit, scalpRadius: radius, electrodes: landings(device, fit, radius) }
-        : null
-    );
+    const on = phase === 'fitting' || phase === 'night';
+    // A device that listens to the breath at the nose has a cannula there, and one that reads the blood's oxygen a clip on a finger.
+    const breath = device.channels.some(({ kind }) => kind === 'nasal-pressure' || kind === 'airflow');
+    const pulse = device.channels.some(({ kind }) => kind === 'oximetry');
+    wearBand(on ? { kind: device.electrode, fit, scalpRadius: radius, electrodes: landings(device, fit, radius), breath, pulse } : null);
   }, [phase, deviceId, fit, headCm]);
   // In the fitting room an expert has the laboratory's rows beside the band's from the first: the back of the head is
   // where closing the eyes shows. A beginner has the band's own, and the laboratory's once they are asked for.

@@ -44,9 +44,12 @@ import type { TierName } from './tiers';
 import { loadSleeper } from './sleeper';
 import type { Sleeper } from './sleeper';
 import { buildStudio } from './studio';
-import type { WornBand } from './band';
+import { buildHeadBox } from './lab';
+import type { HeadBox } from './lab';
+import { buildOximeter } from './oximeter';
+import type { Oximeter } from './oximeter';
 import { wearerOf } from './worn';
-import type { AskedBand, Touching, Wearer } from './worn';
+import type { AskedBand, Laid, Touching, Wearer } from './worn';
 
 /** The poster is this wide for its height. The camera is framed so a still of it fits any window. */
 export const POSTER_ASPECT = 2.4;
@@ -443,7 +446,30 @@ export async function createStage({
   // The band that is asked for, what puts it on the head of whoever is here, how it is laid there, and when it began to settle.
   let band: AskedBand | null = null;
   let wearer: { of: Sleeper; with: Wearer } | null = null;
-  let laid: WornBand | null = null;
+  let laid: Laid | null = null;
+  // The box a laboratory's leads go to, once one has been asked for: it hangs in whichever room the sleeper is in.
+  let headBox: HeadBox | null = null;
+  // The clip on a finger of whoever is here, for a kit that reads the blood's oxygen there.
+  let oximeter: { of: Sleeper; with: Oximeter } | null = null;
+  /** Hangs the box where the room has a place for it, with the bundle of leads from the head, or takes both away. */
+  function tether() {
+    const from = laid?.gathered && wearer ? laid.gathered : null;
+    if (!from || !wearer) {
+      headBox?.from(null);
+      studio.setStand(null);
+      bedroom?.hang(null);
+      return;
+    }
+    headBox ??= buildHeadBox();
+    if (room === 'bedroom') {
+      studio.setStand(null);
+      bedroom?.hang(headBox.group);
+    } else {
+      bedroom?.hang(null);
+      studio.setStand(headBox.group);
+    }
+    headBox.from(wearer.with.worn.group, from.at, from.out);
+  }
   let settling = 0;
   // How each electrode touches the head, as it was last said.
   let touching: Touching | null = null;
@@ -517,13 +543,22 @@ export async function createStage({
       wearer = null;
     }
     laid = null;
-    if (!band || !sleeper?.head) return;
+    if (oximeter && (oximeter.of !== sleeper || !band?.pulse)) {
+      oximeter.with.dispose();
+      oximeter = null;
+    }
+    if (band?.pulse && sleeper && !oximeter) {
+      const made = buildOximeter(sleeper.joints);
+      if (made) oximeter = { of: sleeper, with: made };
+    }
+    if (!band || !sleeper?.head) return tether();
     if (!wearer) {
       const made = wearerOf(sleeper.head, how.relief);
-      if (!made) return;
+      if (!made) return tether();
       wearer = { of: sleeper, with: made };
     }
     laid = wearer.with.put(band);
+    tether();
     wearer.with.worn.touch(touching);
     wearer.with.worn.fade(Math.max(through, inside));
     settling = fresh && !still() ? performance.now() : 0;
@@ -625,6 +660,8 @@ export async function createStage({
     if (bedroom) bedroom.group.visible = room === 'bedroom';
     studio.setSeat(room === 'studio' ? (told?.seat ?? null) : null, room === 'studio' ? sleeper?.stands() : undefined);
     scene.background = room === 'bedroom' && bedroom ? bedroom.background : studio.background;
+    // The box a laboratory's leads go to hangs in the room the sleeper is in.
+    tether();
     breath = breathTo;
     belly = bellyTo;
     sleeper?.setBreath(breath, belly);
@@ -668,6 +705,8 @@ export async function createStage({
   function draw(quick: boolean) {
     scene.updateMatrixWorld();
     sleeper?.beforeFrame();
+    headBox?.beforeFrame();
+    oximeter?.with.beforeFrame();
     renderer.render(scene, camera);
     frames += 1;
     for (const listener of listeners) listener(quick);
@@ -1124,6 +1163,9 @@ export async function createStage({
       cortex?.brain.dispose();
       studio.dispose();
       bedroom?.dispose();
+      headBox?.group.removeFromParent();
+      headBox?.dispose();
+      oximeter?.with.dispose();
       renderer.dispose();
     }
   };

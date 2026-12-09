@@ -43,6 +43,8 @@ const CEILING = 2.5;
 const WALLS = { right: -1.5, left: 2.9, head: -0.53, foot: 4.3 };
 /** The window: from where to where it reaches along the wall (Z) and up it (Y, from the mattress's top). */
 const WINDOW = { from: 0.55, to: 1.85, sill: 0.35, top: 1.75 };
+/** How far above the top of the mattress a thing hangs on the board at the bed's head: its middle. */
+const HUNG = 0.34;
 /** Where the lamp's bulb is: over the bedside table, beside the pillow. */
 const BULB: [number, number, number] = [-1.02, 0.36, -0.27];
 /** The lamp's light, and how strong its bulb is. */
@@ -91,6 +93,12 @@ export interface Bedroom {
   readonly exposure: number;
   /** Builds the bed's frame about a mattress, as a sleeper's bed has it. */
   setBed(mattress: THREE.Box3): void;
+  /**
+   * Hangs a thing on the board at the head of the bed, over the pillow, as a laboratory hangs the
+   * box its leads go to, or takes it down. The thing's own +Z is out from the board. It is hung
+   * once there is a bed.
+   */
+  hang(thing: THREE.Object3D | null): void;
   /** Lights the room: as the sky is, and with the bedside lamp so far on, from 0 to 1. */
   setLight(daylight: Daylight, lamp: number): void;
   dispose(): void;
@@ -449,12 +457,25 @@ export function buildBedroom(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine
   const toward = new THREE.Vector3();
   let exposure = 1;
   let frame: THREE.Mesh[] = [];
+  // What is hung on the board at the bed's head, where it hangs, and whether there is a bed yet to hang it over.
+  let hung: THREE.Object3D | null = null;
+  const hook = new THREE.Vector3();
+  let bedded = false;
 
   return {
     group,
     background,
     get exposure() {
       return exposure;
+    },
+    hang(thing) {
+      if (hung && hung !== thing) hung.removeFromParent();
+      hung = thing;
+      if (!thing) return;
+      thing.position.copy(hook);
+      thing.rotation.set(0, 0, 0);
+      thing.visible = bedded;
+      group.add(thing);
     },
     setBed(mattress) {
       for (const piece of frame) piece.removeFromParent();
@@ -466,6 +487,13 @@ export function buildBedroom(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine
       // A base no wider than the mattress, so that the duvet hangs clear of it, on four feet, and a board at the head.
       const base = 0.15;
       // The bed keeps the room's light off the floor under it and off the wall behind it.
+      // What is hung on the board at the head is on its face, so far above the mattress.
+      hook.set(middle.x, mattress.max.y + HUNG, mattress.min.z - 0.045 + 0.03 + 0.001);
+      bedded = true;
+      if (hung) {
+        hung.position.copy(hook);
+        hung.visible = true;
+      }
       bedMiddle.value.set(middle.x, (mattress.max.y + floorAt) / 2, middle.z - 0.04);
       bedHalf.value.set(size.x / 2, (mattress.max.y - floorAt) / 2, size.z / 2 + 0.04);
       frame = [
