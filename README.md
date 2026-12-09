@@ -73,17 +73,17 @@ empty, lit studio.
 - **Reached every way.** Every action is also reached by typing (Cmd-K) and the common ones by a key. A link carries a night to
   someone else, who sees the same one. The controls are glass over the scene. Anyone who asks their system for less transparency
   or more contrast, and any browser that cannot draw the glass, gets a plain look with controls of its own.
-- **A sleeper on a stage.** Two of the six are built so far: one of 31 and one of 74, whose skin shows its years. `tools/assets`
-  makes the head from a published model of the human head (GNM Head, from Google) and the body from MakeHuman's figure: the
-  mesh, the faces it can make, the joints, the skin, and 77 electrode sites measured over the head's own scalp from the nasion,
-  the inion and the ears, as a technician measures them with a tape. The site shows the sleeper in two rooms: sitting in a
-  fitting room while a band is fitted, and in bed for the night, in a room lit by the clock. The body is drawn from the engine's
-  record of it at the moment the traces show: the eyes under their lids, the breath in the chest and the abdomen, the face, a
-  turn in bed. A band is laid on the head by rule, where the engine listens, and each electrode is marked by how it touches. On
-  request the head is looked through, to the standard sites, or into, to the cortex as the engine models it: fifteen patches,
-  each tinted by what it is making at that moment. Hair is a crop that stands, or hair that hangs (locs, braids, hair worn
-  loose), worked out afresh as the head is held. None of it is a photograph yet: `docs/decisions.md` says of each part what is
-  not right.
+- **Six sleepers on a stage.** All six are built, from 24 years old to 74, with a crop, a shaved head, hair worn loose and locs;
+  skin shows its years. `tools/assets` makes the head from a published model of the human head (GNM Head, from Google) and the
+  body from MakeHuman's figure: the mesh, the faces it can make, the joints, the skin, and 77 electrode sites measured over the
+  head's own scalp from the nasion, the inion and the ears, as a technician measures them with a tape. The site shows the
+  sleeper in two rooms: sitting in a fitting room while a band is fitted, and in bed for the night, in a room lit by the clock.
+  The body is drawn from the engine's record of it at the moment the traces show: the eyes under their lids, the breath in the
+  chest and the abdomen, the face, a turn in bed. A band is laid on the head by rule, where the engine listens, and each
+  electrode is marked by how it touches. On request the head is looked through, to the standard sites, or into, to the cortex as
+  the engine models it: fifteen patches, each tinted by what it is making at that moment. Hair is a crop that stands, or hair
+  that hangs (locs, braids, hair worn loose), worked out afresh as the head is held. None of it is a photograph yet:
+  `docs/decisions.md` says of each part what is not right.
 
 ### Is it sleep?
 
