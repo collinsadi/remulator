@@ -581,6 +581,33 @@ try {
     await guide.getByRole('button', { name: 'Skip the guide' }).click();
     await guide.waitFor({ state: 'detached' });
     await page.getByRole('button', { name: 'Pause' }).click();
+    // The playhead is moved at once, and fast, through hours in which the sleeper lies one way and then another:
+    // when the stage has come to rest the sleeper lies as the engine has them at the moment the playhead stands at,
+    // whatever the stage was in the middle of when the jumps came.
+    {
+      const { configOf, firstSetup } = await import('../app/src/session/setup.ts');
+      const { createNight } = await import('@remulator/engine');
+      const night = createNight(configOf(firstSetup()));
+      // The first half hour after which the sleeper has lain two other ways and lies as at lights-out again.
+      const lay = night.body(0).position;
+      let [others, back] = [new Set(), 0];
+      for (let at = 300; at < night.duration && !back; at += 300) {
+        const lies = night.body(at).position;
+        if (lies !== lay) others.add(lies);
+        else if (others.size >= 2) back = at;
+      }
+      assert.ok(back > 0, 'the night has the sleeper turn twice and come back');
+      await page.locator('[data-transport] [role="slider"]').focus();
+      await page.keyboard.press('Home');
+      for (let jump = 0; jump < back / 300; jump += 1) await page.keyboard.press('Shift+ArrowRight');
+      const drawn = () => page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.framesDrawn);
+      for (let tries = 0, before = -1; tries < 40 && before !== (await drawn()); tries += 1) {
+        before = await drawn();
+        await page.waitForTimeout(500);
+      }
+      assert.equal((await stageInfo()).showing.pose, night.body(back).position, 'after the jumps the sleeper lies as the engine has them');
+      await page.keyboard.press('Home');
+    }
     // The guide gives the camera back: it looks at the whole bed again.
     await page.locator('[data-action="look"][data-looking="bed"]').waitFor({ timeout: 5_000 });
     const look = page.locator('[data-action="look"]');
