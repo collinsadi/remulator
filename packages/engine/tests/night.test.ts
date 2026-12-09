@@ -114,6 +114,12 @@ describe('a night', () => {
   });
 });
 
+/**
+ * A sound so loud that it wakes whoever hears it, in decibels: far over what any threshold of sleep
+ * comes to on its most deaf night. A sound of ordinary loudness wakes a sleeper some of the time.
+ */
+const SURE = 140;
+
 describe('a sound in the night', () => {
   const night = createNight(config);
   const light = settled(night, NREM, [0.3, 0.55]);
@@ -125,7 +131,7 @@ describe('a sound in the night', () => {
     expect(outcome(faint)).toBe(HEARD.nothing);
     expect(faint.timeline().stages).toEqual(night.timeline().stages);
 
-    const loud = night.branch(sound(light + 0.5, 100));
+    const loud = night.branch(sound(light + 0.5, SURE));
     expect(outcome(loud)).toBe(HEARD.awakening);
     expect(loud.score.drivers.hidden[light + 3]).toBe(WAKE);
     expect(night.score.drivers.hidden[light + 3]).toBe(NREM);
@@ -141,7 +147,7 @@ describe('a sound in the night', () => {
     for (let t = 3600; t < run.seconds - 600 && tried < 40; t += 61) {
       if (run.hidden[t] !== NREM || run.depth[t]! > 0.55 || run.depth[t]! < 0.25 || run.aroused[t]) continue;
       tried += 1;
-      const branch = night.branch(sound(t + 0.25, 38));
+      const branch = night.branch(sound(t + 0.25, 60));
       if (outcome(branch) !== HEARD.kComplex) continue;
       called += 1;
       const made = t + 0.25;
@@ -170,15 +176,20 @@ describe('a sound in the night', () => {
       let count = 0;
       let tried = 0;
       const run = night.score.drivers;
-      for (let t = 1800; t < run.seconds - 600 && tried < 30; t += 47) {
+      for (let t = 1800; t < run.seconds - 600 && tried < 150; t += 13) {
         if (run.hidden[t] !== NREM || run.depth[t]! < from[0] || run.depth[t]! > from[1] || run.aroused[t]) continue;
         tried += 1;
         const result = outcome(night.branch(sound(t + 0.5, loudnessDb)));
         if (result === HEARD.arousal || result === HEARD.awakening) count += 1;
       }
+      expect(tried).toBe(150);
       return count / tried;
     };
-    expect(woken([0.25, 0.45], 62)).toBeGreaterThan(woken([0.8, 1], 62) + 0.3);
+    // Deep sleep about halves the odds: a sound of 80 dB arouses most light sleepers and under half the deep ones.
+    const [lightly, deeply] = [woken([0.25, 0.45], 80), woken([0.8, 1], 80)];
+    expect(lightly).toBeGreaterThan(0.5);
+    expect(deeply).toBeLessThan(lightly - 0.08);
+    expect(deeply).toBeGreaterThan(0.2);
   });
 
   it('is only noted while the sleeper is awake', () => {
@@ -197,7 +208,7 @@ describe('a branch of a night', () => {
   ];
 
   it.each(moments)('leaves everything before the event as it was: %s', (_, at) => {
-    const branch = night.branch({ kind: 'sound', at, loudnessDb: 100 });
+    const branch = night.branch({ kind: 'sound', at, loudnessDb: SURE });
     const cut = Math.floor(at);
 
     // The score: every event that began before the event's own second, and every second and epoch before it.
@@ -247,7 +258,7 @@ describe('a branch of a night', () => {
     const sounds = (whole: EngineNight, from: number, to: number, every: number): void => {
       const { stages, reasons } = whole.score.labels;
       for (let at = from; at < to; at += every) {
-        const other = whole.branch({ kind: 'sound', at, loudnessDb: 100 }).score.labels;
+        const other = whole.branch({ kind: 'sound', at, loudnessDb: SURE }).score.labels;
         const epoch = Math.floor(at / 30);
         branches += 1;
         for (let e = 0; e < epoch; e += 1) {
@@ -268,7 +279,7 @@ describe('a branch of a night', () => {
   });
 
   it('comes out the same whichever order its events were added in, or all at once', () => {
-    const first: UserEvent = { kind: 'sound', at: moments[0]![1], loudnessDb: 100 };
+    const first: UserEvent = { kind: 'sound', at: moments[0]![1], loudnessDb: SURE };
     const second: UserEvent = { kind: 'awakening', at: moments[2]![1] + 900 };
     const third: UserEvent = { kind: 'sound', at: 20000.4, loudnessDb: 55 };
     const together = createNight({ ...config, events: [first, second, third].sort((a, b) => a.at - b.at) });

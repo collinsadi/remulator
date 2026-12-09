@@ -29,7 +29,7 @@ describe('every parameter', () => {
     // A row that is only planned is not named: the source says that no row holds it yet.
     const missing: string[] = [];
     for (const parameter of parameters) {
-      for (const [name] of parameter.source.citation.matchAll(/\b(?:night|lens|exports)\.[a-z0-9_.*]*[a-z0-9_*]/g)) {
+      for (const [name] of parameter.source.citation.matchAll(/\b(?:night|lens|exports|conditions)\.[a-z0-9_.*]*[a-z0-9_*]/g)) {
         const pattern = new RegExp(`^${name.replace(/[.]/g, '\\.').replace(/\*/g, '.*')}$`);
         if (!targets.some((id) => pattern.test(id))) missing.push(`${parameter.id}: ${name}`);
       }

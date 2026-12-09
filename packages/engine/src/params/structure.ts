@@ -368,29 +368,41 @@ export const awakening = group({
 });
 
 /** Body position. */
-const HEARING = unread(
-  'No single source. Arousal thresholds to sound in sleep are reported over a wide range: lowest in light sleep, highest in deep sleep, with REM between.',
-  'Not taken from a source that was read'
-);
-
+// How often a sound wakes or arouses a sleeper is measured in laboratories that play recorded traffic to
+// people asleep, one passing after another, and count what each did: Basner, Müller and Elmenhorst 2011
+// (Sleep 34(1):11-23), and Elmenhorst, Griefahn, Rolny and Basner 2019 (Int J Environ Res Public Health
+// 16(6):1073), which pools three such studies. What they found is in the rows named here. The numbers below
+// are this project's own: a threshold in decibels for each depth of sleep, and how much it varies from one
+// sound to the next, set so that sounds played to simulated nights do what those rows say.
+const HEARING = tuned('how often a sound of 45 to 75 dB wakes or arouses a sleeper, by the stage they are in (rows conditions.sound.*)');
 const EVOKED = unread(
   'Colrain 2005, "The K-complex: a 7-decade history", Sleep 28(2): 255-273',
   'Not read here. As reviews give it: the large negative wave of a K-complex called up by a sound peaks about 550 ms after the sound'
 );
 
-/** A sound in the night: what it takes to be heard through sleep. */
+/**
+ * A sound in the night: what it takes to be heard through sleep. A sound is one that lasts some
+ * seconds, as a car going by or a voice in the next room does, and its loudness is its loudest
+ * moment at the pillow.
+ */
 export const sound = group({
   thresholdLight: p(
     'sound.threshold_light',
-    45,
+    74,
     'dB',
-    'Loudness at which a sound is as likely as not to arouse a sleeper in the lightest NREM sleep.',
+    'Loudness at which a sound is as likely as not to arouse a sleeper in the lightest NREM sleep. Most sounds a bedroom hears are far under it, and now and then one of them arouses all the same: see the scatter.',
     HEARING
   ),
-  thresholdDeep: p('sound.threshold_deep', 75, 'dB', 'The same in the deepest NREM sleep.', HEARING),
-  thresholdRem: p('sound.threshold_rem', 58, 'dB', 'The same in REM.', HEARING),
-  scatter: p('sound.scatter', 7, 'dB', 'How much the threshold varies from one sound to the next.', HEARING),
-  awakenAbove: p('sound.awaken_above', 14, 'dB', 'How far over the threshold a sound has to be to wake the sleeper outright.', HEARING),
+  thresholdDeep: p('sound.threshold_deep', 83, 'dB', 'The same in the deepest NREM sleep.', HEARING),
+  thresholdRem: p('sound.threshold_rem', 79, 'dB', 'The same in REM.', HEARING),
+  scatter: p(
+    'sound.scatter',
+    17,
+    'dB',
+    'How much the threshold varies from one sound to the next. It is wide: the same sound that is slept through nine times arouses the tenth.',
+    HEARING
+  ),
+  awakenAbove: p('sound.awaken_above', 6, 'dB', 'How far over the threshold a sound has to be to wake the sleeper outright.', HEARING),
   kComplexBelow: p(
     'sound.k_complex_below',
     22,
@@ -398,8 +410,8 @@ export const sound = group({
     'How far under the threshold a sound can be and still call up a K-complex in light NREM sleep.',
     HEARING
   ),
-  habituation: p('sound.habituation', 8, 'dB', 'How much a sound is dulled by another just before it.', HEARING),
-  habituationSeconds: p('sound.habituation_seconds', 90, 's', 'How long that dulling takes to fade.', HEARING),
+  habituation: p('sound.habituation', 6, 'dB', 'How much a sound is dulled by another not long before it.', HEARING),
+  habituationSeconds: p('sound.habituation_seconds', 600, 's', 'How long that dulling takes to fade.', HEARING),
   delay: range('sound.delay', 0.35, 0.9, 's', 'Time from a sound to the start of an arousal or an awakening it brings.', HEARING),
   kComplexDelay: range(
     'sound.k_complex_delay',
