@@ -2135,7 +2135,7 @@ try {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  await step('Each of the six sleepers lies in the bed when chosen, with their own hair', async () => {
+  await step('Each of the six sleepers lies in the bed when chosen, with their own hair, and every band fits them', async () => {
     const cast = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
     cast.on('console', (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`));
     cast.on('pageerror', (error) => problems.push(String(error)));
@@ -2181,6 +2181,29 @@ try {
         await cast.waitForTimeout(1200);
         await cast.screenshot({ path: `${shots}/cast-${id}.png` });
       }
+      // Every band there is to wear is put on this head in turn: each is made for its kind of electrode, has a
+      // place for every electrode the engine listens at, and lies clear of the skin.
+      await cast.getByRole('button', { name: 'Band', exact: true }).click();
+      const bands = cast.getByRole('dialog', { name: 'Band' });
+      for (const [device, kind, places] of [
+        ['frontal-2', 'hydrogel', 3],
+        ['dry-headband', 'dry-pins', 4],
+        ['saline-14', 'saline-felt', 15],
+        ['forehead-4', 'dry-fabric', 5]
+      ]) {
+        await bands.locator(`[data-device="${device}"]`).click();
+        await cast.waitForFunction(
+          (made) => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.band?.kind === made,
+          kind,
+          { timeout: 15_000 }
+        );
+        const worn = (await cast.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing)).band;
+        assert.equal(worn.electrodes.length, places, `${id} in ${device}: a place for every electrode`);
+        assert.ok(worn.clearance > 0 && worn.clearance < 0.004, `${id} in ${device}: clear of the head by ${worn.clearance}`);
+        for (const { place, at } of worn.electrodes) assert.ok(at.every(Number.isFinite), `${id} in ${device}: ${place} is somewhere`);
+      }
+      await cast.keyboard.press('Escape');
+      await cast.getByRole('dialog').waitFor({ state: 'detached' });
     }
     await cast.context().close();
   });
