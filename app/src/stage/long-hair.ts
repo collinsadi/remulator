@@ -20,6 +20,7 @@ import {
   float,
   floor,
   fract,
+  fwidth,
   hash,
   int,
   ivec2,
@@ -42,7 +43,7 @@ import {
   vec4
 } from 'three/tsl';
 import type { Crop, Hair, Pressed } from './hair';
-import { LONGEST } from './hair';
+import { LONGEST, lightness } from './hair';
 import { hangAll, locksOf, numbers, rootsOn } from './hanging';
 import type { Among, Fall } from './hanging';
 import { headMap } from './headmap';
@@ -100,6 +101,14 @@ const UNDER = { wide: 0.65, tip: 1.15, tone: 0.62, from: 0.4, to: 0.95, frays: 9
 const SPREADS = 1.9;
 /** How much of the shine a smooth thing of its dullness would have a loc keeps. */
 const MATTED_SHINE = 0.15;
+/**
+ * How locs differ. One is thicker or thinner than the rule by so much of itself, and thinner at
+ * its tip by so much. Its strands are from so much darker to so much lighter than the hair's
+ * colour, and wind round it so far in a metre of it, in radians. One loc is from so much darker to
+ * so much lighter than the next, and hair that is as grey as hair gets is so much darker at a
+ * loc's tip than at its root.
+ */
+export const LOC = { varies: 0.2, tapers: 0.22, strands: [0.5, 1.5], winds: 45, tones: [0.8, 1.15], wasDarker: 0.4 } as const;
 /** How many points a lock has for each metre of it, and the fewest and most it has. */
 const POINTS = { each: 0.011, fewest: 6, most: 34 };
 
@@ -548,14 +557,19 @@ export function longOn(
 
     // How far along the rope a point is, in metres, and how thick the rope is there: uneven along its length, and drawn in at its tip.
     const run = along.max(0).mul(long.length);
-    const lumps = long.kind === 'matted' ? 0.4 : 0.1;
+    const matted = long.kind === 'matted';
+    const lumps = matted ? 0.4 : 0.1;
+    // No two locs are of one thickness, and a loc is thinner toward its tip, where it is oldest and most worn. Braids are plaited alike.
+    const itsOwn = matted ? mix(float(1 - LOC.varies), float(1 + LOC.varies), hash(own.mul(977).add(3))) : float(1);
     const thick = float(long.fall.thick)
+      .mul(itsOwn)
       .mul(
         mx_noise_float(vec3(run.mul(55), own.mul(37), 0.5))
           .mul(lumps)
           .add(1)
       )
-      .mul(float(1).sub(smoothstep(0.94, 1, along).mul(long.kind === 'matted' ? 0.45 : 0.7)));
+      .mul(float(1).sub(smoothstep(0.12, 1, along).mul(matted ? LOC.tapers : 0)))
+      .mul(float(1).sub(smoothstep(0.94, 1, along).mul(matted ? 0.45 : 0.7)));
     // Pressed under what is worn over it, a rope is flatter, and no wider.
     const ring = line.off.mul(round.x.mul(round.w).mul(kept)).add(aside.mul(round.y.mul(round.z)));
     // Behind its root the foot lies back along the way the rope sets out.
@@ -592,8 +606,30 @@ export function longOn(
       const fine = mx_noise_float(vec3(round.x.mul(2.6), round.y.mul(2.6), run.mul(900)));
       const coarse = mx_noise_float(vec3(round.x.mul(1.4).add(own.mul(17)), round.y.mul(1.4), run.mul(190)));
       material.normalNode = raised(out, fine.mul(0.00028).add(coarse.mul(0.0007)));
+      // The hairs matted into a loc are not of one colour, and least of all in hair that is going grey: there are
+      // strands of the darker and of the lighter down its length. One loc is darker than the next. And hair that
+      // has gone grey was darker when its tips grew.
+      // A strand winds round its loc as it goes down it, and is as wide on a loc's broad foot as along its length.
+      const turn = run.mul(LOC.winds);
+      const [wide, deep] = [round.x.mul(round.z), round.y.mul(round.w)];
+      const about = vec3(wide.mul(cos(turn)).sub(deep.mul(sin(turn))), wide.mul(sin(turn)).add(deep.mul(cos(turn))), run);
+      // Strands finer than the picture can show are left out by degrees: the loc is then of its one colour.
+      const seen = (place: THREE.Node<'vec3'>): THREE.Node<'float'> => float(1).sub(fwidth(place).length().mul(0.9)).clamp(0, 1);
+      const [clumps, hairs] = [
+        about.mul(vec3(4.5, 4.5, 70)).add(vec3(own.mul(31), 0, 0)),
+        about.mul(vec3(12, 12, 170)).add(vec3(0, own.mul(13), 0))
+      ];
+      const strands = mx_noise_float(clumps)
+        .mul(seen(clumps))
+        .add(mx_noise_float(hairs).mul(0.6).mul(seen(hairs)));
+      const strand = mix(float(LOC.strands[0]), float(LOC.strands[1]), smoothstep(-0.5, 0.6, strands));
+      const loc = mix(float(LOC.tones[0]), float(LOC.tones[1]), hash(own.mul(613).add(7)));
+      const grown = float(1).sub(smoothstep(0.3, 1, along).mul(LOC.wasDarker * Math.min(1, 4 * lightness(colour))));
       material.colorNode = tone
         .mul(coarse.mul(0.25).add(1))
+        .mul(strand)
+        .mul(loc)
+        .mul(grown)
         .add(0.012)
         .mul(mix(float(0.55), float(1), smoothstep(0, 0.1, along)));
     } else {

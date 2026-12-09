@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LONGEST, cropOf, type Hair } from '../src/stage/hair.ts';
-import { longOf } from '../src/stage/long-hair.ts';
+import { LOC, longOf } from '../src/stage/long-hair.ts';
 
 const coily: Hair = { type: 'coily', style: 'locs', density: 0.8, lengthCm: 30 };
 
@@ -82,5 +82,24 @@ describe('how hair worn long is drawn', () => {
       expect(full.shade).toBeGreaterThan(0.1);
       expect(thin.shade).toBeLessThan(1);
     }
+  });
+
+  it('gives each loc a thickness and a tone about the rule, and strands of the darker and the lighter', () => {
+    // The thinnest loc, at its tip, is still a loc: more than half the rule's thickness.
+    expect((1 - LOC.varies) * (1 - LOC.tapers)).toBeGreaterThan(0.5);
+    expect(1 + LOC.varies).toBeLessThan(1.5);
+    // Strands and locs are to either side of the hair's own colour, and no strand is black.
+    for (const [darker, lighter] of [LOC.strands, LOC.tones]) {
+      expect(darker).toBeLessThan(1);
+      expect(lighter).toBeGreaterThan(1);
+      expect(darker).toBeGreaterThan(0.3);
+    }
+    // A strand goes round its loc a few times in the length of it, and not so often as to be rings.
+    const turns = (LOC.winds * 0.35) / (2 * Math.PI);
+    expect(turns).toBeGreaterThan(1);
+    expect(turns).toBeLessThan(6);
+    // Grey hair's tips are darker and not black.
+    expect(LOC.wasDarker).toBeGreaterThan(0);
+    expect(LOC.wasDarker).toBeLessThan(0.6);
   });
 });
