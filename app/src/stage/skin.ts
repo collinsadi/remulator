@@ -74,6 +74,8 @@ const THROUGH = [0.85, 0.2, 0.1] as const;
 const THROUGH_MOST = 0.2;
 /** How many times what skin reflects it lets through, up to all of it: skin that reflects a quarter of the light is fair enough to let all of it through. */
 const THROUGH_FAIR = 4;
+/** The most of what could come through that the fairest skin lets through. */
+const THROUGH_FAIREST = 0.3;
 
 /**
  * The way a surface faces once a relief is laid on it: `height` is how far the relief stands
@@ -179,7 +181,8 @@ export function skinOf(
   // know what else stands between the lamp and the skin, so thicker flesh is given none of it.
   const thinness = thin ? smoothstep(THIN_FROM, THIN_TO, float(1).sub(texture(thin, uv()).r)) : float(0);
   // What comes through has passed the skin's pigment twice: dark skin lets less of it through than fair.
-  const fair = from.map ? luminance(texture(from.map, uv()).rgb).mul(THROUGH_FAIR).clamp(0.12, 1) : float(1);
+  // (No more than so much of it, however fair: an ear with a lamp behind it is red at its rim, and is not a lantern.)
+  const fair = from.map ? luminance(texture(from.map, uv()).rgb).mul(THROUGH_FAIR).clamp(0.12, THROUGH_FAIREST) : float(THROUGH_FAIREST);
   // A tier that leaves it out lets nothing through: an ear with a lamp behind it is dark.
   material.thicknessColorNode = tier.through
     ? vec3(...THROUGH)
