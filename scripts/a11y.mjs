@@ -129,8 +129,14 @@ async function everyScreen(page, label) {
   await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
   await check(page, at('who sleeps'));
   await page.locator('button[data-sleeper="sam"]').click();
+  await page.locator('[data-go-on]').click();
   await page.locator('[data-first-night="band"]').waitFor();
   await check(page, at('the band to put on'));
+  // The way back at the head of the step leads to the choosing, with whoever was chosen still chosen.
+  await page.getByRole('button', { name: 'Back to choosing who sleeps' }).click();
+  await page.locator('[data-first-night="sleeper"] button[data-sleeper="sam"][aria-checked="true"]').waitFor();
+  await page.locator('[data-go-on]').click();
+  await page.locator('[data-first-night="band"]').waitFor();
   await page.getByRole('button', { name: 'Fit the band' }).click();
   await page.locator('[data-first-night="checks"]').waitFor({ timeout: 30_000 });
   await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
@@ -345,12 +351,21 @@ try {
     await check(page, 'the engine stopped');
     await context.close();
   }
-  // A first visit by someone who reads sleep recordings: the workbench at once, with nothing to step through.
+  // A first visit by someone who reads sleep recordings: the same steps, the laboratory's rows beside the band's in
+  // the fitting room, and a night that is not guided.
   {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
     await page.goto(studio);
     await page.locator('[data-first-night="level"] button[data-level="expert"]').click({ timeout: 30_000 });
+    await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
+    await page.locator('[data-go-on]').click();
+    await page.getByRole('button', { name: 'Fit the band' }).click();
+    await page.locator('[data-first-night="checks"]').waitFor({ timeout: 30_000 });
+    await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await check(page, 'an expert’s fitting room');
+    await page.getByRole('slider', { name: 'Slide to say good night' }).focus();
+    await page.keyboard.press('End');
     await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 30_000 });
     await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
     await check(page, 'an expert’s first screen');
@@ -392,15 +407,32 @@ try {
   await page.keyboard.press('Enter');
   await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
 
-  // The six sleepers are one stop for the Tab key, and the arrows go from one to the next.
-  await tabTo('button[data-sleeper]');
-  assert.ok(await focusShows(), 'what has the focus is outlined');
+  // The six sleepers are one stop for the Tab key: the keys are at the one who is chosen as the step comes. The arrows
+  // go from one to the next without choosing them, and Enter chooses.
+  assert.ok(
+    await page.evaluate(() => document.activeElement?.matches('button[data-sleeper="sam"][aria-checked="true"]') ?? false),
+    'the keys are at the sleeper who is chosen'
+  );
   await page.keyboard.press('ArrowRight');
   assert.ok(
-    await page.evaluate(() => document.activeElement?.matches('button[data-sleeper="sam"]') ?? false),
-    'the arrows move through the sleepers'
+    await page.evaluate(() => document.activeElement?.matches('button[data-sleeper][aria-checked="false"]') ?? false),
+    'the arrows move through the sleepers, and choose none'
   );
   assert.ok(await focusShows(), 'what has the focus is outlined');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.evaluate(() => document.activeElement?.matches('button[data-sleeper="sam"][aria-checked="true"]') ?? false));
+  // The way on is the next stop, and the band's step has the way back one stop before its heading.
+  await tabTo('[data-go-on]');
+  assert.ok(await focusShows(), 'what has the focus is outlined');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-first-night="band"]').waitFor();
+  await page.keyboard.press('Shift+Tab');
+  assert.ok(await page.evaluate(() => document.activeElement?.matches('[data-first-night="band"] button[data-back]') ?? false));
+  assert.ok(await focusShows(), 'what has the focus is outlined');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-first-night="sleeper"]').waitFor();
+  await tabTo('[data-go-on]');
   await page.keyboard.press('Enter');
   await page.locator('[data-first-night="band"]').waitFor();
   await tabTo('[data-first-night="band"] button', 'Fit the band');

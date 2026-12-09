@@ -69,6 +69,9 @@ async function visitor(options, level = 'beginner') {
     try {
       localStorage.setItem('remulator:level', level);
       if (level === 'beginner') localStorage.setItem('remulator:single-keys', 'on');
+      // Whoever comes for the first time chooses who sleeps, at either level. An expert's page of a step is opened by
+      // someone who has been here before, and is shown the night at once.
+      if (level === 'expert') localStorage.setItem('remulator:visited', 'yes');
     } catch {
       // A page that keeps nothing asks its question: no step opens one.
     }
@@ -256,10 +259,113 @@ try {
     await page.locator('[data-first-night="sleeper"]').waitFor();
   });
 
-  await step('A first visit picks a sleeper, who sits in the fitting room', async () => {
-    await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
+  await step('A first visit picks a sleeper, who is seated to be seen, and goes on to the band and back', async () => {
+    const picker = page.locator('[data-first-night="sleeper"]');
+    await picker.waitFor({ timeout: 30_000 });
     if (shots) await page.screenshot({ path: `${shots}/first-sleeper.png` });
-    await page.locator('button[data-sleeper="sam"]').click();
+    const stageOf = () => page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.sleeper);
+    /** Who a sleeper's file is of, by the folder it is in. */
+    const who = (address) => /\/sleepers\/([a-z]+)\//.exec(address ?? '')?.[1] ?? null;
+    const seats = (id) =>
+      page.waitForFunction(
+        (wanted) =>
+          (document.querySelector('[data-stage] canvas[data-own-context]')?.stage?.showing.sleeper ?? '').includes(`/sleepers/${wanted}/`),
+        id,
+        { timeout: 60_000 }
+      );
+    const card = (id) => picker.locator(`button[data-sleeper="${id}"]`);
+    const goOn = picker.locator('[data-go-on]');
+    // The one who sits in the room is the one who is chosen, and the way on names them.
+    await seats('sam');
+    assert.equal(await card('sam').getAttribute('aria-checked'), 'true');
+    assert.equal(await goOn.textContent(), 'Go on with Sam');
+    await atRest();
+    const first = await page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.held);
+
+    // Another is chosen while their largest file is held back: the card is theirs at once and the way on names them,
+    // the line over the scene says that the scene is coming, and the one who sat there sits there still.
+    let back = true;
+    const files = /\/pack\/sleepers\/(maya|noa|leo|kai)\/sleeper\.bin$/;
+    const slowly = async (route) => {
+      while (back) await new Promise((resolve) => setTimeout(resolve, 100));
+      await route.continue().catch(() => undefined);
+    };
+    await page.route(files, slowly);
+    // Who the room holds is noted whenever it changes: of several asked for, only the last is to be seated.
+    await page.evaluate(() => {
+      const stage = document.querySelector('[data-stage] canvas[data-own-context]').stage;
+      window.seatedSince = [stage.showing.sleeper];
+      window.seatedWatch = setInterval(() => {
+        const now = stage.showing.sleeper;
+        if (now !== window.seatedSince.at(-1)) window.seatedSince.push(now);
+      }, 20);
+    });
+    await card('maya').click();
+    assert.equal(await card('maya').getAttribute('aria-checked'), 'true');
+    assert.equal(await card('sam').getAttribute('aria-checked'), 'false');
+    assert.equal(await goOn.textContent(), 'Go on with Maya');
+    const line = page.locator('[data-waiting="scene"]');
+    await line.getByRole('progressbar', { name: 'Loading the 3D scene' }).waitFor({ timeout: 30_000 });
+    assert.equal(who(await stageOf()), 'sam');
+    if (shots) await page.screenshot({ path: `${shots}/first-sleeper-coming.png` });
+    // Three more, one straight after another: each gives up the one before it.
+    for (const id of ['noa', 'leo', 'kai']) await card(id).click();
+    assert.equal(await goOn.textContent(), 'Go on with Kai');
+    assert.equal(who(await stageOf()), 'sam');
+    back = false;
+    await seats('kai');
+    await line.waitFor({ state: 'detached', timeout: 30_000 });
+    await page.unroute(files, slowly);
+    const since = await page.evaluate(() => {
+      clearInterval(window.seatedWatch);
+      return window.seatedSince;
+    });
+    assert.deepEqual(since.map(who), ['sam', 'kai'], `the room held, in turn: ${since.map(who).join(', ')}`);
+    if (shots) {
+      await page.waitForTimeout(800);
+      await page.screenshot({ path: `${shots}/first-sleeper-chosen.png` });
+    }
+
+    // The first is chosen again and comes back. All that was made of the one they replace is let go: the scene
+    // holds no more on the graphics card than it held of the first when they first sat there.
+    await card('sam').click();
+    await seats('sam');
+    await atRest();
+    const again = await page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.held);
+    assert.ok(
+      again.shapes <= first.shapes && again.pictures <= first.pictures && again.bytes <= first.bytes * 1.02,
+      `the scene held ${JSON.stringify(first)} and now holds ${JSON.stringify(again)}`
+    );
+    process.stdout.write(`(${(first.bytes / 1e6).toFixed(0)} MB held, ${(again.bytes / 1e6).toFixed(0)} MB after two changes) `);
+
+    // On with the first: the band's step names them, is said as it comes, and has a way back at its head.
+    await goOn.click();
+    const band = page.locator('[data-first-night="band"]');
+    await band.waitFor();
+    assert.equal(await band.locator('h2').textContent(), 'Put a band on Sam');
+    assert.equal(await band.locator('h2').evaluate((heading) => heading === document.activeElement), true);
+    const way = band.getByRole('button', { name: 'Back to choosing who sleeps' });
+    const box = await way.boundingBox();
+    assert.ok(box.width >= 44 && box.height >= 44, `the way back is ${box.width} by ${box.height}`);
+    // By the keys: the way back is one step before the heading, and Enter takes it.
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await way.evaluate((button) => button === document.activeElement), true);
+    await page.keyboard.press('Enter');
+    await picker.waitFor();
+    // Whoever was chosen is chosen still, and the keys are at their card.
+    assert.equal(await card('sam').getAttribute('aria-checked'), 'true');
+    assert.equal(await card('sam').evaluate((button) => button === document.activeElement), true);
+    assert.equal(who(await stageOf()), 'sam');
+    // Among the six the arrows only move: nobody is fetched for being passed over. Space or Enter chooses.
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await card('sam').getAttribute('aria-checked'), 'true');
+    assert.equal(await card('sam').evaluate((button) => button === document.activeElement), false);
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await card('sam').evaluate((button) => button === document.activeElement), true);
+    // On again, by the keys: the way on is the next stop.
+    await page.keyboard.press('Tab');
+    assert.equal(await goOn.evaluate((button) => button === document.activeElement), true);
+    await page.keyboard.press('Enter');
     await page.locator('[data-workbench][data-phase="band"]').waitFor();
     if (shots) await page.screenshot({ path: `${shots}/first-band.png` });
     const { showing } = await stageInfo();
@@ -1632,6 +1738,7 @@ try {
     await waited.goto(studio);
     await waited.locator('[data-stage="live"]').waitFor({ timeout: 120_000 });
     await waited.locator('button[data-sleeper="sam"]').click();
+    await waited.locator('[data-go-on]').click();
     await waited.getByRole('button', { name: 'Fit the band' }).click();
     // The fitting room is waiting for its night: the outline of the traces is there, and the stage says why.
     await waited.locator('[data-skeleton]').waitFor({ timeout: 30_000 });
@@ -1696,6 +1803,7 @@ try {
     // Before a sleeper is chosen there is no head to look into, and no button for it.
     assert.equal(await looked.getByRole('button', { name: 'See inside the head' }).count(), 0);
     await looked.locator('button[data-sleeper="sam"]').click();
+    await looked.locator('[data-go-on]').click();
     await looked.getByRole('button', { name: 'Fit the band' }).click();
     await looked.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
     const button = looked.getByRole('button', { name: 'See inside the head' });
@@ -1788,6 +1896,7 @@ try {
     await worn.goto(studio);
     await worn.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
     await worn.locator('button[data-sleeper="sam"]').click();
+    await worn.locator('[data-go-on]').click();
     await worn.getByRole('button', { name: 'Fit the band' }).click();
     await worn.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
     // As the sleeper comes, their hair is a crop.
@@ -1853,6 +1962,7 @@ try {
     await framed.goto(studio);
     await framed.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
     await framed.locator('button[data-sleeper="sam"]').click();
+    await framed.locator('[data-go-on]').click();
     await framed.getByRole('button', { name: 'Fit the band' }).click();
     await framed.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
     await framed.getByRole('slider', { name: 'Slide to say good night' }).focus();
@@ -1932,6 +2042,7 @@ try {
     await chosen.goto(studio);
     await chosen.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
     await chosen.locator('button[data-sleeper="sam"]').click();
+    await chosen.locator('[data-go-on]').click();
     const drawn = () =>
       chosen.evaluate(() => {
         const { tier, showing } = document.querySelector('[data-stage] canvas[data-own-context]').stage;
@@ -2070,15 +2181,24 @@ try {
     // Nothing is kept, the answer to the first question among it: it is asked, and the answer holds for the visit.
     await forgetful.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
     await forgetful.locator('button[data-level="expert"]').click();
+    // The steps are the same at either level: who sleeps, the band, the fitting room, good night.
+    await forgetful.locator('[data-first-night="sleeper"] [data-go-on]').click();
+    await forgetful.getByRole('button', { name: 'Fit the band' }).click();
+    await forgetful.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await forgetful.getByRole('slider', { name: 'Slide to say good night' }).focus();
+    await forgetful.keyboard.press('End');
     await forgetful.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 30_000 });
+    // An expert's night is not guided.
+    assert.equal(await forgetful.locator('[data-first-night], [data-guide]').count(), 0);
     await forgetful.reload();
     await forgetful.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
     await forgetful.locator('button[data-level="beginner"]').click();
     await forgetful.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
-    // The steps are a beginner's: whoever says, before anyone is chosen, that they read sleep recordings after all is shown the workbench.
+    // Whoever says, while choosing, that they read sleep recordings after all goes on choosing: the level says what
+    // is shown first, and nothing of where a first visit is.
     await search('Level: Expert', forgetful);
-    await forgetful.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 30_000 });
-    assert.equal(await forgetful.locator('[data-first-night]').count(), 0);
+    await forgetful.locator('[data-first-night="sleeper"]').waitFor();
+    assert.equal(await forgetful.locator('[data-deck]').count(), 0);
     await forgetful.getByRole('button', { name: 'Settings' }).click();
     await forgetful.locator('[data-note="storage"]').waitFor();
     await picture(forgetful, 'nothing-kept');
@@ -2292,6 +2412,7 @@ try {
     await sized.goto(studio);
     await sized.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
     await sized.locator('button[data-sleeper="sam"]').click();
+    await sized.locator('[data-go-on]').click();
     await sized.getByRole('button', { name: 'Fit the band' }).click();
     await sized.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
     /** Where the head and shoulders are, what is over them, and what the page gives the traces: once the camera has come to rest. */
@@ -2406,7 +2527,7 @@ try {
     await sized.context().close();
   });
 
-  await step('Someone who reads sleep recordings is shown the workbench at once, and the fitting room when they ask', async () => {
+  await step('Someone who reads sleep recordings takes the same steps, and their night is not guided', async () => {
     const theirs = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
     theirs.on(
       'console',
@@ -2419,11 +2540,51 @@ try {
     await theirs.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
     await theirs.locator('button[data-level="expert"]').click();
 
-    // No steps and no guide: Sam, the forehead band, the ordinary night at lights-out, at rest.
+    // Who sleeps is chosen at either level: the first step, with nothing of a night yet, and the first of the six chosen.
+    const picker = theirs.locator('[data-first-night="sleeper"]');
+    await picker.waitFor({ timeout: 30_000 });
+    assert.equal(await theirs.locator('[data-deck]').count(), 0);
+    assert.equal(await picker.locator('button[data-sleeper="sam"]').getAttribute('aria-checked'), 'true');
+    // Another is chosen, and is seated to be seen before the visitor goes on.
+    await picker.locator('button[data-sleeper="maya"]').click();
+    assert.equal(await picker.locator('[data-go-on]').textContent(), 'Go on with Maya');
+    await theirs.waitForFunction(
+      () => (document.querySelector('[data-stage] canvas[data-own-context]')?.stage?.showing.sleeper ?? '').includes('/sleepers/maya/'),
+      null,
+      { timeout: 60_000 }
+    );
+    assert.equal((await showing()).room, 'studio');
+    if (shots) {
+      await theirs.waitForTimeout(800);
+      await theirs.screenshot({ path: `${shots}/expert-sleeper.png` });
+    }
+    await picker.locator('[data-go-on]').click();
+
+    // The band's step, with the way back to the choosing, and the fitting room: the steps are the same at either
+    // level. In an expert's fitting room the laboratory's rows are beside the band's from the first.
+    const bandStep = theirs.locator('[data-first-night="band"]');
+    await bandStep.waitFor();
+    assert.equal(await bandStep.locator('h2').textContent(), 'Put a band on Maya');
+    await bandStep.getByRole('button', { name: 'Back to choosing who sleeps' }).click();
+    await picker.waitFor();
+    assert.equal(await picker.locator('button[data-sleeper="maya"]').getAttribute('aria-checked'), 'true');
+    await picker.locator('[data-go-on]').click();
+    await bandStep.getByRole('button', { name: 'Fit the band' }).click();
+    await theirs.locator('[data-workbench][data-phase="fitting"]').waitFor();
+    await theirs.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    assert.match(await rows(), /Under them for comparison, 6 channels of a sleep laborator/);
+    if (shots) {
+      await theirs.waitForTimeout(1500);
+      await theirs.screenshot({ path: `${shots}/expert-first-fitting.png` });
+    }
+    await theirs.getByRole('slider', { name: 'Slide to say good night' }).focus();
+    await theirs.keyboard.press('End');
+
+    // Good night, and no guide: the one they chose, the forehead band, the ordinary night at lights-out, at rest.
     const bench = theirs.locator('[data-workbench][data-phase="night"]');
     await bench.waitFor({ timeout: 30_000 });
     await theirs.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
-    assert.equal(await bench.getAttribute('data-sleeper'), 'sam');
+    assert.equal(await bench.getAttribute('data-sleeper'), 'maya');
     assert.equal(await bench.getAttribute('data-device'), 'forehead-4');
     assert.equal(await theirs.locator('[data-first-night], [data-guide]').count(), 0);
     const slider = theirs.locator('[data-transport] [role="slider"]');
@@ -2494,7 +2655,7 @@ try {
     // The sitter does what is asked, as on a first visit.
     await theirs.getByRole('button', { name: 'Close your eyes' }).click();
     await theirs.locator('[data-last-asked]').waitFor();
-    assert.match(await theirs.locator('[data-last-asked]').textContent(), /Sam closed their eyes\./);
+    assert.match(await theirs.locator('[data-last-asked]').textContent(), /Maya closed their eyes\./);
     if (shots) {
       await theirs.waitForTimeout(2500);
       await theirs.screenshot({ path: `${shots}/expert-fitting.png` });
