@@ -3117,3 +3117,56 @@ A test that fails for those is taken again without a thought, and then catches n
 **Also considered.** Summing only the signals: they are the night as it is recorded, and half a minute of
 them cannot say that the fifth hour changed. Summing every column that is there, and taking the sums again
 whenever one is added: see above.
+
+## Breathing that stops is an event of the night, written into its breaths
+
+9 December 2026
+
+**Decided.** An apnea or a hypopnea is made where arousals are made, in the slow drivers of the night, and everything
+that shows of it follows from the breaths it is written into.
+
+- **A rate, which is nothing in a healthy sleeper.** In each second of sleep an event may begin: a throat that closes
+  or narrows, or an effort to breathe that stops or wanes. Each has its rate, and both are zero as registered. Events
+  come more often on the back, less often in the deepest sleep; a closing throat more often in REM sleep, an effort that
+  stops less often there. How long an event is to last is settled when it begins. It ends when that time is up, with an
+  arousal of its own a little over half the time, or at once when anything else arouses the sleeper.
+- **Written into the breaths.** A breath says how hard the body works at it, how much of that work moves air, how far
+  the chest goes out as the belly does, and how loud it is. In an obstructive apnea the work grows breath by breath,
+  none of it moves air, and the chest is drawn in as the belly goes out; in a central one there is next to no work; a
+  hypopnea lets a part of the air through, noisily. The airflow sensors, the two belts, the microphone and the body
+  that is drawn read the breaths and nothing else.
+- **The oxygen and the heart follow.** The oxygen at the lungs begins to fall once air has been short for some
+  seconds, falls for as long as it is short, and comes back within a few full breaths. A fingertip reads what left the
+  lungs 18.5 s earlier (Kwon and others 2014), so its lowest point comes after the event is over. The heart slows
+  through an event and quickens when air moves again, by what Jordan and others (2011) measured.
+- **A condition is two lines.** Obstructive sleep apnea raises the rate at which the throat closes, and makes the
+  sleeper snore; central sleep apnea raises the rate at which the effort stops. The events come as the square of the
+  severity, so that a third of the way is mild, two thirds moderate and all of it severe, by the index a scorer counts.
+- **The mask is a switch on the timeline.** A mask with air under pressure is put on or taken off at a moment of the
+  night, like any other event a visitor adds, and is a change of parameters from that second on: the throat is held
+  open and does not snore, and the effort to breathe stops about half as often in severe central sleep apnea (Bradley
+  and others 2005). An event of a closed throat that is under way ends in that second. Nothing before the switch
+  changes.
+- **What is listed is what a scorer would count.** Among a night's events an apnea or a hypopnea runs from the first
+  breath that is short of air to the first that is not, and is listed if it lasted ten seconds and, for a hypopnea,
+  ended with an arousal or took three percent off the oxygen. An event that was cut short before that, or a shallow
+  stretch that did neither, happened and is not counted, as on a real recording.
+
+**Why.** The engine's rules decide the form. Nothing may look ahead: so the length of an event is fixed when it
+begins and only ever cut short, a breath is settled when it starts, and the oxygen answers late by its nature. A
+condition may only change parameters: so there is one rate to raise. And the labels must be what a scorer measures on
+the trace, which is why the listed event is the one the breaths show and the count is the rule's.
+
+**What it does not do.** The breathing between central events does not wax and wane as in Cheyne–Stokes breathing:
+the events come and go abruptly, as in central sleep apnea without heart failure. Under the mask a sleeper with
+obstructive sleep apnea has no events at all, where people keep a few. The oxygen between events is a healthy
+sleeper's. Effort-related arousals and the flattened flow of a narrowed throat are not made. Several numbers (how
+much effort grows, how far the chest is drawn in, how fast the oxygen falls in a person) are set by eye or by tuning
+and say so in the list of parameters.
+
+**Also considered.** A model of the loop that makes such events in people (ventilation, carbon dioxide, the threshold
+of arousal, the gain of the loop): truer to the mechanism, with runs of events arising by themselves, but a second
+path through the engine beside its drivers, and far harder to hold to the published figures a rate can simply be set
+to. Events laid over a finished night: they could not arouse the sleeper, and a night with apnea is above all a broken
+night. The mask as a setting of the whole night: it could not be put on at half past two, which is the comparison
+people want to see.
