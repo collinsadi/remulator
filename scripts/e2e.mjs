@@ -1161,6 +1161,7 @@ try {
 
     await page.getByRole('button', { name: 'Night', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Night' });
+    await unfolded(sheet);
     await sheet.getByRole('button', { name: 'Make another' }).click();
     await unfolded(sheet);
     if (shots) {
@@ -1655,6 +1656,7 @@ try {
     await waited.waitForTimeout(2000);
     await waited.getByRole('button', { name: 'Night', exact: true }).click();
     await waited.getByRole('dialog').waitFor();
+    await unfolded(waited.getByRole('dialog'));
     await waited.getByRole('dialog').getByRole('button', { name: 'Make another' }).click();
     await waited.keyboard.press('Escape');
     await waited.waitForTimeout(3000);
@@ -2747,6 +2749,213 @@ try {
     assert.match(await newcomer.locator('[data-guide]').textContent(), /^A night at a glance · 1 of [5-8]Lights out/);
     await newcomer.context().close();
   });
+
+  await step(
+    'Things happen: a night is given a condition, something is made to happen in it, and it is put beside another and shared',
+    async () => {
+      const things = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
+      const said = [];
+      things.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+      things.on('pageerror', (error) => said.push(String(error)));
+      const made = async (on) => {
+        await on.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
+        await on.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 60_000 });
+      };
+      const ribbonOf = (on) => on.locator('[data-transport] [role="slider"] canvas').evaluate((canvas) => canvas.toDataURL());
+      const palette = async (on, typed) => {
+        await on.keyboard.press('ControlOrMeta+k');
+        await on.locator('[data-palette]').waitFor();
+        await on.keyboard.type(typed);
+        await on.keyboard.press('Enter');
+        await on.locator('[data-palette]').waitFor({ state: 'detached' });
+      };
+      /** The figures of the sheet that puts two nights side by side, once the other night is made: this night's, and the other's. */
+      const figures = async (sheet) => {
+        await sheet.locator('[data-beside-figures][aria-busy="false"]').waitFor({ timeout: 60_000 });
+        const rows = await sheet
+          .locator('[data-figure]')
+          .evaluateAll((all) => all.map((row) => [row.dataset.figure, [Number(row.dataset.this), Number(row.dataset.other)]]));
+        return Object.fromEntries(rows);
+      };
+      await things.goto(studio);
+      await made(things);
+      const plain = await ribbonOf(things);
+
+      // A night to start from that names a condition. The sheet says what the page is, and the preset is only a set of
+      // the same settings: the condition stands under it, with how severe it is.
+      await things.getByRole('button', { name: 'Night', exact: true }).click();
+      let sheet = things.getByRole('dialog', { name: 'Night' });
+      await sheet.waitFor();
+      assert.equal(await sheet.locator('[data-night]').count(), 6);
+      assert.equal(await sheet.locator('select[data-condition]').inputValue(), 'none');
+      await sheet.locator('[data-night="apnea"]').click();
+      assert.equal(await sheet.locator('[data-night="apnea"]').getAttribute('aria-checked'), 'true');
+      assert.match(
+        await sheet.locator('[data-not-a-diagnosis]').textContent(),
+        /simulator.*simulated.*not a diagnostic tool.*no medical advice/
+      );
+      assert.equal(await sheet.locator('select[data-condition]').inputValue(), 'obstructive-apnea');
+      await sheet.locator('[aria-label="How severe"]').getByRole('radio', { name: 'Moderate', checked: true }).waitFor();
+      if (shots) await things.screenshot({ path: `${shots}/night-sheet-condition.png` });
+      await things.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+      await made(things);
+      assert.notEqual(await ribbonOf(things), plain, 'the ribbon is of another night');
+
+      // Its signature, beside the same night with nothing given: breathing events of a moderate apnea, the arousals
+      // that end them, and the oxygen that falls. With a mask, none of it.
+      await palette(things, 'side by side');
+      let beside = things.getByRole('dialog', { name: 'Side by side' });
+      await beside.waitFor();
+      assert.deepEqual(await beside.locator('[data-beside]').evaluateAll((all) => all.map((one) => one.dataset.beside)), [
+        'mask',
+        'plain',
+        'after'
+      ]);
+      await beside.locator('[data-beside="plain"]').click();
+      let seen = await figures(beside);
+      assert.ok(seen.breathing[0] >= 15 && seen.breathing[0] < 30, `${seen.breathing[0]} breathing events an hour is not a moderate apnea`);
+      assert.ok(seen.breathing[1] < 1, `${seen.breathing[1]} breathing events an hour with nothing given`);
+      assert.ok(seen.arousals[0] > seen.arousals[1] + 5, `arousals an hour: ${seen.arousals}`);
+      assert.ok(seen.oxygen[0] < seen.oxygen[1] - 3, `lowest oxygen: ${seen.oxygen}`);
+      assert.ok(seen.deep[0] < seen.deep[1], `deep sleep: ${seen.deep}`);
+      process.stdout.write(`(${seen.breathing[0].toFixed(1)} breathing events an hour; `);
+      await beside.locator('[data-beside="mask"]').click();
+      seen = await figures(beside);
+      assert.ok(seen.breathing[1] < 1, `${seen.breathing[1]} breathing events an hour under the mask`);
+      process.stdout.write(`${seen.breathing[1].toFixed(1)} under the mask) `);
+      assert.match(await beside.locator('[data-not-a-diagnosis]').textContent(), /not a diagnostic tool/);
+      if (shots) await things.screenshot({ path: `${shots}/beside-mask.png` });
+      await things.keyboard.press('Escape');
+      await beside.waitFor({ state: 'detached' });
+
+      // Something made to happen: the plus lists eight things, and what is chosen happens at the playhead. The page
+      // says what came of it, by the night's own account.
+      const slider = things.locator('[data-transport] [role="slider"]');
+      await slider.focus();
+      for (let i = 0; i < 12; i += 1) await things.keyboard.press('Shift+ArrowRight');
+      assert.equal(Number(await slider.getAttribute('aria-valuenow')), 3600);
+      await made(things);
+      const plus = things.getByRole('button', { name: 'Make something happen, here' });
+      assert.equal(await plus.getAttribute('aria-expanded'), 'false');
+      await plus.click();
+      const list = things.getByRole('menu');
+      await list.waitFor();
+      assert.equal(await plus.getAttribute('aria-expanded'), 'true');
+      assert.deepEqual(await list.getByRole('menuitem').evaluateAll((all) => all.map((one) => one.dataset.happening)), [
+        'sound',
+        'awakening',
+        'apnea',
+        'leg-kick',
+        'teeth-grinding',
+        'sleep-talking',
+        'roll-over',
+        'cpap-on'
+      ]);
+      // It is a menu: it opens with the focus on its first line, the arrows move through it, and Escape gives the focus back.
+      assert.equal(await things.evaluate(() => document.activeElement?.getAttribute('data-happening')), 'sound');
+      await things.keyboard.press('ArrowDown');
+      assert.equal(await things.evaluate(() => document.activeElement?.getAttribute('data-happening')), 'awakening');
+      // The arrows are the menu's while it is open: the page of traces does not turn.
+      assert.equal(Number(await slider.getAttribute('aria-valuenow')), 3600);
+      if (shots) await things.screenshot({ path: `${shots}/plus.png` });
+      await things.keyboard.press('Escape');
+      await list.waitFor({ state: 'detached' });
+      assert.equal(await plus.evaluate((button) => button === document.activeElement), true);
+      // A breath that stops: the page says for how long, and marks it over the traces with the rest of what happened.
+      const done = things.locator('[data-last-done]');
+      await plus.click();
+      await list.getByRole('menuitem', { name: /^A breath that stops/ }).click();
+      await list.waitFor({ state: 'detached' });
+      await things.locator('[data-last-done="apnea"]').waitFor({ timeout: 15_000 });
+      assert.match(await done.textContent(), /A breath stopped at 00:00:00, for \d+ seconds/);
+      await made(things);
+      await things.locator('[data-trace-marks] li[title="Apnea"]').first().waitFor({ timeout: 15_000 });
+      if (shots) await things.screenshot({ path: `${shots}/breath-stopped.png` });
+      await plus.click();
+      await list.getByRole('menuitem', { name: /^Wake the sleeper/ }).click();
+      await list.waitFor({ state: 'detached' });
+      await things.locator('[data-last-done="awakening"]').waitFor({ timeout: 15_000 });
+      assert.match(await done.textContent(), /Called to wake at 00:00:00: (it woke the sleeper|the sleeper was already awake)\./);
+      await made(things);
+
+      // The what-if: the night with what was done, beside the night before it was done. The two are one night up to
+      // the moment, and two after it.
+      await done.getByRole('button', { name: 'Side by side' }).click();
+      beside = things.getByRole('dialog', { name: 'Side by side' });
+      await beside.waitFor();
+      assert.equal(await beside.locator('[data-beside="before"]').getAttribute('aria-checked'), 'true');
+      await figures(beside);
+      const [now, before] = await beside.locator('[data-ribbon]').evaluateAll((all) => all.map((one) => one.dataset.ribbon));
+      // Stages are written with one or two letters: up to the hour they are the same text, whatever its length.
+      const upTo = (stages, epochs) =>
+        stages
+          .match(/N[123]|W|R/g)
+          .slice(0, epochs)
+          .join(' ');
+      assert.equal(upTo(now, 120), upTo(before, 120), 'the hour before the call is the same hour');
+      assert.notEqual(now, before, 'the night after the call is another night');
+      if (shots) await things.screenshot({ path: `${shots}/beside-before.png` });
+      // Going to the night before it undoes it: the last thing done is the breath again.
+      await beside.locator('[data-beside-go]').click();
+      await beside.waitFor({ state: 'detached' });
+      await things.locator('[data-last-done="apnea"]').waitFor({ timeout: 15_000 });
+      await made(things);
+
+      // The mask, put on in the middle of the night: from there on the list offers to take it off.
+      await plus.click();
+      await list.getByRole('menuitem', { name: /^Put the mask on/ }).click();
+      await things.locator('[data-last-done="cpap-on"]').waitFor({ timeout: 15_000 });
+      assert.match(await done.textContent(), /The mask went on at 00:00:00/);
+      await made(things);
+      await plus.click();
+      assert.equal(await list.getByRole('menuitem').last().getAttribute('data-happening'), 'cpap-off');
+      await things.keyboard.press('Escape');
+      const masked = await ribbonOf(things);
+
+      // Shared: the link opens the same night, with the condition and the mask that went on in it.
+      await things.getByRole('button', { name: 'Copy a link to this night' }).click();
+      const link = await things.evaluate(() => location.href);
+      assert.match(link, /#night=1\./);
+      const other = await things.context().newPage();
+      other.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+      other.on('pageerror', (error) => said.push(String(error)));
+      await other.goto(link);
+      await made(other);
+      await other.locator('[data-last-done="cpap-on"]').waitFor({ timeout: 15_000 });
+      assert.equal(await ribbonOf(other), masked, 'the link opens the same night');
+      await other.getByRole('button', { name: 'Night', exact: true }).click();
+      sheet = other.getByRole('dialog', { name: 'Night' });
+      await sheet.waitFor();
+      assert.equal(await sheet.locator('select[data-condition]').inputValue(), 'obstructive-apnea');
+
+      // The night after: the same sleeper, the next number, and the sleep this night leaves owing.
+      assert.equal(await sheet.getByRole('spinbutton', { name: 'Night number' }).inputValue(), '7');
+      await sheet.locator('[data-night-after]:not([disabled])').click();
+      await sheet.getByRole('spinbutton', { name: 'Night number' }).waitFor();
+      assert.equal(await sheet.getByRole('spinbutton', { name: 'Night number' }).inputValue(), '8');
+      // What is given goes with the sleeper into the next night; what was done to the last one does not.
+      assert.equal(await sheet.locator('select[data-condition]').inputValue(), 'obstructive-apnea');
+      await other.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+      await made(other);
+      assert.equal(await other.locator('[data-last-done]').count(), 0);
+      assert.notEqual(await ribbonOf(other), masked);
+      await other.close();
+
+      // On a screen as narrow as a phone the plus is behind the search: each thing is found there by its name.
+      await things.setViewportSize({ width: 390, height: 844 });
+      await things.waitForTimeout(600);
+      assert.equal(await plus.isVisible(), false);
+      assert.equal(await things.getByRole('button', { name: 'Make a sound in the room, here' }).isVisible(), true);
+      await palette(things, 'Stop a breath');
+      await things.locator('[data-last-done="apnea"]').waitFor({ timeout: 15_000 });
+      // Under the mask the throat does not close, and the page does not say that it did.
+      assert.match(await done.textContent(), /A breath was to stop at 00:00:00\. Nothing came of it/);
+      assert.deepEqual(said, []);
+      await things.context().close();
+    }
+  );
 
   await step('The page holds at three sizes', async () => {
     for (const [width, height] of SIZES) {
