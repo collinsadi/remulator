@@ -2892,3 +2892,61 @@ The strap over the top lies on locs and loose hair without parting them. Tension
 picture, and a drawn product is easily a copied one. The same strip for every device, as it was: a headset of
 fourteen felts was a cloth band with fourteen cloth tabs. A strip that follows the ring of sites and not a flat:
 no band that is drawn tight lies so.
+
+## A laboratory's kit is glued on where it listens, with its leads to a box in the room
+
+9 December 2026
+
+**Decided.** A sleeper recorded by the sleep laboratory is drawn in its kit, as one in a band is drawn in the
+band. It is an original design, of no maker's, and all of it is laid by rule on whichever head is there.
+
+- **A cup at each place on the head the engine listens at:** ten, for the laboratory's montage. Over the scalp
+  a cup is under a square of gauze, 22 mm across, that lies on the hair as the hair lies; on the face and
+  behind the ears it is under a strip of paper tape narrower than itself, so that its gold shows to either
+  side. Each of the cover's points is laid over the skin under that point, and the whole faces the way the
+  skin does there: beside an eye that is not the way out from the middle of the head.
+- **A lead from every cup,** each of its own colour, the short way over the head to where they are gathered,
+  behind the top of it: clear of a pillow for one who lies on their back or on a side.
+- **The bundle** of them goes on from there to **a box,** which hangs where the room has a place for it: on
+  the board at the head of the bed, over the pillow, and in the fitting room on a pole behind the sitter's
+  left shoulder. The bundle is one line that leaves the head partly the way the head faces there, partly
+  toward the box and partly upward, and comes into the box from below. It is drawn again whenever the head
+  has moved, by writing its points over.
+- **A cannula,** for a device that listens to the breath at the nose: a piece under the nose with a prong up
+  into each nostril, and a tube from each end of it across the cheek, over the top of the ear where the ear
+  meets the head, down behind it, and round to the back of the neck, where the two are drawn together. The
+  nose is found as the foremost skin down the middle of the face, and an ear as where the furthest skin
+  stands off the nearest.
+- **A clip on the left forefinger,** for a device that reads the blood's oxygen: it goes with the last bone of
+  the finger, and its lead crosses the back of the hand and goes up the sleeve at the wrist.
+
+Which of these a device has is read from its file: cups from its kind of electrode, the cannula and the clip
+from the kinds of its channels. The mark over each cup says how it touches, as on a band.
+
+**Why draw it.** The laboratory is what every band is compared with, and what it costs to be recorded by one
+is part of the comparison: ten things glued to the head, a tube under the nose, a wire to the wall. A sleeper
+with nothing on, beside traces of nineteen channels, said the opposite.
+
+**Why these choices.** Gauze is drawn on the hair and not at the scalp, where the cup is: hair is not parted
+in the drawing, and a square sunk in it would be seen as four corners. The box is in the room and not on the
+sleeper: a box worn on the chest would be lain on, and one on the bed moves with nothing. The cannula goes
+round the back of the neck and not under the chin: the head is mapped from the jaw up, and the tubes stay on
+the part of it that is known.
+
+**How it is held.** Tests glue the kit to an egg with ears: a cup's foot is on the skin where the engine
+listens; gauze is over scalp and tape over face; no point of a cover or a lead is inside the skin; a cover's
+middle is over its cup and its corners down; gauze rides on hair and tape does not; a lead is not much longer
+than the straight line; the cannula's piece is as far below the nose's tip as it is made, its tubes pass above
+the ear's top and meet at the back of the neck. A cable runs from one end to the other, leaves each as it is
+told, and is not drawn again unless an end has moved. The clip's own axis is the finger's last bone, whatever
+way the hand is held when it is put on. The end-to-end run glues the kit to each of the six sleepers.
+
+**What is not right yet.** The leads from the back of the head pass between the head and the pillow, and a
+thread of one may show there. Locs and loose hair lie over the gauze where they fall, and are not moved aside
+for it. There are no belts round the chest and abdomen, no electrodes on the chin, the chest or the legs, and
+no microphone at the throat: the channels they would feed are simulated all the same. The clip is on the left
+hand, which is under the duvet in most of a night.
+
+**Also considered.** A cap of cloth with the electrodes sewn in: a laboratory's montage is glued, and the cap
+would be a band by another name. Drawing only marks where the laboratory listens: the see-through head already
+shows the standard sites, and marks alone say nothing of what is worn.
