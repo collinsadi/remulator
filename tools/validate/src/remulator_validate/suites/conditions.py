@@ -9,13 +9,17 @@ Then breathing that stops in sleep. Sleepers are given obstructive or central sl
 moderate or severe. The engine's own count of their events is held to the classes of severity and
 to what is published of such events; and nights are recorded as a laboratory records them and
 scored from the recording alone, by the rules a laboratory applies.
+
+Then the other conditions, each held to the one or two signs it is known by: what is published of
+the sleep of people who have it, measured on the nights of sleepers who are given it, against the
+same sleepers' nights without it.
 """
 
 from typing import Any
 
 import numpy as np
 
-from .. import breathing, engine
+from .. import bodily, breathing, engine
 from .registry import REGISTRY, RunContext
 
 suite = REGISTRY.suite("conditions")
@@ -244,3 +248,157 @@ def _apnea_kappa(context: RunContext) -> float:
     true = np.concatenate([night["true"] for night in nights])
     predicted = np.concatenate([night["predicted"] for night in nights])
     return float(cohen_kappa_score(true, predicted, labels=["W", "N1", "N2", "N3", "R"]))
+
+
+# ---------------------------------------------------------------- the other conditions
+
+# Who has them: sleepers of 35, men and women in turn.
+AGE = 35
+
+
+def _with(context: RunContext, condition: str, severity: float = 1.0, nights: int = 0) -> list[dict[str, Any]]:
+    """The nights of sleepers of 35 with a condition, as severe as is said: with nothing of it, the same sleepers' own nights."""
+    return engine.breathing_cohort(AGE, nights or (30 if context.quick else 100), f"{condition}:{severity:.4f}")
+
+
+def _figure(night: dict[str, Any], name: str) -> float:
+    """One figure of a night: of its sleep report, of its stages (as "N1", "N3", "REM"), or of its signs."""
+    if name in ("N1", "N2", "N3", "REM"):
+        return float(night["summary"]["stagePercent"][("N1", "N2", "N3", "REM").index(name)])
+    if name in ("N3 minutes", "REM minutes"):
+        return float(night["summary"]["stageMinutes"][3 if name.startswith("N3") else 4])
+    value = night["summary"].get(name, night["signs"].get(name))
+    return float("nan") if value is None else float(value)
+
+
+def _level(context: RunContext, condition: str, name: str, severity: float = 1.0) -> float:
+    """The mean of one figure over the nights of sleepers with a condition."""
+    return float(np.nanmean([_figure(night, name) for night in _with(context, condition, severity)]))
+
+
+def _against(context: RunContext, condition: str, name: str) -> float:
+    """The mean of one figure with a condition at its most severe, against the same sleepers without it."""
+    return _level(context, condition, name) / _level(context, condition, name, 0.0)
+
+
+def _row(id: str, metric: str, measure: Any) -> None:
+    suite.row(id, metric)(measure)
+
+
+# Insomnia: sleep that is slow to come and does not hold.
+_row("conditions.insomnia.onset_latency", "Time to fall asleep in severe insomnia (mean)", lambda c: _level(c, "insomnia", "sleepOnsetLatencyMinutes"))
+_row("conditions.insomnia.wake_after_onset", "Wake after sleep onset in severe insomnia, against without it", lambda c: _against(c, "insomnia", "wakeAfterSleepOnsetMinutes"))
+_row("conditions.insomnia.deep_sleep", "Minutes of N3 in severe insomnia, against without it", lambda c: _against(c, "insomnia", "N3 minutes"))
+_row("conditions.insomnia.rem_sleep", "Minutes of REM sleep in severe insomnia, against without it", lambda c: _against(c, "insomnia", "REM minutes"))
+
+
+# Narcolepsy: REM sleep within a quarter of an hour of falling asleep, on about every other night.
+def _early_rem(context: RunContext, severity: float) -> float:
+    nights = _with(context, "narcolepsy", severity, 300)
+    return sum(1 for night in nights if (night["summary"]["remLatencyMinutes"] or 1e9) <= 15) / len(nights)
+
+
+_row("conditions.narcolepsy.early_rem", "Nights of narcolepsy on which REM sleep comes within 15 minutes of falling asleep", lambda c: _early_rem(c, 1.0))
+_row("conditions.narcolepsy.early_rem_healthy", "The same sleepers' nights without it on which it does", lambda c: _early_rem(c, 0.0))
+_row("conditions.narcolepsy.broken", "Awakenings in a night of narcolepsy, against without it", lambda c: _against(c, "narcolepsy", "awakenings"))
+
+# Depression: busy eyes in REM sleep, less deep sleep, an early first REM period, waking before morning.
+_row("conditions.depression.rem_density", "Eye movements a minute of REM sleep in severe depression, against without it", lambda c: _against(c, "depression", "eyeMovementsPerMinuteRem"))
+_row("conditions.depression.deep_sleep", "N3 as a share of sleep in severe depression, against without it", lambda c: _against(c, "depression", "N3"))
+_row("conditions.depression.rem_latency", "Time from falling asleep to the first REM sleep in severe depression, against without it", lambda c: _against(c, "depression", "remLatencyMinutes"))
+_row("conditions.depression.early_waking", "Wake in the last two hours of the night in severe depression, against without it", lambda c: _against(c, "depression", "wakeLastTwoHoursMinutes"))
+
+# Nightmares: REM sleep in shorter stretches, with awakenings out of it and a racing heart.
+_row("conditions.nightmares.rem_stretch", "Length of a stretch of REM sleep with frequent nightmares, against without them", lambda c: _against(c, "nightmares", "remStretchMinutes"))
+_row("conditions.nightmares.rem_density", "Eye movements a minute of REM sleep with frequent nightmares, against without them", lambda c: _against(c, "nightmares", "eyeMovementsPerMinuteRem"))
+_row("conditions.nightmares.light_sleep", "N1 as a share of sleep with frequent nightmares, against without them", lambda c: _against(c, "nightmares", "N1"))
+_row("conditions.nightmares.deep_sleep", "N3 as a share of sleep with frequent nightmares, against without them", lambda c: _against(c, "nightmares", "N3"))
+_row("conditions.nightmares.heart", "Rise of the heart rate at an awakening out of REM sleep with frequent nightmares, against without them", lambda c: _against(c, "nightmares", "heartRiseOutOfRem"))
+
+# Jet lag: a day moved forward by six hours.
+_row("conditions.jet_lag.sleep", "Total sleep time after a day moved forward by six hours, against at home", lambda c: _against(c, "jet-lag", "totalSleepMinutes"))
+_row("conditions.jet_lag.rem_latency", "Time from falling asleep to the first REM sleep after it, against at home", lambda c: _against(c, "jet-lag", "remLatencyMinutes"))
+
+
+@suite.row("conditions.jet_lag.first_half", "Wake it adds to the first half of the night, less what it adds to the second")
+def _first_half(context: RunContext) -> float:
+    added = [_level(context, "jet-lag", name) - _level(context, "jet-lag", name, 0.0) for name in ("wakeFirstHalfMinutes", "wakeSecondHalfMinutes")]
+    return added[0] - added[1]
+
+
+# Periodic limb movements: leg movements in series, twenty seconds or so apart.
+_row("conditions.limbs.index_severe", "Leg movements in series an hour of sleep, periodic limb movements set to severe (mean)", lambda c: _level(c, "periodic-limb-movements", "limbSeriesPerHour"))
+_row("conditions.limbs.index_moderate", "The same, set to moderate (mean)", lambda c: _level(c, "periodic-limb-movements", "limbSeriesPerHour", 2 / 3))
+_row("conditions.limbs.interval", "Median time from one movement of a series to the next", lambda c: _level(c, "periodic-limb-movements", "limbIntervalSeconds"))
+
+# The night that is recorded for its legs: (seed, sex, what the sleeper has).
+LEGS = (2051, "female", "periodic-limb-movements:1")
+
+
+@suite.row("conditions.limbs.index_recovered", "Leg movements in series a rule scorer counts on a recording, against those that were made")
+def _legs(context: RunContext) -> float:
+    seed, sex, has = LEGS
+    night = bodily.recorded(seed, AGE, sex, has, ("Leg L", "Leg R"))
+    rate, stages = night["rate"], night["truth"]["stages"]
+    members, _ = bodily.in_series(*(bodily.leg_movements(night["signals"][leg], rate) for leg in ("Leg L", "Leg R")))
+    asleep = [start for start in members if stages[min(len(stages) - 1, int(start // 30))] != "W"]
+    hours = sum(1 for stage in stages if stage != "W") * 30 / 3600
+    made = engine.breathing_cohort(AGE, 1, has, first=seed)[0]["signs"]["limbSeriesPerHour"]
+    return len(asleep) / hours / made
+
+
+# Bruxism: episodes of grinding, each a handful of closings of the jaw, in sleep that is otherwise as anyone's.
+_row("conditions.bruxism.episodes", "Episodes of teeth grinding an hour of sleep, bruxism set to severe (mean)", lambda c: _level(c, "bruxism", "grindingPerHour"))
+_row("conditions.bruxism.closings", "Closings of the jaw in an episode (mean)", lambda c: _level(c, "bruxism", "grindingClosings"))
+_row("conditions.bruxism.sleep", "Sleep efficiency with severe bruxism, against without it", lambda c: _against(c, "bruxism", "efficiencyPercent"))
+
+# REM sleep behaviour disorder: a chin that is active in REM sleep, and movement there.
+_row("conditions.rem_behaviour.chin_active", "Three-second stretches of REM sleep with the chin active, REM sleep behaviour disorder set to severe", lambda c: _level(c, "rem-behaviour-disorder", "chinActiveShareRem"))
+_row("conditions.rem_behaviour.chin_active_healthy", "The same in the same sleepers without it", lambda c: _level(c, "rem-behaviour-disorder", "chinActiveShareRem", 0.0))
+_row("conditions.rem_behaviour.movement", "Limb movements and utterances an hour of REM sleep", lambda c: _level(c, "rem-behaviour-disorder", "actsPerHourRem"))
+
+# The night that is recorded for its chin, with the disorder and without it.
+CHIN = (2061, "male")
+
+
+def _chin(has: str) -> float:
+    seed, sex = CHIN
+    night = bodily.recorded(seed, AGE, sex, has, ("Chin",))
+    return bodily.chin_active_share(night["signals"]["Chin"], night["rate"], night["truth"]["stages"])
+
+
+_row("conditions.rem_behaviour.chin_recorded", "The same share, read from a recording of the chin, with the disorder", lambda c: _chin("rem-behaviour-disorder:1"))
+_row("conditions.rem_behaviour.chin_recorded_healthy", "And read from a recording of the same sleeper without it", lambda c: _chin("rem-behaviour-disorder:0"))
+
+# Sleepwalking and sleep terrors: the body roused out of deep sleep, early in the night, while the slow waves go on.
+_row("conditions.sleepwalking.from_deep_sleep", "Arousals of the body that begin in an epoch of N3", lambda c: _level(c, "sleepwalking", "partialsFromN3"))
+_row("conditions.sleepwalking.first_third", "Arousals of the body that begin in the first third of the night", lambda c: _level(c, "sleepwalking", "partialsInFirstThird"))
+_row("conditions.sleepwalking.sleep", "Sleep efficiency with severe sleepwalking, against without it", lambda c: _against(c, "sleepwalking", "efficiencyPercent"))
+
+# The nights that are recorded for their slow waves: (seed, sex).
+WALKS = ((2071, "female"), (2072, "male"), (2073, "female"), (2074, "male"))
+
+
+def _walks(context: RunContext) -> list[tuple[float, float]]:
+    """Of each arousal of the body on the recorded nights: the slow waves after it against before, and the chin after it against before."""
+    found = []
+    for seed, sex in WALKS[: 2 if context.quick else len(WALKS)]:
+        night = bodily.recorded(seed, AGE, sex, "sleepwalking:1", ("F4-M1", "Chin"))
+        table = night["truth"]["events"]["partialArousals"]
+        for row in table["rows"]:
+            at = row[table["columns"].index("start")]
+            chin = bodily.envelope(night["signals"]["Chin"], night["rate"])
+            k = int(at / bodily.STEP)
+            span = int(15 / bodily.STEP)
+            found.append((bodily.slow_share(night["signals"]["F4-M1"], night["rate"], at), float(chin[k : k + span].mean() / chin[max(0, k - span) : k].mean())))
+    return found
+
+
+@suite.row("conditions.sleepwalking.slow_waves_persist", "Slow waves over the 20 s after the body rouses, against the 20 s before, on recordings (median)")
+def _slow_waves(context: RunContext) -> float:
+    return float(np.median([slow for slow, _ in _walks(context)]))
+
+
+@suite.row("conditions.sleepwalking.body_rouses", "Chin EMG over the 15 s after the body rouses, against the 15 s before, on recordings (median)")
+def _body(context: RunContext) -> float:
+    return float(np.median([chin for _, chin in _walks(context)]))

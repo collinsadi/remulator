@@ -2352,13 +2352,13 @@
       },
       "source": {
         "citation": "Redline S, Kirchner HL, Quan SF, Gottlieb DJ, Kapur V, Newman A. 2004. The effects of age, sex, ethnicity, and sleep-disordered breathing on sleep architecture. Arch Intern Med 164(4):406-418",
-        "where": "Not opened. As it is cited: more light sleep and less REM sleep with sleep-disordered breathing, in the Sleep Heart Health Study",
-        "url": "https://doi.org/10.1001/archinte.164.4.406",
-        "read": false,
+        "where": "Abstract: in 2,685 people of 37 to 92, sleep-disordered breathing went with poorer sleep, by less than sex and age do",
+        "url": "https://europepmc.org/article/MED/14980992",
+        "read": true,
         "date": "2026-12-09"
       },
       "status": "starting",
-      "note": "The direction only: no number of the source was read. A number is to replace it when the source has been."
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. The abstract does not name the stages: that poorer sleep is more N1 and less REM is how it is read here."
     },
     {
       "id": "conditions.apnea.stages_n3",
@@ -2398,13 +2398,13 @@
       },
       "source": {
         "citation": "Redline S, Kirchner HL, Quan SF, Gottlieb DJ, Kapur V, Newman A. 2004. The effects of age, sex, ethnicity, and sleep-disordered breathing on sleep architecture. Arch Intern Med 164(4):406-418",
-        "where": "Not opened. As it is cited: more light sleep and less REM sleep with sleep-disordered breathing, in the Sleep Heart Health Study",
-        "url": "https://doi.org/10.1001/archinte.164.4.406",
-        "read": false,
+        "where": "Abstract: in 2,685 people of 37 to 92, sleep-disordered breathing went with poorer sleep, by less than sex and age do",
+        "url": "https://europepmc.org/article/MED/14980992",
+        "read": true,
         "date": "2026-12-09"
       },
       "status": "starting",
-      "note": "The direction only: no number of the source was read."
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. The abstract does not name the stages: that poorer sleep is more N1 and less REM is how it is read here."
     },
     {
       "id": "conditions.apnea.cpap_index",
@@ -2570,6 +2570,803 @@
       },
       "status": "starting",
       "note": "The stager is YASA, on C4-M1 with the left eye channel and the chin, as in the night suite. The floor is lower than for healthy nights because broken sleep is harder to stage, for a stager as for a person."
+    },
+    {
+      "id": "conditions.insomnia.onset_latency",
+      "suite": "conditions",
+      "metric": "Time to fall asleep in severe insomnia, mean",
+      "unit": "min",
+      "comparison": ">=",
+      "value": 31,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Lichstein KL, Durrence HH, Taylor DJ, Bush AJ, Riedel BW. 2003. Quantitative criteria for insomnia. Behav Res Ther 41(4):427-445",
+        "where": "Abstract: the criteria for insomnia that best fit two decades of trials: a time to fall asleep, or a time awake after falling asleep, of 31 minutes or more, on three nights a week or more, for six months or more",
+        "url": "https://europepmc.org/article/MED/12643966",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. The criterion is for what people report of their nights; here it is put to what the stages show."
+    },
+    {
+      "id": "conditions.insomnia.wake_after_onset",
+      "suite": "conditions",
+      "metric": "Wake after sleep onset in severe insomnia, against the same sleepers without it",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.3,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Baglioni C, Regen W, Teghen A, et al. 2014. Sleep changes in the disorder of insomnia: a meta-analysis of polysomnographic studies. Sleep Med Rev 18(3):195-213",
+        "where": "Abstract: over 23 studies, 582 people with primary insomnia against 485 good sleepers: disrupted sleep continuity",
+        "url": "https://europepmc.org/article/MED/23809904",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.insomnia.deep_sleep",
+      "suite": "conditions",
+      "metric": "Minutes of N3 in severe insomnia, against the same sleepers without it",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.97,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Baglioni C, Regen W, Teghen A, et al. 2014. Sleep changes in the disorder of insomnia: a meta-analysis of polysomnographic studies. Sleep Med Rev 18(3):195-213",
+        "where": "Abstract: a significant reduction of slow wave sleep in primary insomnia against good sleepers",
+        "url": "https://europepmc.org/article/MED/23809904",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.insomnia.rem_sleep",
+      "suite": "conditions",
+      "metric": "Minutes of REM sleep in severe insomnia, against the same sleepers without it",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.97,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Baglioni C, Regen W, Teghen A, et al. 2014. Sleep changes in the disorder of insomnia: a meta-analysis of polysomnographic studies. Sleep Med Rev 18(3):195-213",
+        "where": "Abstract: a significant reduction of REM sleep in primary insomnia against good sleepers",
+        "url": "https://europepmc.org/article/MED/23809904",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.narcolepsy.early_rem",
+      "suite": "conditions",
+      "metric": "Nights of narcolepsy on which REM sleep comes within 15 minutes of falling asleep",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.463, 0.549],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 300
+      },
+      "source": {
+        "citation": "Andlauer O, Moore H, Jouhier L, et al. 2013. Nocturnal rapid eye movement sleep latency for identifying patients with narcolepsy/hypocretin deficiency. JAMA Neurol 70(7):891-902",
+        "where": "Abstract: REM sleep within 15 minutes of falling asleep on the night study of 50.6 % of 516 people with narcolepsy and low hypocretin (95 % confidence interval 46.3 to 54.9 %)",
+        "url": "https://europepmc.org/article/MED/23649748",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.narcolepsy.early_rem_healthy",
+      "suite": "conditions",
+      "metric": "The same sleepers' nights without narcolepsy on which it does",
+      "unit": "share",
+      "comparison": "<=",
+      "value": 0.015,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 300
+      },
+      "source": {
+        "citation": "Andlauer O, Moore H, Jouhier L, et al. 2013. Nocturnal rapid eye movement sleep latency for identifying patients with narcolepsy/hypocretin deficiency. JAMA Neurol 70(7):891-902",
+        "where": "Abstract: specificity 99.2 % (95 % confidence interval 98.5 to 100 %) against 516 people without narcolepsy: REM sleep came that early in under 1.5 % of them",
+        "url": "https://europepmc.org/article/MED/23649748",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.narcolepsy.broken",
+      "suite": "conditions",
+      "metric": "Awakenings in a night of narcolepsy, against the same sleepers without it",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.3,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Roth T, Dauvilliers Y, Mignot E, et al. 2013. Disrupted nighttime sleep in narcolepsy. J Clin Sleep Med 9(9):955-965",
+        "where": "Abstract: frequent, brief awakenings in the night, more shifts to wake or to the lightest sleep, and more of the lightest sleep",
+        "url": "https://europepmc.org/article/MED/23997709",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.depression.rem_density",
+      "suite": "conditions",
+      "metric": "Eye movements a minute of REM sleep in severe depression, against the same sleepers without it",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Pillai V, Kalmbach DA, Ciesla JA. 2011. A meta-analysis of electroencephalographic sleep in depression: evidence for genetic biomarkers. Biol Psychiatry 70(10):912-919",
+        "where": "Abstract: over 56 studies, eye movements in REM sleep are denser in depression, and stay so in remission",
+        "url": "https://europepmc.org/article/MED/21937023",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.depression.deep_sleep",
+      "suite": "conditions",
+      "metric": "N3 as a share of sleep in severe depression, against the same sleepers without it",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.9,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Pillai V, Kalmbach DA, Ciesla JA. 2011. A meta-analysis of electroencephalographic sleep in depression: evidence for genetic biomarkers. Biol Psychiatry 70(10):912-919",
+        "where": "Abstract: slow wave sleep is shortened in depression, and stays so in remission",
+        "url": "https://europepmc.org/article/MED/21937023",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.depression.rem_latency",
+      "suite": "conditions",
+      "metric": "Time from falling asleep to the first REM sleep in severe depression, against the same sleepers without it",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.85,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Kupfer DJ, Foster FG. 1972. Interval between onset of sleep and rapid-eye-movement sleep as an indicator of depression. Lancet 2(7779):684-686",
+        "where": "Not opened: the archive holds no abstract of it. Its title says what it found: a shorter time from falling asleep to the first REM sleep marks depression",
+        "url": "https://europepmc.org/article/MED/4115821",
+        "read": false,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "The direction is the paper's title; no number of it was read. A number is to replace this floor when the paper has been."
+    },
+    {
+      "id": "conditions.depression.early_waking",
+      "suite": "conditions",
+      "metric": "Wake in the last two hours of the night in severe depression, against the same sleepers without it",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.3,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Baglioni C, Nanovska S, Regen W, et al. 2016. Sleep and mental disorders: a meta-analysis of polysomnographic research. Psychol Bull 142(9):969-990",
+        "where": "Abstract: sleep is less continuous in most of the disorders studied, depression among them",
+        "url": "https://europepmc.org/article/MED/27416139",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. That the wake comes toward morning is how waking early is described in depression, and is not in the abstract."
+    },
+    {
+      "id": "conditions.nightmares.rem_stretch",
+      "suite": "conditions",
+      "metric": "Length of a stretch of REM sleep with frequent nightmares, against the same sleepers without them",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.8,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Mellman TA, Bustamante V, Fins AI, Pigeon WR, Nolan B. 2002. REM sleep and the early development of posttraumatic stress disorder. Am J Psychiatry 159(10):1696-1701",
+        "where": "Abstract: in the injured people who went on to develop the disorder, REM sleep ran for a shorter time before a change of stage, and came in more periods",
+        "url": "https://europepmc.org/article/MED/12359675",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.nightmares.rem_density",
+      "suite": "conditions",
+      "metric": "Eye movements a minute of REM sleep with frequent nightmares, against the same sleepers without them",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.05,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Kobayashi I, Boarts JM, Delahanty DL. 2007. Polysomnographically measured sleep abnormalities in PTSD: a meta-analytic review. Psychophysiology 44(4):660-669",
+        "where": "Abstract: over 20 studies, people with posttraumatic stress disorder have denser eye movements in REM sleep",
+        "url": "https://europepmc.org/article/MED/17521374",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.nightmares.light_sleep",
+      "suite": "conditions",
+      "metric": "N1 as a share of sleep with frequent nightmares, against the same sleepers without them",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Kobayashi I, Boarts JM, Delahanty DL. 2007. Polysomnographically measured sleep abnormalities in PTSD: a meta-analytic review. Psychophysiology 44(4):660-669",
+        "where": "Abstract: more stage 1 sleep",
+        "url": "https://europepmc.org/article/MED/17521374",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.nightmares.deep_sleep",
+      "suite": "conditions",
+      "metric": "N3 as a share of sleep with frequent nightmares, against the same sleepers without them",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.97,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Kobayashi I, Boarts JM, Delahanty DL. 2007. Polysomnographically measured sleep abnormalities in PTSD: a meta-analytic review. Psychophysiology 44(4):660-669",
+        "where": "Abstract: less slow wave sleep",
+        "url": "https://europepmc.org/article/MED/17521374",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.nightmares.heart",
+      "suite": "conditions",
+      "metric": "Rise of the heart rate at an awakening out of REM sleep with frequent nightmares, against the same sleepers without them",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.5,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Paul F, Alpers GW, Reinhard I, Schredl M. 2019. Nightmares do result in psychophysiological arousal: a multimeasure ambulatory assessment study. Psychophysiology 56(7):e13366",
+        "where": "Abstract: in 19 people with a nightmare a week or more, over three nights, a nightmare came with a marked rise of autonomic activation against their own other dreams; they differed from 19 people without in heart rate and in arousals",
+        "url": "https://europepmc.org/article/MED/30927477",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.jet_lag.sleep",
+      "suite": "conditions",
+      "metric": "Total sleep time after a day moved forward by six hours, against at home",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.95,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Monk TH, Buysse DJ, Carrier J, Kupfer DJ. 2000. Inducing jet-lag in older people: directional asymmetry. J Sleep Res 9(2):101-116",
+        "where": "Abstract: after a day moved forward by six hours (10 people aged 67 to 87), time asleep was reduced",
+        "url": "https://europepmc.org/article/MED/10849237",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. The people of the study were old; these sleepers are 35."
+    },
+    {
+      "id": "conditions.jet_lag.rem_latency",
+      "suite": "conditions",
+      "metric": "Time from falling asleep to the first REM sleep after a day moved forward by six hours, against at home",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Monk TH, Buysse DJ, Carrier J, Kupfer DJ. 2000. Inducing jet-lag in older people: directional asymmetry. J Sleep Res 9(2):101-116",
+        "where": "Abstract: the time to the first REM sleep increased after the day was moved forward, and decreased after it was moved back",
+        "url": "https://europepmc.org/article/MED/10849237",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.jet_lag.first_half",
+      "suite": "conditions",
+      "metric": "Wake that a day moved forward by six hours adds to the first half of the night, less what it adds to the second",
+      "unit": "min",
+      "comparison": ">=",
+      "value": 5,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Monk TH, Buysse DJ, Carrier J, Kupfer DJ. 2000. Inducing jet-lag in older people: directional asymmetry. J Sleep Res 9(2):101-116",
+        "where": "Abstract: after the day was moved forward, wakefulness rose more in the first half of the night",
+        "url": "https://europepmc.org/article/MED/10849237",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.limbs.index_severe",
+      "suite": "conditions",
+      "metric": "Leg movements in series an hour of sleep, periodic limb movements set to severe, mean",
+      "unit": "per hour",
+      "comparison": ">=",
+      "value": 15,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Haba-Rubio J, Marti-Soler H, Marques-Vidal P, et al. 2016. Prevalence and determinants of periodic limb movements in the general population. Ann Neurol 79(3):464-474",
+        "where": "Abstract: more than 15 periodic limb movements an hour of sleep is the level the study takes as significant; 28.6 % of 2,162 people of a general population (mean age 58) had it",
+        "url": "https://europepmc.org/article/MED/26703954",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. The series are counted by the scoring rule: four or more movements, each 5 to 90 s after the one before."
+    },
+    {
+      "id": "conditions.limbs.index_moderate",
+      "suite": "conditions",
+      "metric": "The same, set to moderate, mean",
+      "unit": "per hour",
+      "comparison": ">=",
+      "value": 15,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Haba-Rubio J, Marti-Soler H, Marques-Vidal P, et al. 2016. Prevalence and determinants of periodic limb movements in the general population. Ann Neurol 79(3):464-474",
+        "where": "Abstract: more than 15 periodic limb movements an hour of sleep is the level the study takes as significant",
+        "url": "https://europepmc.org/article/MED/26703954",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. A sleeper whose condition is set to moderate has it by that level."
+    },
+    {
+      "id": "conditions.limbs.interval",
+      "suite": "conditions",
+      "metric": "Median time from one movement of a series to the next",
+      "unit": "s",
+      "comparison": "between",
+      "range": [15, 30],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Ferri R, Zucconi M, Manconi M, et al. 2006. New approaches to the study of periodic leg movements during sleep in restless legs syndrome. Sleep 29(6):759-769",
+        "where": "Abstract: in 65 people with restless legs, the time from one leg movement to the next has a wide peak at about 15 to 30 s, reaching from 10 to 90 s",
+        "url": "https://europepmc.org/article/MED/16796214",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.limbs.index_recovered",
+      "suite": "conditions",
+      "metric": "Leg movements in series a rule scorer counts on a recording, against those that were made",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.8, 1.2],
+      "population": {
+        "age": 35,
+        "sex": "female",
+        "nights": 1,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Stefani A, Heidbreder A, Hackner H, Högl B. 2017. Validation of a leg movements count and periodic leg movements analysis in a custom polysomnography system. BMC Neurol 17:42",
+        "where": "\"Sleep and LM scoring criteria\": a movement lasts 0.5 to 10 s and begins when the EMG rises 8 microvolts above resting; a series is four or more, each 5 to 90 s after the one before",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5324307/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The scorer is this project's, in tools/validate: it follows the size of each leg's EMG a tenth of a second at a time and applies the rule. That it should come within a fifth is this project's own demand."
+    },
+    {
+      "id": "conditions.bruxism.episodes",
+      "suite": "conditions",
+      "metric": "Episodes of teeth grinding an hour of sleep, bruxism set to severe, mean",
+      "unit": "per hour",
+      "comparison": "between",
+      "range": [4.2, 6.6],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Lavigne GJ, Rompré PH, Montplaisir JY. 1996. Sleep bruxism: validity of clinical research diagnostic criteria in a controlled polysomnographic study. J Dent Res 75(1):546-552",
+        "where": "Abstract: 18 people who grind their teeth had 5.4 ± 0.6 episodes an hour of sleep; 18 who do not, 1.7 ± 0.3. More than 4 an hour is the criterion the study proposes",
+        "url": "https://europepmc.org/article/MED/8655758",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. The range is the mean, twice the figure after the ± either way."
+    },
+    {
+      "id": "conditions.bruxism.closings",
+      "suite": "conditions",
+      "metric": "Closings of the jaw in an episode, mean",
+      "unit": "bursts",
+      "comparison": "between",
+      "range": [5.6, 8.4],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Lavigne GJ, Rompré PH, Montplaisir JY. 1996. Sleep bruxism: validity of clinical research diagnostic criteria in a controlled polysomnographic study. J Dent Res 75(1):546-552",
+        "where": "Abstract: 7.0 ± 0.7 bursts in an episode in those who grind, 4.6 ± 0.3 in those who do not",
+        "url": "https://europepmc.org/article/MED/8655758",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. The range is the mean, twice the figure after the ± either way."
+    },
+    {
+      "id": "conditions.bruxism.sleep",
+      "suite": "conditions",
+      "metric": "Sleep efficiency with severe bruxism, against the same sleepers without it",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.97, 1.03],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Lavigne GJ, Rompré PH, Montplaisir JY. 1996. Sleep bruxism: validity of clinical research diagnostic criteria in a controlled polysomnographic study. J Dent Res 75(1):546-552",
+        "where": "Abstract: the two groups did not differ in any measure of sleep",
+        "url": "https://europepmc.org/article/MED/8655758",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.rem_behaviour.chin_active",
+      "suite": "conditions",
+      "metric": "Three-second stretches of REM sleep with the chin active, REM sleep behaviour disorder set to severe, mean",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.18,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Frauscher B, Iranzo A, Gaig C, et al. 2012. Normative EMG values during REM sleep for the diagnosis of REM sleep behavior disorder. Sleep 35(6):835-847",
+        "where": "Abstract: 18 % or more of the three-second stretches of REM sleep show activity of the chin muscle in every one of 30 people with the disorder, and in none of 30 without",
+        "url": "https://europepmc.org/article/MED/22654203",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. Counted here from the engine's own account: a stretch is active where the tone of the chin is at twice its slack level or a twitch of that size falls in it."
+    },
+    {
+      "id": "conditions.rem_behaviour.chin_active_healthy",
+      "suite": "conditions",
+      "metric": "The same in the same sleepers without the disorder, mean",
+      "unit": "share",
+      "comparison": "<=",
+      "value": 0.17,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Frauscher B, Iranzo A, Gaig C, et al. 2012. Normative EMG values during REM sleep for the diagnosis of REM sleep behavior disorder. Sleep 35(6):835-847",
+        "where": "Abstract: under 18 % in every one of 30 people without the disorder",
+        "url": "https://europepmc.org/article/MED/22654203",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.rem_behaviour.movement",
+      "suite": "conditions",
+      "metric": "Limb movements and utterances an hour of REM sleep, REM sleep behaviour disorder set to severe",
+      "unit": "per hour",
+      "comparison": ">=",
+      "value": 5,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Frauscher B, Iranzo A, Gaig C, et al. 2012. Normative EMG values during REM sleep for the diagnosis of REM sleep behavior disorder. Sleep 35(6):835-847",
+        "where": "Abstract: activity of the muscles of the arms and of the legs in REM sleep also tells people with the disorder from people without",
+        "url": "https://europepmc.org/article/MED/22654203",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.rem_behaviour.chin_recorded",
+      "suite": "conditions",
+      "metric": "The same share, read from a recording of the chin, with the disorder set to severe",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.18,
+      "population": {
+        "age": 35,
+        "sex": "male",
+        "nights": 1,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Frauscher B, Iranzo A, Gaig C, et al. 2012. Normative EMG values during REM sleep for the diagnosis of REM sleep behavior disorder. Sleep 35(6):835-847",
+        "where": "Abstract: 18 % or more of the three-second stretches of REM sleep, at 100 % specificity",
+        "url": "https://europepmc.org/article/MED/22654203",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. Read here from the chin channel of a recording: a stretch is active where the EMG, a tenth of a second at a time, is at twice its background or more; the background is the 20th percentile of REM sleep."
+    },
+    {
+      "id": "conditions.rem_behaviour.chin_recorded_healthy",
+      "suite": "conditions",
+      "metric": "And read from a recording of the same sleeper without it",
+      "unit": "share",
+      "comparison": "<=",
+      "value": 0.17,
+      "population": {
+        "age": 35,
+        "sex": "male",
+        "nights": 1,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Frauscher B, Iranzo A, Gaig C, et al. 2012. Normative EMG values during REM sleep for the diagnosis of REM sleep behavior disorder. Sleep 35(6):835-847",
+        "where": "Abstract: under 18 % in every one of 30 people without the disorder",
+        "url": "https://europepmc.org/article/MED/22654203",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.sleepwalking.from_deep_sleep",
+      "suite": "conditions",
+      "metric": "Arousals of the body that begin in an epoch of N3",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.9,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Schenck CH, Pareja JA, Patterson AL, Mahowald MW. 1998. Analysis of polysomnographic events surrounding 252 slow-wave sleep arousals in thirty-eight adults with injurious sleepwalking and sleep terrors. J Clin Neurophysiol 15(2):159-166",
+        "where": "Abstract: the 252 arousals studied in 38 adults with sleepwalking and sleep terrors were out of slow-wave sleep",
+        "url": "https://europepmc.org/article/MED/9563584",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.sleepwalking.first_third",
+      "suite": "conditions",
+      "metric": "Arousals of the body that begin in the first third of the night",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.6,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Zadra A, Desautels A, Petit D, Montplaisir J. 2013. Somnambulism: clinical aspects and pathophysiological hypotheses. Lancet Neurol 12(3):285-294",
+        "where": "Not opened, and its abstract does not say when in the night. As the review is cited: episodes come out of slow-wave sleep, most in the first third of the night",
+        "url": "https://europepmc.org/article/MED/23415568",
+        "read": false,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "A direction that is widely described and was not read in a source."
+    },
+    {
+      "id": "conditions.sleepwalking.sleep",
+      "suite": "conditions",
+      "metric": "Sleep efficiency with severe sleepwalking, against the same sleepers without it",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.97, 1.03],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Schenck CH, Pareja JA, Patterson AL, Mahowald MW. 1998. Analysis of polysomnographic events surrounding 252 slow-wave sleep arousals in thirty-eight adults with injurious sleepwalking and sleep terrors. J Clin Neurophysiol 15(2):159-166",
+        "where": "Abstract: the stages and measures of the night as a whole were intact",
+        "url": "https://europepmc.org/article/MED/9563584",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.sleepwalking.slow_waves_persist",
+      "suite": "conditions",
+      "metric": "Slow waves over the 20 s after the body rouses, against the 20 s before, on recordings, median",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 0.6,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 4,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Schenck CH, Pareja JA, Patterson AL, Mahowald MW. 1998. Analysis of polysomnographic events surrounding 252 slow-wave sleep arousals in thirty-eight adults with injurious sleepwalking and sleep terrors. J Clin Neurophysiol 15(2):159-166",
+        "where": "Abstract: after an arousal out of slow-wave sleep the EEG most typically goes on in slow waves: 2.2 Hz, 85 microvolts, for 20 s",
+        "url": "https://europepmc.org/article/MED/9563584",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. Read here from the frontal channel of recordings: the size of the 0.5 to 4 Hz band over the 20 s after against the 20 s before. That six tenths should be left is this project's own floor."
+    },
+    {
+      "id": "conditions.sleepwalking.body_rouses",
+      "suite": "conditions",
+      "metric": "Chin EMG over the 15 s after the body rouses, against the 15 s before, on recordings, median",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 3,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 4,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Schenck CH, Pareja JA, Patterson AL, Mahowald MW. 1998. Analysis of polysomnographic events surrounding 252 slow-wave sleep arousals in thirty-eight adults with injurious sleepwalking and sleep terrors. J Clin Neurophysiol 15(2):159-166",
+        "where": "Abstract: arousals of the body out of slow-wave sleep, with an abrupt quickening of the heart",
+        "url": "https://europepmc.org/article/MED/9563584",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. That the chin should be three times as active is this project's own floor."
     }
   ]
 }
