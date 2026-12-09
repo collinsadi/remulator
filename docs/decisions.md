@@ -3170,3 +3170,58 @@ path through the engine beside its drivers, and far harder to hold to the publis
 to. Events laid over a finished night: they could not arouse the sleeper, and a night with apnea is above all a broken
 night. The mask as a setting of the whole night: it could not be put on at half past two, which is the comparison
 people want to see.
+
+## Nine more conditions, each a short table and the signs it is known by
+
+9 December 2026
+
+**Decided.** Insomnia, narcolepsy, REM sleep behaviour disorder, periodic limb movements, bruxism, sleepwalking and
+sleep terrors, nightmares, depression and jet lag are each a list of changes to named parameters, scaled by a severity
+from none to severe. None has a path of its own through the engine. Where a condition needed something the engine
+could not yet do, the engine was given it as a parameter that is nothing in a healthy sleeper:
+
+| What the engine can now do                                                                                                         | The parameter                                                  | Which condition moves it       |
+| ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------ |
+| Go into REM sleep within minutes of falling asleep                                                                                 | `rem.at_onset`                                                 | Narcolepsy                     |
+| Cut the first NREM episode short                                                                                                   | `nrem.first_share`                                             | Depression                     |
+| Run its body clock behind the clock on the wall, and wake more where that clock pushes harder than it ever does in a night at home | `clock.offset`, `awakening.clock_gain`                         | Jet lag                        |
+| Wake out of REM sleep more readily, with the heart racing                                                                          | `awakening.in_rem`, `heart.out_of_rem`                         | Nightmares                     |
+| Move a leg every twenty seconds or so, in runs                                                                                     | `periodic.*`                                                   | Periodic limb movements        |
+| Grind the teeth when an arousal comes                                                                                              | `grinding.with_arousal`                                        | Bruxism                        |
+| Keep tone in the chin through part of REM sleep, jerk a limb or talk there                                                         | `muscle.rem_held`, `limb.rem_per_hour`, `talking.rem_per_hour` | REM sleep behaviour disorder   |
+| Rouse the body out of deep sleep while the cortex sleeps on                                                                        | `partial.*`                                                    | Sleepwalking and sleep terrors |
+
+Each condition is held to the one or two signs it is known by, measured on its nights against the same sleepers'
+nights without it (the rows `conditions.*` of the validation). Where a source gives a number, the number is the
+target: 31 minutes to fall asleep in insomnia; REM sleep within 15 minutes on 46 to 55 % of nights of narcolepsy and
+under 1.5 % of nights without; 18 % of three-second stretches of REM sleep with the chin active; 15 to 30 s from one
+leg movement to the next and more than 15 an hour; 5.4 episodes of grinding an hour, of 7 closings each. Where only an
+abstract was read and it gives a direction, the target is a floor of this project's own and says so.
+
+**Choices that are not obvious.**
+
+- **Bruxism adds no arousal.** The study the numbers come from found no difference in any measure of sleep between
+  people who grind and people who do not. So an episode comes with an arousal the night had anyway, and the hypnogram
+  of a sleeper with bruxism is that sleeper's hypnogram without it, epoch for epoch.
+- **A dream that is acted out does not wake the dreamer.** The limb that jerks and the words that are said in REM sleep
+  bring no arousal.
+- **Tone is kept in REM sleep a few seconds at a time.** The scoring rule for REM asks for low chin tone over more
+  than half an epoch. A recording of this disorder is a known difficulty for that rule; the engine does not get round
+  it by scoring such nights differently. It keeps the tone in short stretches, so that most epochs are still REM by
+  the rule, and the published measure (the share of three-second stretches with any activity) is met.
+- **An arousal out of deep sleep is no arousal of the cortex.** Nothing touches the depth of sleep: the slow waves
+  go on, no arousal is scored, and the epoch stays N3, while the chin wakes, the body moves and the heart races.
+- **Jet lag is a journey east.** Its one severity is hours, up to six, by which the body clock is behind the clock
+  on the wall: the case a read source describes. A journey west and a night shift are the same parameter with
+  another sign or more hours, and are not offered by this condition.
+- **Leg movements grow as the square of the severity,** like apnea, so that the middle setting already has the
+  fifteen an hour by which the condition is defined.
+
+**What they do not do.** Narcolepsy has no cataplexy and nothing of the day. Insomnia is what the recording shows,
+with none of the gap between how a night was and how it felt. The legs do not move in a sleeper who lies awake.
+Depression and nightmares change sleep and say nothing of mood or of what is dreamt. One night of jet lag is the
+first night: getting used to a place belongs to runs of nights.
+
+**Also considered.** Deriving each table from levels of transmitters (orexin for narcolepsy, the clock for jet lag):
+a layer that can stand on top of these tables later and produce them, and is not needed to make them. A scoring
+rule of its own for REM sleep without atonia: its text is in no open source.
