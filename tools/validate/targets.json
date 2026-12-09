@@ -2106,6 +2106,470 @@
         "where": "Results, word for word: awakenings from REM sleep were less probable than from S2. Table 3, the pooled model: REM -0.2155 on the logit scale, an odds ratio of 0.81. The table lies past the part of the page that could be read word for word: its number was not read word for word, and is to be checked by eye."
       },
       "status": "cited"
+    },
+    {
+      "id": "conditions.apnea.index_mild",
+      "suite": "conditions",
+      "metric": "Apneas and hypopneas an hour of sleep, obstructive sleep apnea set to mild, mean over nights",
+      "unit": "per hour",
+      "comparison": "between",
+      "range": [5, 15],
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "American Academy of Sleep Medicine. Obstructive sleep apnea (fact sheet)",
+        "where": "\"Types\", p. 2: mild 5 to 15 events an hour of sleep, moderate 15 to 30, severe more than 30",
+        "url": "https://aasm.org/resources/factsheets/sleepapnea.pdf",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The engine's own count of the events a scorer would count, by the rules of the scoring manual: an apnea of 10 s, or a hypopnea of 10 s with an arousal or a fall of oxygen of 3 %."
+    },
+    {
+      "id": "conditions.apnea.index_moderate",
+      "suite": "conditions",
+      "metric": "Apneas and hypopneas an hour of sleep, obstructive sleep apnea set to moderate, mean over nights",
+      "unit": "per hour",
+      "comparison": "between",
+      "range": [15, 30],
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "American Academy of Sleep Medicine. Obstructive sleep apnea (fact sheet)",
+        "where": "\"Types\", p. 2: mild 5 to 15 events an hour of sleep, moderate 15 to 30, severe more than 30",
+        "url": "https://aasm.org/resources/factsheets/sleepapnea.pdf",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "As for the mild class."
+    },
+    {
+      "id": "conditions.apnea.index_severe",
+      "suite": "conditions",
+      "metric": "Apneas and hypopneas an hour of sleep, obstructive sleep apnea set to severe, mean over nights",
+      "unit": "per hour",
+      "comparison": ">=",
+      "value": 30,
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "American Academy of Sleep Medicine. Obstructive sleep apnea (fact sheet)",
+        "where": "\"Types\", p. 2: mild 5 to 15 events an hour of sleep, moderate 15 to 30, severe more than 30",
+        "url": "https://aasm.org/resources/factsheets/sleepapnea.pdf",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "As for the mild class."
+    },
+    {
+      "id": "conditions.apnea.index_in_class",
+      "suite": "conditions",
+      "metric": "Nights of obstructive or central sleep apnea whose index is in the class it was set to",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.9,
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 600
+      },
+      "source": {
+        "citation": "American Academy of Sleep Medicine. Obstructive sleep apnea (fact sheet)",
+        "where": "\"Types\", p. 2: mild 5 to 15 events an hour of sleep, moderate 15 to 30, severe more than 30",
+        "url": "https://aasm.org/resources/factsheets/sleepapnea.pdf",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "The classes are the fact sheet's. That nine nights in ten should fall inside the class they were set to is this project's own demand: a night differs from the next, in people as here, and a setting that often gave another class would mislead."
+    },
+    {
+      "id": "conditions.apnea.aroused_share",
+      "suite": "conditions",
+      "metric": "Counted events that end with an arousal, moderate obstructive sleep apnea",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.7, 0.8],
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "Jordan AS, Eckert DJ, Wellman A, Trinder JA, Malhotra A, White DP. 2011. Termination of respiratory events with and without cortical arousal in obstructive sleep apnea. Am J Respir Crit Care Med 184(10):1183-1191",
+        "url": "https://europepmc.org/article/MED/21836132",
+        "read": true,
+        "date": "2026-12-09",
+        "where": "Abstract: 20 to 30 % of respiratory events in obstructive sleep apnea end without a clear arousal"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.apnea.back_vs_side",
+      "suite": "conditions",
+      "metric": "Events an hour of sleep on the back against any other way, moderate obstructive sleep apnea",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [1.5, 2.5],
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "Cartwright RD. 1984. Effect of sleep position on sleep apnea severity. Sleep 7(2):110-114",
+        "where": "Abstract: of 30 men with sleep apnea, the 24 who slept both ways had an apnea index about twice as high on the back as on a side",
+        "url": "https://europepmc.org/article/MED/6740055",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. \"About twice\" is taken as 1.5 to 2.5."
+    },
+    {
+      "id": "conditions.apnea.seconds_apnea",
+      "suite": "conditions",
+      "metric": "Mean length of the apneas of NREM sleep, moderate obstructive sleep apnea",
+      "unit": "s",
+      "comparison": "between",
+      "range": [20.3, 27.4],
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "Borker PV, Reid M, Sofer T, et al. 2021. Non-REM apnea and hypopnea duration varies across population groups and physiologic traits. Am J Respir Crit Care Med 203(9):1173-1182",
+        "url": "https://europepmc.org/article/MED/33285084",
+        "read": true,
+        "date": "2026-12-09",
+        "where": "Abstract: mean apnea in NREM sleep 23.87 ± 7.44 s, in 1,546 people of the Multi-Ethnic Study of Atherosclerosis with an index of 5 or more, aged 68.9 ± 9.2"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. The range is the mean, 15 % either way: the spread given is between people, and the people are older than these sleepers."
+    },
+    {
+      "id": "conditions.apnea.seconds_hypopnea",
+      "suite": "conditions",
+      "metric": "Mean length of the hypopneas of NREM sleep, moderate obstructive sleep apnea",
+      "unit": "s",
+      "comparison": "between",
+      "range": [18.5, 25.0],
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "Borker PV, Reid M, Sofer T, et al. 2021. Non-REM apnea and hypopnea duration varies across population groups and physiologic traits. Am J Respir Crit Care Med 203(9):1173-1182",
+        "url": "https://europepmc.org/article/MED/33285084",
+        "read": true,
+        "date": "2026-12-09",
+        "where": "Abstract: mean hypopnea in NREM sleep 21.73 ± 5.60 s, in the same people"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. The range is the mean, 15 % either way."
+    },
+    {
+      "id": "conditions.apnea.heart_after_aroused",
+      "suite": "conditions",
+      "metric": "Heart rate over the eight seconds after an event that ends with an arousal, against the ten seconds before the event",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [1.061, 1.153],
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "Jordan AS, Eckert DJ, Wellman A, Trinder JA, Malhotra A, White DP. 2011. Termination of respiratory events with and without cortical arousal in obstructive sleep apnea. Am J Respir Crit Care Med 184(10):1183-1191",
+        "url": "https://europepmc.org/article/MED/21836132",
+        "read": true,
+        "date": "2026-12-09",
+        "where": "Abstract: after an event that ends with an arousal the heart rate is 110.7 ± 2.3 % of what it was (16 people)"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. The range is the mean, two of its standard errors either way. Over which seconds the source measured is not in the abstract: eight after and ten before are this project's."
+    },
+    {
+      "id": "conditions.apnea.heart_after_quiet",
+      "suite": "conditions",
+      "metric": "Heart rate over the eight seconds after an event that ends with no arousal, against the ten seconds before the event",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [1.053, 1.117],
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "Jordan AS, Eckert DJ, Wellman A, Trinder JA, Malhotra A, White DP. 2011. Termination of respiratory events with and without cortical arousal in obstructive sleep apnea. Am J Respir Crit Care Med 184(10):1183-1191",
+        "url": "https://europepmc.org/article/MED/21836132",
+        "read": true,
+        "date": "2026-12-09",
+        "where": "Abstract: after an event that ends without an arousal the heart rate is 108.5 ± 1.6 % of what it was"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. The range is the mean, two of its standard errors either way."
+    },
+    {
+      "id": "conditions.apnea.stages_n1",
+      "suite": "conditions",
+      "metric": "N1 as a share of sleep in severe obstructive sleep apnea, against the same sleepers without it",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.2,
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "Redline S, Kirchner HL, Quan SF, Gottlieb DJ, Kapur V, Newman A. 2004. The effects of age, sex, ethnicity, and sleep-disordered breathing on sleep architecture. Arch Intern Med 164(4):406-418",
+        "where": "Not opened. As it is cited: more light sleep and less REM sleep with sleep-disordered breathing, in the Sleep Heart Health Study",
+        "url": "https://doi.org/10.1001/archinte.164.4.406",
+        "read": false,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "The direction only: no number of the source was read. A number is to replace it when the source has been."
+    },
+    {
+      "id": "conditions.apnea.stages_n3",
+      "suite": "conditions",
+      "metric": "N3 as a share of sleep in severe obstructive sleep apnea, against the same sleepers without it",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.9,
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "Ratnavadivel R, Chau N, Stadler D, Yeo A, McEvoy RD, Catcheside PG. 2009. Marked reduction in obstructive sleep apnea severity in slow wave sleep. J Clin Sleep Med 5(6):519-524",
+        "where": "Abstract: the 171 people with an index of 15 or more had less stage 4 sleep than the 68 without sleep apnea (p = 0.037), and took longer to reach slow wave sleep (p < 0.001)",
+        "url": "https://europepmc.org/article/MED/20465017",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amounts: a tenth less is this project's own floor."
+    },
+    {
+      "id": "conditions.apnea.stages_rem",
+      "suite": "conditions",
+      "metric": "REM as a share of sleep in severe obstructive sleep apnea, against the same sleepers without it",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.97,
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "Redline S, Kirchner HL, Quan SF, Gottlieb DJ, Kapur V, Newman A. 2004. The effects of age, sex, ethnicity, and sleep-disordered breathing on sleep architecture. Arch Intern Med 164(4):406-418",
+        "where": "Not opened. As it is cited: more light sleep and less REM sleep with sleep-disordered breathing, in the Sleep Heart Health Study",
+        "url": "https://doi.org/10.1001/archinte.164.4.406",
+        "read": false,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "The direction only: no number of the source was read."
+    },
+    {
+      "id": "conditions.apnea.cpap_index",
+      "suite": "conditions",
+      "metric": "Events an hour in severe obstructive sleep apnea under a mask with air under pressure, worn all night",
+      "unit": "per hour",
+      "comparison": "==",
+      "value": 0,
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "American Academy of Sleep Medicine. 2012. Summary of updates in version 2.0 of the AASM Manual for the Scoring of Sleep and Associated Events",
+        "where": "VIII, Part 1, C and D (pp. 10-11): an apnea is a drop of the thermal sensor's signal by 90 % or more for 10 s or more; a hypopnea a drop of the nasal pressure signal by 30 % or more for 10 s or more with a fall of oxygen of 3 % or more or an arousal",
+        "url": "https://aasm.org/wp-content/uploads/2017/11/Summary-of-Updates-in-v2.0-FINAL.pdf",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "The mask holds the throat open, so no event of a closing throat is made under it. People who wear one keep a few events an hour; the model has none, which is what the switch is there to show."
+    },
+    {
+      "id": "conditions.apnea.cpap_central",
+      "suite": "conditions",
+      "metric": "Events an hour in severe central sleep apnea under the mask, against without it",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.35, 0.6],
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "bmi": 30,
+        "nights": 100
+      },
+      "source": {
+        "citation": "Bradley TD, Logan AG, Kimoff RJ, et al. 2005. Continuous positive airway pressure for central sleep apnea and heart failure. N Engl J Med 353(19):2025-2033",
+        "where": "Abstract: in 258 people with heart failure and central sleep apnea, 40 ± 16 events an hour; after three months the mask had taken off 21 ± 16 an hour, against 2 ± 18 without it",
+        "url": "https://europepmc.org/article/MED/16282177",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. 19 of 40 left is 0.475; the range allows for the 2 an hour that went without the mask. The people of the trial had heart failure, which these sleepers have not."
+    },
+    {
+      "id": "conditions.apnea.index_recovered",
+      "suite": "conditions",
+      "metric": "Events a rule scorer counts on the recordings, against the events that were made, all nights pooled",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.85, 1.15],
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "nights": 6,
+        "device": "psg",
+        "conditions": "obstructive sleep apnea, mild to severe, and one night of central sleep apnea"
+      },
+      "source": {
+        "citation": "American Academy of Sleep Medicine. 2012. Summary of updates in version 2.0 of the AASM Manual for the Scoring of Sleep and Associated Events",
+        "where": "VIII, Part 1, C and D (pp. 10-11): an apnea is a drop of the thermal sensor's signal by 90 % or more for 10 s or more; a hypopnea a drop of the nasal pressure signal by 30 % or more for 10 s or more with a fall of oxygen of 3 % or more or an arousal",
+        "url": "https://aasm.org/wp-content/uploads/2017/11/Summary-of-Updates-in-v2.0-FINAL.pdf",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The scorer is this project's, in tools/validate: it reads the thermal sensor, the nasal pressure (through its square root), the oximeter, the stages and the marks of arousals, and applies the two rules. Its settings are fixed: the baseline is the 75th percentile of the breaths of the two minutes before; the lowest oxygen is looked for from 8 to 32 s after an event; an arousal that begins from 6 s before the end of an event to 3 s after it is the event's. That it should come within 15 % is this project's own demand."
+    },
+    {
+      "id": "conditions.apnea.index_recovered_worst",
+      "suite": "conditions",
+      "metric": "The same on the night it is furthest off: how far the scored index is from the true one",
+      "unit": "share",
+      "comparison": "<=",
+      "value": 0.15,
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "nights": 6,
+        "device": "psg",
+        "conditions": "obstructive sleep apnea, mild to severe, and one night of central sleep apnea"
+      },
+      "source": {
+        "citation": "American Academy of Sleep Medicine. 2012. Summary of updates in version 2.0 of the AASM Manual for the Scoring of Sleep and Associated Events",
+        "where": "VIII, Part 1, C and D (pp. 10-11): an apnea is a drop of the thermal sensor's signal by 90 % or more for 10 s or more; a hypopnea a drop of the nasal pressure signal by 30 % or more for 10 s or more with a fall of oxygen of 3 % or more or an arousal",
+        "url": "https://aasm.org/wp-content/uploads/2017/11/Summary-of-Updates-in-v2.0-FINAL.pdf",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "As for the pooled row."
+    },
+    {
+      "id": "conditions.apnea.oxygen_delay",
+      "suite": "conditions",
+      "metric": "From the breath that ends an apnea to the lowest oxygen at the fingertip, on the recordings, mean",
+      "unit": "s",
+      "comparison": "between",
+      "range": [17.2, 19.7],
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "nights": 6,
+        "device": "psg",
+        "conditions": "obstructive sleep apnea, mild to severe, and one night of central sleep apnea"
+      },
+      "source": {
+        "citation": "Kwon Y, Khan T, Pritzker M, Iber C. 2014. Circulation time measurement from sleep studies in patients with obstructive sleep apnea. J Clin Sleep Med 10(7):759-765",
+        "where": "Abstract: from the first breath after an apnea to the lowest oxygen at the fingertip, 18.5 s (95 % confidence interval 17.2 to 19.7) in 129 people with obstructive sleep apnea and no heart failure",
+        "url": "https://europepmc.org/article/MED/25024653",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. Measured here on apneas of 20 s or more with a fall of oxygen of 3 % or more, from the end the scorer gives the event to the middle of the seconds at which the sensor read its lowest."
+    },
+    {
+      "id": "conditions.apnea.cpap_scored",
+      "suite": "conditions",
+      "metric": "Events an hour a rule scorer counts on a recording of severe apnea under the mask",
+      "unit": "per hour",
+      "comparison": "<=",
+      "value": 0.5,
+      "population": {
+        "age": 50,
+        "sex": "female",
+        "nights": 1,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "American Academy of Sleep Medicine. 2012. Summary of updates in version 2.0 of the AASM Manual for the Scoring of Sleep and Associated Events",
+        "where": "VIII, Part 1, C and D (pp. 10-11): an apnea is a drop of the thermal sensor's signal by 90 % or more for 10 s or more; a hypopnea a drop of the nasal pressure signal by 30 % or more for 10 s or more with a fall of oxygen of 3 % or more or an arousal",
+        "url": "https://aasm.org/wp-content/uploads/2017/11/Summary-of-Updates-in-v2.0-FINAL.pdf",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "A scorer finds an event or two in a night of ordinary breathing, where a few shallow breaths happen to end with an arousal: half an event an hour is allowed for that."
+    },
+    {
+      "id": "conditions.apnea.stager_kappa",
+      "suite": "conditions",
+      "metric": "Agreement of an automatic stager with the truth on nights of sleep apnea, pooled",
+      "unit": "Cohen's kappa",
+      "comparison": ">=",
+      "value": 0.65,
+      "population": {
+        "age": 50,
+        "sexes": "both",
+        "nights": 6,
+        "device": "psg",
+        "conditions": "obstructive sleep apnea, mild to severe, and one night of central sleep apnea"
+      },
+      "source": {
+        "citation": "Vallat R, Walker MP. 2021. eLife 10:e70092",
+        "where": "The stager used here. Its agreement with human scoring is lower on nights of sleep apnea than on healthy ones",
+        "url": "https://elifesciences.org/articles/70092",
+        "read": false,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "The stager is YASA, on C4-M1 with the left eye channel and the chin, as in the night suite. The floor is lower than for healthy nights because broken sleep is harder to stage, for a stager as for a person."
     }
   ]
 }
