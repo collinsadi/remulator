@@ -179,6 +179,11 @@ export const EVENT_NOTES: Readonly<Record<MadeKind, EventNote>> = {
     says: ({ duration, values }) =>
       `${whole(100 * (values.flow ?? 0))} % of the usual air for ${seconds(duration)}${values.kind === APNEA.centralHypopnea ? ', with less effort' : ', through a narrowed throat'}.${after(values)}`
   },
+  'partial-arousal': {
+    name: 'Arousal out of deep sleep',
+    what: 'The body rouses out of deep sleep and the brain does not. The sleeper may sit up, walk or cry out, with the heart racing, while the traces go on in slow waves; nothing of it is remembered. Sleepwalking and sleep terrors are of this kind.',
+    says: ({ duration, values }) => `${values.kind ? 'A terror' : 'A quiet one'}, ${seconds(duration)} long.`
+  },
   cue: {
     name: 'Sound',
     what: 'A sound in the sleeper’s room. How the sleeper answers depends on how loud it is and how deep the sleep.',
@@ -214,6 +219,7 @@ const PLURAL: Readonly<Partial<Record<MadeKind, [string, string]>>> = {
   'limb-movement': ['leg movement', 'leg movements'],
   'teeth-grinding': ['bout of teeth grinding', 'bouts of teeth grinding'],
   'sleep-talking': ['bout of sleep talking', 'bouts of sleep talking'],
+  'partial-arousal': ['arousal out of deep sleep', 'arousals out of deep sleep'],
   apnea: ['apnoea', 'apnoeas'],
   hypopnea: ['hypopnoea', 'hypopnoeas'],
   cue: ['sound', 'sounds']
