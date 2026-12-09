@@ -116,6 +116,13 @@ export const clock = group({
     'h',
     'Hours by which the body clock runs behind the clock on the wall, over and above a sleeper’s own leaning: nothing at home, and as many as the time zones crossed after a journey east.',
     SHIFTED
+  ),
+  bedtime: p(
+    'clock.bedtime',
+    23,
+    'h (clock time)',
+    'Clock time from which the body clock no longer holds sleep off, in a person of average chronotype: the usual bedtime, two and a half hours after its hardest push toward wake. A clock that has been left behind adds awakenings for as long as it still reads an earlier hour than this.',
+    tuned('wake that a day moved forward adds, more of it in the first half of the night (rows conditions.jet_lag.*)')
   )
 });
 
@@ -410,7 +417,7 @@ export const awakening = group({
     'awakening.clock_gain',
     3,
     'per unit of clock drive',
-    'How much likelier and longer awakenings get where the body clock pushes harder toward wake than it ever does in a night at home (as an exponent). At home it changes nothing.',
+    'How much likelier and longer awakenings get where a body clock that has been left behind pushes harder toward wake than it does at the usual bedtime (as an exponent). Only what the shift adds counts: at home it changes nothing.',
     SHIFTED
   ),
   inRem: p(

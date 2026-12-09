@@ -460,15 +460,16 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
 
   /**
    * How much likelier and longer awakenings are where the body clock pushes harder toward wake
-   * than it ever does in a night at home: in the evening zone, which a clock that has been left
-   * behind brings into the night. Nothing, for a clock that is where the sleeper's days have set it.
+   * than it does at the usual bedtime: in the evening zone, which a clock that has been left
+   * behind brings into the night. Only what the shift adds counts: a sleeper who is in bed before
+   * their own clock is ready is so at home too, and that is no part of this. Nothing, for a clock
+   * that is where the sleeper's days have set it.
    */
   function displaced(t: number): number {
     if (clock.offset === 0) return 1;
-    // The hardest push of a night at home, looked for every ten minutes from lights-out to the alarm.
-    let most = -Infinity;
-    for (let at = 0; at <= seconds; at += 600) most = Math.max(most, wakeDrive(bedHour + at / 3600, clock));
-    const over = wakeDrive(bedHour - clock.offset + t / 3600, clock) - most;
+    const ready = wakeDrive(clock.bedtime, clock);
+    const held = (hour: number): number => Math.max(0, wakeDrive(hour, clock) - ready);
+    const over = held(bedHour - clock.offset + t / 3600) - held(bedHour + t / 3600);
     return over > 0 ? exp(awakening.clockGain * over) : 1;
   }
 

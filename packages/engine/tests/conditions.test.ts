@@ -161,6 +161,33 @@ describe('jet lag', () => {
     const [away, home] = [nights('jet-lag').scores[0]!, nights().scores[0]!];
     expect(Array.from(away.drivers.clockDrive.subarray(0, 60))).not.toEqual(Array.from(home.drivers.clockDrive.subarray(0, 60)));
   });
+
+  it('costs sleep whichever way a sleeper’s own clock leans, and puts the wake where their evening falls', () => {
+    // Someone whose clock runs late is in bed before it is ready at home too. That is no part of the journey:
+    // only what the six hours add counts, and for them the evening falls later in the night.
+    const leaning = (chronotypeHours: number, severity: number): { asleep: number; first: number; second: number } => {
+      const all = SEEDS.map((seed) => {
+        const config = nightOf(seed, 'jet-lag', severity);
+        const score = buildScore({ ...config, sleeper: { ...config.sleeper, chronotypeHours } });
+        return { summary: summarize(score), signs: summarizeSigns(score) };
+      });
+      return {
+        asleep: mean(all.map((one) => one.summary.totalSleepMinutes)),
+        first: mean(all.map((one) => one.signs.wakeFirstHalfMinutes)),
+        second: mean(all.map((one) => one.signs.wakeSecondHalfMinutes))
+      };
+    };
+    for (const chronotypeHours of [-1, 0, 1.5]) {
+      const [home, away] = [leaning(chronotypeHours, 0), leaning(chronotypeHours, 1)];
+      expect([chronotypeHours, away.asleep < home.asleep * 0.95]).toEqual([chronotypeHours, true]);
+    }
+    const [early, late] = [-1, 1.5].map((hours) => {
+      const [home, away] = [leaning(hours, 0), leaning(hours, 1)];
+      return away.first - home.first - (away.second - home.second);
+    });
+    // The earlier the clock, the more of the wake is in the first half.
+    expect(early!).toBeGreaterThan(late!);
+  });
 });
 
 describe('periodic limb movements', () => {
