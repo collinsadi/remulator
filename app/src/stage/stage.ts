@@ -138,9 +138,11 @@ export interface Stage {
   /** How long the measurement's piece of drawing took, in milliseconds, where the machine was measured: nothing, where the tier was given. */
   readonly measured: number | null;
   /**
-   * Seats a sleeper in the room, or leaves it empty. The room is shown meanwhile, and stays
-   * empty if the sleeper's file does not come. The same sleeper asked for again is only given
-   * the hair now asked for. What it gives back is done when the sleeper is seated, or has not come.
+   * Seats a sleeper in the room, or leaves it empty. Whoever is in the room stays until the one
+   * asked for is ready to take their place, and is then let go, with all that was made of them;
+   * of several asked for one after another, only the last is seated. The room is emptied if the
+   * sleeper's file does not come. The same sleeper asked for again is only given the hair now
+   * asked for. What it gives back is done when the sleeper is seated, or has not come.
    */
   setSleeper(sleeper: StageSleeper | null): Promise<void>;
   /**
@@ -220,6 +222,8 @@ export interface Stage {
    */
   readonly showing: {
     room: Room;
+    /** Who is in the room: the address their file was read from. Nothing, for an empty room. */
+    sleeper: string | null;
     pose: BodyPosition;
     view: View;
     turned: Orbit;
@@ -248,6 +252,8 @@ export interface Stage {
   setFree(free: Free | null): void;
   /** Frames drawn since the stage was made. */
   readonly framesDrawn: number;
+  /** What the scene holds on the graphics card, as the renderer counts it: shapes, pictures, and bytes in all. For the checks. */
+  readonly held: { shapes: number; pictures: number; bytes: number };
   /** Asks for a frame. Nothing is drawn unless something asks. */
   invalidate(): void;
   /** Keeps the scene moving, or lets it rest. At rest no frame is drawn. */
@@ -438,11 +444,15 @@ export async function createStage({
     compose(true);
   }
 
-  // Who sits in the room, if anyone, and whose file was asked for last: a file that arrives late is not seated.
+  // Who sits in the room, if anyone, and from where their file was read; who was asked for last, and with what
+  // hair: a file that arrives late is not seated.
   let sleeper: Sleeper | null = null;
+  let seated: string | null = null;
   let wanted: string | null = null;
-  // What is still coming for the sleeper that is wanted, and who hears how much of it has come.
+  let asked: StageSleeper | null = null;
+  // What is still coming for the sleeper that is wanted, when that is done, and who hears how much of it has come.
   let coming: AbortController | null = null;
+  let pending: { address: string; done: Promise<void> } | null = null;
   const arriving = new Set<(now: Arriving | null) => void>();
   const arrives = (now: Arriving | null): void => {
     for (const hearer of arriving) hearer(now);
@@ -596,6 +606,22 @@ export async function createStage({
     wearer.with.worn.fade(Math.max(through, inside));
     settling = fresh && !still() ? performance.now() : 0;
     wearer.with.worn.settle(settling ? 0 : 1);
+  }
+  /** Whoever is in the room leaves it at once, and all that was made of them is let go. */
+  function leave() {
+    const gone = sleeper;
+    if (!gone) return;
+    scene.remove(gone.scene);
+    sleeper = null;
+    seated = null;
+    // Nobody is left to turn over, to turn the camera about, or to wear a band.
+    roll = null;
+    orbit = UNTURNED;
+    dress(false);
+    studio.setSeat(null);
+    compose(true);
+    schedule();
+    gone.dispose();
   }
   // What the sleeper was last told, to tell it again to one who is seated later.
   let shown: Shown | null = null;
@@ -927,60 +953,78 @@ export async function createStage({
     get framesDrawn() {
       return frames;
     },
+    get held() {
+      const { geometries, textures, total } = renderer.info.memory;
+      return { shapes: geometries, pictures: textures, bytes: total };
+    },
     invalidate: schedule,
     setSleeper(next) {
-      if (next && next.address === wanted) {
-        sleeper?.setHair(next.hair);
+      asked = next;
+      wanted = next?.address ?? null;
+      // Whoever is asked for is in the room already: at most their hair is worn another way.
+      if (next && sleeper && seated === next.address) {
+        // What was coming for someone else is given up.
+        coming?.abort();
+        coming = null;
+        pending = null;
+        arrives(null);
+        sleeper.setHair(next.hair);
         // A band lies over the hair that is there: over other hair it lies otherwise.
         dress(false);
         schedule();
         return Promise.resolve();
       }
-      wanted = next?.address ?? null;
-      if (sleeper) {
-        scene.remove(sleeper.scene);
-        sleeper = null;
-        // Nobody is left to turn over, to turn the camera about, or to wear a band.
-        roll = null;
-        orbit = UNTURNED;
-        dress(false);
-        studio.setSeat(null);
-        compose(true);
-        schedule();
-      }
-      // What was still coming for the sleeper before is given up.
+      // They are on their way already: they come with the hair that is asked for now.
+      if (next && pending?.address === next.address) return pending.done;
+      // What was still coming for someone else is given up.
       coming?.abort();
       coming = null;
+      pending = null;
       arrives(null);
-      if (!next) return Promise.resolve();
+      if (!next) {
+        // An empty room is asked for: whoever is in it leaves at once.
+        leave();
+        return Promise.resolve();
+      }
+      // Whoever is in the room stays until the one asked for is ready: the room is not left empty meanwhile.
       const mine = new AbortController();
       coming = mine;
-      return (
-        loadSleeper(next.address, { arriving: (now) => coming === mine && arrives(now), signal: mine.signal, tier: how })
-          .then((made) => {
-            if (disposed || wanted !== next.address) return;
-            made.setHair(next.hair);
-            tell(made);
-            scene.add(made.scene);
-            sleeper = made;
-            // The sleeper sits or lies as the night has it, in the room that goes with that, and
-            // the camera is on them from the first frame they are seen in.
-            dip = null;
-            dim = 1;
-            enter(shown?.pose ?? 'upright');
-            dress(false);
-            // One who is seated while heads are looked through is looked through from the first.
-            seen(seeThrough ? 1 : 0, seeInside ? 1 : 0);
-            schedule();
-          })
-          // No file for this sleeper: the room stays empty, and nothing is broken.
-          .catch(() => undefined)
-          .finally(() => {
-            if (coming !== mine) return;
-            coming = null;
-            arrives(null);
-          })
-      );
+      const done = loadSleeper(next.address, { arriving: (now) => coming === mine && arrives(now), signal: mine.signal, tier: how })
+        .then((made) => {
+          // Asked for, and no longer wanted by the time they were made: what was made of them is let go.
+          if (disposed || wanted !== next.address) return made.dispose();
+          const before = sleeper;
+          if (before) scene.remove(before.scene);
+          made.setHair(asked?.hair ?? next.hair);
+          tell(made);
+          scene.add(made.scene);
+          sleeper = made;
+          seated = next.address;
+          // The sleeper sits or lies as the night has it, in the room that goes with that, and
+          // the camera is on them from the first frame they are seen in.
+          dip = null;
+          dim = 1;
+          enter(shown?.pose ?? 'upright');
+          dress(false);
+          // One who is seated while heads are looked through is looked through from the first.
+          seen(seeThrough ? 1 : 0, seeInside ? 1 : 0);
+          schedule();
+          // Whoever they took the place of is let go.
+          before?.dispose();
+        })
+        // No file for this sleeper, or it did not come: the room is empty, and nothing is broken. A load given up
+        // for another is no failure: whoever is in the room stays for the one that is coming.
+        .catch(() => {
+          if (!mine.signal.aborted && wanted === next.address) leave();
+        })
+        .finally(() => {
+          if (coming !== mine) return;
+          coming = null;
+          pending = null;
+          arrives(null);
+        });
+      pending = { address: next.address, done };
+      return done;
     },
     onArriving(hearer) {
       arriving.add(hearer);
@@ -1144,6 +1188,7 @@ export async function createStage({
     get showing() {
       return {
         room,
+        sleeper: seated,
         pose: heading(),
         view: views[room],
         turned: orbit,
@@ -1203,6 +1248,7 @@ export async function createStage({
       disposed = true;
       coming?.abort();
       arriving.clear();
+      sleeper?.dispose();
       cancelAnimationFrame(request);
       watch.disconnect();
       listeners.clear();
