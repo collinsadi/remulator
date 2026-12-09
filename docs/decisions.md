@@ -3446,3 +3446,55 @@ body's record for it.
 the front of the mask: it would lie across the chest and the duvet, which the stage cannot yet lay a thing on.
 Moving the band by more than the contact model does, so that it is easier to see: what is drawn is what the
 engine says.
+
+## Five groups of neurons, each a level that changes the engine's own numbers
+
+9 December 2026
+
+**Decided.** How a night is played with through the groups of neurons that hold a sleeper awake or asleep, and
+what that is in the engine.
+
+- **Five groups, each with a level.** Orexin; the wake groups that make noradrenaline, serotonin and histamine,
+  as one, since they move largely the same numbers of a night; the preoptic group; adenosine; the clock. A level
+  goes from none of it (0), through a healthy sleeper's (1), to twice as much (2).
+- **A level is a patch of changes to the engine's own parameters, and nothing else.** It reaches the engine in the
+  one place where a condition and a substance do. With every group at 1 there is no patch, and the night is the same
+  night to the last sample: a row of the validation holds that by a checksum of each night. No hypnogram is made
+  anywhere but by the drivers and the scoring rules. This is no second simulator.
+- **Narcolepsy and coffee are levels.** Narcolepsy has no table of its own: it takes as much of the orexin group as
+  it is severe. Coffee takes a share of adenosine's signal for as long as the caffeine lasts, a cup at its strongest
+  0.3 of it. The nights of both are the nights they were before, event for event, and a row of the validation holds
+  a night with no orexin to be a night of narcolepsy at its most severe.
+- **Levels combine as levels.** What takes of a group has its share of what the others leave, and the group's level
+  is what it is set to, times what is left of it. None of a group twice over is none of it: narcolepsy at its most
+  severe, with the group set to twice, is still a night with no orexin. Applied one after the other, the two tables
+  would make such a night worse than either, which nothing in a brain does.
+- **The sizes.** Where a source gives an amount, the level is set to it: with the preoptic group gone, 40 to 50 % of
+  sleep is lost, as rats with lesions of it on both sides lose (Arrigoni and Fuller 2022). Where a source gives a
+  direction and no amount, the size is this project's own, and the target says so. What twice as much of a group
+  does is mostly this model's own guess, and each group says so in its line of doubt.
+- **What it says of itself.** Each group carries its sources, every one of them read (an abstract, or the text of
+  the article, and it says which), how firm what is said of it is (firm, supported or unsettled), and what the doubt
+  is. `docs/science/mechanisms.md` is written from the same data by a script: with what is settled and what is
+  being revised, the groups a brain has and the model does not, and what the model cannot show. More than one sleep
+  a day is one such thing: the engine makes one night in bed.
+- **In the app.** A sheet, Neurons, from the dock. Six nights to start from; the night's ribbon over the ribbon of
+  the same night with every group as it is; and five strips of five stops each: none, half, as it is, one and a half
+  times, twice. A strip says what the group does as it stands, and where a condition or a substance takes of the
+  group, it says so and where the group then stands. The sheet shows no dose of anything. For a beginner the strips
+  are folded under the nights to start from. In a window as narrow as a phone the dock has no room for a fifth
+  name: the sheet is reached from the Night sheet, and from the search.
+- **A level can be set at a moment of the night** in the engine, as an event: everything before it stays as it was.
+  The app sets a level for the whole night only.
+- **No answer speaks of single cells, as before.** What a trace or a mark is, is still said of what many cells do
+  together. A group of neurons is not a single cell: the check that holds the rule lets that phrase through, for
+  the button that opens the sheet, and no other use of the word.
+
+**Also considered.** A strip for each transmitter: noradrenaline, serotonin and histamine move nearly the same
+numbers of a night, and three strips that do the same thing would teach that the three are one, which no source
+says. A network of firing rates stepped beside the drivers, as the published models of the switch are built: only
+once a published model's own figures can be made again with it; until then a level as a patch claims no more than
+is known. A slider for each strip: the five stops are the levels the validation follows each group through, and
+the places between them would claim a precision the tables do not have. Calling the sheet Brain: the head can
+already be looked into, and that is where a brain is seen. Doses in milligrams: the sheet speaks of levels, and
+what was taken is said in cups and drinks, with a time of day, in the Night sheet.
