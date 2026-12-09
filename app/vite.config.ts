@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { licenceTexts } from './licences.ts';
 import { contentSecurityPolicy, securityHeaders } from './policy.ts';
 import { basisFile, workerText } from './unpacker.ts';
 
@@ -50,6 +51,27 @@ function typefaceAhead(): Plugin {
           { tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `./${file}`, crossorigin: true }, injectTo: 'head' }
         ];
       }
+    }
+  };
+}
+
+/**
+ * The licences of what the site is made with, as a file of the site's own at `/licences.txt`:
+ * written when the site is built, and served while developing. `licences.ts` says what it holds.
+ */
+function licences(): Plugin {
+  const text = (): string => licenceTexts(here('..'));
+  return {
+    name: 'remulator:licences',
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        if ((request.url ?? '').split('?')[0] !== '/licences.txt') return next();
+        response.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        response.end(text());
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'licences.txt', source: text() });
     }
   };
 }
@@ -178,7 +200,7 @@ export default defineConfig(({ mode }) => ({
   base: './',
   // Pages, and not one application: an address with no page behind it is not found, as on a static host.
   appType: 'mpa',
-  plugins: [react(), tailwindcss(), studioAddress(), pagePolicy(), typefaceAhead(), builtAssets(), picturesWorker(mode)],
+  plugins: [react(), tailwindcss(), studioAddress(), pagePolicy(), typefaceAhead(), builtAssets(), picturesWorker(mode), licences()],
   resolve: {
     alias: { '@': here('./src') }
   },
