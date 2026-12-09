@@ -3533,3 +3533,35 @@ would not have seen the band on the head or the laboratory's rows beside it in t
 a band is judged. Choosing at a click and going on at once, as before: nobody saw who they had chosen. An empty
 chair until a sleeper is chosen: the page would open on a room with no one in it, and the still shown before the
 scene is of a sleeper. Fetching at each arrow key: six sleepers fetched to pass over five.
+
+## What the site goes out with, and what it is built from
+
+9 December 2026
+
+**Decided.** What a copy of the site carries beside its own code, and what a build needs to be whole.
+
+- **The licences go out with the site.** `/licences.txt` lists what the site is made with, the credit each
+  thing is owed, and each licence in full. It is put together when the site is built: from every bundled
+  package's own licence file, from the notices kept in `app/licences/` for what has no file of its own (the
+  glass kit, whose licence is not among its copied files, and three small libraries that the 3D library
+  carries), and from the credits, which a test holds to the assets ledger. A package without a licence file
+  stops the build. Settings and the first page each end with a link to it, beside "Report a problem" and the
+  source.
+- **The sleepers as the site is sent them are in the repository** (`tools/assets/out/packed`, about 50 MB for
+  six). They are built from sources that are fetched and from Blender, which a host that builds the site has
+  neither time nor room for; what they are built from stays out, as before. The lock names every file with
+  its size and its hash, and the build stops if a file is missing or is not the one the lock names: a site is
+  never published with an empty room, or with a sleeper that is not the one that was checked.
+- **What may build it is capped at the pinned line of Node.** `engines` now reads from 22.18 up to, and not
+  including, 25. A host that reads that field builds with the line the project is made on, and not with
+  whichever is newest that year, and the host's build begins by printing the version of Node, so the pin can
+  be read off every build. This replaces what the first entry says of Node 26: it becomes the pin when the
+  toolchain has settled on it, and the cap moves with the pin.
+- **The check runs wherever the code goes.** A workflow runs `npm run check` on every push to the main branch
+  and on every pull request. The hooks that run it on a commit do not travel with a clone.
+
+**Also considered.** The sleepers as a file of a release, fetched when the site is built: the repository stays
+small, and every rebuilt sleeper needs a release made by hand before the site can be built again. Git LFS: each
+build and each clone would draw on an allowance that a few dozen of them use up. A credits page inside the
+Studio: the list is short, the texts are long, and a plain file holds both and is read by anything. Licence
+comments left in the scripts: a bundler drops or scatters them, and nobody reads a script for them.
