@@ -1,0 +1,51 @@
+{
+  "model": 0,
+  "nights": [
+    {
+      "seed": 7,
+      "age": 25,
+      "sex": "female",
+      "sleepDebtHours": 0,
+      "events": [],
+      "score": "48afdb360dd12421",
+      "signals": "f47e882c07a042d8"
+    },
+    {
+      "seed": 11,
+      "age": 31,
+      "sex": "male",
+      "sleepDebtHours": 0,
+      "events": [
+        {
+          "kind": "sound",
+          "at": 9000,
+          "loudnessDb": 70
+        },
+        {
+          "kind": "awakening",
+          "at": 15000
+        }
+      ],
+      "score": "91a246050aa6a61a",
+      "signals": "17da5bacae052326"
+    },
+    {
+      "seed": 3,
+      "age": 74,
+      "sex": "male",
+      "sleepDebtHours": 2,
+      "events": [],
+      "score": "2fde8fc89f7c5f31",
+      "signals": "3ed2bc34afc3f902"
+    },
+    {
+      "seed": 21,
+      "age": 63,
+      "sex": "female",
+      "sleepDebtHours": 0,
+      "events": [],
+      "score": "d05227a0389ba370",
+      "signals": "80c5c22557b27489"
+    }
+  ]
+}
