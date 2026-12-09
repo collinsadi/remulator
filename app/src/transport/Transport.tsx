@@ -1,7 +1,7 @@
 import type { Stage } from '@remulator/engine';
 import { PLAIN_STAGES } from '@/explain/plain';
 import { useFirst } from '@/session/levels';
-import { BellRing, ChevronsRight, Pause, Play } from 'lucide-react';
+import { BellRing, ChevronsRight, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { SceneGlass } from '@/glass/SceneGlass';
@@ -31,6 +31,9 @@ interface TransportProps {
   onNextRem?: () => void;
   /** Makes a sound in the sleeper's room at the playhead. */
   onSound(): void;
+  /** True while the page plays what the room sounds like. It never does before this is pressed. */
+  listening: boolean;
+  onListen(): void;
 }
 
 function coloursOf(element: Element): RibbonColours {
@@ -66,7 +69,9 @@ export function Transport({
   onSpeed,
   onSeek,
   onNextRem,
-  onSound
+  onSound,
+  listening,
+  onListen
 }: TransportProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -188,6 +193,23 @@ export function Transport({
         <span id={asks} hidden>
           Says what this stage is.
         </span>
+      </button>
+      {/* The loudspeaker is the page's own sound: what the room sounds like, off until this is pressed. */}
+      {/* On a screen as narrow as a phone it stays behind the search: the bar holds two rows there, and no more. */}
+      <button
+        type="button"
+        className={`${row} max-sm:hidden`}
+        aria-label="Listen to the room"
+        aria-pressed={listening}
+        title={
+          listening && (!playing || speed !== 1)
+            ? 'The room is heard while the night plays at its own speed'
+            : 'Hear the sleeper’s room: the breath, a snore, a sound you make'
+        }
+        data-action="listen"
+        onClick={onListen}
+      >
+        <Icon as={listening ? Volume2 : VolumeX} />
       </button>
       {/* A bell, not a loudspeaker: this makes a sound in the sleeper's room, and has nothing to do with the page's own volume. */}
       <button

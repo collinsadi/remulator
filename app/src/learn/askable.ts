@@ -289,6 +289,8 @@ const WHY: Readonly<Record<ActionId, string>> = {
     'Goes to the start of the next stretch of REM sleep. The first comes about ninety minutes after sleep begins, and they lengthen toward morning.',
   sound:
     'A door is shut in the next room, at 65 dB, at this moment of the night. What follows depends on how deep the sleep is: a K-complex, an arousal, an awakening, or nothing. The night from here on is made again with it.',
+  listen:
+    'Plays what the sleeper’s room sounds like: the breath, a snore, the silence when a breath has stopped and the gasp after it, a door you shut. It is made here from what the body is doing, and is heard while the night plays at the speed of a clock. Nothing sounds until this is pressed.',
   back: 'Turns back a page of traces.',
   forward: 'Turns to the next page of traces.',
   page: 'A sleep record is scored thirty seconds to a page. Ten seconds to a page spreads the waves out, to see the shape of a spindle or a K-complex.',

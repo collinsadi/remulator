@@ -30,6 +30,13 @@ export const ACTIONS = [
   { id: 'speed', title: 'Change the speed', words: 'faster slower rate play', key: 's', where: 'transport' },
   { id: 'next-rem', title: 'Go to the next REM period', words: 'dream jump', key: 'r', where: 'transport' },
   { id: 'sound', title: 'Make a sound in the room, here', words: 'noise cue door', key: 'n', where: 'transport' },
+  {
+    id: 'listen',
+    title: 'Listen to the room, or stop',
+    words: 'hear audio loudspeaker volume mute breathing snoring gasp',
+    key: 'l',
+    where: 'transport'
+  },
   { id: 'back', title: 'Go back a page', words: 'previous earlier', key: 'ArrowLeft', where: 'transport' },
   { id: 'forward', title: 'Go forward a page', words: 'next later on', key: 'ArrowRight', where: 'transport' },
   { id: 'page', title: 'Page length: 30 s or 10 s', words: 'zoom thirty ten seconds epoch', key: 'p', where: 'deck' },

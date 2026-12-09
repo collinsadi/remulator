@@ -56,6 +56,7 @@ import {
   markVisited,
   singleKeysOn
 } from '@/lib/visited';
+import { createRoomSound, type RoomSound } from '@/sound/room';
 import { createClock } from '@/session/clock';
 import { first as shownFirst, keptLevel, setLevel, useFirst, type Level } from '@/session/levels';
 import { linkOf, openLink } from '@/session/link';
@@ -799,7 +800,8 @@ function NightDeck({
   // While the night on show is still the one from before (the fitting room's as a night begins, a
   // night's as the fitting room is entered), it is not this deck's to show: the sleeper waits, at rest.
   const own = Boolean(view.config.night.awake) === Boolean(fitting);
-  useEffect(() => showBody(own ? bodyAt(night.score, time) : null), [own, night.score, time]);
+  const body = useMemo(() => (own ? bodyAt(night.score, time) : null), [own, night.score, time]);
+  useEffect(() => showBody(body), [body]);
   useEffect(() => () => showBody(null), []);
   // And, while the head is looked into, what each patch of the cortex is making at that moment: from the same score as the traces.
   const making = useRef(emptyBrain());
@@ -1010,6 +1012,29 @@ function NightDeck({
   const sounds = useMemo(() => view.events({ from: 0, to: view.duration }, ['cue']), [view]);
   const ticks = useMemo(() => sounds.map(({ start }) => ({ time: start })), [sounds]);
   const lastSound = sounds.at(-1);
+  // What the room sounds like, for whoever asks to hear it: made from the same body the stage shows, and from the sounds
+  // that were made in the room. Nothing of it exists until the loudspeaker is pressed.
+  const room = useRef<RoomSound | null>(null);
+  const [listening, setListening] = useState(false);
+  const listen = (): void => {
+    room.current ??= createRoomSound();
+    if (listening) room.current.turnOff();
+    else room.current.turnOn();
+    setListening(!listening);
+  };
+  useEffect(() => {
+    room.current?.follow({
+      time,
+      playing,
+      speed,
+      body,
+      cues: (from, to) =>
+        sounds
+          .filter((sound) => sound.values.at! > from && sound.values.at! <= to)
+          .map((sound) => ({ at: sound.values.at!, loudnessDb: sound.values.loudness! }))
+    });
+  }, [time, playing, speed, body, sounds]);
+  useEffect(() => () => room.current?.dispose(), []);
 
   // Taking the night in hand ends the guide: it would only pull the playhead back.
   const seek = (to: number): void => {
@@ -1082,6 +1107,7 @@ function NightDeck({
     speed: fitting ? undefined : () => faster(SPEEDS[(SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]!),
     'next-rem': fitting || nextRem === null ? undefined : () => seek(nextRem),
     sound: fitting ? undefined : () => onSound(time, SOUND_DB),
+    listen: fitting ? undefined : listen,
     back: fitting ? undefined : () => seek(Math.max(0, from - pageLength)),
     forward: fitting ? undefined : () => seek(Math.min(view.duration - 1, from + pageLength)),
     page: () => setPageSeconds(pageSeconds === 30 ? 10 : 30),
@@ -1339,6 +1365,8 @@ function NightDeck({
           onSeek={seek}
           onNextRem={nextRem === null ? undefined : () => seek(nextRem)}
           onSound={() => onSound(time, SOUND_DB)}
+          listening={listening}
+          onListen={listen}
         />
       )}
     </>
