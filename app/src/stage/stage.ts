@@ -679,10 +679,17 @@ export async function createStage({
     return [from === 'left' || from === 'right' ? 'back' : 'left', to];
   }
 
+  /**
+   * The pose the sleeper is in, or is on the way to. Going dark for the other room, it is that
+   * room's. Otherwise it is where the turning over that is under way will end, or how the sleeper
+   * lies. A picture that is coming back from the dark says nothing of it: the sleeper it comes back
+   * to may already be turning over, and where that turn ends is where they are going.
+   */
+  const heading = (): BodyPosition => (dip && !dip.turned ? dip.to : roll ? (roll.then[roll.then.length - 1] ?? roll.to) : lies);
+
   /** Has the sleeper go to a pose: by turning over, where both are ways of lying, and by way of the dark where the room changes. */
   function want(pose: BodyPosition) {
-    const going = dip?.to ?? (roll ? (roll.then[roll.then.length - 1] ?? roll.to) : lies);
-    if (pose === going) return;
+    if (pose === heading()) return;
     if (!sleeper || still()) {
       dip = null;
       dim = 1;
@@ -1098,7 +1105,7 @@ export async function createStage({
     get showing() {
       return {
         room,
-        pose: dip?.to ?? (roll ? (roll.then[roll.then.length - 1] ?? roll.to) : lies),
+        pose: heading(),
         view: views[room],
         turned: orbit,
         pixels: renderer.getPixelRatio(),
