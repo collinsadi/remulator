@@ -33,9 +33,23 @@ interface TraceDeckProps {
 }
 
 /** Something that happened, by the engine's own account. */
+/** The kinds of thing that are marked over the traces: what the cortex made, what the breath did, what the body did, and a sound. */
+export const MARKED = [
+  'spindle',
+  'k-complex',
+  'arousal',
+  'cue',
+  'apnea',
+  'hypopnea',
+  'limb-movement',
+  'teeth-grinding',
+  'sleep-talking',
+  'partial-arousal'
+] as const;
+
 export interface TraceMark {
   id: number;
-  kind: 'spindle' | 'k-complex' | 'arousal' | 'cue';
+  kind: (typeof MARKED)[number];
   start: number;
   duration: number;
 }
@@ -44,14 +58,29 @@ const MARK_WORDS: Readonly<Record<TraceMark['kind'], string>> = {
   spindle: 'Spindle',
   'k-complex': 'K-complex',
   arousal: 'Arousal',
-  cue: 'Sound'
+  cue: 'Sound',
+  apnea: 'Apnea',
+  hypopnea: 'Hypopnea',
+  'limb-movement': 'Leg movement',
+  'teeth-grinding': 'Teeth grinding',
+  'sleep-talking': 'Sleep talking',
+  'partial-arousal': 'Rousing out of deep sleep'
 };
-// A cue has the cue colour and a shape of its own; the rest are told apart by their row and their word.
+// A cue has the cue colour and a shape of its own; the rest are told apart by their row and their word. The breath has
+// a row under the cortex's three, and what the body does a row under that.
+const BREATH = 'top-[18px] h-[5px] rounded-full bg-fg-soft';
+const BODY = 'top-[24px] h-[5px] rounded-full bg-fg-2';
 const MARK_LOOK: Readonly<Record<TraceMark['kind'], string>> = {
   spindle: 'top-0 h-[5px] rounded-full bg-fg-2',
   'k-complex': 'top-[6px] h-[5px] rounded-full bg-fg',
   arousal: 'top-[12px] h-[5px] rounded-full bg-amber',
-  cue: 'top-0 h-[17px] w-[3px] rounded-none bg-cue'
+  cue: 'top-0 h-[17px] w-[3px] rounded-none bg-cue',
+  apnea: BREATH,
+  hypopnea: BREATH,
+  'limb-movement': BODY,
+  'teeth-grinding': BODY,
+  'sleep-talking': BODY,
+  'partial-arousal': BODY
 };
 
 /** The room a finger needs to press a thing, in pixels. */
@@ -214,7 +243,7 @@ export function TraceDeck({
       {marks && marks.length > 0 && (
         <ul
           aria-label="What happened on this page"
-          className="absolute top-1 right-0 h-[18px]"
+          className="absolute top-1 right-0 h-[30px]"
           style={{ left: layout.left }}
           data-trace-marks=""
           data-asks-crowded=""
