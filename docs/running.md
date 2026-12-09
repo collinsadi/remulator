@@ -1,0 +1,77 @@
+# Running Remulator
+
+## The commands
+
+Node 24 and npm. (Node 22.18 and anything newer in the 22 and 24 lines works.)
+
+```sh
+npm install
+npm run dev        # http://localhost:5200 is the first page; the Studio is at /studio/
+npm run check      # types, lint, formatting, unit tests
+npm run build      # both pages, each weighed against its budget: the first page 10 kB, the Studio's shell 250 kB
+npm run e2e        # the built site, driven in Chrome
+npm run a11y       # every screen before an accessibility checker, and a keyboard-only run
+npm run night -- --seed 7 --device psg --out night.edf    # a whole night, as a sleep laboratory records it
+npm run night -- --seed 7 --device all --out nights/      # the same night through every device
+npm run cohort -- --ages 25,70 --nights 5                 # the sleep reports of many nights, without their signals
+```
+
+`npm run night` also takes `--sleeper` (one of the six by name), `--age`, `--sex`, `--bedtime`, `--alarm`, `--fit` (how the device is
+worn: `tension=0.1,height=12`), `--device-file` (a device of your own, as a file), `--channels`, `--truth-only`, `--threads`,
+`--sounds` (sounds in the sleeper's room), `--conditions` (what the sleeper has and how severe it is: `obstructive-apnea:0.67`),
+`--substances` (what was taken, how much and when: `caffeine:2@21:00`), `--levels` (groups of neurons, each from none of it
+to twice as much: `orexin:0,adenosine:0.7`), `--room` (`noise=55,light=40,temperature=30`), `--after`
+(the night written is the one after a night of that many hours in bed), `--cpap` (the second from which a mask with air under
+pressure is worn) and `--evidence` (what the scoring rules read of the night,
+for anyone who wants to apply them again). Beside each recording it writes the truth of the night and the truth of the device: how each electrode touched the
+head minute by minute, what the link lost, how far the clock ran off. A full night of the laboratory is about 190 MB.
+
+The validation tool keeps its own Python environment, managed by [uv](https://docs.astral.sh/uv/):
+
+```sh
+npm run validate -- --suite night --quick     # two minutes; without --quick, twenty
+npm run validate -- --suite lens --quick      # three minutes; without --quick, eight
+npm run validate -- --suite exports
+npm run validate -- --suite conditions        # sounds in the night, and each condition held to its signs
+npm run validate -- --suite mechanisms        # five groups of neurons, each turned down and up; a quarter of an hour
+uv run --project tools/validate python -m remulator_validate.compass --quick
+```
+
+So does the tool that builds the 3D models. Blender comes to it as a Python package, 245 MB, the first time a command needs it,
+and stays inside `tools/assets`. `tools/assets/README.md` says what is fetched and what a built head holds.
+
+```sh
+npm run assets -- doctor                  # that Blender runs here, and how much room is left
+npm run assets -- fetch gnm-head genome   # the head model and its sampler's weights: 61 MB
+npm run assets -- head                    # a head as glTF, with its electrode sites, read back and checked
+npm run assets -- head sam                # a sleeper's head, from its recipe
+npm run look -- --out pictures            # pictures of what was built, taken in Chrome
+npm run pack                              # writes each built sleeper's files as the site is sent them, lists them and weighs them
+npm run pack:proof -- --sleeper sam --out folder   # the six standard shots as built and as packed, and where they differ
+```
+
+Six more write files of the repository again from what they are made of. Each is run after a change to what it reads:
+
+```sh
+npm run parameters    # docs/science/parameters.md, from the engine's parameters
+npm run devices       # docs/science/devices.md, from the catalogue's device files
+npm run mechanisms    # docs/science/mechanisms.md, from the groups of neurons
+npm run policy        # vercel.json, from the page policy and the hashes of the styles the site carries
+npm run poster        # the still shown before the scene, from the live scene
+npm run pictures      # the README's two pictures, from the built site
+```
+
+## What each check shows
+
+| Command               | What it shows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check`       | Types, lint, formatting and unit tests pass                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `npm run e2e`         | The built site opens in Chrome; the still matches the first live frame; nothing is drawn while nothing moves; the sleeper's head and shoulders are seen, with nothing over them, at six window sizes from a phone's to a wide monitor's; the page carries its policy and asks no other origin for anything                                                                                                                                                                                                                                                                       |
+| `npm run a11y`        | An accessibility checker finds nothing on any screen, wide or narrow, with glass or plain; a night can be reached, moved in and set up with a keyboard alone                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `npm run bench:glass` | How long frames take with no controls, with plain controls, and with glass that repaints with the scene                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `npm run cost`        | What the GPU takes over a frame in each room, from each of the camera's places, and whether any frame came late                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `npm run soak`        | A night played for a minute, or for ten with `-- --long`: how many of the page's frames came in time, the longest piece of work on its thread, the fewest pixels the stage drew, whether any glass over the scene was taken down while it played (glass that is taken down blinks), and that nothing is drawn while nothing moves. `-- --speed 30` plays it fast; `-- --size 2560x1440` plays it in another window, where the rows about frames are told and not judged                                                                                                          |
+| `npm run clip`        | Films of the sleeper, kept wherever `-- --out` says: a rehearsal of body states (breaths fought for against a closed airway, a dream, a limb, a turn) from the bed and from the face; with `--what dream`, the night's first REM period at the face, with the traces                                                                                                                                                                                                                                                                                                             |
+| `npm run pack`        | Each built sleeper's files as the site is sent them: the meshes packed by meshoptimizer with nothing rounded and nothing left out, each packed view unpacked again and compared byte for byte. What each file weighs, as packed and as a host would send it, against the budget for a sleeper; with `-- --check`, whether what is built and packed is what the lock names. Pictures go as they were built: a table (`tools/assets/packing.json`) can name one to be sent as KTX2, and names none; `-- --trial name --table file` packs by another table into a folder of its own |
+| `npm run pack:proof`  | That packing does not change what is seen: the six standard shots of a sleeper as built, three times, and as packed; how many pixels differ and by how much, against how far the same files are from themselves; and a sheet for each shot of the two side by side with their difference                                                                                                                                                                                                                                                                                         |
+| `npm run validate`    | One table per suite: metric, value, target, PASS or FAIL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
