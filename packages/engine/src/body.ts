@@ -7,7 +7,7 @@ import { eyes as ey, muscle as mu } from './params/events.ts';
 import { EPOCH, STAGE_NAMES } from './score/labels.ts';
 import type { Score } from './score/score.ts';
 import { firstFrom, overlapping } from './score/table.ts';
-import { actAt, breathFullness, gazeAt, snoreAt } from './synth/body-sources.ts';
+import { actAt, airflowAt, breathFullness, gazeAt, snoreAt } from './synth/body-sources.ts';
 import type { BodyState } from './types.ts';
 
 const scratch: [number, number, number] = [0, 0, 0];
@@ -27,6 +27,7 @@ export function bodyAt(score: Score, time: number): BodyState {
   let full = 0;
   let chestOut = 1;
   let snoring = 0;
+  let airflow = 0;
   const breath = firstFrom(breaths, t + 1e-9) - 1;
   if (breath >= 0) {
     phase = clamp((t - breaths.columns.start[breath]!) / breaths.columns.duration[breath]!, 0, 1);
@@ -35,6 +36,11 @@ export function bodyAt(score: Score, time: number): BodyState {
     full = depth * breathFullness(phase, breaths.columns.inShare[breath]!);
     chestOut = breaths.columns.chest[breath]!;
     snoring = breaths.columns.snore[breath]! * snoreAt(phase, breaths.columns.inShare[breath]!);
+    // The air that moves: what the breath's work would move, through a throat that may be narrowed or closed.
+    airflow =
+      breaths.columns.depth[breath]! *
+      breaths.columns.air[breath]! *
+      airflowAt(phase, breaths.columns.duration[breath]!, breaths.columns.inShare[breath]!);
   }
 
   // A twitch of REM shows in the face; a change of position moves the limbs.
@@ -74,6 +80,7 @@ export function bodyAt(score: Score, time: number): BodyState {
     gaze: { left: [right, up], right: [right, up] },
     chest: { phase, depth: depth * Math.abs(chestOut), full: full * chestOut },
     abdomen: { phase, depth, full },
+    airflow: phase < 1 ? airflow : 0,
     // A mouth that talks opens a little way, and no further; a snorer's hangs open as the air is drawn in.
     mouthOpen: Math.max(0.45 * talks, 0.35 * snoring),
     snoring,

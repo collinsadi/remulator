@@ -210,6 +210,8 @@ export interface BodyState {
    */
   chest: { phase: number; depth: number; full: number };
   abdomen: { phase: number; depth: number; full: number };
+  /** Air moving in (positive) or out, in usual breaths a second. None while the throat is closed, whatever the chest does. */
+  airflow: number;
   /** 0 closed to 1 open. */
   mouthOpen: number;
   /** Each from 0 to 1. */

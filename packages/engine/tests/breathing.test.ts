@@ -110,6 +110,42 @@ describe('a healthy sleeper’s breathing', () => {
   });
 });
 
+describe('the air a body moves', () => {
+  it('goes in and comes out with each breath, and is nothing between two breaths of a night that has ended', () => {
+    const breaths = night.score.breaths;
+    let [most, least] = [0, 0];
+    for (let i = 2000; i < 2010; i += 1) {
+      const [start, length, inShare] = [breaths.columns.start[i]!, breaths.columns.duration[i]!, breaths.columns.inShare[i]!];
+      const [goingIn, comingOut] = [
+        night.body(start + 0.5 * inShare * length).airflow,
+        night.body(start + (inShare + 0.2 * (1 - inShare)) * length).airflow
+      ];
+      expect(goingIn).toBeGreaterThan(0.3);
+      expect(comingOut).toBeLessThan(-0.1);
+      most = Math.max(most, goingIn);
+      least = Math.min(least, comingOut);
+    }
+    // About a usual breath's flow, in usual breaths a second: under one going in, and less coming out.
+    expect(most).toBeLessThan(2);
+    expect(least).toBeGreaterThan(-1.5);
+  });
+
+  it('is more at the gasp that follows a closed throat than in the breaths before it', () => {
+    const at = light[3]!;
+    const branch = night.branch(stop(at));
+    const shown = rowOf(branch.score.breathing, 0);
+    const peak = (from: number, to: number): number => {
+      let most = 0;
+      for (let time = from; time < to; time += 0.05) most = Math.max(most, branch.body(time).airflow);
+      return most;
+    };
+    const before = peak(shown.start - 12, shown.start - 0.1);
+    const after = peak(shown.start + shown.duration, shown.start + shown.duration + 4);
+    expect(peak(shown.start + 0.2, shown.start + shown.duration - 0.2)).toBe(0);
+    expect(after).toBeGreaterThan(before * 1.2);
+  });
+});
+
 describe('a throat that closes on a sleeper', () => {
   const branches = light.slice(0, 16).map((at) => ({ at, branch: night.branch(stop(at)) }));
   /** Those that ran their time: nothing else aroused the sleeper before it was up. */
@@ -156,6 +192,8 @@ describe('a throat that closes on a sleeper', () => {
       const body = branch.body(shown.start + 1);
       expect(body.abdomen.full).toBeGreaterThan(0);
       expect(body.chest.full).toBeLessThan(0);
+      // The body works and no air moves: there is nothing to hear.
+      expect(body.airflow).toBe(0);
     }
   });
 

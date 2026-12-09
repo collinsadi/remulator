@@ -181,6 +181,8 @@ export function rehearsalAt(time: number): BodyState {
     gaze: { left: [right, up], right: [right, up] },
     chest: { phase: chest?.phase ?? 0, depth: chest?.depth ?? 0, full: chestFull },
     abdomen: { phase: abdomen?.phase ?? 0, depth: abdomen?.depth ?? 0, full: abdomenFull },
+    // The rehearsal is for the eye: what it would sound like is not said.
+    airflow: 0,
     // The mouth opens with the deep breath, and falls open at the end, on the side.
     mouthOpen: Math.max(rise(t, gasp[0], gasp[1] + 0.6), 0.5 * ramp(t, 58, 60)),
     snoring: 0,

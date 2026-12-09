@@ -379,6 +379,16 @@ function breathAt(x: number, seconds: number, inShare: number, depth: number, ou
   out[1] = depth * breathFullness(x, inShare);
 }
 
+/**
+ * The flow of air at one moment of a breath of a usual size that moves all its air, in usual
+ * breaths a second: in (positive) or out. `x` is how far through the breath, `seconds` how long it lasts.
+ */
+export function airflowAt(x: number, seconds: number, inShare: number): number {
+  const at: [number, number] = [0, 0];
+  breathAt(x, seconds, inShare, 1, at);
+  return at[0];
+}
+
 export function breathingBlock(score: Score, index: number): Breathing {
   const flow = new Float32Array(SLOW_BLOCK);
   const volume = new Float32Array(SLOW_BLOCK);

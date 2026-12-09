@@ -11,6 +11,7 @@ const awake: BodyState = {
   gaze: { left: [0, 0], right: [0, 0] },
   chest: { phase: 0, depth: 0.5, full: 0 },
   abdomen: { phase: 0, depth: 0.5, full: 0 },
+  airflow: 0,
   mouthOpen: 0,
   snoring: 0,
   jawClench: 0,
