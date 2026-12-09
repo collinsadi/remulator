@@ -7,7 +7,8 @@
 //   node packages/engine/src/cli/cohort.ts --ages 35 --nights 100 --substances caffeine:2@21:00
 //   node packages/engine/src/cli/cohort.ts --ages 35 --nights 100 --room temperature=32 [--after 4]
 //
-// Night k of an age has seed `first + k`; odd seeds are women and even seeds men.
+// Night k of an age has seed `first + k`; odd seeds are women and even seeds men. Each line carries
+// a checksum of its night as it was scored: two lines with the same one are the same night.
 //
 // With `--sounds`, a sound is made in each night every so many minutes, at each of the loudnesses
 // in turn, as a laboratory that studies noise plays them: each begins with an epoch. The line then
@@ -23,10 +24,12 @@
 // of that many hours in bed, with the sleep that night left owing.
 
 import { parseArgs } from 'node:util';
+import { checksum } from '../core/checksum.ts';
 import { averageSleeper } from '../model/sleeper.ts';
 import { HEARD } from '../score/drivers.ts';
-import { buildScore } from '../score/score.ts';
+import { buildScore, type Score } from '../score/score.ts';
 import { summarize, summarizeBreathing, summarizeSigns } from '../score/summary.ts';
+import type { EventTable } from '../score/table.ts';
 import type { NightConfig, UserEvent } from '../types.ts';
 import { nightAfter } from '../model/nights.ts';
 import { clockAfter, readConditions, readLevels, readRoom, readSubstances } from './arguments.ts';
@@ -75,6 +78,21 @@ if (
     'Usage: node packages/engine/src/cli/cohort.ts --ages 25,45,70 --nights 200 [--first 1] [--sounds 45,55,65,75] [--every 12] [--conditions obstructive-apnea:0.67] [--levels orexin:0] [--cpap 0] [--bmi 30]'
   );
   process.exit(2);
+}
+
+/** A checksum of a night as it was scored: its stages, the course of its sleep second by second, and when each thing in it began. */
+function sumOf(score: Score): string {
+  const sum = checksum();
+  const run = score.drivers;
+  for (const course of [score.labels.stages, run.hidden, run.depth, run.pressure, run.clockDrive, run.aroused, run.position]) {
+    sum.add(course);
+  }
+  const tables = [run.arousals, run.wakeBouts, run.moves, run.acts, run.apneas, score.eyes, score.heartbeats, score.breaths];
+  for (const table of [...tables, score.spindles, score.slowWaves] as EventTable[]) {
+    sum.add(new Uint32Array([table.count]));
+    sum.add(table.columns.start!.subarray(0, table.count));
+  }
+  return sum.digest();
 }
 
 /** When the sounds of a night that is played to are made: one every so many minutes from the first half hour on, each at the start of an epoch, begun at another place in each night. */
@@ -154,6 +172,7 @@ for (const age of ages) {
         age,
         sex,
         milliseconds,
+        checksum: sumOf(score),
         summary: summarize(score),
         firstRemSkipped:
           run.remPeriods.count > 0 && run.nremEpisodes.count > 1 && run.remPeriods.columns.start[0]! > run.nremEpisodes.columns.start[1]!,
