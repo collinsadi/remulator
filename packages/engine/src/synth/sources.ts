@@ -7,7 +7,7 @@ import { createHead, type Head } from '../head/sphere.ts';
 import { head as hp } from '../params/head.ts';
 import type { Score } from '../score/score.ts';
 import { BLOCK, FS } from './background.ts';
-import { breathingBlock, gazeBlock, heartBlock, muscleBlock, MUSCLES } from './body-sources.ts';
+import { breathingBlock, gazeBlock, heartBlock, muscleBlock, MUSCLES, snoreBlock } from './body-sources.ts';
 import { addCortexEvents, type EventWeights } from './cortex-events.ts';
 import { createCortex } from './cortex.ts';
 import { eventWeights, PATCHES } from './patches.ts';
@@ -27,8 +27,12 @@ export interface SourceBlock {
   heart: Float32Array;
   /** Air moving in (positive) and out, in usual breaths a second. At the slow rate. */
   flow: Float32Array;
-  /** How full the chest is above its resting level, as a share of a usual breath. At the slow rate. */
+  /** How far the belly is out above its resting level, as a share of a usual breath. At the slow rate. */
   volume: Float32Array;
+  /** How far the chest is out, by the same measure: with the belly, but against a closed throat. At the slow rate. */
+  chest: Float32Array;
+  /** The sound of snoring, where 1 is snoring at its loudest. Null while the sleeper makes none. */
+  snore: Float32Array | null;
 }
 
 export interface Sources {
@@ -77,7 +81,16 @@ export function createSources(score: Score): Sources {
     const muscles: Float32Array[] = [];
     for (let which = 0; which < MUSCLES; which += 1) muscles.push(muscleBlock(score, which, index));
     const breathing = breathingBlock(score, index);
-    return { cortex: patches, gaze, muscles, heart: heartBlock(score, index), flow: breathing.flow, volume: breathing.volume };
+    return {
+      cortex: patches,
+      gaze,
+      muscles,
+      heart: heartBlock(score, index),
+      flow: breathing.flow,
+      volume: breathing.volume,
+      chest: breathing.chest,
+      snore: snoreBlock(score, index)
+    };
   }
 
   function block(index: number): SourceBlock {

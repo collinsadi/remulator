@@ -19,6 +19,7 @@ import { contact as cp, electrodes as electrodeKinds } from '../params/contact.t
 import { pickup } from '../params/events.ts';
 import { head as hp } from '../params/head.ts';
 import { BLOCK, FS } from '../synth/background.ts';
+import { snore as snoreParams } from '../params/breathing.ts';
 import { MUSCLE, MUSCLES, oxygenAt, SLOW_BLOCK, SLOW_FS } from '../synth/body-sources.ts';
 import { PATCHES, patchGains } from '../synth/patches.ts';
 import type { SourceBlock, Sources } from '../synth/sources.ts';
@@ -56,6 +57,7 @@ const HEART_LINE = unit([0.5, -0.85, 0.15]);
 const MUSCLE_OF = { chin: MUSCLE.chin, 'left-leg': MUSCLE.leftLeg, 'right-leg': MUSCLE.rightLeg } as const;
 /** How the chest and the abdomen share a breath. */
 const BELT_SHARE = { chest: 0.45, abdomen: 0.55 } as const;
+const SNORE_MILLIVOLTS = snoreParams.millivolts;
 
 /** How much of each source one channel hears. */
 interface Mix {
@@ -328,7 +330,11 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
           for (let n = 0; n < length; n += 1) out[n] = source.flow[n]! * Math.abs(source.flow[n]!);
           break;
         case 'effort':
-          for (let n = 0; n < length; n += 1) out[n] = BELT_SHARE[channel.belt ?? 'chest'] * source.volume[n]!;
+          {
+            const belt = channel.belt ?? 'chest';
+            const moves = belt === 'chest' ? source.chest : source.volume;
+            for (let n = 0; n < length; n += 1) out[n] = BELT_SHARE[belt] * moves[n]!;
+          }
           break;
         case 'oximetry':
           // A sensor reads whole percents, and holds each for a second.
@@ -359,6 +365,9 @@ export function createLens(sources: Sources, device: Device, room: Room, worn?: 
             const breath = source.flow[Math.floor((n * SLOW_BLOCK) / length)]!;
             out[n] = channel.noise * noise[n]! * (1 + (breath > 0 ? 2.5 * breath : 0.8 * -breath));
           }
+          // A snorer is not: the flutter of the throat, as loud as the breath makes it.
+          const snoring = source.snore;
+          if (snoring) for (let n = 0; n < length; n += 1) out[n] = out[n]! + SNORE_MILLIVOLTS * snoring[Math.floor((n * BLOCK) / length)]!;
         } else {
           for (let n = 0; n < length; n += 1) out[n] = out[n]! + channel.noise * noise[n]!;
         }

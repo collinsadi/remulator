@@ -7,7 +7,7 @@ import { eyes as ey, muscle as mu } from './params/events.ts';
 import { EPOCH, STAGE_NAMES } from './score/labels.ts';
 import type { Score } from './score/score.ts';
 import { firstFrom, overlapping } from './score/table.ts';
-import { actAt, breathFullness, gazeAt } from './synth/body-sources.ts';
+import { actAt, breathFullness, gazeAt, snoreAt } from './synth/body-sources.ts';
 import type { BodyState } from './types.ts';
 
 const scratch: [number, number, number] = [0, 0, 0];
@@ -19,17 +19,22 @@ export function bodyAt(score: Score, time: number): BodyState {
 
   const [right, up, blink] = gazeAt(score, t, scratch);
 
-  // Where in its breath the body is. The chest and the abdomen of a healthy sleeper move together.
+  // Where in its breath the body is. The chest and the abdomen of a healthy sleeper move together; against a closed
+  // throat the belly goes out and the chest is drawn in.
   const breaths = score.breaths;
   let phase = 0;
   let depth = 0;
   let full = 0;
+  let chestOut = 1;
+  let snoring = 0;
   const breath = firstFrom(breaths, t + 1e-9) - 1;
   if (breath >= 0) {
     phase = clamp((t - breaths.columns.start[breath]!) / breaths.columns.duration[breath]!, 0, 1);
     depth = clamp(breaths.columns.depth[breath]! / 2.5, 0, 1);
     // As full as the belts read it: by the same rule, with this breath's own share of breathing in.
     full = depth * breathFullness(phase, breaths.columns.inShare[breath]!);
+    chestOut = breaths.columns.chest[breath]!;
+    snoring = breaths.columns.snore[breath]! * snoreAt(phase, breaths.columns.inShare[breath]!);
   }
 
   // A twitch of REM shows in the face; a change of position moves the limbs.
@@ -63,11 +68,11 @@ export function bodyAt(score: Score, time: number): BodyState {
     stage: STAGE_NAMES[score.labels.stages[Math.min(score.labels.stages.length - 1, Math.floor(t / EPOCH))]!]!,
     eyesOpen: score.tracks.eyesOpen[second]! * (1 - blink),
     gaze: { left: [right, up], right: [right, up] },
-    chest: { phase, depth, full },
+    chest: { phase, depth: depth * Math.abs(chestOut), full: full * chestOut },
     abdomen: { phase, depth, full },
-    // A mouth that talks opens a little way, and no further.
-    mouthOpen: 0.45 * talks,
-    snoring: 0,
+    // A mouth that talks opens a little way, and no further; a snorer's hangs open as the air is drawn in.
+    mouthOpen: Math.max(0.45 * talks, 0.35 * snoring),
+    snoring,
     jawClench: Math.max(clench, grinds),
     browTension: awake ? 0.15 : run.aroused[second]! ? 0.3 : 0,
     facialTwitch: twitch,

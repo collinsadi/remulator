@@ -4,8 +4,9 @@
 
 import { clamp, cos, exp, sin, smoothstep, TAU } from '../core/maths.ts';
 import { wander } from '../core/noise.ts';
-import { fillNoise, stream, STREAM, type Stream } from '../core/rng.ts';
+import { fillNoise, stream, STREAM, uniform, type Stream } from '../core/rng.ts';
 import { grinding as grindParams, talking as talkParams } from '../params/acts.ts';
+import { snore as snoreParams } from '../params/breathing.ts';
 import { blood, eyes as ey, muscle as mu, pickup } from '../params/events.ts';
 import { ACT, ASKED, WAKE } from '../score/drivers.ts';
 import { EYE } from '../score/eyes.ts';
@@ -323,8 +324,10 @@ export function heartBlock(score: Score, index: number): Float32Array {
 export interface Breathing {
   /** Air moving in (positive) and out, in usual breaths a second. */
   flow: Float32Array;
-  /** How full the chest is above its resting level, as a share of a usual breath. */
+  /** How far the belly is out above its resting level, as a share of a usual breath: the work of breathing, whether or not air moves. */
   volume: Float32Array;
+  /** How far the chest is out, by the same measure. It goes with the belly, but against a closed throat, where it is drawn in. */
+  chest: Float32Array;
 }
 
 /**
@@ -361,9 +364,11 @@ function breathAt(x: number, seconds: number, inShare: number, depth: number, ou
 export function breathingBlock(score: Score, index: number): Breathing {
   const flow = new Float32Array(SLOW_BLOCK);
   const volume = new Float32Array(SLOW_BLOCK);
+  const chest = new Float32Array(SLOW_BLOCK);
   const from = (index * BLOCK) / FS;
   const table = score.breaths;
-  const { start, duration, inShare, depth } = table.columns;
+  const { start, duration, inShare, depth, air } = table.columns;
+  const goesOut = table.columns.chest;
   let i = Math.max(0, firstFrom(table, from) - 1);
   const at: [number, number] = [0, 0];
   for (let n = 0; n < SLOW_BLOCK; n += 1) {
@@ -373,21 +378,59 @@ export function breathingBlock(score: Score, index: number): Breathing {
     const x = (time - start[i]!) / duration[i]!;
     if (x >= 1) continue;
     breathAt(x, duration[i]!, inShare[i]!, depth[i]!, at);
-    flow[n] = at[0];
+    flow[n] = at[0] * air[i]!;
     volume[n] = at[1];
+    chest[n] = at[1] * goesOut[i]!;
   }
-  return { flow, volume };
+  return { flow, volume, chest };
+}
+
+/** How loud a breath's snoring is at one moment of it, as a share of that breath's loudest: it sounds while air is drawn in. */
+export function snoreAt(x: number, inShare: number): number {
+  return x < inShare ? sin((TAU / 2) * (x / inShare)) : 0;
+}
+
+/**
+ * The sound of snoring over one block, at the engine's rate, where 1 is snoring at its loudest.
+ * Null while the sleeper makes none. The throat flutters at a pitch of its own for each breath,
+ * and its sound is rich in overtones: three of them are made.
+ */
+export function snoreBlock(score: Score, index: number): Float32Array | null {
+  const table = score.breaths;
+  const { start, duration, inShare, snore } = table.columns;
+  const from = (index * BLOCK) / FS;
+  const to = from + BLOCK / FS;
+  const draws = stream(score.config.seed, STREAM.breaths);
+  const [lowest, highest] = snoreParams.hz;
+  let out: Float32Array | null = null;
+  for (let i = Math.max(0, firstFrom(table, from) - 1); i < table.count && start[i]! < to; i += 1) {
+    const loud = snore[i]!;
+    const sounds = inShare[i]! * duration[i]!;
+    if (loud <= 0 || start[i]! + sounds <= from) continue;
+    out ??= new Float32Array(BLOCK);
+    const hz = lowest + (highest - lowest) * uniform(draws, Math.floor(start[i]!), 7);
+    for (let n = Math.max(0, Math.ceil((start[i]! - from) * FS)); n < BLOCK; n += 1) {
+      const since = from + n / FS - start[i]!;
+      if (since >= sounds) break;
+      const turn = hz * since;
+      const phase = TAU * (turn - Math.floor(turn));
+      const flutter = (sin(phase) + 0.55 * sin(2 * phase + 1) + 0.3 * sin(3 * phase + 2)) / 1.85;
+      out[n] = loud * sin((TAU / 2) * (since / sounds)) * flutter;
+    }
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- the blood
 
 /**
- * Oxygen in the blood at a whole second, in percent. A healthy sleeper: steady in the high
- * nineties, a little lower asleep than awake, drifting by half a point over minutes.
+ * Oxygen in the blood at a whole second, in percent, as a fingertip reads it. A healthy sleeper:
+ * steady in the high nineties, a little lower asleep than awake, drifting by half a point over
+ * minutes. Breathing that stops takes it down, a while after the breath stopped.
  */
 export function oxygenAt(score: Score, second: number): number {
   const t = clamp(second, 0, score.seconds - 1);
   const asleep = score.drivers.hidden[t] === WAKE ? 0 : 1;
   const drift = wander(stream(score.config.seed, STREAM.blood), second, 400);
-  return clamp(blood.awake - blood.asleepDrop * asleep + blood.wander * drift, 80, 100);
+  return clamp(blood.awake - blood.asleepDrop * asleep + blood.wander * drift - score.oxygenDips[t]!, 50, 100);
 }
