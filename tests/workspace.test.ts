@@ -52,6 +52,9 @@ describe('the workspace', () => {
     const manifest = read(join(root, 'package.json'));
     const pinned = readFileSync(join(root, '.node-version'), 'utf8').trim();
     expect(manifest.volta?.node).toBe(pinned);
-    expect(manifest.engines?.node).toMatch(/^>=\d+\.\d+\.\d+$/);
+    // What may build it goes from the oldest Node that can to the pinned line and no further: a host that reads
+    // this field then builds with the line the project is made on, and not with whichever is newest that year.
+    const line = Number(pinned.split('.')[0]);
+    expect(manifest.engines?.node).toMatch(new RegExp(`^>=\\d+\\.\\d+\\.\\d+ <${line + 1}$`));
   });
 });
