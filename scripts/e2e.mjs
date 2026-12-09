@@ -40,7 +40,20 @@ const browser = await chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
   headless: !process.env.HEADED
 });
+/** Counts the audio contexts a page makes: the page is to make none until it is asked to be heard. */
+const countAudio = () => {
+  const Real = window.AudioContext;
+  window.audioMade = 0;
+  if (!Real) return;
+  window.AudioContext = class extends Real {
+    constructor(...rest) {
+      super(...rest);
+      window.audioMade += 1;
+    }
+  };
+};
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+await context.addInitScript(countAudio);
 /**
  * A visitor who has already answered the one question of a first visit. Every page but the
  * first is opened as theirs, so that each step begins where it is about. Left to itself the
@@ -49,6 +62,7 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
  */
 async function visitor(options, level = 'beginner') {
   const theirs = await browser.newContext(options);
+  await theirs.addInitScript(countAudio);
   await theirs.addInitScript((level) => {
     try {
       localStorage.setItem('remulator:level', level);
@@ -1062,6 +1076,20 @@ try {
     assert.ok(reached >= 15 && reached <= 60, `about a second at thirty times real speed: ${reached} s`);
     await page.waitForTimeout(400);
     assert.equal(await clock(), reached);
+  });
+
+  await step('The room is silent until it is listened to, and no audio is made before the loudspeaker is pressed', async () => {
+    const listen = page.locator('[data-transport] [data-action="listen"]');
+    assert.equal(await listen.getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.evaluate(() => window.audioMade), 0, 'audio contexts made by a night that was played and never listened to');
+    await listen.click();
+    assert.equal(await listen.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.evaluate(() => window.audioMade), 1);
+    await listen.click();
+    assert.equal(await listen.getAttribute('aria-pressed'), 'false');
+    await listen.click();
+    assert.equal(await page.evaluate(() => window.audioMade), 1, 'the one context is kept');
+    await listen.click();
   });
 
   await step('Next REM lands in REM, and the keyboard moves the playhead', async () => {
