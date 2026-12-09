@@ -1,0 +1,61 @@
+# Runs the repository's own check on every push to main and on every pull request:
+# types, lint, formatting, the unit tests, and the two Python suites.
+#
+# The job is named `check`. Branch rules and the host's deployment check look for a
+# status of exactly that name, so renaming the job means renaming it there too.
+
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The job only reads the repository.
+permissions:
+  contents: read
+
+# A pull request keeps one run: a newer push to it cancels the run before.
+# A commit on main always runs to the end, whatever is pushed after it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-24.04
+    # The whole check takes about five minutes on a fast laptop with ten cores. A runner has two to four.
+    timeout-minutes: 45
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The version in .node-version, and npm's download cache keyed on package-lock.json.
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      # Both Python tools ask for Python 3.13 and are locked by their own uv.lock.
+      # uv fetches that Python itself; its package cache is kept between runs.
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.9'
+          python-version: '3.13'
+          enable-cache: true
+          cache-dependency-glob: |
+            tools/validate/uv.lock
+            tools/assets/uv.lock
+          # A run that fails before Python is reached has no cache to save: that is not a second failure.
+          ignore-nothing-to-cache: true
+
+      - name: Install
+        run: npm ci
+
+      - name: Check
+        run: npm run check
