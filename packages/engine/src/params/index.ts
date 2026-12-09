@@ -5,6 +5,7 @@ import './acts.ts';
 import './breathing.ts';
 import './conditions.ts';
 import './substances.ts';
+import './room.ts';
 import './spectra.ts';
 import './head.ts';
 import './contact.ts';
