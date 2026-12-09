@@ -71,14 +71,24 @@ def sound_study(ages: tuple[int, ...], nights: int, loudnesses: tuple[int, ...],
 
 @functools.cache
 def breathing_cohort(
-    age: int, nights: int, conditions: str, cpap: float | None = None, bmi: float | None = None, first: int = 1, substances: str = ""
+    age: int,
+    nights: int,
+    conditions: str,
+    cpap: float | None = None,
+    bmi: float | None = None,
+    first: int = 1,
+    substances: str = "",
+    room: str = "",
+    after: float | None = None,
 ) -> list[dict[str, Any]]:
     """Score `nights` nights of sleepers who have `conditions`, without signals. Returns each night's figures.
 
     `conditions` is as the engine's commands take it: "obstructive-apnea:0.67". `cpap` puts a mask
     with air under pressure on the sleepers from that second of the night, and `bmi` gives them
     that build. `substances` says what every sleeper took, as the commands take it:
-    "caffeine:2@21:00". Each night's "breathing" holds the figures of its breathing, and its
+    "caffeine:2@21:00". `room` sets the room where it is not quiet, dark and cool, as the
+    commands take it ("temperature=32"), and `after` makes each night the one after a night of
+    that many hours in bed. Each night's "breathing" holds the figures of its breathing, and its
     "signs" those a condition or a substance is known by.
     """
     arguments = ["--ages", str(age), "--nights", str(nights), "--first", str(first), "--conditions", conditions]
@@ -88,6 +98,10 @@ def breathing_cohort(
         arguments += ["--bmi", f"{bmi:g}"]
     if substances:
         arguments += ["--substances", substances]
+    if room:
+        arguments += ["--room", room]
+    if after is not None:
+        arguments += ["--after", f"{after:g}"]
     return [json.loads(line) for line in _node("cohort.ts", *arguments).splitlines()]
 
 
@@ -101,13 +115,15 @@ def recorded_night(
     threads: int | None = None,
     conditions: str = "",
     cpap: float | None = None,
+    after: float | None = None,
 ) -> Iterator[tuple[Path, dict[str, Any]]]:
     """Write one night to a temporary EDF+ file and yield its path and its truth.
 
     The file is large, so it lives only as long as the `with` block. `threads` says how many
     threads make it; left out, the command uses one for each core. `conditions` says what the
     sleeper has, as the command takes it ("obstructive-apnea:0.67"), and `cpap` from which second
-    of the night a mask with air under pressure is worn.
+    of the night a mask with air under pressure is worn. `after` makes the night the one after a
+    night of that many hours in bed.
     """
     with tempfile.TemporaryDirectory(prefix="remulator-night-") as folder:
         path = Path(folder) / f"night-{seed}.edf"
@@ -120,6 +136,8 @@ def recorded_night(
             arguments += ["--conditions", conditions]
         if cpap is not None:
             arguments += ["--cpap", f"{cpap:g}"]
+        if after is not None:
+            arguments += ["--after", f"{after:g}"]
         _node("night.ts", *arguments)
         truth = json.loads(path.with_suffix(".truth.json").read_text(encoding="utf-8"))
         yield path, truth

@@ -111,12 +111,27 @@ def slow_share(signal: np.ndarray, rate: float, at: float, seconds: float = 20.0
     return float(np.sqrt((after**2).mean()) / np.sqrt((before**2).mean()))
 
 
+def band_power(signal: np.ndarray, rate: float, stages: list[str], band: tuple[float, float], during: tuple[str, ...]) -> float:
+    """The mean power of a signal in a band of frequencies, over the 30-second epochs scored as one of some stages."""
+    from scipy.signal import welch
+
+    epoch = int(30 * rate)
+    count = min(len(stages), len(signal) // epoch)
+    frequencies, density = welch(signal[: count * epoch].reshape(count, epoch), fs=rate, nperseg=int(4 * rate), axis=1)
+    inside = (frequencies >= band[0]) & (frequencies <= band[1])
+    kept = [e for e in range(count) if stages[e] in during]
+    return float(density[kept][:, inside].sum(axis=1).mean() * (frequencies[1] - frequencies[0]))
+
+
 @functools.cache
-def recorded(seed: int, age: int, sex: str, conditions: str, channels: tuple[str, ...]) -> dict[str, Any]:
-    """Record one night of a sleeper with a condition and read back the channels asked for, in microvolts."""
+def recorded(seed: int, age: int, sex: str, conditions: str, channels: tuple[str, ...], after: float | None = None) -> dict[str, Any]:
+    """Record one night of a sleeper with a condition and read back the channels asked for, in microvolts.
+
+    With `after`, the night is the one after a night of that many hours in bed.
+    """
     import mne
 
-    with engine.recorded_night(seed, age, sex, channels, conditions=conditions) as (path, truth), warnings.catch_warnings():
+    with engine.recorded_night(seed, age, sex, channels, conditions=conditions, after=after) as (path, truth), warnings.catch_warnings():
         warnings.simplefilter("ignore")
         raw = mne.io.read_raw_edf(path, preload=True, verbose="error")
         names = list(raw.ch_names)

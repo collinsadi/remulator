@@ -4054,6 +4054,315 @@
       },
       "status": "starting",
       "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.room.noise_arousals",
+      "suite": "conditions",
+      "metric": "Arousals an hour of sleep in a room with a steady 55 dB, against the same sleepers in a quiet one",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Basner M, McGuire S. 2018. WHO Environmental Noise Guidelines for the European Region: a systematic review on environmental noise and effects on sleep. Int J Environ Res Public Health 15(3):519",
+        "where": "Abstract: each 10 dB more of noise in the bedroom raises the odds of an awakening by about a third (odds ratios 1.35 and 1.36), from polysomnography in the field",
+        "url": "https://www.mdpi.com/1660-4601/15/3/519/htm",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "The review is of noises that come and go in the night. That a steady noise of the same level breaks sleep in the same direction is how it is read here; the number is this project's own floor."
+    },
+    {
+      "id": "conditions.room.noise_awake",
+      "suite": "conditions",
+      "metric": "Awakenings in a night in a room with a steady 55 dB, against the same sleepers in a quiet one",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Basner M, McGuire S. 2018. WHO Environmental Noise Guidelines for the European Region: a systematic review on environmental noise and effects on sleep. Int J Environ Res Public Health 15(3):519",
+        "where": "Abstract: each 10 dB more of noise in the bedroom raises the odds of an awakening by about a third (odds ratios 1.35 and 1.36), from polysomnography in the field",
+        "url": "https://www.mdpi.com/1660-4601/15/3/519/htm",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "The review is of noises that come and go in the night. That a steady noise of the same level breaks sleep in the same direction is how it is read here; the number is this project's own floor."
+    },
+    {
+      "id": "conditions.room.light_n1",
+      "suite": "conditions",
+      "metric": "N1 as a share of sleep with a light on by the bed, against the same sleepers in a dark room",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Cho JR, Joo EY, Koo DL, Hong SB. 2013. Let there be no light: the effect of bedside light on sleep quality and background electroencephalographic rhythms. Sleep Med 14(12):1422-1425",
+        "where": "Abstract: ten people slept with a light on by the bed: more stage 1 sleep",
+        "url": "https://europepmc.org/article/MED/24210607",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. A light on by the bed is taken as 40 lux."
+    },
+    {
+      "id": "conditions.room.light_deep",
+      "suite": "conditions",
+      "metric": "N3 as a share of sleep with a light on by the bed, against the same sleepers in a dark room",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.95,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Cho JR, Joo EY, Koo DL, Hong SB. 2013. Let there be no light: the effect of bedside light on sleep quality and background electroencephalographic rhythms. Sleep Med 14(12):1422-1425",
+        "where": "Abstract: less slow-wave sleep with the light on",
+        "url": "https://europepmc.org/article/MED/24210607",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.room.light_arousals",
+      "suite": "conditions",
+      "metric": "Arousals an hour of sleep with a light on by the bed, against the same sleepers in a dark room",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.1,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Cho JR, Joo EY, Koo DL, Hong SB. 2013. Let there be no light: the effect of bedside light on sleep quality and background electroencephalographic rhythms. Sleep Med 14(12):1422-1425",
+        "where": "Abstract: a higher arousal index with the light on",
+        "url": "https://europepmc.org/article/MED/24210607",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.room.dim_awake",
+      "suite": "conditions",
+      "metric": "Wake after sleep onset in a room lit at 5 lux, against the same sleepers in a dark room",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.05,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Cho CH, Lee HJ, Yoon HK, et al. 2016. Exposure to dim artificial light at night increases REM sleep and awakenings in humans. Chronobiol Int 33(1):117-123",
+        "where": "Abstract: 5 lux or 10 lux through the night brought more wake after sleep onset and more N1 in 23 young men, and the two levels did not differ",
+        "url": "https://europepmc.org/article/MED/26654880",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.room.heat_awake",
+      "suite": "conditions",
+      "metric": "Wake after sleep onset in a room at 32 degrees, against the same sleepers in a cool one",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.2,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Okamoto-Mizuno K, Mizuno K. 2012. Effects of thermal environment on sleep and circadian rhythm. J Physiol Anthropol 31:14",
+        "where": "Abstract: for a sleeper with bedding and clothing, heat increases wakefulness",
+        "url": "https://europepmc.org/article/MED/22738673",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. The abstract names no temperature: 32 degrees is taken as a hot night."
+    },
+    {
+      "id": "conditions.room.heat_deep",
+      "suite": "conditions",
+      "metric": "N3 as a share of sleep in a room at 32 degrees, against the same sleepers in a cool one",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.95,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Okamoto-Mizuno K, Mizuno K. 2012. Effects of thermal environment on sleep and circadian rhythm. J Physiol Anthropol 31:14",
+        "where": "Abstract: heat decreases slow wave sleep",
+        "url": "https://europepmc.org/article/MED/22738673",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.room.heat_rem",
+      "suite": "conditions",
+      "metric": "REM as a share of sleep in a room at 32 degrees, against the same sleepers in a cool one",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.97,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Okamoto-Mizuno K, Mizuno K. 2012. Effects of thermal environment on sleep and circadian rhythm. J Physiol Anthropol 31:14",
+        "where": "Abstract: heat decreases REM sleep",
+        "url": "https://europepmc.org/article/MED/22738673",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.room.cold",
+      "suite": "conditions",
+      "metric": "Sleep efficiency in a room at 10 degrees, under bedding, against the same sleepers in a cool one",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.99, 1.01],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Okamoto-Mizuno K, Mizuno K. 2012. Effects of thermal environment on sleep and circadian rhythm. J Physiol Anthropol 31:14",
+        "where": "Abstract: with bedding, cold does not change the stages of sleep",
+        "url": "https://europepmc.org/article/MED/22738673",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened."
+    },
+    {
+      "id": "conditions.debt.deep_sleep",
+      "suite": "conditions",
+      "metric": "Minutes of N3 in the first half of the night after four hours in bed, against after eight",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.05,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Brunner DP, Dijk DJ, Borbély AA. 1993. Repeated partial sleep deprivation progressively changes in EEG during sleep and wakefulness. Sleep 16(2):100-113",
+        "where": "Abstract: after four nights of 4 h in bed, slow wave sleep was increased in the first night of recovery",
+        "url": "https://europepmc.org/article/MED/8446828",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor. Here one short night is followed by one full one."
+    },
+    {
+      "id": "conditions.debt.onset",
+      "suite": "conditions",
+      "metric": "Time to fall asleep on the night after four hours in bed, against after eight",
+      "unit": "ratio",
+      "comparison": "<=",
+      "value": 0.95,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Brunner DP, Dijk DJ, Borbély AA. 1993. Repeated partial sleep deprivation progressively changes in EEG during sleep and wakefulness. Sleep 16(2):100-113",
+        "where": "Abstract: in the recovery nights sleep came sooner",
+        "url": "https://europepmc.org/article/MED/8446828",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.debt.sleep",
+      "suite": "conditions",
+      "metric": "Total sleep time on the night after four hours in bed, against after eight",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.0,
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 100
+      },
+      "source": {
+        "citation": "Brunner DP, Dijk DJ, Borbély AA. 1993. Repeated partial sleep deprivation progressively changes in EEG during sleep and wakefulness. Sleep 16(2):100-113",
+        "where": "Abstract: in the recovery nights total sleep time was longer",
+        "url": "https://europepmc.org/article/MED/8446828",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "starting",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. It gives the direction and no amount: the number here is this project's own floor."
+    },
+    {
+      "id": "conditions.debt.slow_waves",
+      "suite": "conditions",
+      "metric": "Slow wave activity (0.75 to 4.5 Hz) in NREM sleep on recordings of the night after four hours in bed, against after eight",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [1.08, 1.35],
+      "population": {
+        "age": 35,
+        "sexes": "both",
+        "nights": 3,
+        "device": "psg"
+      },
+      "source": {
+        "citation": "Brunner DP, Dijk DJ, Borbély AA. 1993. Repeated partial sleep deprivation progressively changes in EEG during sleep and wakefulness. Sleep 16(2):100-113",
+        "where": "Abstract: in nine people, slow wave activity (0.75 to 4.5 Hz) in NREM sleep was about 20 % higher from the first night after sleep was cut to 4 h, and stayed there",
+        "url": "https://europepmc.org/article/MED/8446828",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "Only the abstract was read, as Europe PMC gives it: the article itself was not opened. \"About 20 %\" is taken as 8 to 35 %. Read here from the frontal channel of recordings of three sleepers, over the epochs scored N2 and N3."
     }
   ]
 }

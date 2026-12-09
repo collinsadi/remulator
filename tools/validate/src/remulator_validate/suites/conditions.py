@@ -17,6 +17,8 @@ same sleepers' nights without it.
 And what a sleeper took: coffee, alcohol, cannabis, a sleeping pill, an antidepressant, melatonin,
 and the nights after stopping. Each is given at a dose and a time of day, and held to what is
 published of sleep after it, against the same sleepers' nights without.
+
+Last, the room (steady noise, a light left on, heat) and the night after a night that was cut short.
 """
 
 from typing import Any
@@ -494,3 +496,56 @@ _row("conditions.withdrawal.rem", "REM as a share of sleep in the nights after s
 _row("conditions.withdrawal.onset", "Time to fall asleep in the nights after stopping, against without", lambda c: _times(c, STOPPED, "sleepOnsetLatencyMinutes"))
 _row("conditions.withdrawal.deep_sleep", "N3 as a share of sleep in the nights after stopping, against without", lambda c: _times(c, STOPPED, "N3"))
 _row("conditions.withdrawal.efficiency", "Sleep efficiency in the nights after stopping, against without", lambda c: _times(c, STOPPED, "efficiencyPercent"))
+
+
+# ---------------------------------------------------------------- the room
+
+
+def _in_room(context: RunContext, room: str, name: str) -> float:
+    """The mean of one figure over nights in a room that is loud, lit or hot, against the same sleepers' nights in a quiet, dark, cool one."""
+    there = engine.breathing_cohort(AGE, 30 if context.quick else 100, NOTHING, room=room)
+    return float(np.nanmean([_figure(night, name) for night in there])) / _mean_after(context, "", name)
+
+
+_row("conditions.room.noise_arousals", "Arousals an hour of sleep in a room with a steady 55 dB, against a quiet one", lambda c: _in_room(c, "noise=55", "arousalIndex"))
+_row("conditions.room.noise_awake", "Awakenings in a night in a room with a steady 55 dB, against a quiet one", lambda c: _in_room(c, "noise=55", "awakenings"))
+_row("conditions.room.light_n1", "N1 as a share of sleep with a light on by the bed, against a dark room", lambda c: _in_room(c, "light=40", "N1"))
+_row("conditions.room.light_deep", "N3 as a share of sleep with a light on by the bed, against a dark room", lambda c: _in_room(c, "light=40", "N3"))
+_row("conditions.room.light_arousals", "Arousals an hour of sleep with a light on by the bed, against a dark room", lambda c: _in_room(c, "light=40", "arousalIndex"))
+_row("conditions.room.dim_awake", "Wake after sleep onset in a room lit at 5 lux, against a dark room", lambda c: _in_room(c, "light=5", "wakeAfterSleepOnsetMinutes"))
+_row("conditions.room.heat_awake", "Wake after sleep onset in a room at 32 degrees, against a cool one", lambda c: _in_room(c, "temperature=32", "wakeAfterSleepOnsetMinutes"))
+_row("conditions.room.heat_deep", "N3 as a share of sleep in a room at 32 degrees, against a cool one", lambda c: _in_room(c, "temperature=32", "N3"))
+_row("conditions.room.heat_rem", "REM as a share of sleep in a room at 32 degrees, against a cool one", lambda c: _in_room(c, "temperature=32", "REM"))
+_row("conditions.room.cold", "Sleep efficiency in a room at 10 degrees, under bedding, against a cool one", lambda c: _in_room(c, "temperature=10", "efficiencyPercent"))
+
+# ---------------------------------------------------------------- the night after a night
+
+
+def _owing(context: RunContext, hours: float, name: str) -> float:
+    """The mean of one figure over the nights that follow a night of so many hours in bed."""
+    nights = engine.breathing_cohort(AGE, 30 if context.quick else 100, NOTHING, after=hours)
+    return float(np.nanmean([_figure(night, name) for night in nights]))
+
+
+def _short_against_full(context: RunContext, name: str) -> float:
+    return _owing(context, 4, name) / _owing(context, 8, name)
+
+
+_row("conditions.debt.deep_sleep", "Minutes of N3 in the first half of the night after four hours in bed, against after eight", lambda c: _short_against_full(c, "n3FirstHalfMinutes"))
+_row("conditions.debt.onset", "Time to fall asleep on the night after four hours in bed, against after eight", lambda c: _short_against_full(c, "sleepOnsetLatencyMinutes"))
+_row("conditions.debt.sleep", "Total sleep time on the night after four hours in bed, against after eight", lambda c: _short_against_full(c, "totalSleepMinutes"))
+
+# The sleepers whose nights after are recorded for their slow waves: (seed, sex).
+OWING = ((2081, "female"), (2082, "male"), (2083, "female"))
+
+
+@suite.row("conditions.debt.slow_waves", "Slow wave activity (0.75 to 4.5 Hz) in NREM sleep on recordings of the night after four hours in bed, against after eight")
+def _slow_wave_activity(context: RunContext) -> float:
+    ratios = []
+    for seed, sex in OWING[: 1 if context.quick else len(OWING)]:
+        power = []
+        for hours in (4.0, 8.0):
+            night = bodily.recorded(seed, AGE, sex, "", ("F4-M1",), hours)
+            power.append(bodily.band_power(night["signals"]["F4-M1"], night["rate"], night["truth"]["stages"], (0.75, 4.5), ("N2", "N3")))
+        ratios.append(power[0] / power[1])
+    return float(np.mean(ratios))
