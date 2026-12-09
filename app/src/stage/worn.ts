@@ -12,14 +12,18 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { float, fwidth, sin, uv } from 'three/tsl';
 import { landing, siteDirections } from '@remulator/engine';
 import type { FitState } from '@remulator/engine';
-import { MAKES, bandOn, placer } from './band';
+import { BAND, MAKES, bandOn, placer } from './band';
 import type { Electrode, Holding, Shape, WornBand } from './band';
 import { clothOf } from './cloth';
 import { headMap } from './headmap';
+import type { Vec3 } from './headmap';
 import { kitOn } from './kit';
 import { buildKit } from './lab';
 import type { Kit } from './lab';
 import { RING, buildMarks, seated } from './marks';
+import { maskOn } from './mask';
+import { buildMask } from './pump';
+import type { Mask } from './pump';
 import type { Touching } from './marks';
 
 export type { Touching } from './marks';
@@ -266,6 +270,13 @@ export interface Wearer {
   readonly middle: readonly [number, number, number];
   /** Puts a band on the head, as it is asked for: it is worked out afresh, over the hair the head wears now. What comes back is how it lies. */
   put(band: AskedBand): Laid;
+  /**
+   * Puts a mask that gives air under pressure on the head, over whatever band is on it, or takes
+   * it off. What comes back is where its hose leaves, and which way, in the measure the head's
+   * skin is kept in: nothing, for no mask. It is asked again after a band is put on, since the
+   * mask lies over the band.
+   */
+  mask(on: boolean): { at: readonly [number, number, number]; out: readonly [number, number, number] } | null;
   /** Takes the band off and lets go of it. */
   dispose(): void;
 }
@@ -277,6 +288,11 @@ const RING_OF_SITES = ['Fpz', 'Oz', 'T7', 'T8'] as const;
 
 /** Hair under the strip is drawn pressed to a little under where the strip lies: to this share of what the strip leaves it. */
 const UNDER = 0.917;
+/**
+ * A mask over a band: how far clear of the strip its frame lies, over how many metres past the strip's edge it
+ * comes back down to the skin, and how far its swivel keeps from the middle of a band's box.
+ */
+const OVER = { clear: 0.0012, past: 0.009, box: 0.034 };
 
 /**
  * Something to put a band on a head with. The head is looked at once, when this is made: how far
@@ -301,6 +317,10 @@ export function wearerOf(head: WornOn, relief = true): Wearer | null {
   head.joint.add(band.group);
   // A laboratory's kit is made the first time one is asked for, and goes with the same joint.
   let kit: Kit | null = null;
+  // So is a mask. Where the band's strip lies, and where its box sits, is kept for it: it lies over the one and clear of the other.
+  let mask: Mask | null = null;
+  let strip: { normal: Vec3; height: number; half: number } | null = null;
+  let boxed: Vec3 | null = null;
   let [settled, faded]: [number, number] = [1, 0];
   let touching: Touching | null = null;
   // Whichever is on the head is told what the other would have been: how it touches, how far it has come on, how faint it is.
@@ -321,11 +341,13 @@ export function wearerOf(head: WornOn, relief = true): Wearer | null {
       faded = share;
       band.fade(share);
       kit?.fade(share);
+      mask?.fade(share);
     },
     dispose() {
       band.dispose();
       kit?.group.removeFromParent();
       kit?.dispose();
+      mask?.dispose();
     }
   };
   return {
@@ -347,6 +369,7 @@ export function wearerOf(head: WornOn, relief = true): Wearer | null {
         [kit.group.visible, band.group.visible] = [true, false];
         // Nothing lies on the hair to press it: it is parted for each cup.
         head.press(null);
+        [strip, boxed] = [null, null];
         return glued;
       }
       if (kit) kit.group.visible = false;
@@ -362,7 +385,42 @@ export function wearerOf(head: WornOn, relief = true): Wearer | null {
       band.set(lies, kind);
       // The hair under the strip is pressed down, to a little under where the strip lies.
       head.press({ centre: middle, ...lies.under, half: lies.under.half + 0.002, keeps: lies.under.keeps * UNDER });
+      [strip, boxed] = [lies.under, lies.box.at];
       return lies;
+    },
+    mask(on) {
+      if (!on) {
+        mask?.set(null);
+        return null;
+      }
+      if (!mask) {
+        mask = buildMask();
+        mask.group.matrixAutoUpdate = false;
+        mask.group.matrix.copy(head.toJoint);
+        head.joint.add(mask.group);
+        mask.fade(faded);
+      }
+      const under = strip;
+      const lies = maskOn({
+        head: map,
+        hair: head.hair,
+        // Where the band's strip lies the frame goes over it: by the strip's own thickness, less and less past its edges.
+        over: under
+          ? (at) => {
+              const off = Math.abs(
+                (at[0] - middle[0]) * under.normal[0] +
+                  (at[1] - middle[1]) * under.normal[1] +
+                  (at[2] - middle[2]) * under.normal[2] -
+                  under.height
+              );
+              const share = Math.min(1, Math.max(0, (under.half + OVER.past - off) / OVER.past));
+              return (BAND.thick + BAND.lift + OVER.clear) * share * share * (3 - 2 * share);
+            }
+          : undefined,
+        clear: boxed ? [{ at: boxed, radius: OVER.box }] : []
+      });
+      mask.set(lies);
+      return lies.swivel;
     },
     dispose() {
       head.press(null);

@@ -46,6 +46,8 @@ import type { Sleeper } from './sleeper';
 import { buildStudio } from './studio';
 import { buildHeadBox } from './lab';
 import type { HeadBox } from './lab';
+import { buildPump } from './pump';
+import type { Pump } from './pump';
 import { buildOximeter } from './oximeter';
 import type { Oximeter } from './oximeter';
 import { wearerOf } from './worn';
@@ -229,6 +231,8 @@ export interface Stage {
     inside: boolean;
     /** How the sleeper's hair is drawn: not at all, as a crop, or as hair worn long. */
     hair: 'none' | 'crop' | 'long';
+    /** True while a mask that gives air under pressure is on the sleeper, its pump on the bedside table. */
+    mask: boolean;
     band: {
       /** The kind of electrode it holds, which says how it is made. */
       kind: string | null;
@@ -451,6 +455,31 @@ export async function createStage({
   let headBox: HeadBox | null = null;
   // The clip on a finger of whoever is here, for a kit that reads the blood's oxygen there.
   let oximeter: { of: Sleeper; with: Oximeter } | null = null;
+  // Whether the sleeper is said to wear a mask that gives air under pressure, and the pump its hose comes from, once one has been asked for.
+  let masked = false;
+  let pump: Pump | null = null;
+  /**
+   * Puts the mask on whoever lies in bed, where they are said to wear one, with its pump on the
+   * bedside table and the hose between them, or takes all of it away. A sleeper who sits in the
+   * fitting room wears none. It lies over whatever band is worn, so it is put on again after one is.
+   */
+  function breathe() {
+    const on = masked && room === 'bedroom' && Boolean(sleeper?.head);
+    if (on && !wearer && sleeper?.head) {
+      // A mask is worn on the head as a band is, and there may be no band.
+      const made = wearerOf(sleeper.head, how.relief);
+      if (made) wearer = { of: sleeper, with: made };
+    }
+    const leaves = wearer ? wearer.with.mask(on) : null;
+    if (!leaves || !wearer || !bedroom) {
+      pump?.from(null);
+      bedroom?.stand(null);
+      return;
+    }
+    pump ??= buildPump();
+    bedroom.stand(pump.group);
+    pump.from(wearer.with.worn.group, leaves.at, leaves.out);
+  }
   /** Hangs the box where the room has a place for it, with the bundle of leads from the head, or takes both away. */
   function tether() {
     const from = laid?.gathered && wearer ? laid.gathered : null;
@@ -538,7 +567,7 @@ export async function createStage({
 
   /** Puts the band that is asked for on the sleeper who is here, or takes off the one that is on. `fresh` for a band that was not there before: it settles. */
   function dress(fresh: boolean) {
-    if (wearer && (wearer.of !== sleeper || !band)) {
+    if (wearer && (wearer.of !== sleeper || (!band && !masked))) {
       wearer.with.dispose();
       wearer = null;
     }
@@ -551,7 +580,10 @@ export async function createStage({
       const made = buildOximeter(sleeper.joints);
       if (made) oximeter = { of: sleeper, with: made };
     }
-    if (!band || !sleeper?.head) return tether();
+    if (!band || !sleeper?.head) {
+      tether();
+      return breathe();
+    }
     if (!wearer) {
       const made = wearerOf(sleeper.head, how.relief);
       if (!made) return tether();
@@ -559,6 +591,7 @@ export async function createStage({
     }
     laid = wearer.with.put(band);
     tether();
+    breathe();
     wearer.with.worn.touch(touching);
     wearer.with.worn.fade(Math.max(through, inside));
     settling = fresh && !still() ? performance.now() : 0;
@@ -660,8 +693,9 @@ export async function createStage({
     if (bedroom) bedroom.group.visible = room === 'bedroom';
     studio.setSeat(room === 'studio' ? (told?.seat ?? null) : null, room === 'studio' ? sleeper?.stands() : undefined);
     scene.background = room === 'bedroom' && bedroom ? bedroom.background : studio.background;
-    // The box a laboratory's leads go to hangs in the room the sleeper is in.
+    // The box a laboratory's leads go to hangs in the room the sleeper is in, and a mask is worn in bed.
     tether();
+    breathe();
     breath = breathTo;
     belly = bellyTo;
     sleeper?.setBreath(breath, belly);
@@ -713,6 +747,7 @@ export async function createStage({
     scene.updateMatrixWorld();
     sleeper?.beforeFrame();
     headBox?.beforeFrame();
+    pump?.beforeFrame();
     oximeter?.with.beforeFrame();
     renderer.render(scene, camera);
     frames += 1;
@@ -959,6 +994,10 @@ export async function createStage({
       bellyTo = next?.belly ?? 0;
       limbTo = next?.limb ?? 0;
       want(next?.pose ?? 'upright');
+      if (Boolean(next?.mask) !== masked) {
+        masked = Boolean(next?.mask);
+        breathe();
+      }
       if (!sleeper) return;
       tell(sleeper);
       // A sleeper who is to sit up, lie down or turn over is seen to move. One who breathes, or whose eyes move under their lids, is not.
@@ -1112,6 +1151,7 @@ export async function createStage({
         through: seeThrough,
         inside: seeInside,
         hair: sleeper?.hair ?? 'none',
+        mask: masked && room === 'bedroom',
         band: laid
           ? {
               kind: band?.kind ?? null,
@@ -1172,6 +1212,8 @@ export async function createStage({
       bedroom?.dispose();
       headBox?.group.removeFromParent();
       headBox?.dispose();
+      pump?.group.removeFromParent();
+      pump?.dispose();
       oximeter?.with.dispose();
       renderer.dispose();
     }

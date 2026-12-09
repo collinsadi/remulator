@@ -75,6 +75,8 @@ const SKY_IN = { direct: 6.5, far: 0.4, near: 0.2, round: 0.3 };
 const MEETS = { dark: 0.6, reach: 0.5, under: 0.7, about: 0.3, lit: 0.6 };
 /** The bedside table: how wide and deep its top is, and how high above the mattress's top. Metres. */
 const TABLE = { wide: 0.42, deep: 0.4, top: 0.02 };
+/** A thing stood on the table: how far in from the table's edge toward the bed, and from its edge toward the foot of the bed, its middle is. Metres. */
+const STOOD = { in: [0.065, 0.08] as const };
 /** How thick a wall is, in metres, to the light: what a shadow takes it for. */
 const THICK = 0.06;
 /** How bright a night sky with a moon in it is to look at, against the sky by day. */
@@ -99,6 +101,12 @@ export interface Bedroom {
    * once there is a bed.
    */
   hang(thing: THREE.Object3D | null): void;
+  /**
+   * Stands a thing on the bedside table, at its corner nearest the bed and clear of the lamp, as
+   * the pump of a mask stands there, or takes it away. The thing's own +Y is up and its +Z is
+   * turned toward the bed.
+   */
+  stand(thing: THREE.Object3D | null): void;
   /** Lights the room: as the sky is, and with the bedside lamp so far on, from 0 to 1. */
   setLight(daylight: Daylight, lamp: number): void;
   dispose(): void;
@@ -460,6 +468,8 @@ export function buildBedroom(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine
   // What is hung on the board at the bed's head, where it hangs, and whether there is a bed yet to hang it over.
   let hung: THREE.Object3D | null = null;
   const hook = new THREE.Vector3();
+  // What stands on the bedside table beside the lamp.
+  let standing: THREE.Object3D | null = null;
   let bedded = false;
 
   return {
@@ -475,6 +485,14 @@ export function buildBedroom(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine
       thing.position.copy(hook);
       thing.rotation.set(0, 0, 0);
       thing.visible = bedded;
+      group.add(thing);
+    },
+    stand(thing) {
+      if (standing && standing !== thing) standing.removeFromParent();
+      standing = thing;
+      if (!thing) return;
+      thing.position.set(table.x + table.wide / 2 - STOOD.in[0], table.top, table.z + table.deep / 2 - STOOD.in[1]);
+      thing.rotation.set(0, Math.PI / 2, 0);
       group.add(thing);
     },
     setBed(mattress) {
