@@ -6,9 +6,14 @@
 
 import { exp } from '../core/maths.ts';
 import { normal, stream, STREAM, uniform } from '../core/rng.ts';
-import { alpha, heart, slowWave, spindle } from '../params/events.ts';
-import { arousal, awakening, nrem, pressure } from '../params/structure.ts';
+import * as events from '../params/events.ts';
+import * as structure from '../params/structure.ts';
 import type { SleeperProfile } from '../types.ts';
+
+/** Which group of parameters is read: a night's own copy of a group, or the group as it is registered. */
+export type Of = <T extends object>(group: T) => T;
+/** The parameters as they are registered. */
+export const asRegistered: Of = (group) => group;
 
 export interface SleeperModel {
   /** Decades of age beyond 25. Negative for the youngest adults. */
@@ -60,16 +65,48 @@ const Q = {
   heart: 8
 } as const;
 
-export function sleeperModel(profile: SleeperProfile): SleeperModel {
+/**
+ * A sleeper's quirks: the draws their signature gives, and what is worked out from those alone.
+ * They are the same whatever the parameters are, and are drawn once for a sleeper.
+ */
+export interface Quirks {
+  /** One draw for each quirk, in the order of `Q`: from a bell curve, but the one that says how likely little alpha is, which is even between 0 and 1. */
+  draws: readonly number[];
+  /** How many times the usual each of these is in this sleeper: the strength of their alpha, the size of their slow waves, the rate of their spindles and their size. */
+  alphaStrength: number;
+  slowWave: number;
+  spindleRate: number;
+  spindleSize: number;
+}
+
+export function quirksOf(profile: SleeperProfile): Quirks {
+  const own = stream(profile.signature ?? 0, STREAM.sleeper);
+  const draws = Object.values(Q).map((draw) => (draw === Q.weakAlpha ? uniform(own, 0, draw) : normal(own, 0, draw)));
+  return {
+    draws,
+    alphaStrength: exp(0.3 * draws[Q.alphaStrength]!),
+    slowWave: exp(0.12 * draws[Q.slowWave]!),
+    spindleRate: exp(0.2 * draws[Q.spindleRate]!),
+    spindleSize: exp(0.15 * draws[Q.spindleSize]!)
+  };
+}
+
+/**
+ * A sleeper's own numbers, from their traits and from the parameters: as registered, or as a
+ * night has them just then (see tuning.ts). Their quirks are the same either way: whoever works
+ * the numbers out again and again for one sleeper hands the quirks in, and they are not drawn again.
+ */
+export function sleeperModel(profile: SleeperProfile, of: Of = asRegistered, quirks: Quirks = quirksOf(profile)): SleeperModel {
+  const [alpha, heart, slowWave, spindle] = [of(events.alpha), of(events.heart), of(events.slowWave), of(events.spindle)];
+  const [arousal, awakening, nrem] = [of(structure.arousal), of(structure.awakening), of(structure.nrem)];
   const decades = (clampAge(profile.age) - 25) / 10;
   const older = decades > 0 ? decades : 0;
   const female = profile.sex === 'female';
-  const own = stream(profile.signature ?? 0, STREAM.sleeper);
-  const quirk = (draw: number) => normal(own, 0, draw);
+  const quirk = (draw: number): number => quirks.draws[draw]!;
 
   // About one person in ten shows little alpha; the rest vary around the usual strength.
-  const weakAlpha = uniform(own, 0, Q.weakAlpha) < 1 / alpha.weakInOneIn;
-  const alphaStrength = weakAlpha ? 0.12 : exp(0.3 * quirk(Q.alphaStrength));
+  const weakAlpha = quirk(Q.weakAlpha) < 1 / alpha.weakInOneIn;
+  const alphaStrength = weakAlpha ? 0.12 : quirks.alphaStrength;
 
   return {
     decades,
@@ -84,10 +121,10 @@ export function sleeperModel(profile: SleeperProfile): SleeperModel {
       slowWave.amplitude *
       Math.max(0.3, 1 + slowWave.amplitudePerDecade * decades) *
       (female ? slowWave.amplitudeFemale : 1) *
-      exp(0.12 * quirk(Q.slowWave)),
+      quirks.slowWave,
     slowWaveRate: Math.max(0.3, 1 + slowWave.ratePerDecade * decades),
-    spindleRate: Math.max(0.2, 1 + spindle.ratePerDecade * decades) * (female ? spindle.rateFemale : 1) * exp(0.2 * quirk(Q.spindleRate)),
-    spindleAmplitude: spindle.amplitude * Math.max(0.3, 1 + spindle.amplitudePerDecade * decades) * exp(0.15 * quirk(Q.spindleSize)),
+    spindleRate: Math.max(0.2, 1 + spindle.ratePerDecade * decades) * (female ? spindle.rateFemale : 1) * quirks.spindleRate,
+    spindleAmplitude: spindle.amplitude * Math.max(0.3, 1 + spindle.amplitudePerDecade * decades) * quirks.spindleSize,
     fastSpindleHz: spindle.fastHz + spindle.hzPerDecade * decades + spindle.hzBetweenPeople * quirk(Q.fastHz),
     slowSpindleHz: spindle.slowHz + spindle.hzPerDecade * decades + spindle.hzBetweenPeople * 0.8 * quirk(Q.slowHz),
 
@@ -99,7 +136,8 @@ export function sleeperModel(profile: SleeperProfile): SleeperModel {
 }
 
 /** Sleep pressure at bedtime, after a normal day plus any sleep debt. */
-export function pressureAtBedtime(debtHours: number): number {
+export function pressureAtBedtime(debtHours: number, of: Of = asRegistered): number {
+  const pressure = of(structure.pressure);
   const hoursAwake = pressure.hoursAwake + (debtHours > 0 ? debtHours : 0);
   return 1 - (1 - pressure.atWaking) * exp(-hoursAwake / pressure.riseHours);
 }

@@ -4,8 +4,8 @@
 import { clamp, exp, sin, smoothstep, TAU } from '../core/maths.ts';
 import { wander } from '../core/noise.ts';
 import { normal, stream, STREAM, uniform } from '../core/rng.ts';
-import type { SleeperModel } from '../model/sleeper.ts';
-import { breath as br, heart as hr } from '../params/events.ts';
+import type { Tuned } from '../model/causes.ts';
+import { breath, heart } from '../params/events.ts';
 import { NREM, REM, WAKE, type DriverRun } from './drivers.ts';
 import { addEvent, createTable, firstFrom, type EventTable } from './table.ts';
 
@@ -15,7 +15,7 @@ export type Breaths = EventTable<'start' | 'duration' | 'inShare' | 'depth'>;
 export type Heartbeats = EventTable<'start' | 'rr'>;
 
 /** Breaths a minute and their scatter, for the state at a second. */
-function breathingAt(run: DriverRun, t: number): [number, number] {
+function breathingAt(run: DriverRun, t: number, br: typeof breath): [number, number] {
   const hidden = run.hidden[t]!;
   if (hidden === WAKE) return [br.wake, br.scatterWake];
   if (hidden === REM) return [br.rem, br.scatterRem];
@@ -23,7 +23,8 @@ function breathingAt(run: DriverRun, t: number): [number, number] {
   return [br.light + (br.deep - br.light) * deep, br.scatterLight + (br.scatterDeep - br.scatterLight) * deep];
 }
 
-export function buildBreaths(seed: number, run: DriverRun): Breaths {
+export function buildBreaths(seed: number, run: DriverRun, night: Tuned): Breaths {
+  const br = night.of(breath);
   const draws = stream(seed, STREAM.breaths);
   const table: Breaths = createTable(['start', 'duration', 'inShare', 'depth'], 8192);
   const arousals = run.arousals;
@@ -31,7 +32,8 @@ export function buildBreaths(seed: number, run: DriverRun): Breaths {
   let time = uniform(draws, 0, 9) * 2;
   while (time < run.seconds) {
     const t = Math.floor(time);
-    const [perMinute, scatter] = breathingAt(run, t);
+    night.at(t);
+    const [perMinute, scatter] = breathingAt(run, t, br);
     // The rate itself wanders a little over minutes; each breath then scatters around it.
     const rate = perMinute * exp(0.04 * wander(draws, t, 240, 4));
     let duration = (60 / rate) * exp(scatter * normal(draws, t, 0));
@@ -57,7 +59,10 @@ export function buildBreaths(seed: number, run: DriverRun): Breaths {
   return table;
 }
 
-export function buildHeartbeats(seed: number, run: DriverRun, sleeper: SleeperModel, breaths: Breaths): Heartbeats {
+export function buildHeartbeats(seed: number, run: DriverRun, night: Tuned, breaths: Breaths): Heartbeats {
+  const { sleeper } = night;
+  const hr = night.of(heart);
+  night.at(0);
   const draws = stream(seed, STREAM.heart);
   const table: Heartbeats = createTable(['start', 'rr'], 32768);
   const arousals = run.arousals;
@@ -72,6 +77,7 @@ export function buildHeartbeats(seed: number, run: DriverRun, sleeper: SleeperMo
   while (time < run.seconds) {
     const t = Math.floor(time);
     for (let second = last + 1; second <= t; second += 1) {
+      night.at(second);
       const hidden = run.hidden[second]!;
       let target: number;
       if (hidden === WAKE) target = hr.wake;
@@ -83,6 +89,7 @@ export function buildHeartbeats(seed: number, run: DriverRun, sleeper: SleeperMo
       settled += (target - settled) / 45;
     }
     last = t;
+    night.at(t);
 
     // The rise at each arousal that began in the last half minute.
     let rise = 0;

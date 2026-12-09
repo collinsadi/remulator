@@ -12,8 +12,9 @@
 import { clamp, cos, exp, pow, sin, smoothstep, TAU } from '../core/maths.ts';
 import { normal, stream, STREAM, uniform, uniformOpen, type Stream } from '../core/rng.ts';
 import { clockHours, secondsBetween } from '../core/time.ts';
-import { pressureAtBedtime, type SleeperModel } from '../model/sleeper.ts';
-import { arousal, awakening, clock, nrem, onset, position as positionParams, pressure, rem, sound } from '../params/structure.ts';
+import type { Tuned } from '../model/causes.ts';
+import { pressureAtBedtime } from '../model/sleeper.ts';
+import * as registered from '../params/structure.ts';
 import type { NightConfig, UserEvent } from '../types.ts';
 import { addEvent, createTable, keepUpTo, type EventTable } from './table.ts';
 
@@ -190,8 +191,8 @@ function saveState(st: State, out: Float64Array, at: number): void {
   out[at + 27] = st.lastSound;
 }
 
-/** The body clock's push toward wake at a clock time: a skewed sine that peaks in the evening. */
-export function wakeDrive(hours: number): number {
+/** The body clock's push toward wake at a clock time: a skewed sine that peaks in the evening. With the clock as a night has it, or as it is registered. */
+export function wakeDrive(hours: number, clock: typeof registered.clock = registered.clock): number {
   // The skewed sine rises for 8 hours and falls for 16; turned upside down it builds slowly through
   // the day and falls away fast in the night. Its upside-down peak sits 1.045 radians before zero.
   const theta = (TAU * (hours - clock.wakePeak)) / 24 - 1.045;
@@ -201,12 +202,12 @@ export function wakeDrive(hours: number): number {
 }
 
 /** How much longer or shorter the body clock makes a REM period at a clock time. */
-export function remDrive(hours: number): number {
+export function remDrive(hours: number, clock: typeof registered.clock = registered.clock): number {
   return 1 + clock.remSwing * cos((TAU * (hours - clock.remPeak)) / 24);
 }
 
 /** Where an NREM episode is taking the depth of sleep, as a share of its deepest point. */
-function episodeShape(cycle: number): number {
+function episodeShape(cycle: number, nrem: typeof registered.nrem): number {
   const start = nrem.startShare;
   if (cycle < nrem.riseUntil) return start + (1 - start) * smoothstep(0, nrem.riseUntil, cycle);
   if (cycle < nrem.holdUntil) return 1;
@@ -229,14 +230,12 @@ export function arousalStarts(run: DriverRun): Float64Array {
 }
 
 /** How many times likelier than in N2 an arousal is, at a depth of NREM sleep. */
-function arousalFactor(depth: number): number {
+function arousalFactor(depth: number, arousal: typeof registered.arousal): number {
   if (depth < 0.25) return arousal.inN1 + (1 - arousal.inN1) * smoothstep(0.1, 0.25, depth);
   return 1 + (arousal.inN3 - 1) * smoothstep(0.5, 0.7, depth);
 }
 
 const SQRT_MINUTE = 0.12909944487358055; // √(1/60): a second, in the square root of minutes
-const RISE_SECONDS = pressure.riseHours * 3600;
-const FALL_SECONDS = pressure.fallHours * 3600;
 
 export interface DriverOptions {
   /** Take the loop up from this second of an earlier run of the same night, instead of from the start. */
@@ -246,9 +245,28 @@ export interface DriverOptions {
 /**
  * Runs the slow drivers for a night. With `resume`, everything before that second is taken from
  * the earlier run as it stands, and the loop goes on from the state saved there.
+ *
+ * Every parameter is read as the night has it at the second being stepped (`night`, see
+ * ../model/tuning.ts): the groups below are the night's own copies, kept up to date in place.
  */
-export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: DriverOptions = {}): DriverRun {
+export function runDrivers(config: NightConfig, night: Tuned, options: DriverOptions = {}): DriverRun {
+  const { of, sleeper } = night;
+  const [arousal, awakening, clock, nrem, onset] = [
+    of(registered.arousal),
+    of(registered.awakening),
+    of(registered.clock),
+    of(registered.nrem),
+    of(registered.onset)
+  ];
+  const [positionParams, pressure, rem, sound] = [
+    of(registered.position),
+    of(registered.pressure),
+    of(registered.rem),
+    of(registered.sound)
+  ];
   const seconds = secondsBetween(config.night.bedtime, config.night.alarm);
+  // The night begins as its parameters are at lights-out.
+  night.at(0);
   const bedHour = clockHours(config.night.bedtime) - sleeper.clockShift;
   const draws: Stream = stream(config.seed, STREAM.drivers);
   const from = options.resume ? Math.min(options.resume.from, seconds) : 0;
@@ -280,7 +298,7 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
   const startPosition = POSITIONS.indexOf(config.night.awake === true ? 'upright' : config.night.startingPosition);
   const st: State = {
     hidden: WAKE,
-    s: pressureAtBedtime(config.night.sleepDebtHours),
+    s: pressureAtBedtime(config.night.sleepDebtHours, of),
     walk: 0,
     depth: 0,
     cycle: 0,
@@ -379,7 +397,7 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
       const hour = bedHour + t / 3600;
       const room = Math.max(0, 1 - st.s / rem.pressureLimit);
       const first = st.remIndex === 0 ? rem.firstShare : 1;
-      const minutes = rem.longestMinutes * room * remDrive(hour) * first * exp(rem.spread * normal(draws, t, D.remLength));
+      const minutes = rem.longestMinutes * room * remDrive(hour, clock) * first * exp(rem.spread * normal(draws, t, D.remLength));
       st.remPlan = Math.max(rem.minMinutes, minutes) * 60;
     }
     st.remStart = t;
@@ -475,9 +493,15 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
 
   // ---------------------------------------------------------------- the loop
 
-  const unrestKeep = 1 - 1 / (arousal.swingMinutes * 60);
-  const unrestStep = arousal.swing * Math.sqrt(2 / (arousal.swingMinutes * 60));
-  const unrestMean = (arousal.swing * arousal.swing) / 2;
+  // What is worked out from the parameters once, and again whenever one of them has moved.
+  let [RISE_SECONDS, FALL_SECONDS, unrestKeep, unrestStep, unrestMean] = [0, 0, 0, 0, 0];
+  const derive = (): void => {
+    RISE_SECONDS = pressure.riseHours * 3600;
+    FALL_SECONDS = pressure.fallHours * 3600;
+    unrestKeep = 1 - 1 / (arousal.swingMinutes * 60);
+    unrestStep = arousal.swing * Math.sqrt(2 / (arousal.swingMinutes * 60));
+    unrestMean = (arousal.swing * arousal.swing) / 2;
+  };
 
   // ---------------------------------------------------------------- what the visitor does
 
@@ -492,11 +516,13 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
 
   // Each sound or wake-up call takes effect a moment after it is made. When, is settled by the
   // moment it is made, so a call never changes anything before itself.
-  const [soonest, latest] = sound.delay;
   const calls = events
     .filter((event) => event.kind === 'sound' || event.kind === 'awakening')
     .map((event) => {
       const made = Math.max(0, event.at);
+      // How long a sound takes to tell is as the night has it when the sound is made.
+      night.at(Math.floor(made));
+      const [soonest, latest] = sound.delay;
       const effect = made + soonest + (latest - soonest) * uniform(draws, Math.floor(made), D.soundDelay);
       return { at: made, effect, second: Math.floor(effect), wakes: event.kind === 'awakening', loudness: event.loudnessDb ?? QUIET_CALL };
     })
@@ -533,11 +559,15 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
     addEvent(run.sounds, { start: time, at: made.at, loudness: made.loudness, outcome });
   }
 
+  night.at(from);
+  derive();
   for (let t = from; t < seconds; t += 1) {
     saveState(st, run.checkpoints, t * STATE_SIZE);
+    // The parameters as they are at this second.
+    if (night.at(t)) derive();
 
     const hour = bedHour + t / 3600;
-    const push = wakeDrive(hour);
+    const push = wakeDrive(hour, clock);
     run.hidden[t] = st.hidden;
     run.depth[t] = st.depth;
     run.pressure[t] = st.s;
@@ -577,7 +607,7 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
         if (st.bridgeLeft <= 0) enterRem(t + 1, true);
       } else {
         st.cycle += 1 / st.nremPlan;
-        const target = Math.max(nrem.lightest, st.peakDepth * episodeShape(st.cycle < 1 ? st.cycle : 1));
+        const target = Math.max(nrem.lightest, st.peakDepth * episodeShape(st.cycle < 1 ? st.cycle : 1, nrem));
         if (target < st.depth) st.depth += (target - st.depth) / (nrem.lightenMinutes * 60);
         else if (!arousedNow) {
           // Back to settled N2 quickly; deeper than that, slowly.
@@ -603,7 +633,7 @@ export function runDrivers(config: NightConfig, sleeper: SleeperModel, options: 
 
     // An arousal by chance. It needs sleep to interrupt, and a stretch of sleep since the last one.
     if (st.hidden !== WAKE && t >= st.lastArousalEnd + arousal.gap) {
-      const factor = st.hidden === REM ? arousal.inRem : arousalFactor(st.depth);
+      const factor = st.hidden === REM ? arousal.inRem : arousalFactor(st.depth, arousal);
       const hazard = sleeper.arousalRate * factor * exp(st.unrest - unrestMean);
       // It starts strictly inside this second, so that what was made before a second and what is
       // made from it on can always be told apart by their start.

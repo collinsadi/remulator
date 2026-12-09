@@ -5,7 +5,8 @@
 import { clamp, exp, smoothstep, tanh } from '../core/maths.ts';
 import { wander } from '../core/noise.ts';
 import { stream, STREAM, uniform } from '../core/rng.ts';
-import { alpha as alphaParams, muscle } from '../params/events.ts';
+import type { Tuned } from '../model/causes.ts';
+import * as events from '../params/events.ts';
 import { ASKED, NREM, REM, WAKE, type DriverRun } from './drivers.ts';
 
 export interface Tracks {
@@ -24,7 +25,8 @@ export interface Tracks {
 // Which draw of the tracks' stream is for what.
 const T = { flicker: 0, tone: 1, arousalAlpha: 2, arousalTone: 3, opens: 4, openAfter: 5, openFor: 6 } as const;
 
-export function buildTracks(seed: number, run: DriverRun): Tracks {
+export function buildTracks(seed: number, run: DriverRun, night: Tuned): Tracks {
+  const [alphaParams, muscle] = [night.of(events.alpha), night.of(events.muscle)];
   const n = run.seconds;
   const draws = stream(seed, STREAM.tracks);
   const alpha = new Float32Array(n);
@@ -65,11 +67,12 @@ export function buildTracks(seed: number, run: DriverRun): Tracks {
   const arousals = run.arousals;
   const alphaOf = new Float32Array(arousals.count);
   const toneOf = new Float32Array(arousals.count);
-  const [alphaLow, alphaHigh] = alphaParams.inArousal;
-  const [toneLow, toneHigh] = muscle.arousalTimes;
   for (let i = 0; i < arousals.count; i += 1) {
     const start = arousals.columns.start[i]!;
     const key = Math.floor(start);
+    night.at(key);
+    const [alphaLow, alphaHigh] = alphaParams.inArousal;
+    const [toneLow, toneHigh] = muscle.arousalTimes;
     const a = alphaLow + (alphaHigh - alphaLow) * uniform(draws, key, T.arousalAlpha);
     const m = toneLow + (toneHigh - toneLow) * uniform(draws, key, T.arousalTone);
     alphaOf[i] = a;
@@ -82,6 +85,7 @@ export function buildTracks(seed: number, run: DriverRun): Tracks {
   }
 
   for (let t = 0; t < n; t += 1) {
+    night.at(t);
     const hidden = run.hidden[t]!;
     const depth = run.depth[t]!;
 

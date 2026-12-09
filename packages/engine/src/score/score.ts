@@ -3,8 +3,9 @@
 // body the 3D shows, the scoring mode, exports) is read from it.
 
 import { clamp } from '../core/maths.ts';
-import { sleeperModel, type SleeperModel } from '../model/sleeper.ts';
-import { sound } from '../params/structure.ts';
+import { tunedFor, tuningOf } from '../model/causes.ts';
+import type { SleeperModel } from '../model/sleeper.ts';
+import * as structure from '../params/structure.ts';
 import type { NightConfig } from '../types.ts';
 import { buildBreaths, buildHeartbeats, type Breaths, type Heartbeats } from './body.ts';
 import { HEARD, runDrivers, type DriverRun } from './drivers.ts';
@@ -37,34 +38,42 @@ export interface ScoreOptions {
 }
 
 export function buildScore(config: NightConfig, options: ScoreOptions = {}): Score {
-  const sleeper = sleeperModel(config.sleeper);
+  // The night's parameters: as registered, but for what its conditions and substances change. Every
+  // part of the score is built with them as they are at the second it is working on.
+  const night = tunedFor(config.sleeper, tuningOf(config));
+  const sound = night.of(structure.sound);
   const drivers = runDrivers(
     config,
-    sleeper,
+    night,
     options.resume ? { resume: { from: options.resume.from, run: options.resume.score.drivers } } : {}
   );
   const seed = config.seed;
 
-  const tracks = buildTracks(seed, drivers);
+  const tracks = buildTracks(seed, drivers, night);
   // The K-complexes that sounds called up. One begins sooner after its sound than an arousal
   // would: the draw that timed the sound's effect is read on the K-complex's own, shorter scale,
   // so its start is a place fixed by the moment the sound was made.
   const called: number[] = [];
-  const [soonest, latest] = sound.delay;
-  const [waveSoonest, waveLatest] = sound.kComplexDelay;
   for (let i = 0; i < drivers.sounds.count; i += 1) {
     if (drivers.sounds.columns.outcome[i] !== HEARD.kComplex) continue;
     const made = drivers.sounds.columns.at[i]!;
+    night.at(Math.floor(made));
+    const [soonest, latest] = sound.delay;
+    const [waveSoonest, waveLatest] = sound.kComplexDelay;
     const share = clamp((drivers.sounds.columns.start[i]! - made - soonest) / (latest - soonest), 0, 1);
     called.push(made + waveSoonest + (waveLatest - waveSoonest) * share);
   }
   called.sort((a, b) => a - b);
-  const slowWaves = buildSlowWaves(seed, drivers, sleeper, called);
-  const spindles = buildSpindles(seed, drivers, sleeper, slowWaves);
-  const vertexWaves = buildVertexWaves(seed, drivers);
-  const eyeEvents = buildEyeEvents(seed, drivers, tracks);
-  const breaths = buildBreaths(seed, drivers);
-  const heartbeats = buildHeartbeats(seed, drivers, sleeper, breaths);
+  const slowWaves = buildSlowWaves(seed, drivers, night, called);
+  const spindles = buildSpindles(seed, drivers, night, slowWaves);
+  const vertexWaves = buildVertexWaves(seed, drivers, night);
+  const eyeEvents = buildEyeEvents(seed, drivers, tracks, night);
+  const breaths = buildBreaths(seed, drivers, night);
+  const heartbeats = buildHeartbeats(seed, drivers, night, breaths);
+  // The score keeps the sleeper's own numbers as they are at lights-out: what reads them later (the
+  // scoring of epochs, the synthesizer) reads what does not change through a night.
+  night.at(0);
+  const sleeper: SleeperModel = { ...night.sleeper };
   const labels = buildLabels({ run: drivers, tracks, sleeper, slowWaves, spindles, vertexWaves, eyes: eyeEvents.movements });
 
   return {

@@ -7,8 +7,8 @@
 import { clamp, exp, log, smoothstep } from '../core/maths.ts';
 import { wander } from '../core/noise.ts';
 import { normal, stream, STREAM, uniform } from '../core/rng.ts';
-import type { SleeperModel } from '../model/sleeper.ts';
-import { slowWave as sw, spindle as sp, vertex as vx } from '../params/events.ts';
+import type { Tuned } from '../model/causes.ts';
+import { slowWave, spindle, vertex } from '../params/events.ts';
 import { curve } from './curve.ts';
 import { arousalStarts, type DriverRun, NREM } from './drivers.ts';
 import { addEvent, createTable, type EventTable } from './table.ts';
@@ -25,13 +25,16 @@ const ALONE_AFTER = 2;
 const K_COMPLEX_DEPTH = 0.62;
 
 /** When a slow wave's trough falls: the middle of its negative half. */
-export const troughOf = (start: number, duration: number) => start + (sw.negativeShare * duration) / 2;
+export const troughOf = (start: number, duration: number) => start + (slowWave.negativeShare * duration) / 2;
 
 /**
  * Slow waves. In deep sleep they come in trains; in light sleep one stands alone, larger and
  * sharper, and is a K-complex. `evoked` lists the moments at which something (a sound) calls one up.
  */
-export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperModel, evoked: readonly number[] = []): SlowWaves {
+export function buildSlowWaves(seed: number, run: DriverRun, night: Tuned, evoked: readonly number[] = []): SlowWaves {
+  // The parameters, and the sleeper's own numbers, as the night has them at the second being worked on.
+  const { sleeper } = night;
+  const sw = night.of(slowWave);
   const draws = stream(seed, STREAM.slowWaves);
   const table: SlowWaves = createTable(['start', 'duration', 'amplitude', 'isolated', 'evoked', 'travel', 'depth', 'lean'], 4096);
   const lastSlot = Math.floor(run.seconds / SLOT);
@@ -76,6 +79,7 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
   while (slot < lastSlot) {
     const time = slot * SLOT;
     const second = Math.floor(time);
+    night.at(second);
 
     // A wave that was called up comes whatever the chance of one by itself.
     if (nextEvoked < evoked.length && evoked[nextEvoked]! < time + SLOT) {
@@ -116,17 +120,25 @@ export function buildSlowWaves(seed: number, run: DriverRun, sleeper: SleeperMod
 }
 
 /** Sleep spindles: clustered, with a quiet gap after each, and gathered on the rising side of slow waves. */
-export function buildSpindles(seed: number, run: DriverRun, sleeper: SleeperModel, slowWaves: SlowWaves): Spindles {
+export function buildSpindles(seed: number, run: DriverRun, night: Tuned, slowWaves: SlowWaves): Spindles {
+  const { sleeper } = night;
+  const [sw, sp] = [night.of(slowWave), night.of(spindle)];
   const arousalFrom = arousalStarts(run);
   const draws = stream(seed, STREAM.spindles);
   const clusters = stream(seed, STREAM.spindleClusters);
   const table: Spindles = createTable(['start', 'duration', 'frequency', 'slowing', 'amplitude', 'fast', 'phase'], 2048);
   const lastSlot = Math.floor(run.seconds / SLOT);
-  const [windowFrom, windowTo] = sp.upStateWindow;
-  const clusterMean = exp((sp.clusterDepth * sp.clusterDepth) / 2);
   const waves = slowWaves.columns;
-  // The rate, a second, that makes a spindle as likely over the window as a K-complex is to carry one.
-  const kComplexRate = -log(1 - sw.spindleAfter) / (windowTo - windowFrom);
+  // What is worked out from the parameters once, and again whenever one of them has moved.
+  let [windowFrom, windowTo, clusterMean, kComplexRate] = [0, 0, 0, 0];
+  const derive = (): void => {
+    [windowFrom, windowTo] = sp.upStateWindow;
+    clusterMean = exp((sp.clusterDepth * sp.clusterDepth) / 2);
+    // The rate, a second, that makes a spindle as likely over the window as a K-complex is to carry one.
+    kComplexRate = -log(1 - sw.spindleAfter) / (windowTo - windowFrom);
+  };
+  night.at(0);
+  derive();
 
   let wave = 0; // the slow wave at or after which the current moment falls
   let quietUntil = -1e9;
@@ -139,6 +151,7 @@ export function buildSpindles(seed: number, run: DriverRun, sleeper: SleeperMode
     const now = Math.floor(time);
     if (now !== second) {
       second = now;
+      if (night.at(now)) derive();
       base = 0;
       if (run.hidden[now] === NREM && !run.aroused[now]) {
         const perMinute = curve(sp.rateByDepth, run.depth[now]!) * sleeper.spindleRate;
@@ -202,16 +215,18 @@ export function buildSpindles(seed: number, run: DriverRun, sleeper: SleeperMode
 }
 
 /** Vertex sharp waves, in the lightest sleep. */
-export function buildVertexWaves(seed: number, run: DriverRun): VertexWaves {
+export function buildVertexWaves(seed: number, run: DriverRun, night: Tuned): VertexWaves {
+  const vx = night.of(vertex);
   const arousalFrom = arousalStarts(run);
   const draws = stream(seed, STREAM.sharpWaves);
   const table: VertexWaves = createTable(['start', 'duration', 'amplitude'], 256);
-  const [shallow, deep] = vx.depth;
-  const [shortest, longest] = vx.seconds;
   const step = 0.5;
   for (let slot = 0; slot * step < run.seconds; slot += 1) {
     const time = slot * step;
     const second = Math.floor(time);
+    night.at(second);
+    const [shallow, deep] = vx.depth;
+    const [shortest, longest] = vx.seconds;
     if (run.hidden[second] !== NREM || run.aroused[second]) continue;
     const depth = run.depth[second]!;
     // Most where sleep is light but begun; none once it has deepened.

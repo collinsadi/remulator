@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { checksum } from '../src/core/checksum.ts';
-import { sleeperModel } from '../src/model/sleeper.ts';
+import { tunedFor } from '../src/model/causes.ts';
+import { untuned } from '../src/model/tuning.ts';
+import type { NightConfig } from '../src/types.ts';
 import { NREM, REM, runDrivers, WAKE, wakeDrive, type DriverRun } from '../src/score/drivers.ts';
 import type { EventTable } from '../src/score/table.ts';
 import { ordinaryNight } from './fixtures.ts';
@@ -29,10 +31,12 @@ function fingerprint(run: DriverRun): string {
   return sum.digest();
 }
 
+/** A night's sleeper with every parameter as it is registered: an ordinary night's. */
+const ordinary = (config: NightConfig) => tunedFor(config.sleeper, untuned());
+
 describe('the slow drivers', () => {
   const config = ordinaryNight(7);
-  const sleeper = sleeperModel(config.sleeper);
-  const run = runDrivers(config, sleeper);
+  const run = runDrivers(config, ordinary(config));
 
   it('cover the night, a value a second', () => {
     expect(run.seconds).toBe(8 * 3600);
@@ -41,14 +45,14 @@ describe('the slow drivers', () => {
   });
 
   it('give the same night for the same seed, and another for another', () => {
-    expect(fingerprint(runDrivers(config, sleeper))).toBe(fingerprint(run));
-    expect(fingerprint(runDrivers(ordinaryNight(8), sleeper))).not.toBe(fingerprint(run));
+    expect(fingerprint(runDrivers(config, ordinary(config)))).toBe(fingerprint(run));
+    expect(fingerprint(runDrivers(ordinaryNight(8), ordinary(config)))).not.toBe(fingerprint(run));
   });
 
   it('can be taken up from any second and give the same night as running straight through', () => {
     const whole = fingerprint(run);
     for (const from of [0, 1, 777, 3600, 9999, 20000, run.seconds - 1, run.seconds]) {
-      expect(fingerprint(runDrivers(config, sleeper, { resume: { from, run } })), `from second ${from}`).toBe(whole);
+      expect(fingerprint(runDrivers(config, ordinary(config), { resume: { from, run } })), `from second ${from}`).toBe(whole);
     }
   });
 
@@ -103,7 +107,7 @@ describe('how often a sleeper turns over', () => {
     let [turns, hours] = [0, 0];
     for (let seed = 1; seed <= 16; seed += 1) {
       const config = ordinaryNight(seed, 27, seed % 2 ? 'female' : 'male');
-      const run = runDrivers(config, sleeperModel(config.sleeper));
+      const run = runDrivers(config, ordinary(config));
       turns += run.moves.count;
       hours += run.seconds / 3600;
     }

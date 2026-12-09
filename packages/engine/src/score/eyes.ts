@@ -4,7 +4,8 @@
 
 import { clamp, cos, exp, log, sin, smoothstep, TAU } from '../core/maths.ts';
 import { normal, stream, STREAM, uniform, uniformOpen } from '../core/rng.ts';
-import { eyes as ey, muscle, sawtooth as st } from '../params/events.ts';
+import type { Tuned } from '../model/causes.ts';
+import * as events from '../params/events.ts';
 import { ASKED, NREM, WAKE, type DriverRun } from './drivers.ts';
 import { addEvent, createTable, type EventTable } from './table.ts';
 import type { Tracks } from './tracks.ts';
@@ -45,7 +46,9 @@ const E = {
 // Within a movement's ten.
 const M = { size: 0, angle: 1, sideways: 2, sign: 3, gap: 4 } as const;
 
-export function buildEyeEvents(seed: number, run: DriverRun, tracks: Tracks): EyeEvents {
+export function buildEyeEvents(seed: number, run: DriverRun, tracks: Tracks, night: Tuned): EyeEvents {
+  // The parameters as the night has them at the second being worked on.
+  const [ey, muscle, st] = [night.of(events.eyes), night.of(events.muscle), night.of(events.sawtooth)];
   const draws = stream(seed, STREAM.eyes);
   const pending: { start: number; duration: number; kind: number; dx: number; dy: number }[] = [];
   const sawtooth: SawtoothWaves = createTable(['start', 'duration', 'frequency', 'amplitude'], 256);
@@ -71,14 +74,16 @@ export function buildEyeEvents(seed: number, run: DriverRun, tracks: Tracks): Ey
     const index = rem.columns.index[i]!;
     // The eyes are still for a while as a REM period begins.
     let first = from;
+    night.at(Math.floor(from));
     if (index !== periodSeen) {
       periodSeen = index;
       first = from + ey.firstAfterSeconds * exp(0.6 * normal(draws, Math.floor(from), E.latency));
     }
-    const burstChance = (ey.burstsPerMinute * (1 + ey.burstsLater * index)) / 60;
     let busyUntil = first;
     for (let t = Math.ceil(first); t < to && t < run.seconds; t += 1) {
       if (t < busyUntil || run.aroused[t]) continue;
+      night.at(t);
+      const burstChance = (ey.burstsPerMinute * (1 + ey.burstsLater * index)) / 60;
       if (uniform(draws, t, E.burst) < burstChance) {
         // A burst is on its way. Everything about it is settled at this second, and each part
         // of it then looks only at the state of its own moment, so nothing later reaches back.
@@ -138,6 +143,7 @@ export function buildEyeEvents(seed: number, run: DriverRun, tracks: Tracks): Ey
   let next = 0;
   while (next < run.seconds) {
     const t = Math.floor(next);
+    night.at(t);
     // How strongly the eyes roll: as a waking person nears sleep, and through the lightest sleep.
     let pull = 0;
     if (run.hidden[t] === WAKE && !tracks.eyesOpen[t]) pull = smoothstep(ey.rollFromDrowsy, 0.9, run.drowsy[t]!);
@@ -155,9 +161,10 @@ export function buildEyeEvents(seed: number, run: DriverRun, tracks: Tracks): Ey
   }
 
   // ---------------------------------------------------------------- eyes open: blinks and glances
-  const [briefest, longestBlink] = ey.blinkSeconds;
   for (let t = 0; t < run.seconds; t += 1) {
     if (!tracks.eyesOpen[t]) continue;
+    night.at(t);
+    const [briefest, longestBlink] = ey.blinkSeconds;
     if (uniform(draws, t, E.open) < ey.blinksPerMinute / 60) {
       pending.push({
         start: t + uniform(draws, t, E.open + 1),
@@ -185,6 +192,7 @@ export function buildEyeEvents(seed: number, run: DriverRun, tracks: Tracks): Ey
   // settle as drowsiness comes on, and the slow rolling takes over.
   for (let t = 0; t < run.seconds; t += 1) {
     if (run.hidden[t] !== WAKE || tracks.eyesOpen[t]) continue;
+    night.at(t);
     const alert = 1 - smoothstep(ey.rollFromDrowsy - 0.25, ey.rollFromDrowsy + 0.2, run.drowsy[t]!);
     if (alert <= 0 || uniform(draws, t, E.closed) >= (ey.closedPerMinute / 60) * alert) continue;
     const size = clamp(ey.closedDegrees * exp(0.6 * normal(draws, t, E.closed + 1)), 1, 25);
@@ -207,6 +215,7 @@ export function buildEyeEvents(seed: number, run: DriverRun, tracks: Tracks): Ey
     const kind = run.asked.columns.kind[i]!;
     const second = Math.floor(at);
     if (run.hidden[second] !== WAKE) continue;
+    night.at(second);
     const begins = at + ey.askedDelay;
     if (kind === ASKED.blink) {
       pending.push({ start: begins, duration: 0.25, kind: EYE.blink, dx: 0, dy: 0 });
