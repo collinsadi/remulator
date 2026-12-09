@@ -2957,6 +2957,112 @@ try {
     }
   );
 
+  await step(
+    'On the stage: a mask is worn from the moment it is put on, and the band is where the sleeper’s turns have carried it',
+    async () => {
+      const seen = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
+      const said = [];
+      seen.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+      seen.on('pageerror', (error) => said.push(String(error)));
+      const showing = () => seen.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing);
+      const made = async () => {
+        await seen.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
+        await seen.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 60_000 });
+      };
+      // The night the page opens on, asked of the engine here: when the sleeper first turns over, and how far the band rides then.
+      const { configOf, firstSetup, lensOf } = await import('../app/src/session/setup.ts');
+      const { createNight } = await import('@remulator/engine');
+      const night = createNight(configOf(firstSetup()));
+      const lens = lensOf(firstSetup());
+      const turn = night.events({ from: 600, to: night.duration }, ['position-change'])[0];
+      assert.ok(turn, 'the sleeper turns over in the night');
+      const [before, after] = [Math.floor(turn.start / 30) * 30 - 30, Math.floor(turn.start / 30) * 30 + 60];
+      const rode = night.wornAt(lens, after).heightMm - night.wornAt(lens, before).heightMm;
+      assert.ok(Math.abs(rode) > 0.05 && Math.abs(rode) < 12, `the band rides ${rode} mm at the first turn`);
+
+      await seen.goto(studio);
+      await made();
+      await seen.waitForFunction(
+        () => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.room === 'bedroom',
+        null,
+        {
+          timeout: 30_000
+        }
+      );
+      const slider = seen.locator('[data-transport] [role="slider"]');
+      const goTo = async (second) => {
+        await slider.focus();
+        await seen.keyboard.press('Home');
+        for (let step = 0; step < Math.floor(second / 300); step += 1) await seen.keyboard.press('Shift+ArrowRight');
+        for (let step = 0; step < (second % 300) / 30; step += 1) await seen.keyboard.press('ArrowRight');
+        assert.equal(Number(await slider.getAttribute('aria-valuenow')), second);
+      };
+      // No mask is worn until one is put on.
+      assert.equal((await showing()).mask, false);
+
+      // Before the turn the band is where it was put on, and after it a little way up or down the head: as far as the
+      // night says, and drawn there.
+      await goTo(before);
+      await seen.waitForTimeout(600);
+      const first = (await showing()).band.electrodes.find((one) => one.place === 'AF7').at;
+      await goTo(after);
+      await seen.waitForFunction(
+        (was) => {
+          const now = document
+            .querySelector('[data-stage] canvas[data-own-context]')
+            .stage.showing.band?.electrodes.find((one) => one.place === 'AF7')?.at;
+          return now && Math.hypot(now[0] - was[0], now[1] - was[1], now[2] - was[2]) > 1e-5;
+        },
+        first,
+        { timeout: 15_000 }
+      );
+      const second = (await showing()).band.electrodes.find((one) => one.place === 'AF7').at;
+      const moved = Math.hypot(second[0] - first[0], second[1] - first[1], second[2] - first[2]) * 1000;
+      assert.ok(
+        Math.abs(moved - Math.abs(rode)) < 0.6,
+        `the electrode is drawn ${moved.toFixed(2)} mm from where it was, and the band rode ${rode.toFixed(2)} mm`
+      );
+      process.stdout.write(`(the band rode ${rode.toFixed(1)} mm) `);
+
+      // The mask, put on at the playhead: the sleeper wears it from there, and not before.
+      await seen.keyboard.press('ControlOrMeta+k');
+      await seen.locator('[data-palette]').waitFor();
+      await seen.keyboard.type('Put the mask on');
+      await seen.keyboard.press('Enter');
+      await seen.locator('[data-palette]').waitFor({ state: 'detached' });
+      await seen.locator('[data-last-done="cpap-on"]').waitFor({ timeout: 15_000 });
+      await made();
+      await seen.waitForFunction(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.mask === true, null, {
+        timeout: 15_000
+      });
+      await seen.waitForTimeout(1500);
+      if (shots) await seen.screenshot({ path: `${shots}/mask-night.png` });
+      await goTo(before);
+      await seen.waitForFunction(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.mask === false, null, {
+        timeout: 15_000
+      });
+      await goTo(after);
+      await seen.waitForFunction(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.mask === true, null, {
+        timeout: 15_000
+      });
+      // In the fitting room nobody wears it.
+      await seen.keyboard.press('ControlOrMeta+k');
+      await seen.locator('[data-palette]').waitFor();
+      await seen.keyboard.type('fitting room');
+      await seen.keyboard.press('Enter');
+      await seen.waitForFunction(
+        () => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.room === 'studio',
+        null,
+        {
+          timeout: 30_000
+        }
+      );
+      assert.equal((await showing()).mask, false);
+      assert.deepEqual(said, []);
+      await seen.context().close();
+    }
+  );
+
   await step('The page holds at three sizes', async () => {
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height });
