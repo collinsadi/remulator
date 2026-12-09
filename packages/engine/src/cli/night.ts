@@ -109,7 +109,7 @@ try {
         room: { noiseDb: 30, lightLux: 0, temperatureC: 19, mainsHz: 50 }
       },
       conditions: read.conditions,
-      substances: [],
+      substances: read.substances,
       events: inOrder([
         ...read.sounds.map(({ at, loudnessDb }): UserEvent => ({ kind: 'sound', at, loudnessDb })),
         ...(read.cpap === undefined ? [] : [{ kind: 'cpap-on', at: read.cpap } satisfies UserEvent])

@@ -16,7 +16,8 @@ describe('the night command reads its arguments', () => {
       signals: true,
       evidence: false,
       sounds: [],
-      conditions: []
+      conditions: [],
+      substances: []
     });
   });
 
@@ -45,6 +46,29 @@ describe('the night command reads its arguments', () => {
         /--conditions takes/
       );
     expect(() => readArguments(['--seed', '7', '--device', 'psg', '--out', 'night.edf', '--cpap', 'on'])).toThrow(/--cpap takes/);
+  });
+
+  it('takes what the sleeper took, how much and when', () => {
+    const read = readArguments([
+      '--seed',
+      '7',
+      '--device',
+      'psg',
+      '--out',
+      'night.edf',
+      '--substances',
+      'caffeine:2@21:00, alcohol:3@22:30'
+    ]);
+    expect(read).toMatchObject({
+      substances: [
+        { id: 'caffeine', dose: 2, takenAt: '21:00' },
+        { id: 'alcohol', dose: 3, takenAt: '22:30' }
+      ]
+    });
+    for (const wrong of ['tea:1@21:00', 'caffeine:2', 'caffeine@21:00', 'caffeine:9@21:00', 'caffeine:two@21:00'])
+      expect(() => readArguments(['--seed', '7', '--device', 'psg', '--out', 'night.edf', '--substances', wrong])).toThrow(
+        /--substances takes/
+      );
   });
 
   it('takes a sleeper, a choice of channels, and a wish for the truth alone', () => {
@@ -77,7 +101,8 @@ describe('the night command reads its arguments', () => {
       signals: false,
       evidence: false,
       sounds: [],
-      conditions: []
+      conditions: [],
+      substances: []
     });
   });
 

@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import type { Condition, ConditionId, FitState } from '../types.ts';
+import type { Condition, ConditionId, FitState, Substance, SubstanceId } from '../types.ts';
 
 export interface NightArguments {
   seed: number;
@@ -31,6 +31,8 @@ export interface NightArguments {
   sounds: { at: number; loudnessDb: number }[];
   /** What the sleeper has, each with how severe it is. */
   conditions: Condition[];
+  /** What the sleeper took, each with how much and when. */
+  substances: Substance[];
   /** When a mask that holds the throat open is put on, in seconds from lights-out. Left out, none is worn. */
   cpap?: number;
   /** How many threads make the recording. Left out, one for each core of the machine, up to eight. */
@@ -71,6 +73,9 @@ With --device all the same night is written through every device, one file each,
                 separated by commas: 3600:65,3610:70
   --conditions  what the sleeper has, each as a name, a colon and a severity from 0 (none) to
                 1 (severe), separated by commas: obstructive-apnea:0.67
+  --substances  what the sleeper took, each as a name, a colon, how many (cups, drinks,
+                tablets), an at sign and the time of day, separated by commas:
+                caffeine:2@21:00,alcohol:3@22:00
   --cpap        a mask with air under pressure is worn from this second of the night on
                 (0 for the whole night)
   --threads     how many threads make the recording, 1 to 64 (one for each core, up to 8, if left out)`;
@@ -91,6 +96,35 @@ export const CONDITION_IDS: readonly ConditionId[] = [
   'depression',
   'jet-lag'
 ];
+
+/** The substances a sleeper can be given. */
+export const SUBSTANCE_IDS: readonly SubstanceId[] = [
+  'caffeine',
+  'alcohol',
+  'cannabis',
+  'sleeping-pill',
+  'antidepressant',
+  'melatonin',
+  'withdrawal'
+];
+
+/** Reads substances written as `name:dose@time`, separated by commas. */
+export function readSubstances(text: string): Substance[] {
+  return text
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const found = /^([a-z-]+):([0-9.]+)@(\d{1,2}:\d{2})$/.exec(part);
+      const dose = Number(found?.[2]);
+      if (!found || !SUBSTANCE_IDS.includes(found[1] as SubstanceId) || !(dose >= 0 && dose <= 6)) {
+        throw new UsageError(
+          `--substances takes a name, how many from 0 to 6, and a time of day, such as caffeine:2@21:00, not "${part}". The names: ${SUBSTANCE_IDS.join(', ')}.`
+        );
+      }
+      return { id: found[1] as SubstanceId, dose, takenAt: found[3]! };
+    });
+}
 
 /** Reads conditions written as `name:severity`, separated by commas. */
 export function readConditions(text: string): Condition[] {
@@ -129,6 +163,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     evidence?: boolean;
     sounds?: string;
     conditions?: string;
+    substances?: string;
     cpap?: string;
     threads?: string;
     help?: boolean;
@@ -153,6 +188,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
         evidence: { type: 'boolean' },
         sounds: { type: 'string' },
         conditions: { type: 'string' },
+        substances: { type: 'string' },
         cpap: { type: 'string' },
         threads: { type: 'string' },
         help: { type: 'boolean', short: 'h' }
@@ -227,6 +263,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     });
 
   const conditions = readConditions(values.conditions ?? '');
+  const substances = readSubstances(values.substances ?? '');
   const cpap = values.cpap === undefined ? undefined : Number(values.cpap);
   if (cpap !== undefined && !(cpap >= 0))
     throw new UsageError(`--cpap takes seconds from lights-out, such as 0 or 7200, not "${values.cpap}".`);
@@ -244,7 +281,8 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     signals: !values['truth-only'],
     evidence: values.evidence === true,
     sounds,
-    conditions
+    conditions,
+    substances
   };
   if (cpap !== undefined) read.cpap = cpap;
   if (values['device-file'] !== undefined) read.deviceFile = values['device-file'];
