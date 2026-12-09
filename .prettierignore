@@ -8,3 +8,5 @@ uv.lock
 app/src/components/liquid-glass
 # Written by the asset tool, number for number. Never reformatted.
 tools/assets/recipes
+# The sleepers as the site is sent them: each file is the one the lock names, byte for byte.
+tools/assets/out

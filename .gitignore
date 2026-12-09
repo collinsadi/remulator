@@ -29,10 +29,12 @@ __pycache__
 *.mp4
 *.log
 
-# The asset build: downloads, working files such as .blend files and bakes, and what is built
+# The asset build: downloads, working files such as .blend files and bakes, and what is built.
+# The sleepers as the site is sent them are kept: the site is built from them wherever it is built.
 tools/assets/cache/
 tools/assets/work/
-tools/assets/out/
+tools/assets/out/*
+!tools/assets/out/packed/
 tools/assets/.bin/
 
 # Working files of the reference measurements: downloads and per-night outputs
