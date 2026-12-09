@@ -618,13 +618,18 @@ export default function Workbench() {
           <HowComfortable onAnswer={answer} />
         ) : phase === 'sleeper' ? (
           <WhoSleeps
-            onChoose={(id) => {
-              setSetup((now) => withSleeper(now, id));
-              setPhase('band');
-            }}
+            chosen={setup.sleeperId}
+            // Whoever is chosen is asked of the stage, and is seated when they have come: the one before them sits until then.
+            onChoose={(id) => setSetup((now) => (now.sleeperId === id ? now : withSleeper(now, id)))}
+            onGoOn={() => setPhase('band')}
           />
         ) : phase === 'band' ? (
-          <PutOnBand setup={setup} onFit={() => setPhase('fitting')} onOtherBand={() => setSheet('band')} />
+          <PutOnBand
+            setup={setup}
+            onFit={() => setPhase('fitting')}
+            onOtherBand={() => setSheet('band')}
+            onBack={() => setPhase('sleeper')}
+          />
         ) : state.status === 'ready' ? (
           <NightDeck
             // The fitting room and the night each start their own clock, as does a night of another length.

@@ -1,8 +1,12 @@
 // A first visit, in three steps: who sleeps, a band on their head, and good night. Between the
 // second and the third the sleeper sits awake with the band on, and can be asked to do what a
-// technician asks before lights-out, to see that every channel answers.
+// technician asks before lights-out, to see that every channel answers. The steps are the same
+// for whoever is new to sleep recordings and whoever reads them: only the night that follows is
+// guided for the one and not for the other.
 import { castMember, deviceById, type UserEventKind } from '@remulator/engine';
-import { useId } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { useEffect, useId, useRef } from 'react';
+import { Icon } from '@/components/Icon';
 import { GlassSlideToConfirm } from '@/components/liquid-glass';
 import { SleeperCards } from '@/sheets/SleeperCards';
 import type { Level } from '@/session/levels';
@@ -44,27 +48,82 @@ const ANSWERS: readonly { level: Level; says: string; means: string }[] = [
   { level: 'expert', says: 'I read them', means: 'A sleep laboratory’s conventions, with everything in reach.' }
 ];
 
-/** The first step: one of the six. */
-export function WhoSleeps({ onChoose }: { onChoose(id: string): void }) {
+interface WhoSleepsProps {
+  /** Who is chosen now: they are the one seated in the room, or on their way to it. */
+  chosen: string;
+  /** Chooses another. They are seated, to be seen: the visitor has not gone on yet. */
+  onChoose(id: string): void;
+  onGoOn(): void;
+}
+
+/** The first step: one of the six. Whoever is chosen is seated, to be seen, and the visitor goes on when they have looked. */
+export function WhoSleeps({ chosen, onChoose, onGoOn }: WhoSleepsProps) {
+  const panel = useRef<HTMLDivElement>(null);
+  const title = useId();
+  // Whoever comes to the step, from the question before it or back from the band, finds the keys at the one who is chosen.
+  useEffect(() => panel.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus(), []);
   return (
-    <div className={PANEL} data-sheet="" data-first-night="sleeper">
-      <h2 className="text-title font-medium">Who sleeps tonight?</h2>
-      <p className="mt-0.5 mb-4 text-small text-fg-2">Six sleepers to start from. Anything about them can be changed later.</p>
-      <SleeperCards chosen={null} onChoose={onChoose} />
+    <div ref={panel} role="group" aria-labelledby={title} className={PANEL} data-sheet="" data-first-night="sleeper">
+      <h2 id={title} className="text-title font-medium">
+        Who sleeps tonight?
+      </h2>
+      <p className="mt-0.5 mb-4 text-small text-fg-2">
+        Six sleepers to start from. Whoever you choose sits down, to be seen. Anything about them can be changed later.
+      </p>
+      <SleeperCards chosen={chosen} onChoose={onChoose} arrows="move" brief />
+      {/* In a window as narrow as a phone the cards are names, so that the sleeper is seen over them: what is said of the one chosen is here. */}
+      <p className="mt-2 text-label text-fg-2 sm:hidden" data-chosen-about="">
+        {castMember(chosen).about}
+      </p>
+      <button
+        type="button"
+        data-go-on=""
+        onClick={onGoOn}
+        className="mt-4 h-12 w-full rounded-full bg-accent text-body font-medium text-on-accent hover:bg-accent-hover"
+      >
+        Go on with {castMember(chosen).name}
+      </button>
     </div>
   );
 }
 
-/** The second step: the band goes on. */
-export function PutOnBand({ setup, onFit, onOtherBand }: { setup: Setup; onFit(): void; onOtherBand(): void }) {
+interface PutOnBandProps {
+  setup: Setup;
+  onFit(): void;
+  onOtherBand(): void;
+  /** Goes back to the choosing of who sleeps, with whoever was chosen still chosen. */
+  onBack(): void;
+}
+
+/** The second step: the band goes on. The way back to the first is at its head. */
+export function PutOnBand({ setup, onFit, onOtherBand, onBack }: PutOnBandProps) {
   const device = deviceById(setup.deviceId);
   const sleeper = castMember(setup.sleeperId);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The step is said as it comes: the keys are at its head, with the way back before it and the band after.
+  useEffect(() => heading.current?.focus(), []);
   return (
     <div className={PANEL} data-sheet="" data-first-night="band">
-      <h2 className="text-title font-medium">Put a band on {sleeper.name}</h2>
-      <p className="mt-0.5 mb-4 text-small text-fg-2">
-        The night will be recorded with it. A sleep laboratory records the same night beside it, to compare.
-      </p>
+      <div className="mb-4 flex items-start gap-3">
+        <button
+          type="button"
+          aria-label="Back to choosing who sleeps"
+          title="Back to choosing who sleeps"
+          data-back=""
+          onClick={onBack}
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-track text-fg hover:bg-track-raised"
+        >
+          <Icon as={ArrowLeft} />
+        </button>
+        <div className="min-w-0">
+          <h2 ref={heading} tabIndex={-1} className="text-title font-medium outline-none">
+            Put a band on {sleeper.name}
+          </h2>
+          <p className="mt-0.5 text-small text-fg-2">
+            The night will be recorded with it. A sleep laboratory records the same night beside it, to compare.
+          </p>
+        </div>
+      </div>
       <div className="flex items-center justify-between gap-3 rounded-tile border border-line bg-tile p-3">
         <div className="min-w-0">
           <div className="text-body font-medium">{device.name}</div>
