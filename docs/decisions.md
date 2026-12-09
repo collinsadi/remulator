@@ -2950,3 +2950,52 @@ hand, which is under the duvet in most of a night.
 **Also considered.** A cap of cloth with the electrodes sewn in: a laboratory's montage is glued, and the cap
 would be a band by another name. Drawing only marks where the laboratory listens: the see-through head already
 shows the standard sites, and marks alone say nothing of what is worn.
+
+## A night's parameters are asked for in one place, and a cause is a list of changes to them
+
+9 December 2026
+
+**Decided.** Whatever makes a night unlike a healthy sleeper's ordinary one (a condition, something taken
+before bed, later a level of a transmitter) reaches the engine in one way: as a patch, which is a list of
+changes to parameters by the names they are registered under. A change multiplies a parameter, adds to it,
+or sets it; a patch has an amount, from none of it to all of it, and may have a course, which says how much
+of it there is at each second of the night.
+
+- **One module turns causes into patches** (`model/causes.ts`), and it is the only one that reads a
+  night's conditions and substances. A test reads the engine's source and fails if another does.
+- **One module holds a night's parameters** (`model/tuning.ts`). Whatever builds a part of the night
+  says which second it is at and reads each group of parameters as it is then. The groups are copies of
+  the registered ones, kept up to date in place; the sleeper's own numbers (their arousal rate, the size
+  of their slow waves) are worked out from them again whenever one has moved.
+- **A group knows its parameters by name without being told.** A file of parameters marks a group, and
+  the group's fields are matched to the numbers that were named last, in order. Of the engine's 399
+  parameters, 244 are in such a group: those that shape the night and its events. A change to one that is
+  not (the head's conductivities, a device's electronics) is refused by name, so that a patch that would
+  do nothing cannot pass for one that did.
+- **What a parameter is at a second depends on that second alone.** So the past stays fixed: a patch that
+  comes on at 03:10 changes nothing before 03:10, and the night taken up at that second with the patch is
+  the patched night run straight through.
+
+**Why this way.** A condition written as code of its own is a second simulator inside the first: it has
+to be kept in step with every later change to the first, and what it does cannot be listed. Written as
+changes to named parameters it can be: each number in a condition's table has a source, the table is the
+whole of the condition, and two conditions together are their two tables one after the other. The same
+door serves a mechanism layer later, which would work the tables out from levels in place of reading
+them.
+
+**How it is held.** With no patch every parameter is the registered number, and four whole nights (two
+with events, one with a sleep debt, at four ages) were hashed before and after the engine was moved onto
+this: the drivers, every event table, the tracks, the stages and half a minute of a laboratory's signals
+are the same to the bit. Tests: a patch of no amount, and one whose course is nothing all night, leave
+the drivers identical to the saved state of every second; a patch that triples the arousal rate about
+doubles the arousals; a patch that comes on in the fifth hour leaves the first four identical and is the
+night branched there; a change to a parameter that is not there, or not in a group, is refused.
+
+**What it costs.** A night's score takes as long as it did: about 50 ms. A night with a patch that
+varies works its parameters out again for each second it steps, which about doubles the time its slow
+drivers take (14 ms where it is 7).
+
+**Also considered.** Gains: a fixed list of things the engine lets a cause turn up or down over the
+night (arousals, depth, REM). It is less to write and it decides in advance what a cause may be. Passing
+the patched numbers down as arguments: every function between the configuration and the number would
+carry them. A condition as a subclass of the night: see above.
