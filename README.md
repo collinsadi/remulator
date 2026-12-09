@@ -74,6 +74,11 @@ empty, lit studio.
   grinding, sleep talking, a turn, the mask), and the page says what came of each from the night's own record. Any night can be
   set beside another that differs in one thing: the night before the last thing done, with or without the mask, with nothing
   given, or the night after. The two are shown as hypnograms on one clock, with the figures of a sleep report for each.
+- **Seen on the sleeper.** What happens in a night is seen in the bedroom as the traces show it: the chest drawn in
+  against a closed throat while the belly goes out, the deep breath that ends it, a leg drawn up under the duvet,
+  the jaw, a mouth that falls open with a snore, a turn in bed, with the band a millimetre or two further up or
+  down the head after it. A sleeper who wears a mask is drawn with it (a cushion under the nose, a frame to the
+  top of the head, a hose to a pump on the bedside table) from the second it goes on to the second it comes off.
 - **Awake, on request.** For fitting a band: a sleeper who sits awake and opens or closes the eyes, looks left and right, blinks and
   clenches the jaw when asked.
 - **Files.** A night is written as EDF+ or BDF+ with its hypnogram, and beside it the truth: every stage with the rule that decided
