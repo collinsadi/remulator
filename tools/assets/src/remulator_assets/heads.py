@@ -101,9 +101,18 @@ def made(
 
 
 def painted(
-    name: str, one: Made, body: object, tone: tuple[float, float, float], seed: int, folder: Path, age: float | None = None
+    name: str,
+    one: Made,
+    body: object,
+    tone: tuple[float, float, float],
+    seed: int,
+    folder: Path,
+    age: float | None = None,
+    brow: float = 1.0,
 ) -> list[str]:
     """Give a head that stands in Blender its skin and its eyes, of a tone, mottled as a seed decides and lined as an age does.
+
+    `brow` is how thick its brows are against the thickest.
 
     The pictures the file names are written where the exporter takes them from, and those it
     has no place for into `folder`, beside where the file will be. Returns what is wrong with
@@ -135,7 +144,10 @@ def painted(
     if skin.relief is not None:
         png.write(folder / "relief.png", skin.relief)
     if "hair" in one.notes:
-        png.write(folder / "hair.png", hairs.picture(head, one.rest, one.joints, one.frame, uvspace.skin_layout(head, HAIR_SIZE), seed))
+        png.write(
+            folder / "hair.png",
+            hairs.picture(head, one.rest, one.joints, one.frame, uvspace.skin_layout(head, HAIR_SIZE), seed, brow),
+        )
     return _unlikely(head, layout, shut_in)
 
 

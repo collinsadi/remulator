@@ -50,6 +50,8 @@ WANDER_EVERY = 0.012
 BROW_FROM, BROW_TO = -0.023, 0.026
 BROW_HIGH = (0.0165, 0.0215, 0.0155)
 BROW_THICK = (0.0055, 0.0028)
+# How thick a brow is by the sleeper's sex, against the thickest: a woman's is the finer.
+BROW_FULL = {"female": 0.68, "male": 1.0}
 
 
 @dataclass(frozen=True)
@@ -111,8 +113,11 @@ def scalp(points: np.ndarray, frame: Frame, seed: int) -> np.ndarray:
     return grown * grown * (3 - 2 * grown)
 
 
-def brows(points: np.ndarray, joints: np.ndarray, joint_names: tuple[str, ...], seed: int) -> np.ndarray:
-    """How much of a brow grows at points of the skin: 1 along the middle of each brow, 0 away from it. (N,)."""
+def brows(points: np.ndarray, joints: np.ndarray, joint_names: tuple[str, ...], seed: int, full: float = 1.0) -> np.ndarray:
+    """How much of a brow grows at points of the skin: 1 along the middle of each brow, 0 away from it. (N,).
+
+    `full` is how thick the brow is against the thickest, from its lower edge to its upper.
+    """
     out = np.zeros(len(points))
     for side, sign in (("left", 1.0), ("right", -1.0)):
         eye = joints[joint_names.index(f"{side}_eye")]
@@ -124,7 +129,7 @@ def brows(points: np.ndarray, joints: np.ndarray, joint_names: tuple[str, ...], 
             BROW_HIGH[0] + (BROW_HIGH[1] - BROW_HIGH[0]) * np.sin(along / 0.66 * np.pi / 2),
             BROW_HIGH[2] + (BROW_HIGH[1] - BROW_HIGH[2]) * np.cos((along - 0.66) / 0.34 * np.pi / 2),
         )
-        thick = BROW_THICK[0] + (BROW_THICK[1] - BROW_THICK[0]) * along
+        thick = (BROW_THICK[0] + (BROW_THICK[1] - BROW_THICK[0]) * along) * full
         off = np.abs(points[:, 1] - eye[1] - high) / thick
         ends = np.clip((across - BROW_FROM) / 0.004, 0.0, 1.0) * np.clip((BROW_TO - across) / 0.006, 0.0, 1.0)
         # Only on the front of the head: the same heights are met again at the back of it.
@@ -134,10 +139,13 @@ def brows(points: np.ndarray, joints: np.ndarray, joint_names: tuple[str, ...], 
     return out
 
 
-def picture(head: gnm.Head, rest: np.ndarray, joints: np.ndarray, frame: Frame, layout: Layout, seed: int) -> np.ndarray:
+def picture(
+    head: gnm.Head, rest: np.ndarray, joints: np.ndarray, frame: Frame, layout: Layout, seed: int, brow: float = 1.0
+) -> np.ndarray:
     """Where hair grows on a head, texel by texel of the skin's square: (N, N, 3) 8-bit. Row 0 is the top.
 
     Red is the scalp's hair and green the brows', each from none to all of it. Blue is not used.
+    `brow` is how thick the brows are against the thickest.
     """
     rest = np.asarray(rest, dtype=np.float64)
     covered = layout.covered
@@ -147,7 +155,7 @@ def picture(head: gnm.Head, rest: np.ndarray, joints: np.ndarray, frame: Frame, 
     skin = 1.0 - layout.of(bare.astype(np.float64))[covered]
     grown = np.zeros((layout.size, layout.size, 3))
     grown[covered, 0] = scalp(places, frame, seed) * skin
-    grown[covered, 1] = brows(places, np.asarray(joints, dtype=np.float64), head.joint_names, seed) * skin
+    grown[covered, 1] = brows(places, np.asarray(joints, dtype=np.float64), head.joint_names, seed, brow) * skin
     return np.round(np.clip(layout.spread(grown), 0.0, 1.0) * 255).astype(np.uint8)
 
 

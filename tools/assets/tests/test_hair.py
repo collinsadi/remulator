@@ -104,6 +104,17 @@ def test_a_brow_lies_over_each_eye_and_nowhere_else(head, heads):
         assert grown[middle].max() < 0.3
 
 
+def test_a_finer_brow_lies_inside_the_fuller_one(head, heads):
+    for rest, joints, _ in heads:
+        full = hair.brows(rest, joints, head.joint_names, 5)
+        fine = hair.brows(rest, joints, head.joint_names, 5, hair.BROW_FULL["female"])
+        # Nowhere does the finer brow grow more than the fuller, and it covers less of the skin.
+        assert (fine <= full + 1e-9).all()
+        assert 4 < (fine > 0.5).sum() < (full > 0.5).sum()
+    # The thickest brow is the one every other is measured against.
+    assert hair.BROW_FULL["male"] == 1.0 and 0.5 < hair.BROW_FULL["female"] < 1.0
+
+
 def test_the_picture_is_the_scalp_in_red_and_the_brows_in_green_with_no_hair_on_an_ear_or_inside_the_head(head, heads):
     rest, joints, frame = heads[1]
     layout = uvspace.skin_layout(head, 256)

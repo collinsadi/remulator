@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from . import bedding, bodies, cast, glb, heads, inputs, limbs, png, poses, recipes, rig
+from . import hair as hairs
 from .expressions import normals
 from .paths import OUT_DIR, TOOL_DIR, WORK_DIR
 
@@ -237,7 +238,11 @@ def of(name: str) -> int:
     joints = joints_of(f"{name}-rig", body.joint_names, body.joint_parents, body.joints)
     top = on_joints(head, one.rest, one.faces, name, joints, body.joint_names, body.head_ties, one.notes, one.lashes)
     # The skin is painted while the head stands alone: cloth near it would count as shade.
-    failures = heads.painted(name, one, top, recipe.skin, recipe.seed, path.parent, cast.who(name).age)
+    # How old the sleeper is and of which sex is the engine's to say: the skin shows the one, and the brows the other.
+    sleeper = cast.who(name)
+    failures = heads.painted(
+        name, one, top, recipe.skin, recipe.seed, path.parent, sleeper.age, hairs.BROW_FULL[sleeper.sex]
+    )
     # The hands and the feet are painted by the head's rule, in its tone.
     painted = limbs.skin_of(figure, body, recipe.skin, recipe.seed)
     work = WORK_DIR / name / "skin"
