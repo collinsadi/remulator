@@ -5,7 +5,6 @@ import { checksum } from '../src/core/checksum.ts';
 import { patchesOf, tunedFor, tuningOf } from '../src/model/causes.ts';
 import { sleeperModel } from '../src/model/sleeper.ts';
 import { tuned, untuned, type Patch } from '../src/model/tuning.ts';
-import { createNight } from '../src/night.ts';
 import { runDrivers, type DriverRun } from '../src/score/drivers.ts';
 import type { EventTable } from '../src/score/table.ts';
 import { ordinaryNight } from './fixtures.ts';
@@ -19,16 +18,6 @@ function fingerprint(run: DriverRun, before = run.seconds): string {
     const started = Array.from(table.columns.start!.subarray(0, table.count)).filter((start) => start < before - 60);
     sum.add(Float64Array.from(started));
   }
-  return sum.digest();
-}
-
-/** One checksum for a night's stages and half a minute of what a laboratory records of it. */
-function nightSum(night: ReturnType<typeof createNight>): string {
-  const sum = checksum();
-  sum.add(night.score.labels.stages);
-  const fit = { size: 'M', heightMm: 0, tiltDeg: 0, turnDeg: 0, tension: 0.5 } as const;
-  for (const group of night.signals({ device: 'psg', fit, room: night.config.night.room }, { from: 9000, to: 9030 }).streams)
-    for (const channel of group.data) sum.add(channel);
   return sum.digest();
 }
 
@@ -110,9 +99,23 @@ describe('what makes a night unlike an ordinary one', () => {
     expect(readers.map((name) => name.replaceAll('\\', '/'))).toEqual(['model/causes.ts']);
   });
 
-  it('gives the same night for a substance whose table is not written yet as for none', () => {
-    const named = createNight({ ...config, substances: [{ id: 'caffeine', dose: 1, takenAt: '21:00' }] });
-    // When a table is written this is the test that says so: the night is then another night.
-    expect(nightSum(named)).toBe(nightSum(createNight(config)));
+  it('has a table for everything a night can be given: each condition and each substance makes patches', () => {
+    const conditions = [
+      'obstructive-apnea',
+      'central-apnea',
+      'insomnia',
+      'narcolepsy',
+      'rem-behaviour-disorder',
+      'periodic-limb-movements'
+    ] as const;
+    const more = ['bruxism', 'sleepwalking', 'nightmares', 'depression', 'jet-lag'] as const;
+    for (const id of [...conditions, ...more])
+      expect([id, patchesOf({ ...config, conditions: [{ id, severity: 1 }] }).length]).toEqual([id, 1]);
+    const substances = ['caffeine', 'alcohol', 'cannabis', 'sleeping-pill', 'antidepressant', 'melatonin', 'withdrawal'] as const;
+    for (const id of substances) {
+      const patches = patchesOf({ ...config, substances: [{ id, dose: 1, takenAt: '21:00' }] });
+      expect([id, patches.length]).toEqual([id, id === 'alcohol' ? 2 : 1]);
+      for (const patch of patches) expect(patch.changes.length).toBeGreaterThan(0);
+    }
   });
 });
