@@ -3,10 +3,10 @@
 // engine: from the event itself, or from the night it belongs to. The guided night's captions and
 // the summary of a page of traces are both built from these.
 
-import { HEARD, type EventKind, type SleepEvent, type Stage } from '@remulator/engine';
+import { APNEA, CAUSE, HEARD, type EventKind, type SleepEvent, type Stage } from '@remulator/engine';
 
-/** The kinds of event a night holds today. Conditions will add to them. */
-export type MadeKind = Exclude<EventKind, 'alpha' | 'apnea' | 'hypopnea'>;
+/** The kinds of event a night can hold. */
+export type MadeKind = Exclude<EventKind, 'alpha'>;
 
 export interface StageNote {
   /** The stage as a scorer writes it, and as it is said. */
@@ -59,6 +59,9 @@ export interface EventNote {
 const whole = (value: number): string => String(Math.round(value));
 const tenths = (value: number): string => (Math.round(value * 10) / 10).toFixed(1);
 const seconds = (value: number): string => `${tenths(value)} s`;
+/** What followed a breathing event: how far the oxygen fell, and whether an arousal ended it. */
+const after = (values: SleepEvent['values']): string =>
+  `${(values.fall ?? 0) >= 1 ? ` The oxygen in the blood fell by ${whole(values.fall ?? 0)} %, some twenty seconds later.` : ''}${values.aroused ? ' An arousal ended it.' : ''}`;
 const FROM = ['From the back', 'From the left side', 'From the right side', 'From lying face down', 'From sitting up'];
 const ONTO = ['onto the back', 'onto the left side', 'onto the right side', 'onto the front', 'to sitting up'];
 
@@ -113,7 +116,8 @@ export const EVENT_NOTES: Readonly<Record<MadeKind, EventNote>> = {
   arousal: {
     name: 'Arousal',
     what: 'A few seconds in which the brain comes close to waking: the trace quickens, the chin tenses, and sleep goes on, lighter than before.',
-    says: ({ duration, values }) => `${seconds(duration)} long.${values.cause === 2 ? ' A sound in the room caused it.' : ''}`
+    says: ({ duration, values }) =>
+      `${seconds(duration)} long.${values.cause === CAUSE.sound ? ' A sound in the room caused it.' : values.cause === CAUSE.breathing ? ' It ended a pause in breathing.' : ''}`
   },
   awakening: {
     name: 'Awakening',
@@ -156,6 +160,25 @@ export const EVENT_NOTES: Readonly<Record<MadeKind, EventNote>> = {
     what: 'A few words or a mumble, from a sleeper who does not wake to say them and does not remember them.',
     says: ({ duration, values }) => `${seconds(duration)} long.${values.aroused ? ' An arousal came with it.' : ''}`
   },
+  apnea: {
+    name: 'Apnoea',
+    what: 'Breathing stops for ten seconds or more. In the obstructive kind the chest and the abdomen go on trying against a closed throat; in the central kind they stop too.',
+    says: ({ duration, values }) => {
+      const kind =
+        values.kind === APNEA.central
+          ? 'Central: no effort to breathe'
+          : values.kind === APNEA.mixed
+            ? 'Mixed: no effort at first, then effort against a closed throat'
+            : 'Obstructive: effort against a closed throat';
+      return `${kind}, for ${seconds(duration)}.${after(values)}`;
+    }
+  },
+  hypopnea: {
+    name: 'Hypopnoea',
+    what: 'Breathing becomes shallow for ten seconds or more, by at least three tenths, and the oxygen in the blood falls or the sleeper is aroused.',
+    says: ({ duration, values }) =>
+      `${whole(100 * (values.flow ?? 0))} % of the usual air for ${seconds(duration)}${values.kind === APNEA.centralHypopnea ? ', with less effort' : ', through a narrowed throat'}.${after(values)}`
+  },
   cue: {
     name: 'Sound',
     what: 'A sound in the sleeper’s room. How the sleeper answers depends on how loud it is and how deep the sleep.',
@@ -191,6 +214,8 @@ const PLURAL: Readonly<Partial<Record<MadeKind, [string, string]>>> = {
   'limb-movement': ['leg movement', 'leg movements'],
   'teeth-grinding': ['bout of teeth grinding', 'bouts of teeth grinding'],
   'sleep-talking': ['bout of sleep talking', 'bouts of sleep talking'],
+  apnea: ['apnoea', 'apnoeas'],
+  hypopnea: ['hypopnoea', 'hypopnoeas'],
   cue: ['sound', 'sounds']
 };
 

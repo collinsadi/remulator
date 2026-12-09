@@ -131,19 +131,11 @@ interface Kind {
   what: string;
 }
 
-/** The kinds of event that no night holds yet: a night with a condition will. */
+/** The kinds the engine names and lists no event of: what they are is said all the same. */
 const TO_COME: Readonly<Record<Exclude<EventKind, MadeKind>, Kind>> = {
   alpha: {
     name: 'Alpha rhythm',
     what: 'A steady rhythm of 8 to 13 waves a second at the back of the head, when the eyes are closed and the mind is at rest. It fades as sleep comes.'
-  },
-  apnea: {
-    name: 'Apnoea',
-    what: 'Breathing stops for ten seconds or more. In the obstructive kind the chest and the abdomen go on trying against a closed throat; in the central kind they stop too.'
-  },
-  hypopnea: {
-    name: 'Hypopnoea',
-    what: 'Breathing becomes shallow for ten seconds or more, by at least three tenths, and the oxygen in the blood falls or the sleeper is aroused.'
   }
 };
 
