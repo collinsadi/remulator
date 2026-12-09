@@ -5,12 +5,15 @@
 import {
   castMember,
   fitFor,
+  GROUP_IDS,
   SIZES,
   sizeFor,
   type Condition,
   type ConditionId,
   type FitState,
+  type GroupId,
   type Lens,
+  type Levels,
   type NightConfig,
   type NightSetup,
   type SleeperProfile,
@@ -34,6 +37,11 @@ export interface Setup {
   substances: readonly Substance[];
   /** True where the sleeper wears a mask with air under pressure all night. */
   mask: boolean;
+  /**
+   * The groups of neurons that are not as a healthy sleeper has them, each with its level: none
+   * of it (0), through a healthy sleeper's (1), to twice as much (2). None, for a brain as it is.
+   */
+  groups: Levels;
   /** What the visitor has done to this night so far: sounds dropped into it, and the like. */
   events: readonly UserEvent[];
 }
@@ -59,6 +67,7 @@ export function firstSetup(): Setup {
     conditions: [],
     substances: [],
     mask: false,
+    groups: {},
     events: []
   };
 }
@@ -143,9 +152,24 @@ export function withOnly(setup: Setup, id: ConditionId | null, severity: number)
   return { ...setup, conditions: id ? [{ id, severity: Math.min(1, Math.max(0, severity)) }] : [], events: [] };
 }
 
-/** A night with these conditions and substances and no others, and no mask. */
+/** A night with these conditions and substances and no others, no mask, and every group of neurons as it is. */
 export function withGiven(setup: Setup, conditions: readonly Condition[], substances: readonly Substance[]): Setup {
-  return { ...setup, conditions: [...conditions], substances: [...substances], mask: false, events: [] };
+  return { ...setup, conditions: [...conditions], substances: [...substances], mask: false, groups: {}, events: [] };
+}
+
+/**
+ * The same night with one group of neurons at another level: none of it (0), as a healthy
+ * sleeper has it (1), twice as much (2), or anywhere between. The groups that are set keep the
+ * order the engine lists them in, so that two setups with the same groups are the same setup.
+ */
+export function withGroup(setup: Setup, id: GroupId, level: number): Setup {
+  const held = Math.min(2, Math.max(0, level));
+  const groups: Levels = {};
+  for (const group of GROUP_IDS) {
+    const value = group === id ? held : setup.groups[group];
+    if (value !== undefined && value !== 1) groups[group] = value;
+  }
+  return { ...setup, groups, events: [] };
 }
 
 /** The same night with a mask worn from lights-out, or without one. */
@@ -245,7 +269,7 @@ export function isChanged(setup: Setup): boolean {
 
 /** The night of a setup, as the engine is asked for it. The device and its fit are no part of it: they only listen. */
 export function configOf(
-  setup: Pick<Setup, 'profile' | 'night' | 'seed' | 'events'> & Partial<Pick<Setup, 'conditions' | 'substances' | 'mask'>>
+  setup: Pick<Setup, 'profile' | 'night' | 'seed' | 'events'> & Partial<Pick<Setup, 'conditions' | 'substances' | 'mask' | 'groups'>>
 ): NightConfig {
   return {
     seed: setup.seed,
@@ -253,6 +277,8 @@ export function configOf(
     night: setup.night,
     conditions: [...(setup.conditions ?? [])],
     substances: [...(setup.substances ?? [])],
+    // A night whose groups are all as they are is asked for as it always was: nothing is said of them.
+    ...(setup.groups && Object.keys(setup.groups).length > 0 ? { levels: { ...setup.groups } } : {}),
     // A mask worn all night is put on as the lights go out: it is the first thing that happens to the night.
     events: setup.mask ? [{ kind: 'cpap-on', at: 0 }, ...setup.events] : [...setup.events]
   };

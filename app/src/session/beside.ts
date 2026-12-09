@@ -1,5 +1,6 @@
 // The nights a night can be put beside. Each differs from it in one thing: the last thing the
-// visitor did, the mask, everything it was given, or a day. Each is a whole setup of its own, so
+// visitor did, the mask, everything it was given (a group of neurons turned down or up is given
+// too), or a day. Each is a whole setup of its own, so
 // it can be gone to as well as looked at.
 
 import { ORDINARY_NIGHT, type Setup } from './setup';
@@ -15,7 +16,7 @@ export interface Beside {
   setup: Setup;
 }
 
-/** True when a setup is given something that an ordinary night is not: a condition, something taken, a mask, a room that is not quiet, dark and cool. */
+/** True when a setup is given something that an ordinary night is not: a condition, something taken, a mask, a group of neurons that is not as it is, a room that is not quiet, dark and cool. */
 export function isGiven(setup: Setup): boolean {
   const { noiseDb, lightLux, temperatureC } = setup.night.room;
   const room = ORDINARY_NIGHT.room;
@@ -23,6 +24,7 @@ export function isGiven(setup: Setup): boolean {
     setup.conditions.length > 0 ||
     setup.substances.length > 0 ||
     setup.mask ||
+    Object.keys(setup.groups).length > 0 ||
     noiseDb !== room.noiseDb ||
     lightLux !== room.lightLux ||
     temperatureC !== room.temperatureC
@@ -65,12 +67,14 @@ export function besideOf(own: Setup, after?: Setup): Beside[] {
     all.push({
       id: 'plain',
       name: 'With nothing given',
-      about: 'The same sleeper on the same night with no condition, nothing taken, no mask, and a quiet, dark, cool room.',
+      about:
+        'The same sleeper on the same night with no condition, nothing taken, no mask, every group of neurons as it is, and a quiet, dark, cool room.',
       setup: {
         ...own,
         conditions: [],
         substances: [],
         mask: false,
+        groups: {},
         night: { ...own.night, room: { ...ORDINARY_NIGHT.room, mainsHz: own.night.room.mainsHz } }
       }
     });

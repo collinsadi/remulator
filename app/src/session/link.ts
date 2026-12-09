@@ -11,11 +11,14 @@ import {
   CATALOGUE,
   CONDITION_IDS,
   fitFor,
+  GROUP_IDS,
   MODEL_VERSION,
   SUBSTANCE_IDS,
   type Condition,
   type ConditionId,
   type FitState,
+  type GroupId,
+  type Levels,
   type NightSetup,
   type SleeperProfile,
   type Substance,
@@ -47,6 +50,8 @@ interface Packed {
   x?: [string, number, string][];
   /** A mask with air under pressure, worn all night. */
   q?: 1;
+  /** The groups of neurons that are not as a healthy sleeper has them: each a group and its level. */
+  g?: [string, number][];
   /** What was done to the night: each a kind, a moment, and for a sound its loudness. */
   e?: [string, number, number?][];
   /** Where in the night the sender was looking, in seconds, and whether the laboratory was beside the band. */
@@ -109,6 +114,7 @@ export function linkOf(setup: Setup, view: Partial<View> = {}): string {
   if (setup.conditions.length) packed.h = setup.conditions.map(({ id, severity }) => [id, severity]);
   if (setup.substances.length) packed.x = setup.substances.map(({ id, dose, takenAt }) => [id, dose, takenAt]);
   if (setup.mask) packed.q = 1;
+  if (Object.keys(setup.groups).length) packed.g = Object.entries(setup.groups);
   if (setup.events.length) {
     packed.e = setup.events.map((event) =>
       event.loudnessDb === undefined ? [event.kind, event.at] : [event.kind, event.at, event.loudnessDb]
@@ -153,6 +159,14 @@ export function openLink(fragment: string): Opened | null {
         ? [{ id: id as SubstanceId, dose, takenAt }]
         : []
     );
+    // A group the engine does not know, or a level out of its range, is no part of a night; one at a healthy
+    // sleeper's level is not set at all. They are kept in the engine's own order.
+    const groups: Levels = {};
+    const set: unknown[] = Array.isArray(packed.g) ? packed.g : [];
+    for (const group of GROUP_IDS) {
+      const level = set.find((one): one is [string, unknown] => Array.isArray(one) && one[0] === group)?.[1];
+      if (typeof level === 'number' && level >= 0 && level <= 2 && level !== 1) groups[group satisfies GroupId] = level;
+    }
     const profile = { ...member.profile, ...known(packed.p, member.profile) };
     // The band as the link wore it, or in the size that fits and as designed where it says nothing.
     const fitted = fitFor(profile.headCircumferenceCm);
@@ -167,6 +181,7 @@ export function openLink(fragment: string): Opened | null {
         conditions,
         substances,
         mask: packed.q === 1,
+        groups,
         events
       },
       view: { time: typeof packed.t === 'number' && packed.t > 0 ? packed.t : 0, compare: packed.c === 1 },

@@ -3,7 +3,7 @@
 // engine knows them by their ids; the words are here.
 
 import type { Condition, ConditionId, NightSetup, Substance, SubstanceId } from '@remulator/engine';
-import { ORDINARY_NIGHT, type Setup } from '../session/setup';
+import { ORDINARY_NIGHT, type Setup } from '../session/setup.ts';
 
 /** What the page says wherever a condition is named. */
 export const NOT_A_DIAGNOSIS =
@@ -213,5 +213,6 @@ export const isPreset = (setup: Setup, preset: Preset): boolean =>
     (key) => JSON.stringify(setup.night[key]) === JSON.stringify(preset.night[key])
   ) &&
   !setup.mask &&
+  Object.keys(setup.groups).length === 0 &&
   JSON.stringify(setup.conditions) === JSON.stringify((preset.given ?? NOTHING).conditions) &&
   JSON.stringify(setup.substances) === JSON.stringify((preset.given ?? NOTHING).substances);
