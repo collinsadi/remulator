@@ -6,6 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { licenceTexts } from './licences.ts';
+import { packFaults } from './pack.ts';
 import { contentSecurityPolicy, securityHeaders } from './policy.ts';
 import { basisFile, workerText } from './unpacker.ts';
 
@@ -131,7 +132,15 @@ function builtAssets(): Plugin {
     configurePreviewServer: (server) => void server.middlewares.use(serve),
     closeBundle() {
       const sleepers = join(root, 'packed');
-      if (!into || !existsSync(sleepers)) return;
+      if (!into) return;
+      // The site is not built without its sleepers, or from files that are not the ones the lock names.
+      const faults = packFaults(sleepers, here('../tools/assets/pack.lock.json'));
+      if (faults.length > 0) {
+        const more = faults.length > 5 ? `; and ${faults.length - 5} more` : '';
+        throw new Error(
+          `The sleepers' files are not as tools/assets/pack.lock.json names them: ${faults.slice(0, 5).join('; ')}${more}. "npm run pack" writes them and the lock together.`
+        );
+      }
       for (const name of readdirSync(sleepers)) {
         const list = join(sleepers, name, 'contents.json');
         if (!existsSync(list)) continue;
