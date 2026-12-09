@@ -50,7 +50,12 @@ const RADIANS = TAU / 360;
 /** Blocks kept ready: a little over three minutes of the night. */
 const KEPT = 48;
 
-export function createSources(score: Score): Sources {
+/**
+ * The sources of a night. `shared` names the sources of a night this one branched from, and the
+ * second from which the two may differ: a block that ends well before that second is the same in
+ * both, and is asked of the first night, which keeps it for both.
+ */
+export function createSources(score: Score, shared?: { from: Sources; before: number }): Sources {
   const head = createHead(score.config.sleeper.headCircumferenceCm / 100);
   const weights = eventWeights(head);
   const cortex = createCortex(score, PATCHES);
@@ -93,7 +98,11 @@ export function createSources(score: Score): Sources {
     };
   }
 
+  // The last block the two nights have in common, with a block's width to spare.
+  const common = shared ? Math.floor((shared.before * FS) / BLOCK) - 2 : -1;
+
   function block(index: number): SourceBlock {
+    if (shared && index <= common) return shared.from.block(index);
     let found = kept.get(index);
     if (found) {
       // Asked for again: it becomes the last to be dropped.

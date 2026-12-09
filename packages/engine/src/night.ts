@@ -207,10 +207,10 @@ export function portableScore(score: Score): Score {
   return { ...score, drivers: { ...score.drivers, checkpoints: new Float64Array(0) } };
 }
 
-function nightOf(config: NightConfig, score: Score): EngineNight {
+function nightOf(config: NightConfig, score: Score, shared?: { from: Sources; before: number }): EngineNight {
   let sources: Sources | null = null;
   const lenses = new Map<string, DeviceLens>();
-  const getSources = (): Sources => (sources ??= createSources(score));
+  const getSources = (): Sources => (sources ??= createSources(score, shared));
 
   function lensFor(lens: Lens): DeviceLens {
     // A lens holds a device's filters and its last blocks. A band dragged about asks for one after
@@ -235,7 +235,8 @@ function nightOf(config: NightConfig, score: Score): EngineNight {
       // in, so nothing before it is made again, and nothing before it can change.
       const next: NightConfig = { ...config, events: inOrder([...config.events, event]) };
       const from = Math.max(0, Math.min(score.seconds, Math.floor(event.at)));
-      return nightOf(next, buildScore(next, { resume: { from, score } }));
+      // What the two nights have in common they make once: the branch asks this night for every block before the event.
+      return nightOf(next, buildScore(next, { resume: { from, score } }), { from: getSources(), before: from });
     }
   };
 }
