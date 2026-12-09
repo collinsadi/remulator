@@ -3269,3 +3269,41 @@ made, because the background of the EEG does not yet read a night's own paramete
 **Also considered.** Levels of transmitters, from which these tables would follow (caffeine as less adenosine):
 that layer can stand on top later. A dose in milligrams for a body weight: more exact than anything else in the
 table, and an invitation to read the simulator as advice.
+
+## The room is a cause like any other, and a night hands its sleep pressure to the next
+
+9 December 2026
+
+**Decided.** Three things about nights that are not the sleeper's own.
+
+- **The room changes parameters, past a level.** A quiet, dark, cool room changes nothing. A steady noise over
+  35 dB, a light over 1 lux and a temperature over 24 degrees are each a list of changes to named parameters, as
+  a condition is, sized by how far past the level the room is. Noise counts by the ten decibels. Light does most
+  of what it does at its first few lux: 5 lux and 10 lux did not differ in the study read, so a dim light is given
+  six tenths of what a light left on by the bed does, and a brighter one does no more. Heat counts by the degree
+  up to a hot night of 32. Cold changes nothing: the sleeper lies under bedding, and with bedding the stages are
+  as they were (Okamoto-Mizuno and Mizuno 2012).
+- **A night owes the next what its pressure says.** No ledger of hours slept against hours needed is kept. The
+  engine already carries sleep pressure through the night; the pressure the sleeper wakes with, and the hours awake
+  until the next lights-out, give the pressure the next night begins with. That is written into the next night as
+  the hours of extra waking it is worth. After a full night and a usual day it is about half an hour, which is
+  nothing to speak of; after four hours in bed it is seven or eight. The night that follows is the same sleeper in
+  the same room with the next seed, and what was dropped on the first night is not carried over.
+- **Two nights that share a beginning make it once.** A branch asks the night it came from for every block of
+  sources that ends before the event, with two blocks to spare, and makes its own from there. A chain of branches
+  shares down the chain.
+
+The room and the night after are held to what is published, like the conditions (rows `conditions.room.*` and
+`conditions.debt.*`): more arousals in noise, lighter sleep with a light on, less deep sleep and REM in heat, and
+after a short night more deep sleep early, sleep that comes sooner, and slow wave activity about a fifth higher on
+a recording (Brunner and others 1993: measured here at 12 % over three sleepers).
+
+**What it does not do.** REM sleep that was lost is not owed: only the pressure for deep sleep is carried, so the
+night after a short one has, if anything, a little less REM, where people have more. A steady noise does not mask
+the sounds a visitor drops on the night. Light does not move the body clock. A cold room matters to a sleeper
+without bedding, and this one has it.
+
+**Also considered.** A ledger: hours needed less hours slept, carried and paid back by a share each night. It needs
+a number for the sleep a person needs, and a healthy sleeper given eight hours in bed sleeps seven: the ledger
+would have every ordinary night in debt. The pressure the engine already has says the same thing without the
+number.
