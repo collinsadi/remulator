@@ -1,0 +1,37 @@
+// What the site is made with that came from somewhere else, and the credit each is owed. It says
+// what the assets ledger says (docs/assets-ledger.md), in the ledger's order: a test holds the
+// two together, so that nothing is used without its line and nothing is credited that is not there.
+
+export interface Credit {
+  /** What it is, in a few words. */
+  what: string;
+  /** Its licence, by name. */
+  licence: string;
+  /** The credit it is owed, as its makers ask for it. */
+  credit: string;
+}
+
+export const CREDITS: readonly Credit[] = [
+  { what: 'Liquid Glass UI, the glass controls', licence: 'MIT', credit: 'Liquid Glass UI © 2026 Bilal Abdullah Gürşen' },
+  { what: 'UI SDK, the behaviour under the glass controls', licence: 'Apache-2.0', credit: 'UI SDK, Vercel Labs' },
+  { what: 'Inter Tight, the typeface', licence: 'SIL Open Font License 1.1', credit: 'Inter Tight © 2022 The Inter Project Authors' },
+  { what: 'Lucide, the icons', licence: 'ISC', credit: 'Lucide Icons and Contributors' },
+  { what: 'three.js, the 3D renderer', licence: 'MIT', credit: 'three.js authors' },
+  { what: "meshoptimizer's decoder, which unpacks the sleepers' meshes", licence: 'MIT', credit: 'Arseny Kapoulkine' },
+  { what: "Basis Universal's transcoder, which unpacks KTX2 pictures", licence: 'Apache-2.0', credit: 'Binomial LLC' },
+  { what: 'React', licence: 'MIT', credit: 'Meta Platforms, Inc. and affiliates' },
+  { what: 'Tailwind CSS, which writes the stylesheet', licence: 'MIT', credit: 'Tailwind Labs, Inc.' },
+  {
+    what: 'Measurements of eight recorded nights of sleep, which the simulated nights are checked against',
+    licence: 'CC0',
+    credit: 'The Bitbrain Open Access Sleep dataset, Bitbrain and OpenNeuro'
+  },
+  { what: "The sleepers' heads", licence: 'Apache-2.0', credit: 'GNM Head, © 2026 Google LLC, Apache License 2.0' },
+  {
+    what: "The numbers of each sleeper's head",
+    licence: 'Apache-2.0',
+    credit: 'GNM semantic sampler, © 2026 Google LLC; genome, © 2026 The Genome Authors; Apache License 2.0'
+  },
+  { what: "The sleepers' bodies", licence: 'CC0 1.0', credit: 'MakeHuman, by the MakeHuman team' },
+  { what: 'What the sleepers wear', licence: 'CC0 1.0', credit: 'MakeHuman, by the MakeHuman team' }
+];
