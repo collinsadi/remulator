@@ -2762,3 +2762,78 @@ night on show. What is kept is which lessons were taken, and not what was answer
 break with every change to the engine, and would show one sleeper. Letting the setup be changed while a lesson
 is taken. Marking the questions now. A lesson that plays by itself, like a film: the visitor's hand on the night
 is what a simulator has that a film has not.
+
+## All six sleepers are built, and each new one was looked at once by someone who had not seen it
+
+9 December 2026
+
+**Decided.**
+
+- All six sleepers of the cast are built: Maya (24, wavy hair worn loose), Sam (31, a coily crop), Noa (38,
+  straight hair worn loose), Leo (52, a shaved head), Ada (63, locs) and Kai (74, a thin grey crop). Each is a
+  recipe: a seed, a size round the head, a tone of skin and a colour of hair. Who each is (an age, a sex, a build)
+  is the engine's to say, and the asset tools read it there.
+- Each new sleeper's six standard shots were given once to a reviewer who had not seen the work, with the list
+  of what a photograph of each shot would show. What the reviewer named first was worked on; then the next
+  sleeper was built. No shot of any sleeper was classed as passing for a photograph: most were "dated", one of
+  Leo's "good real-time", and some of Maya's and Ada's "broken" before the work below.
+- What was changed for them, each by rule and for every sleeper it applies to:
+  - **Hair that lies.** Straight or wavy hair long enough to bend over is combed back: the head is ruled in rows
+    about the line through it from front to back, and each hair is a line that rises off the scalp as it goes.
+    It was a field of dots. (Kai.)
+  - **Light hair.** Grey hair shades the scalp under it a quarter as much as black, and is not much darker at
+    its roots. Brows give back no more than 16 % of the light and lashes 7 %, whatever the hair on the head does:
+    on a head of white hair they are grey and dark, and were chalk. (Kai, Ada.)
+  - **Loose hair.** The broad ribbon under each lock's hairs had cut edges: at a temple it stood as stepped
+    black blocks, and on a pillow as blades. It now thins to nothing at either side, unevenly, and ends
+    raggedly; it has more of the hair's colour; and a lock is nearly twice as wide at its tip as at its root, so
+    that locks lie among each other and not apart as ropes. The hairs of one lock wave more nearly together.
+    (Maya, Noa.)
+  - **Locs.** No two are of one thickness, and each is thinner toward its tip. The hairs matted into one are
+    not of one colour: strands of the darker and of the lighter wind round it, one loc is darker than the next,
+    and hair that has gone grey is darker at a loc's tip, which grew before it did. They were tubes of one grey.
+    Matted hair gives back almost none of a lamp's light as shine: a lamp behind the head drew white shards at
+    the temples. And a loc comes back to its full thickness further from a band's edge than a hair does. (Ada.)
+  - **A shaved head** keeps a faint shadow where its hair would grow. (Leo.)
+  - **Brows.** A woman's are painted finer, by the asset tools, from the cast's own word. A brow's hairs are
+    drawn a little thicker, so that from close they are more nearly lines than dots.
+  - **Light through skin.** Fair skin lets through no more of a lamp behind it than dark skin does: an ear with
+    a lamp behind it was a lantern. The first sleeper's skin is as it was.
+
+**Why one look each.** The reviewers of the first sleeper named much the same things at every pass, and so did
+these: what gives a picture away is no longer one sleeper's fault but the kit's. A second and third look at
+each of five sleepers would have named the same list fifteen times. One look finds what is particular to a head
+(thin grey hair, long loose hair, locs under a band), and those are what was worked on.
+
+**How it is held.** Tests: hair that is straight and long enough to bend lies, and coily hair and stubble do
+not; grey hair shades the scalp less than black and is no change for dark hair; brows and lashes are no lighter
+than their limits and keep their hue; a finer brow lies inside the fuller one; the thinnest loc is still more
+than half the rule's thickness, and no strand of one is black. Every sleeper said to be built is
+one of the cast and has a recipe. `npm run pack:proof` found what is sent of Maya, Noa, Leo and Ada to draw
+the same as what was built, in all six shots. The end-to-end run seats each of the six in turn: their files arrive, their
+hair is drawn as the kind it is (worn long, a crop, or none), and the band is on their head, clear of the skin.
+The first sleeper's first frame still matches its still.
+
+**What is not right yet.** These were named by more than one reviewer and were not worked on.
+
+- **Cloth has no cloth in it.** The top and trousers are smooth shells with ripples for folds and no hem, seam
+  or collar that stands; the duvet's edge has no thickness, and the pillow does not dent or crease.
+- **Brows and lashes are marks.** They are drawn in layers over the skin, and from close a hair is still a row
+  of dots; lashes are even ticks.
+- **Loose hair is ribbons.** It reads as hair from the side and on a pillow, and as strips from in front. It
+  throws little shadow on what it lies on.
+- **Locs are still tubes:** their outline is hard, with no loose hairs about it, and on the crown their broad
+  feet read as scales. Where one is rooted just above a band its foot stands a little through the band's upper
+  edge. No ear shows through hair worn long.
+- **Skin is one material.** No pores are seen at the distance of the eyes shot, the highlight down a nose is a
+  hard streak, and nobody reads as old as they are: lines lie on a face that has not changed its shape, and
+  hands and necks show no years.
+- **The bedroom has no surfaces:** no weave, grain or wrinkle, a window with nothing beyond it, and moonlight
+  that falls on the wall and not across the bed.
+- **The band reads as a hoop** and not as knit, its tab stands off the head behind the ear, and it lies close
+  over the brows.
+- **The body sits and lies as a figure does:** upright, both sides alike, fingers spread; asleep, face straight
+  up.
+
+**Also considered.** A look loop for each sleeper as long as the first one's: five passes each. Building only
+the heads that are easiest to draw: the cast is who the engine's sleepers are, with the hair they have.
