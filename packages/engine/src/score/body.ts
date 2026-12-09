@@ -7,7 +7,7 @@ import { clamp, exp, sin, smoothstep, TAU } from '../core/maths.ts';
 import { wander } from '../core/noise.ts';
 import { normal, stream, STREAM, uniform } from '../core/rng.ts';
 import type { Tuned } from '../model/causes.ts';
-import { acts as actParams } from '../params/acts.ts';
+import { acts as actParams, partial as partialParams } from '../params/acts.ts';
 import { apnea as apneaParams, snore as snoreParams } from '../params/breathing.ts';
 import { breath, heart } from '../params/events.ts';
 import { APNEA, CAUSE, NREM, REM, WAKE, type DriverRun } from './drivers.ts';
@@ -237,7 +237,7 @@ export function buildOxygen(run: DriverRun, breaths: Breaths, night: Tuned): { d
 
 export function buildHeartbeats(seed: number, run: DriverRun, night: Tuned, breaths: Breaths): Heartbeats {
   const { sleeper } = night;
-  const [hr, about, ap] = [night.of(heart), night.of(actParams), night.of(apneaParams)];
+  const [hr, about, ap, roused] = [night.of(heart), night.of(actParams), night.of(apneaParams), night.of(partialParams)];
   night.at(0);
   const draws = stream(seed, STREAM.heart);
   const table: Heartbeats = createTable(['start', 'rr'], 32768);
@@ -250,6 +250,8 @@ export function buildHeartbeats(seed: number, run: DriverRun, night: Tuned, brea
   let firstAct = 0;
   const stopped = run.apneas;
   let firstStop = 0;
+  const partials = run.partials;
+  let firstPartial = 0;
   // The resting rate follows the state, but slowly: it takes the heart a while to settle.
   let settled = hr.wake + sleeper.heartOffset;
   let last = -1;
@@ -278,7 +280,9 @@ export function buildHeartbeats(seed: number, run: DriverRun, night: Tuned, brea
       // The arousal that ends a breathing event is part of what the heart does about the event: see below.
       if (arousals.columns.cause[i] === CAUSE.breathing) continue;
       const since = time - arousals.columns.start[i]!;
-      const size = hr.arousalRise * exp(0.4 * normal(draws, Math.floor(arousals.columns.start[i]!), 5));
+      // An awakening out of REM may bring more of it: a dream that frightened the sleeper awake.
+      const frightened = arousals.columns.awakening[i] && arousals.columns.from[i] === REM ? hr.outOfRem : 1;
+      const size = hr.arousalRise * exp(0.4 * normal(draws, Math.floor(arousals.columns.start[i]!), 5)) * frightened;
       const x = since / hr.arousalPeakSeconds;
       rise += size * (since < hr.arousalPeakSeconds ? x * (2 - x) : exp(-(since - hr.arousalPeakSeconds) / hr.arousalFadeSeconds));
     }
@@ -307,6 +311,16 @@ export function buildHeartbeats(seed: number, run: DriverRun, night: Tuned, brea
       const size = settled * (stopped.columns.aroused[i] === 1 ? ap.heartAfterAroused : ap.heartAfter);
       const x = since / ap.heartAfterSeconds;
       rise += size * (since < ap.heartAfterSeconds ? x * (2 - x) : exp(-(since - ap.heartAfterSeconds) / ap.heartFades));
+    }
+
+    // And about an arousal out of deep sleep: the heart races within seconds, for as long as the body is roused, and
+    // settles after. In a terror it races more.
+    while (firstPartial < partials.count && partials.columns.start[firstPartial]! + partials.columns.duration[firstPartial]! < time - 60)
+      firstPartial += 1;
+    for (let i = firstPartial; i < partials.count && partials.columns.start[i]! <= time; i += 1) {
+      const [since, length] = [time - partials.columns.start[i]!, partials.columns.duration[i]!];
+      const size = roused.heartRise * (partials.columns.kind[i] ? roused.terrorHeart : 1);
+      rise += size * (since < 3 ? since / 3 : since < length ? 1 : exp(-(since - length) / 10));
     }
 
     // The swing with each breath, the slower swing, and beat-to-beat scatter.

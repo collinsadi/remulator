@@ -55,6 +55,10 @@ export function bodyAt(score: Score, time: number): BodyState {
     else talks = Math.max(talks, share);
   }
 
+  // A body roused out of deep sleep moves for as long as the episode lasts.
+  const [firstRoused, endRoused] = overlapping(run.partials, t, t);
+  if (endRoused > firstRoused) moving = 1;
+
   const awake = run.hidden[second] === WAKE;
 
   // The jaw, clenched on request.

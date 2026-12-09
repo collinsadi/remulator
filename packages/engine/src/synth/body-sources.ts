@@ -279,6 +279,24 @@ export function muscleBlock(score: Score, which: number, index: number): Float32
     }
   }
 
+  // A body that is roused out of deep sleep moves: every muscle works, in swells of a few seconds.
+  {
+    const table = run.partials;
+    const [first, end] = overlapping(table, from - 1, to);
+    for (let i = first; i < end; i += 1) {
+      const start = table.columns.start[i]!;
+      const stop = start + table.columns.duration[i]!;
+      const draws = stream(score.config.seed, STREAM.muscle);
+      for (let n = 0; n < BLOCK; n += 1) {
+        const time = from + n / FS;
+        const within = smoothstep(start, start + 0.5, time) * (1 - smoothstep(stop - 1, stop + 0.5, time));
+        if (within <= 0) continue;
+        const swell = 0.35 + 0.65 * smoothstep(-0.4, 0.9, wander(draws, time, 3, 40 + (which % 4)));
+        level[n] = level[n]! + mu.moveMicrovolts * within * swell * (which === MUSCLE.chin ? 1 : 0.8);
+      }
+    }
+  }
+
   for (let n = 0; n < BLOCK; n += 1) out[n] = out[n]! * level[n]!;
   return out;
 }
