@@ -3333,3 +3333,31 @@ the silence of a breath that has stopped and the gasp after it, and a sound the 
 **Also considered.** Recorded breathing and snoring: truer to the ear, and a file whose licence has to be found and
 kept, for a sound that could not follow this sleeper's own breaths. Playing faster nights at a raised pitch: a
 curiosity, and a noise.
+
+## A clock left behind is measured against the usual bedtime
+
+9 December 2026
+
+**Decided.** A body clock that runs behind the clock on the wall adds awakenings where it pushes harder toward
+wake than it does at the usual bedtime (`clock.bedtime`, 23:00 by the body clock of an average chronotype), and
+only by as much as the shift adds to what the same sleeper has at the same moment of a night at home.
+
+**Why.** The rule before this one measured the push against the hardest push of the sleeper's own night at home.
+For a sleeper of average chronotype in bed at eleven the two are the same number, and those nights are unchanged
+to the last sample. They part for a sleeper whose own clock leans:
+
+- **Someone whose clock runs late** is in bed, at home, while it still pushes close to its hardest. Nothing a
+  journey brought into the night could push harder than that, so jet lag did nothing to them, and their night was a
+  little better for it. Now the six hours cost them sleep as they cost everyone, and the wake falls where their
+  evening falls: later in the night than for most.
+- **Someone whose clock runs early** has a night at home that begins well past the evening zone. Measured against
+  that, a shift of six hours cut an old sleeper's night to under two fifths of the time in bed. Measured against
+  the usual bedtime it costs them a sixth of it.
+
+What a late sleeper loses at home by going to bed before their clock is ready stays where it was: in how long
+sleep takes to come. It is no part of jet lag, and is taken off so that the slightest shift adds the slightest
+amount.
+
+**Also considered.** The difference from the night at home, moment for moment: it puts the wake in the second half
+of the night for everyone, against the one source read. Leaving it: the sleeper the first page opens the list with
+has a late clock.
