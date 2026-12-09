@@ -8,7 +8,7 @@ import { deviceById } from './devices.ts';
 import { createContact, electrodePlaces, type Contact } from './lens/contact.ts';
 import { fitKey } from './lens/fit.ts';
 import { createLens, type Lens as DeviceLens } from './lens/lens.ts';
-import { ACT, inOrder } from './score/drivers.ts';
+import { ACT, APNEA, inOrder } from './score/drivers.ts';
 import { REASONS, STAGE_NAMES } from './score/labels.ts';
 import { buildScore, type Score } from './score/score.ts';
 import { overlapping, type EventTable } from './score/table.ts';
@@ -46,7 +46,9 @@ export const EVENT_KINDS: readonly EventKind[] = [
   'cue',
   'limb-movement',
   'teeth-grinding',
-  'sleep-talking'
+  'sleep-talking',
+  'apnea',
+  'hypopnea'
 ];
 /** What each act of the body is called among the events. */
 const ACT_KINDS: Readonly<Record<number, EventKind>> = {
@@ -97,7 +99,18 @@ function readers(score: Score): Reader[] {
       family: 9
     },
     { table: run.sounds, kind: () => 'cue', values: ['at', 'loudness', 'outcome'], family: 10 },
-    { table: run.acts, kind: (i) => ACT_KINDS[column(run.acts, 'kind')[i]!] ?? null, values: ['strength', 'side', 'aroused'], family: 11 }
+    { table: run.acts, kind: (i) => ACT_KINDS[column(run.acts, 'kind')[i]!] ?? null, values: ['strength', 'side', 'aroused'], family: 11 },
+    // Breathing that stopped or grew shallow, where a scorer would count it: see the score's own account of it.
+    {
+      table: score.breathing,
+      kind(i) {
+        if (!column(score.breathing, 'counts')[i]) return null;
+        const which = column(score.breathing, 'kind')[i];
+        return which === APNEA.hypopnea || which === APNEA.centralHypopnea ? 'hypopnea' : 'apnea';
+      },
+      values: ['kind', 'flow', 'aroused', 'fall'],
+      family: 12
+    }
   ];
 }
 

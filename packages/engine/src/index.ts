@@ -8,7 +8,7 @@ export type { Score } from './score/score.ts';
 export { CORTEX_PATCHES, emptyBrain } from './brain.ts';
 export { bodyAt } from './body.ts';
 export { breathFullness } from './synth/body-sources.ts';
-export { HEARD } from './score/drivers.ts';
+export { APNEA, CAUSE, HEARD } from './score/drivers.ts';
 export { REASONS } from './score/labels.ts';
 export type { EngineNight } from './night.ts';
 export { CATALOGUE, DEVICES, deviceById } from './devices.ts';

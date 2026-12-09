@@ -97,7 +97,9 @@ export function truthOf(night: EngineNight): Truth {
       remPeriods: tableOf(run.remPeriods),
       breaths: tableOf(score.breaths),
       heartbeats: tableOf(score.heartbeats),
-      sounds: tableOf(run.sounds)
+      sounds: tableOf(run.sounds),
+      acts: tableOf(run.acts),
+      breathing: tableOf(score.breathing)
     }
   };
 }
