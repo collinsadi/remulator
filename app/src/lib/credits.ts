@@ -15,10 +15,16 @@ export const CREDITS: readonly Credit[] = [
   { what: 'Liquid Glass UI, the glass controls', licence: 'MIT', credit: 'Liquid Glass UI © 2026 Bilal Abdullah Gürşen' },
   { what: 'UI SDK, the behaviour under the glass controls', licence: 'Apache-2.0', credit: 'UI SDK, Vercel Labs' },
   { what: 'Inter Tight, the typeface', licence: 'SIL Open Font License 1.1', credit: 'Inter Tight © 2022 The Inter Project Authors' },
-  { what: 'Lucide, the icons', licence: 'ISC', credit: 'Lucide Icons and Contributors' },
+  { what: 'Lucide, the icons', licence: 'ISC', credit: 'Lucide Icons and Contributors; Feather © 2013-present Cole Bemis' },
   { what: 'three.js, the 3D renderer', licence: 'MIT', credit: 'three.js authors' },
   { what: "meshoptimizer's decoder, which unpacks the sleepers' meshes", licence: 'MIT', credit: 'Arseny Kapoulkine' },
   { what: "Basis Universal's transcoder, which unpacks KTX2 pictures", licence: 'Apache-2.0', credit: 'Binomial LLC' },
+  { what: 'ktx-parse, which reads what a KTX2 picture holds', licence: 'MIT', credit: 'Don McCurdy' },
+  {
+    what: 'zstddec, which unpacks a KTX2 picture packed with Zstandard',
+    licence: 'MIT',
+    credit: 'Don McCurdy; Zstandard © 2016-present Yann Collet, Facebook, Inc.'
+  },
   { what: 'React', licence: 'MIT', credit: 'Meta Platforms, Inc. and affiliates' },
   { what: 'Tailwind CSS, which writes the stylesheet', licence: 'MIT', credit: 'Tailwind Labs, Inc.' },
   {
