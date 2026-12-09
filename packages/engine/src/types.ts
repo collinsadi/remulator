@@ -112,6 +112,9 @@ export type UserEventKind =
   | 'roll-over'
   | 'sleep-talking'
   | 'awakening'
+  // A mask that holds the throat open with air under pressure, put on or taken off: it is worn from then on.
+  | 'cpap-on'
+  | 'cpap-off'
   // What an awake sleeper can be asked to do, as when a band is being fitted.
   | 'eyes-open'
   | 'eyes-closed'
