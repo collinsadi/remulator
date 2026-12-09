@@ -114,13 +114,13 @@ export const CANNULA = {
 
 const DEGREES = Math.PI / 180;
 /** The way out of a head that is so many degrees round from the front toward the left ear, and so many up. */
-const toward = (round: number, up: number): Vec3 => [
+export const toward = (round: number, up: number): Vec3 => [
   Math.sin(round * DEGREES) * Math.cos(up * DEGREES),
   Math.sin(up * DEGREES),
   Math.cos(round * DEGREES) * Math.cos(up * DEGREES)
 ];
 /** A smooth line through points that are each a pair of numbers: so many points of it between each two. */
-function through(points: readonly (readonly [number, number])[], each: number): [number, number][] {
+export function through(points: readonly (readonly [number, number])[], each: number): [number, number][] {
   const line: [number, number][] = [];
   const at = (index: number) => points[Math.min(points.length - 1, Math.max(0, index))]!;
   for (let span = 0; span + 1 < points.length; span += 1) {
@@ -137,6 +137,36 @@ function through(points: readonly (readonly [number, number])[], each: number): 
 }
 
 /**
+ * The tip of the nose: the foremost skin down the middle of the face. How many degrees above the
+ * level of the head's middle it is (below it, a number under nothing), and how far in front.
+ */
+export function noseOn(head: HeadMap): { up: number; front: number } {
+  let tip = { up: 0, front: -Infinity };
+  for (let up = 0; up >= -56; up -= 1) {
+    const front = head.outer(toward(0, up)) * Math.cos(up * DEGREES);
+    if (front > tip.front) tip = { up, front };
+  }
+  return tip;
+}
+
+/**
+ * The ear on a side of a head (1 for the sleeper's left, -1 for their right): how far round from
+ * the front it reaches, and from how low to how high, in degrees, where it stands off the head.
+ * One that cannot be found is taken to be where ears are.
+ */
+export function earOn(head: HeadMap, side: number): { front: number; back: number; low: number; high: number } {
+  let [front, back, low, high] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (let about = CANNULA.ear.round[0]; about <= CANNULA.ear.round[1]; about += 2)
+    for (let up = CANNULA.ear.up[0]; up <= CANNULA.ear.up[1]; up += 2) {
+      const way = toward(side * about, up);
+      if (head.outer(way) - head.inner(way) < CANNULA.ear.stands) continue;
+      [front, back, low, high] = [Math.min(front, about), Math.max(back, about), Math.min(low, up), Math.max(high, up)];
+    }
+  if (!Number.isFinite(front)) [front, back, low, high] = [...CANNULA.taken.round, ...CANNULA.taken.up];
+  return { front, back, low, high };
+}
+
+/**
  * A cannula on a head. It is found from the head itself, in the head's own frame (the face
  * toward +Z, up +Y): the tip of the nose is the foremost skin down the middle of the face, and an
  * ear is where the furthest skin stands off the nearest. The piece under the nose lies on the
@@ -145,12 +175,7 @@ function through(points: readonly (readonly [number, number])[], each: number): 
  * together.
  */
 export function cannulaOn(head: HeadMap, hair: (uv: readonly [number, number]) => number): Cannula {
-  // The tip of the nose: the foremost point of the skin down the middle of the face.
-  let tip = { up: 0, front: -Infinity };
-  for (let up = 0; up >= -56; up -= 1) {
-    const front = head.outer(toward(0, up)) * Math.cos(up * DEGREES);
-    if (front > tip.front) tip = { up, front };
-  }
+  const tip = noseOn(head);
   const under = tip.up - CANNULA.under;
   const lip = head.outer(toward(0, under));
   // How far round the head a length across the upper lip is, in degrees.
@@ -168,15 +193,7 @@ export function cannulaOn(head: HeadMap, hair: (uv: readonly [number, number]) =
 
   const slide = on(toward(180, CANNULA.nape), CANNULA.tube, CANNULA.most);
   const tubes = [1, -1].map((side) => {
-    // The ear on this side: how far round it reaches, and from how low to how high, where it stands off the head.
-    let [front, back, low, high] = [Infinity, -Infinity, Infinity, -Infinity];
-    for (let about = CANNULA.ear.round[0]; about <= CANNULA.ear.round[1]; about += 2)
-      for (let up = CANNULA.ear.up[0]; up <= CANNULA.ear.up[1]; up += 2) {
-        const way = toward(side * about, up);
-        if (head.outer(way) - head.inner(way) < CANNULA.ear.stands) continue;
-        [front, back, low, high] = [Math.min(front, about), Math.max(back, about), Math.min(low, up), Math.max(high, up)];
-      }
-    if (!Number.isFinite(front)) [front, back, low, high] = [...CANNULA.taken.round, ...CANNULA.taken.up];
+    const { front, back, low, high } = earOn(head, side);
     const end = round(CANNULA.half);
     // Out from under the nose below the wing of the nostril, up across the cheek, over the top of the ear where it
     // meets the head, down close behind it, then back and round, well behind where a cup may be glued behind the ear.
