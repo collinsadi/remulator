@@ -38,6 +38,7 @@ try {
       // A first visit goes through its three steps, which bring controls of their own.
       await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
       await page.locator('button[data-sleeper="sam"]').click();
+      await page.locator('[data-go-on]').click();
       await page.getByRole('button', { name: 'Fit the band' }).click();
       await page.locator('[data-first-night="checks"]').waitFor({ timeout: 30_000 });
       await page.waitForTimeout(500);

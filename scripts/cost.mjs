@@ -111,6 +111,7 @@ try {
   // A first visit is asked one question before anything else: it is answered as someone new to sleep recordings would.
   await page.locator('[data-first-night="level"] button[data-level="beginner"]').click();
   await page.locator('button[data-sleeper="sam"]').click();
+  await page.locator('[data-go-on]').click();
   await page.locator('[data-workbench][data-phase="band"]').waitFor();
   const fitting = await page.evaluate(() => {
     const canvas = document.querySelector('[data-stage] canvas[data-own-context]');
