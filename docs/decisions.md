@@ -3091,3 +3091,29 @@ four of them asked one after another make the night that had all four from the s
 **Also considered.** Making the body move at the moment of asking and the heart with it: simpler, and wrong
 by a second in the one thing recordings are clear about. A table for each kind of act: they are one kind of
 thing, and a condition that brings two of them (bruxism with its leg movements) reads one table.
+
+## The kept nights sum what a night holds, by name, and not the state saved at each second
+
+9 December 2026
+
+**Decided.** Four ordinary nights are kept as checksums, and a test fails when an ordinary night is no
+longer the night it was. What is summed is now a list written out by name: each second of the slow
+drivers, the named columns of each table of events, the tracks, the stages, and half a minute of a
+laboratory's signals. Two things are left out on purpose.
+
+- **The state saved at each second.** It is how a night is taken up again from any second, and the tests of
+  that hold it. A new field in it (whether a breathing event is under way, say) changes no night.
+- **Columns that are not in the list.** A table may come to say more about each of its events (how much air
+  a breath moves). In a night that has none of what the column is for, every row says the same, and the
+  night is the night it was.
+
+The checksums were taken again for this, with nothing in the engine changed between the old ones and the
+new: the same four nights, summed by the new list.
+
+**Why.** The test is there to catch a change to an ordinary night that nobody meant. Summing everything
+the engine keeps made it fail for changes that are not that: room made in a table for a condition's events.
+A test that fails for those is taken again without a thought, and then catches nothing.
+
+**Also considered.** Summing only the signals: they are the night as it is recorded, and half a minute of
+them cannot say that the fifth hour changed. Summing every column that is there, and taking the sums again
+whenever one is added: see above.
