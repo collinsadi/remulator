@@ -67,6 +67,13 @@ empty, lit studio.
 - **The room can be heard.** A loudspeaker on the bar plays what the room sounds like while the night runs at the speed of a
   clock: the breath, a snore, the silence of a breath that has stopped and the gasp after it, a door. It is made in the browser
   from what the body is doing at that moment; nothing is recorded, and nothing sounds until the loudspeaker is pressed.
+- **Given, made to happen, and set side by side.** On the site the Night sheet opens on six nights to start from (an ordinary
+  one, a short one, the night after a night awake, moderate sleep apnea, two drinks at ten, jet lag). Each is only a set of the
+  settings under it: one condition with how severe it is, then every condition, what was taken and when, the room, a mask. A plus
+  on the bar lists eight things to make happen at the playhead (a sound, a call to wake, a breath that stops, a leg kick, teeth
+  grinding, sleep talking, a turn, the mask), and the page says what came of each from the night's own record. Any night can be
+  set beside another that differs in one thing: the night before the last thing done, with or without the mask, with nothing
+  given, or the night after. The two are shown as hypnograms on one clock, with the figures of a sleep report for each.
 - **Awake, on request.** For fitting a band: a sleeper who sits awake and opens or closes the eyes, looks left and right, blinks and
   clenches the jaw when asked.
 - **Files.** A night is written as EDF+ or BDF+ with its hypnogram, and beside it the truth: every stage with the rule that decided
