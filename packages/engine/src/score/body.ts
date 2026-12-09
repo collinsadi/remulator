@@ -5,6 +5,7 @@ import { clamp, exp, sin, smoothstep, TAU } from '../core/maths.ts';
 import { wander } from '../core/noise.ts';
 import { normal, stream, STREAM, uniform } from '../core/rng.ts';
 import type { Tuned } from '../model/causes.ts';
+import { acts as actParams } from '../params/acts.ts';
 import { breath, heart } from '../params/events.ts';
 import { NREM, REM, WAKE, type DriverRun } from './drivers.ts';
 import { addEvent, createTable, firstFrom, type EventTable } from './table.ts';
@@ -61,7 +62,7 @@ export function buildBreaths(seed: number, run: DriverRun, night: Tuned): Breath
 
 export function buildHeartbeats(seed: number, run: DriverRun, night: Tuned, breaths: Breaths): Heartbeats {
   const { sleeper } = night;
-  const hr = night.of(heart);
+  const [hr, about] = [night.of(heart), night.of(actParams)];
   night.at(0);
   const draws = stream(seed, STREAM.heart);
   const table: Heartbeats = createTable(['start', 'rr'], 32768);
@@ -70,6 +71,8 @@ export function buildHeartbeats(seed: number, run: DriverRun, night: Tuned, brea
   const bLength = breaths.columns.duration;
   let breathAt = 0;
   let firstArousal = 0;
+  const done = run.acts;
+  let firstAct = 0;
   // The resting rate follows the state, but slowly: it takes the heart a while to settle.
   let settled = hr.wake + sleeper.heartOffset;
   let last = -1;
@@ -99,6 +102,16 @@ export function buildHeartbeats(seed: number, run: DriverRun, night: Tuned, brea
       const size = hr.arousalRise * exp(0.4 * normal(draws, Math.floor(arousals.columns.start[i]!), 5));
       const x = since / hr.arousalPeakSeconds;
       rise += size * (since < hr.arousalPeakSeconds ? x * (2 - x) : exp(-(since - hr.arousalPeakSeconds) / hr.arousalFadeSeconds));
+    }
+
+    // And about each act of the body: the heart quickens from a moment before the body is seen to move, until some
+    // seconds after it began, and is then let go. An act of a minute ago has nothing left to say.
+    while (firstAct < done.count && done.columns.start[firstAct]! < time - 60) firstAct += 1;
+    for (let i = firstAct; i < done.count && done.columns.start[i]! - about.lead <= time; i += 1) {
+      const since = time - (done.columns.start[i]! - about.lead);
+      const peak = about.lead + about.heartSlows;
+      const x = since / peak;
+      rise += about.heartRise * (since < peak ? x * (2 - x) : exp(-(since - peak) / about.heartFades));
     }
 
     // The swing with each breath, the slower swing, and beat-to-beat scatter.

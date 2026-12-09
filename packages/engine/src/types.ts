@@ -166,6 +166,8 @@ export type EventKind =
   | 'apnea'
   | 'hypopnea'
   | 'limb-movement'
+  | 'teeth-grinding'
+  | 'sleep-talking'
   | 'cue';
 
 /** One event of the ground truth. */

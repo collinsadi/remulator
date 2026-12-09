@@ -2,12 +2,12 @@
 // this on every frame, so it allocates nothing but the record it returns.
 
 import { clamp } from './core/maths.ts';
-import { ASKED, POSITIONS, WAKE } from './score/drivers.ts';
+import { ACT, ASKED, POSITIONS, WAKE } from './score/drivers.ts';
 import { eyes as ey, muscle as mu } from './params/events.ts';
 import { EPOCH, STAGE_NAMES } from './score/labels.ts';
 import type { Score } from './score/score.ts';
 import { firstFrom, overlapping } from './score/table.ts';
-import { breathFullness, gazeAt } from './synth/body-sources.ts';
+import { actAt, breathFullness, gazeAt } from './synth/body-sources.ts';
 import type { BodyState } from './types.ts';
 
 const scratch: [number, number, number] = [0, 0, 0];
@@ -37,7 +37,18 @@ export function bodyAt(score: Score, time: number): BodyState {
   const [firstTwitch, endTwitch] = overlapping(score.twitches, t, t);
   for (let i = firstTwitch; i < endTwitch; i += 1) twitch = Math.max(twitch, clamp(score.twitches.columns.strength[i]! / 30, 0, 1));
   const [firstMove, endMove] = overlapping(run.moves, t, t);
-  const moving = endMove > firstMove ? 1 : 0;
+  let moving = endMove > firstMove ? 1 : 0;
+
+  // What the body does in sleep: a limb that moves, a jaw that closes again and again, a mouth that talks.
+  let [grinds, talks] = [0, 0];
+  const [firstAct, endAct] = overlapping(run.acts, t, t);
+  for (let i = firstAct; i < endAct; i += 1) {
+    const [kind, start, length] = [run.acts.columns.kind[i]!, run.acts.columns.start[i]!, run.acts.columns.duration[i]!];
+    const share = actAt(kind, t - start, length);
+    if (kind === ACT.kick) moving = Math.max(moving, share);
+    else if (kind === ACT.grind) grinds = Math.max(grinds, share);
+    else talks = Math.max(talks, share);
+  }
 
   const awake = run.hidden[second] === WAKE;
 
@@ -54,9 +65,10 @@ export function bodyAt(score: Score, time: number): BodyState {
     gaze: { left: [right, up], right: [right, up] },
     chest: { phase, depth, full },
     abdomen: { phase, depth, full },
-    mouthOpen: 0,
+    // A mouth that talks opens a little way, and no further.
+    mouthOpen: 0.45 * talks,
     snoring: 0,
-    jawClench: clench,
+    jawClench: Math.max(clench, grinds),
     browTension: awake ? 0.15 : run.aroused[second]! ? 0.3 : 0,
     facialTwitch: twitch,
     limbMovement: moving,

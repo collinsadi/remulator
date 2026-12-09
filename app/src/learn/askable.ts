@@ -144,10 +144,6 @@ const TO_COME: Readonly<Record<Exclude<EventKind, MadeKind>, Kind>> = {
   hypopnea: {
     name: 'Hypopnoea',
     what: 'Breathing becomes shallow for ten seconds or more, by at least three tenths, and the oxygen in the blood falls or the sleeper is aroused.'
-  },
-  'limb-movement': {
-    name: 'Leg movement',
-    what: 'A leg twitches for between half a second and ten seconds. In some sleepers the twitches come in a train, one every 5 to 90 seconds.'
   }
 };
 

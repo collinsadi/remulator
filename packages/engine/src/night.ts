@@ -8,7 +8,7 @@ import { deviceById } from './devices.ts';
 import { createContact, electrodePlaces, type Contact } from './lens/contact.ts';
 import { fitKey } from './lens/fit.ts';
 import { createLens, type Lens as DeviceLens } from './lens/lens.ts';
-import { inOrder } from './score/drivers.ts';
+import { ACT, inOrder } from './score/drivers.ts';
 import { REASONS, STAGE_NAMES } from './score/labels.ts';
 import { buildScore, type Score } from './score/score.ts';
 import { overlapping, type EventTable } from './score/table.ts';
@@ -43,8 +43,17 @@ export const EVENT_KINDS: readonly EventKind[] = [
   'heartbeat',
   'movement',
   'position-change',
-  'cue'
+  'cue',
+  'limb-movement',
+  'teeth-grinding',
+  'sleep-talking'
 ];
+/** What each act of the body is called among the events. */
+const ACT_KINDS: Readonly<Record<number, EventKind>> = {
+  [ACT.kick]: 'limb-movement',
+  [ACT.grind]: 'teeth-grinding',
+  [ACT.talk]: 'sleep-talking'
+};
 const ID_SPAN = 16777216;
 
 interface Reader {
@@ -87,7 +96,8 @@ function readers(score: Score): Reader[] {
       values: ['from', 'to'],
       family: 9
     },
-    { table: run.sounds, kind: () => 'cue', values: ['at', 'loudness', 'outcome'], family: 10 }
+    { table: run.sounds, kind: () => 'cue', values: ['at', 'loudness', 'outcome'], family: 10 },
+    { table: run.acts, kind: (i) => ACT_KINDS[column(run.acts, 'kind')[i]!] ?? null, values: ['strength', 'side', 'aroused'], family: 11 }
   ];
 }
 

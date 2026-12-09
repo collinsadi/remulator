@@ -5,8 +5,9 @@
 import { clamp, cos, exp, sin, smoothstep, TAU } from '../core/maths.ts';
 import { wander } from '../core/noise.ts';
 import { fillNoise, stream, STREAM, type Stream } from '../core/rng.ts';
+import { grinding as grindParams, talking as talkParams } from '../params/acts.ts';
 import { blood, eyes as ey, muscle as mu, pickup } from '../params/events.ts';
-import { ASKED, WAKE } from '../score/drivers.ts';
+import { ACT, ASKED, WAKE } from '../score/drivers.ts';
 import { EYE } from '../score/eyes.ts';
 import type { Score } from '../score/score.ts';
 import { firstFrom, overlapping } from '../score/table.ts';
@@ -114,6 +115,29 @@ export function gazeBlock(score: Score, index: number): Gaze | null {
   return { h, v, blink };
 }
 
+// ---------------------------------------------------------------- what the body does in sleep
+
+/**
+ * How far an act of the body has got at a moment: from 0, not at all, to 1, in full. `since` is
+ * how long ago it began and `length` how long it lasts. A limb moves at once and is let go
+ * slowly. A jaw that grinds waits a moment, then closes and rests in turn. A mouth that talks
+ * opens and closes with its syllables. The muscles' activity and the body that is drawn both
+ * follow it, so that what is seen is what is recorded.
+ */
+export function actAt(kind: number, since: number, length: number): number {
+  if (since < 0 || since > length) return 0;
+  if (kind === ACT.kick) return smoothstep(0, 0.12, since) * (1 - smoothstep(length - Math.min(0.6, length / 2), length, since));
+  if (kind === ACT.grind) {
+    const closing = since - grindParams.jawAfter;
+    if (closing < 0) return 0;
+    const within = closing * grindParams.hz - Math.floor(closing * grindParams.hz);
+    const worked = grindParams.burstShare;
+    return smoothstep(0, 0.08, within) * (1 - smoothstep(worked - 0.08, worked, within));
+  }
+  const opens = 0.6 + 0.4 * Math.abs(sin((TAU / 2) * talkParams.syllablesHz * since));
+  return opens * smoothstep(0, 0.15, since) * (1 - smoothstep(length - 0.25, length, since));
+}
+
 // ---------------------------------------------------------------- muscle
 
 /** The muscles the engine models, by number. */
@@ -160,6 +184,10 @@ const MUSCLE_SHARE = [1, pickup.leg, pickup.leg, pickup.forehead, pickup.temple,
 
 /** How much of a clench of the jaw each muscle takes, as a share of the temples'. */
 const CLENCH_SHARE = [0.8, 0, 0, 0.2, 1, 1, 0.15, 0.15];
+/** How much of a sleeper's talk each muscle takes, as a share of the chin's. */
+const TALK_SHARE = [1, 0, 0, 0.1, 0.3, 0.3, 0.2, 0.2];
+/** How much of a limb's movement the other leg shows, as a share of the one that moves. */
+const OTHER_LEG = 0.12;
 
 /** The activity of one muscle over a block, in microvolts at an electrode over it. */
 export function muscleBlock(score: Score, which: number, index: number): Float32Array {
@@ -215,6 +243,23 @@ export function muscleBlock(score: Score, which: number, index: number): Float32
         const strength = smoothstep(start, start + 0.15, time) * (1 - smoothstep(stop - 0.25, stop, time));
         if (strength > 0) level[n] = level[n]! + mu.clench * CLENCH_SHARE[which]! * strength;
       }
+    }
+  }
+
+  // What the body does in sleep: a leg that moves shows in that leg, a jaw that grinds in the muscles that
+  // close it, a sleeper who talks at the chin. Each is as high as its row says, through the shape of the act.
+  {
+    const table = run.acts;
+    const [first, end] = overlapping(table, from, to);
+    for (let i = first; i < end; i += 1) {
+      const [kind, start, length] = [table.columns.kind[i]!, table.columns.start[i]!, table.columns.duration[i]!];
+      const moved = table.columns.side[i]! < 0 ? MUSCLE.leftLeg : MUSCLE.rightLeg;
+      const legs = which === moved ? 1 : which === MUSCLE.leftLeg || which === MUSCLE.rightLeg ? OTHER_LEG : 0;
+      const takes = kind === ACT.kick ? legs : (kind === ACT.grind ? CLENCH_SHARE : TALK_SHARE)[which]!;
+      if (takes <= 0) continue;
+      const a = Math.max(0, Math.ceil((start - from) * FS));
+      const b = Math.min(BLOCK, Math.ceil((start + length - from) * FS));
+      for (let n = a; n < b; n += 1) level[n] = level[n]! + table.columns.strength[i]! * takes * actAt(kind, from + n / FS - start, length);
     }
   }
 

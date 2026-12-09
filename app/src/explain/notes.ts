@@ -6,7 +6,7 @@
 import { HEARD, type EventKind, type SleepEvent, type Stage } from '@remulator/engine';
 
 /** The kinds of event a night holds today. Conditions will add to them. */
-export type MadeKind = Exclude<EventKind, 'alpha' | 'apnea' | 'hypopnea' | 'limb-movement'>;
+export type MadeKind = Exclude<EventKind, 'alpha' | 'apnea' | 'hypopnea'>;
 
 export interface StageNote {
   /** The stage as a scorer writes it, and as it is said. */
@@ -140,6 +140,22 @@ export const EVENT_NOTES: Readonly<Record<MadeKind, EventNote>> = {
     what: 'The sleeper turns to lie another way, some dozen times a night. Every electrode is knocked, and a band on the head can shift.',
     says: ({ duration, values }) => `${FROM[values.from ?? 0]} ${ONTO[values.to ?? 0]}, in ${seconds(duration)}.`
   },
+  'limb-movement': {
+    name: 'Leg movement',
+    what: 'A leg twitches or is drawn up, for between half a second and five. The heart quickens with it, and now and then sleep is broken.',
+    says: ({ duration, values }) =>
+      `The ${(values.side ?? 0) < 0 ? 'left' : 'right'} leg, for ${seconds(duration)}.${values.aroused ? ' An arousal came with it.' : ''}`
+  },
+  'teeth-grinding': {
+    name: 'Teeth grinding',
+    what: 'The jaw closes again and again, about once a second, as in chewing. It comes with an arousal: the brain and the heart stir first, then the jaw.',
+    says: ({ duration }) => `${seconds(duration)} from the arousal to the last closing of the jaw.`
+  },
+  'sleep-talking': {
+    name: 'Sleep talking',
+    what: 'A few words or a mumble, from a sleeper who does not wake to say them and does not remember them.',
+    says: ({ duration, values }) => `${seconds(duration)} long.${values.aroused ? ' An arousal came with it.' : ''}`
+  },
   cue: {
     name: 'Sound',
     what: 'A sound in the sleeper’s room. How the sleeper answers depends on how loud it is and how deep the sleep.',
@@ -172,6 +188,9 @@ const PLURAL: Readonly<Partial<Record<MadeKind, [string, string]>>> = {
   awakening: ['awakening', 'awakenings'],
   movement: ['movement', 'movements'],
   'position-change': ['turn of the body', 'turns of the body'],
+  'limb-movement': ['leg movement', 'leg movements'],
+  'teeth-grinding': ['bout of teeth grinding', 'bouts of teeth grinding'],
+  'sleep-talking': ['bout of sleep talking', 'bouts of sleep talking'],
   cue: ['sound', 'sounds']
 };
 

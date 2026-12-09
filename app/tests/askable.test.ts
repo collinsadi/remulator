@@ -8,7 +8,7 @@ import { configOf, firstSetup, lensOf } from '../src/session/setup.ts';
 describe('what can be asked about', () => {
   it('is every kind of event the engine makes, and those it names for nights to come', () => {
     for (const kind of EVENT_KINDS) expect(EVENTS[kind], kind).toBeDefined();
-    for (const kind of ['alpha', 'apnea', 'hypopnea', 'limb-movement'] as EventKind[]) expect(EVENTS[kind], kind).toBeDefined();
+    for (const kind of ['alpha', 'apnea', 'hypopnea'] as EventKind[]) expect(EVENTS[kind], kind).toBeDefined();
     for (const [kind, { name, what }] of Object.entries(EVENTS)) {
       expect(name.length, kind).toBeGreaterThan(3);
       expect(what.length, kind).toBeGreaterThan(40);
