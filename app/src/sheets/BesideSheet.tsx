@@ -75,7 +75,7 @@ function Ribbon({
   }, [stages, marks, seconds, width]);
   return (
     <div className="flex items-center gap-3 py-1">
-      <span className="w-[132px] shrink-0 text-label font-medium text-fg">{name}</span>
+      <span className="w-[104px] shrink-0 text-label font-medium text-fg sm:w-[132px]">{name}</span>
       <div
         ref={frame}
         role="img"
@@ -171,10 +171,10 @@ export function BesideSheet({ open, onClose, setup, own, others, picked, onPick,
               <thead>
                 <tr className="text-label text-fg-2">
                   <td />
-                  <th scope="col" className="w-[112px] py-[3px] text-right font-medium">
+                  <th scope="col" className="w-[84px] py-[3px] text-right font-medium sm:w-[112px]">
                     This night
                   </th>
-                  <th scope="col" className="w-[150px] py-[3px] pl-3 text-right font-medium">
+                  <th scope="col" className="w-[104px] py-[3px] pl-3 text-right font-medium sm:w-[150px]">
                     {other.name}
                   </th>
                 </tr>
