@@ -3361,3 +3361,53 @@ amount.
 **Also considered.** The difference from the night at home, moment for moment: it puts the wake in the second half
 of the night for everyone, against the one source read. Leaving it: the sleeper the first page opens the list with
 has a late clock.
+
+## What a night is given, what is done to it, and the night it is put beside
+
+9 December 2026
+
+**Decided.** How the conditions, what was taken, the room, the mask and the visitor's own events are set and seen
+on the site.
+
+- **The Night sheet opens on six nights to start from** (an ordinary night, a short one, the night after a night
+  awake, moderate sleep apnea, two drinks at ten, jet lag), then lights-out, the alarm, and one condition with how
+  severe it is. A night to start from is only a set of the settings below it: choosing "Moderate sleep apnea" shows
+  obstructive sleep apnea, moderate, in the row under it. Everything else is under "More": another night, the
+  night's number, sleep owed, the night after, side by side, how the sleeper lies, and three folds (every condition
+  and the mask; everything taken, with the time of day where that matters; the room). A fold with something set in
+  it opens by itself, and says how many are set.
+- **Severity is four words** (none, mild, moderate, severe), a third of the way apart. A dose is a count of
+  everyday units: cups, drinks, tablets.
+- **Each setting says in one line what it does, and a test holds it to that.** For every condition at every
+  severity, every thing taken, each setting of the room and each of the rest, the night made with it differs from
+  the ordinary night in its stages or in what happened. One does so only on some nights (a sleeper who walks in
+  their sleep does not do so every night), and its line says so; the test looks at twelve nights for it.
+- **Where a condition is named, the page says what it is.** The sentence (a simulator for learning and research,
+  every signal simulated, not a diagnostic tool, no medical advice) stands in the Night sheet under the condition,
+  and in the sheet that sets two nights side by side whenever the night has a condition or a mask.
+- **A plus on the bar lists what can be made to happen at the playhead:** a sound, a call to wake, a breath that
+  stops, a leg kick, teeth grinding, sleep talking, a turn, and the mask put on or taken off. The bell beside it
+  still makes a sound at one press. The list is a plain panel of frost, since words do not go on clear glass. Each
+  thing in it is also an action of the page, found by typing; on a screen as narrow as a phone the plus is not on
+  the bar, and typing is how they are reached.
+- **The page says what came of it from the night's own record,** not from what was asked. A breath asked to stop
+  in a sleeper who is awake, or under the mask, is reported as nothing having come of it.
+- **A mask put on and taken off at one instant is no event.** The engine orders the two by the moment and then by
+  which it is (on wins), so that two logs of the same events are one night; the page, which knows the order things
+  were done in, takes the first of the pair back out instead of writing the second.
+- **Side by side sets the night beside another that differs in one thing:** the night before the last thing done
+  (the two share everything up to that moment), the night with or without the mask, the night with nothing given,
+  or the night after. Each is a whole night, made by a second engine in a Worker of its own while the first goes
+  on playing, and closed with the sheet. The two are shown as hypnograms on one clock and as ten figures of a
+  sleep report, from the same summaries the validation reads. The other night can be gone to.
+- **A mask is offered beside a night only to a sleeper whose breath stops,** or who wears one: on anyone else the
+  two nights would be the same night.
+- **The night after is the next number with the sleep this one leaves owing,** as the engine works it out from the
+  pressure the sleeper wakes with, to a tenth of an hour. What the sleeper has and takes goes with them; what was
+  done to the first night does not.
+
+**Also considered.** Both hypnograms on the bar itself: two rows of twenty pixels are not read. A tree of every
+branch a visitor has made: one comparison at a time is what is looked at, and a link already keeps any night.
+Keeping "another night" in the first view: with one condition and its severity there, that would be six things
+to set, and the first view of a sheet holds five. The glass kit's own menu: it is clear glass, and this is a list
+of words.
