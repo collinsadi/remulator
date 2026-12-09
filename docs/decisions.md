@@ -3498,3 +3498,38 @@ is known. A slider for each strip: the five stops are the levels the validation 
 the places between them would claim a precision the tables do not have. Calling the sheet Brain: the head can
 already be looked into, and that is where a brain is seen. Doses in milligrams: the sheet speaks of levels, and
 what was taken is said in cups and drinks, with a time of day, in the Night sheet.
+
+## Whoever comes for the first time chooses who sleeps, and sees them
+
+9 December 2026
+
+**Decided.** What a first visit is, at either level, and what the stage does while a sleeper is chosen.
+
+- **The steps are the same for everyone.** One question (how comfortable the visitor is with sleep recordings),
+  then who sleeps, a band on their head with the fitting room, and good night. Until now whoever read sleep
+  recordings was shown a night at once, with a sleeper they had not chosen. Only what follows the steps differs:
+  a beginner's first night is guided, and an expert's is at rest with everything in reach. The level is still a
+  setting and nothing else: changed part of the way through the steps, it changes what is shown first and not
+  where the visit is.
+- **Whoever is chosen sits down, to be seen, before the visitor goes on.** A card chooses, and a button under the
+  cards goes on, by name ("Go on with Maya"). The first of the six is chosen as the step comes, since they are the
+  one who sits there. Among the cards the arrow keys only move, and Space or Enter chooses: choosing fetches a
+  sleeper, which is more than changing a setting.
+- **The one who sat there sits there until the next is ready.** The room is not left empty while files come: the
+  line over the scene says how much has come, and can still stop it. Of several chosen one straight after
+  another, each gives up the one before, and only the last is seated. If the files do not come, the room is
+  empty, as before.
+- **Whoever is replaced is let go.** All that was made of them for the graphics card is freed: their shapes,
+  their surfaces, their pictures, their hair and their bed. A test seats the first sleeper, two others, and the
+  first again, and the scene then holds no more than it held at the start. Before this a sleeper who was
+  replaced stayed in memory for as long as the page was open.
+- **The band's step has a way back** to the choosing, at its head, with whoever was chosen still chosen. Each
+  step is said as it comes: the keys are at the chosen card, and at the band's heading.
+- **In a window as narrow as a phone the cards are names and ages,** three to a row, and what is said of the one
+  chosen is under them. With six full cards the sleeper was hidden behind what chooses them.
+
+**Also considered.** Showing an expert the night as soon as they have chosen: their path is shorter, and they
+would not have seen the band on the head or the laboratory's rows beside it in the fitting room, which is where
+a band is judged. Choosing at a click and going on at once, as before: nobody saw who they had chosen. An empty
+chair until a sleeper is chosen: the page would open on a room with no one in it, and the still shown before the
+scene is of a sleeper. Fetching at each arrow key: six sleepers fetched to pass over five.
