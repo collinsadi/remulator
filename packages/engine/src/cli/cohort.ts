@@ -29,7 +29,7 @@ import { buildScore } from '../score/score.ts';
 import { summarize, summarizeBreathing, summarizeSigns } from '../score/summary.ts';
 import type { NightConfig, UserEvent } from '../types.ts';
 import { nightAfter } from '../model/nights.ts';
-import { clockAfter, readConditions, readRoom, readSubstances } from './arguments.ts';
+import { clockAfter, readConditions, readLevels, readRoom, readSubstances } from './arguments.ts';
 
 const { values } = parseArgs({
   options: {
@@ -40,6 +40,7 @@ const { values } = parseArgs({
     every: { type: 'string', default: '12' },
     conditions: { type: 'string', default: '' },
     substances: { type: 'string', default: '' },
+    levels: { type: 'string', default: '' },
     room: { type: 'string', default: '' },
     after: { type: 'string' },
     cpap: { type: 'string' },
@@ -47,6 +48,7 @@ const { values } = parseArgs({
   }
 });
 const conditions = readConditions(values.conditions);
+const levels = readLevels(values.levels);
 const taken = readSubstances(values.substances);
 const room = readRoom(values.room);
 const after = values.after === undefined ? undefined : Number(values.after);
@@ -70,7 +72,7 @@ if (
   (bmi !== undefined && !(bmi >= 15 && bmi <= 60))
 ) {
   console.error(
-    'Usage: node packages/engine/src/cli/cohort.ts --ages 25,45,70 --nights 200 [--first 1] [--sounds 45,55,65,75] [--every 12] [--conditions obstructive-apnea:0.67] [--cpap 0] [--bmi 30]'
+    'Usage: node packages/engine/src/cli/cohort.ts --ages 25,45,70 --nights 200 [--first 1] [--sounds 45,55,65,75] [--every 12] [--conditions obstructive-apnea:0.67] [--levels orexin:0] [--cpap 0] [--bmi 30]'
   );
   process.exit(2);
 }
@@ -100,6 +102,7 @@ for (const age of ages) {
       },
       conditions,
       substances: taken,
+      ...(Object.keys(levels).length > 0 ? { levels } : {}),
       events: [
         ...(cpap === undefined ? [] : [{ kind: 'cpap-on', at: cpap } satisfies UserEvent]),
         ...soundTimes(seed, 8 * 3600).map((at, k): UserEvent => ({
@@ -163,7 +166,12 @@ for (const age of ages) {
         breaths: score.breaths.count,
         soundsHeard: heard,
         // The night's breathing, where the sleepers were given something that troubles it.
-        ...(conditions.length > 0 || taken.length > 0 || cpap !== undefined || values.room || after !== undefined
+        ...(conditions.length > 0 ||
+        taken.length > 0 ||
+        Object.keys(levels).length > 0 ||
+        cpap !== undefined ||
+        values.room ||
+        after !== undefined
           ? { breathing: summarizeBreathing(score), signs: summarizeSigns(score), owedHours: score.config.night.sleepDebtHours }
           : {}),
         // Each sound that was made: how loud; how the epoch before it, its own and the next were scored (0 W, 1 N1,

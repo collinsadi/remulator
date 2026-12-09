@@ -18,8 +18,19 @@ describe('the night command reads its arguments', () => {
       sounds: [],
       conditions: [],
       substances: [],
+      levels: {},
       room: {}
     });
+  });
+
+  it('takes the levels of the groups of neurons', () => {
+    const base = ['--seed', '7', '--device', 'psg', '--out', 'night.edf'];
+    expect(readArguments(base)).toMatchObject({ levels: {} });
+    expect(readArguments([...base, '--levels', 'orexin:0, adenosine:0.7,clock:2'])).toMatchObject({
+      levels: { orexin: 0, adenosine: 0.7, clock: 2 }
+    });
+    for (const wrong of ['dopamine:1', 'orexin', 'orexin:3', 'orexin:-1', 'orexin:none'])
+      expect(() => readArguments([...base, '--levels', wrong])).toThrow(/--levels takes/);
   });
 
   it('takes what the sleeper has, and a mask put on in the night', () => {
@@ -125,6 +136,7 @@ describe('the night command reads its arguments', () => {
       sounds: [],
       conditions: [],
       substances: [],
+      levels: {},
       room: {}
     });
   });

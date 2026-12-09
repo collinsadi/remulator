@@ -112,6 +112,7 @@ try {
       },
       conditions: read.conditions,
       substances: read.substances,
+      ...(Object.keys(read.levels).length > 0 ? { levels: read.levels } : {}),
       events: inOrder([
         ...read.sounds.map(({ at, loudnessDb }): UserEvent => ({ kind: 'sound', at, loudnessDb })),
         ...(read.cpap === undefined ? [] : [{ kind: 'cpap-on', at: read.cpap } satisfies UserEvent])

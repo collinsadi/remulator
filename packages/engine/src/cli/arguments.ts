@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util';
 import { CONDITION_IDS, SUBSTANCE_IDS } from '../model/causes.ts';
-import type { Condition, ConditionId, FitState, Room, Substance, SubstanceId } from '../types.ts';
+import { GROUP_IDS } from '../model/mechanisms.ts';
+import type { Condition, ConditionId, FitState, GroupId, Levels, Room, Substance, SubstanceId } from '../types.ts';
 
 export interface NightArguments {
   seed: number;
@@ -34,6 +35,8 @@ export interface NightArguments {
   conditions: Condition[];
   /** What the sleeper took, each with how much and when. */
   substances: Substance[];
+  /** The levels of the groups of neurons that are not a healthy sleeper's. */
+  levels: Levels;
   /** The room, where it is not quiet, dark and cool. */
   room: Partial<Room>;
   /** Hours in bed on the night before, where the night is to be the one after such a night. */
@@ -81,6 +84,9 @@ With --device all the same night is written through every device, one file each,
   --substances  what the sleeper took, each as a name, a colon, how many (cups, drinks,
                 tablets), an at sign and the time of day, separated by commas:
                 caffeine:2@21:00,alcohol:3@22:00
+  --levels      a teaching model: the level of a group of neurons, each as a name, a colon and
+                a level from 0 (none of it) through 1 (as it is) to 2 (twice as much),
+                separated by commas: orexin:0,adenosine:0.7
   --room        the room, where it is not quiet, dark and cool, as names and values separated
                 by commas: noise= decibels, light= lux, temperature= degrees Celsius.
                 For example noise=55,temperature=30
@@ -134,6 +140,25 @@ export function readSubstances(text: string): Substance[] {
     });
 }
 
+/** Reads levels written as `name:level`, separated by commas. */
+export function readLevels(text: string): Levels {
+  const levels: Levels = {};
+  for (const part of text
+    .split(',')
+    .map((one) => one.trim())
+    .filter(Boolean)) {
+    const [id, level] = part.split(':');
+    const amount = Number(level);
+    if (!GROUP_IDS.includes(id as GroupId) || !(amount >= 0 && amount <= 2) || part.split(':').length !== 2) {
+      throw new UsageError(
+        `--levels takes a name and a level from 0 to 2, such as orexin:0, not "${part}". The names: ${GROUP_IDS.join(', ')}.`
+      );
+    }
+    levels[id as GroupId] = amount;
+  }
+  return levels;
+}
+
 /** Reads conditions written as `name:severity`, separated by commas. */
 export function readConditions(text: string): Condition[] {
   return text
@@ -172,6 +197,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     sounds?: string;
     conditions?: string;
     substances?: string;
+    levels?: string;
     room?: string;
     after?: string;
     cpap?: string;
@@ -199,6 +225,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
         sounds: { type: 'string' },
         conditions: { type: 'string' },
         substances: { type: 'string' },
+        levels: { type: 'string' },
         room: { type: 'string' },
         after: { type: 'string' },
         cpap: { type: 'string' },
@@ -276,6 +303,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
 
   const conditions = readConditions(values.conditions ?? '');
   const substances = readSubstances(values.substances ?? '');
+  const levels = readLevels(values.levels ?? '');
   const room = readRoom(values.room ?? '');
   const after = values.after === undefined ? undefined : Number(values.after);
   if (after !== undefined && !(after >= 1 && after <= 12))
@@ -299,6 +327,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     sounds,
     conditions,
     substances,
+    levels,
     room
   };
   if (after !== undefined) read.after = after;
