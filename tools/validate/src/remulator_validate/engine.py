@@ -47,6 +47,28 @@ def cohort(ages: tuple[int, ...], nights: int) -> dict[int, list[dict[str, Any]]
     return by_age
 
 
+@functools.cache
+def sound_study(ages: tuple[int, ...], nights: int, loudnesses: tuple[int, ...], every: int) -> list[dict[str, Any]]:
+    """Score `nights` nights at each age with a sound played every `every` minutes, each loudness in turn.
+
+    Returns each night's figures. Its "sounds" say of each sound how loud it was, how the epoch
+    before it, its own and the next were scored, what it did, the hour, and whether an arousal
+    began within a minute; its "quiet" says the same of moments at which nothing was played.
+    """
+    printed = _node(
+        "cohort.ts",
+        "--ages",
+        ",".join(map(str, ages)),
+        "--nights",
+        str(nights),
+        "--sounds",
+        ",".join(map(str, loudnesses)),
+        "--every",
+        str(every),
+    )
+    return [json.loads(line) for line in printed.splitlines()]
+
+
 @contextlib.contextmanager
 def recorded_night(
     seed: int, age: int, sex: str, channels: Sequence[str] = (), device: str = "psg", threads: int | None = None

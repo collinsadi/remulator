@@ -1902,6 +1902,210 @@
         "date": "2026-12-06"
       },
       "status": "cited"
+    },
+    {
+      "id": "conditions.sound.quiet_light",
+      "suite": "conditions",
+      "metric": "Scored awake within a minute of a quiet moment in N2",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.03, 0.08],
+      "population": {
+        "ages": [25, 45],
+        "sexes": "both",
+        "nights": 600,
+        "sounds": "45, 55, 65 and 75 dB in turn, one every 12 minutes, each at the start of an epoch"
+      },
+      "source": {
+        "citation": "Basner M, Müller U, Elmenhorst E-M. 2011. Single and combined effects of air, road, and rail traffic noise on sleep and recuperation. Sleep 34(1):11-23",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3001788",
+        "read": false,
+        "date": "2026-12-09",
+        "where": "Table 4, the noise-free control nights: 3.2 (SE 0.2) awakenings an hour of sleep, which is one in about 5 % of minutes. The paper's text was opened and its methods read word for word (72 healthy adults of 18 to 71, 11 nights each; an awakening is a change to stage wake in the first epoch of a noise or the one after; an arousal is looked for over the 60 s from its start). The table of coefficients lies past the part of the page that could be read word for word: its numbers were not read word for word, and are to be checked by eye."
+      },
+      "status": "cited",
+      "note": "What a sound adds is read against this: a sleeper wakes now and then with no sound at all."
+    },
+    {
+      "id": "conditions.sound.awakening_45_light",
+      "suite": "conditions",
+      "metric": "Scored awake within a minute of a sound of 45 dB in N2",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.04, 0.1],
+      "population": {
+        "ages": [25, 45],
+        "sexes": "both",
+        "nights": 600,
+        "sounds": "45, 55, 65 and 75 dB in turn, one every 12 minutes, each at the start of an epoch"
+      },
+      "source": {
+        "citation": "Basner M, Müller U, Elmenhorst E-M. 2011. Single and combined effects of air, road, and rail traffic noise on sleep and recuperation. Sleep 34(1):11-23",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3001788",
+        "read": false,
+        "date": "2026-12-09",
+        "where": "Table 3, model 1: the logit of an awakening is -2.1434 + 0.0632 (L - 55) + 0.0023 (L - 55)^2, and of an arousal -0.7729 + 0.0521 (L - 55) + 0.0014 (L - 55)^2, for a noise whose loudest moment is L dB(A). At 45 dB that is 7.3 %. The paper's text was opened and its methods read word for word (72 healthy adults of 18 to 71, 11 nights each; an awakening is a change to stage wake in the first epoch of a noise or the one after; an arousal is looked for over the 60 s from its start). The table of coefficients lies past the part of the page that could be read word for word: its numbers were not read word for word, and are to be checked by eye."
+      },
+      "status": "cited",
+      "note": "The source's share includes awakenings that would have come without the noise, as the measured one does. The source played traffic, which rises over seconds; a sound here is one that lasts some seconds."
+    },
+    {
+      "id": "conditions.sound.awakening_55_light",
+      "suite": "conditions",
+      "metric": "Scored awake within a minute of a sound of 55 dB in N2",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.07, 0.14],
+      "population": {
+        "ages": [25, 45],
+        "sexes": "both",
+        "nights": 600,
+        "sounds": "45, 55, 65 and 75 dB in turn, one every 12 minutes, each at the start of an epoch"
+      },
+      "source": {
+        "citation": "Basner M, Müller U, Elmenhorst E-M. 2011. Single and combined effects of air, road, and rail traffic noise on sleep and recuperation. Sleep 34(1):11-23",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3001788",
+        "read": false,
+        "date": "2026-12-09",
+        "where": "Table 3, model 1: the logit of an awakening is -2.1434 + 0.0632 (L - 55) + 0.0023 (L - 55)^2, and of an arousal -0.7729 + 0.0521 (L - 55) + 0.0014 (L - 55)^2, for a noise whose loudest moment is L dB(A). At 55 dB that is 10.5 %. The paper's text was opened and its methods read word for word (72 healthy adults of 18 to 71, 11 nights each; an awakening is a change to stage wake in the first epoch of a noise or the one after; an arousal is looked for over the 60 s from its start). The table of coefficients lies past the part of the page that could be read word for word: its numbers were not read word for word, and are to be checked by eye."
+      },
+      "status": "cited",
+      "note": "Elmenhorst and others 2019 give 10.8 % for road traffic at 55 dB by their pooled model, counting a change to wake or to S1."
+    },
+    {
+      "id": "conditions.sound.awakening_65_light",
+      "suite": "conditions",
+      "metric": "Scored awake within a minute of a sound of 65 dB in N2",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.15, 0.27],
+      "population": {
+        "ages": [25, 45],
+        "sexes": "both",
+        "nights": 600,
+        "sounds": "45, 55, 65 and 75 dB in turn, one every 12 minutes, each at the start of an epoch"
+      },
+      "source": {
+        "citation": "Basner M, Müller U, Elmenhorst E-M. 2011. Single and combined effects of air, road, and rail traffic noise on sleep and recuperation. Sleep 34(1):11-23",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3001788",
+        "read": false,
+        "date": "2026-12-09",
+        "where": "Table 3, model 1: the logit of an awakening is -2.1434 + 0.0632 (L - 55) + 0.0023 (L - 55)^2, and of an arousal -0.7729 + 0.0521 (L - 55) + 0.0014 (L - 55)^2, for a noise whose loudest moment is L dB(A). At 65 dB that is 21.7 %. The paper's text was opened and its methods read word for word (72 healthy adults of 18 to 71, 11 nights each; an awakening is a change to stage wake in the first epoch of a noise or the one after; an arousal is looked for over the 60 s from its start). The table of coefficients lies past the part of the page that could be read word for word: its numbers were not read word for word, and are to be checked by eye."
+      },
+      "status": "cited",
+      "note": "Elmenhorst and others 2019 give 17.8 % for road traffic at 65 dB by their pooled model, counting a change to wake or to S1."
+    },
+    {
+      "id": "conditions.sound.arousal_45_light",
+      "suite": "conditions",
+      "metric": "An arousal within a minute of a sound of 45 dB in N2",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.17, 0.31],
+      "population": {
+        "ages": [25, 45],
+        "sexes": "both",
+        "nights": 600,
+        "sounds": "45, 55, 65 and 75 dB in turn, one every 12 minutes, each at the start of an epoch"
+      },
+      "source": {
+        "citation": "Basner M, Müller U, Elmenhorst E-M. 2011. Single and combined effects of air, road, and rail traffic noise on sleep and recuperation. Sleep 34(1):11-23",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3001788",
+        "read": false,
+        "date": "2026-12-09",
+        "where": "Table 3, model 1: the logit of an awakening is -2.1434 + 0.0632 (L - 55) + 0.0023 (L - 55)^2, and of an arousal -0.7729 + 0.0521 (L - 55) + 0.0014 (L - 55)^2, for a noise whose loudest moment is L dB(A). At 45 dB that is 24 %, of which most would have come without the noise: the control nights had 14.2 arousals an hour of sleep. The paper's text was opened and its methods read word for word (72 healthy adults of 18 to 71, 11 nights each; an awakening is a change to stage wake in the first epoch of a noise or the one after; an arousal is looked for over the 60 s from its start). The table of coefficients lies past the part of the page that could be read word for word: its numbers were not read word for word, and are to be checked by eye."
+      },
+      "status": "cited"
+    },
+    {
+      "id": "conditions.sound.arousal_65_light",
+      "suite": "conditions",
+      "metric": "An arousal within a minute of a sound of 65 dB in N2",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.36, 0.56],
+      "population": {
+        "ages": [25, 45],
+        "sexes": "both",
+        "nights": 600,
+        "sounds": "45, 55, 65 and 75 dB in turn, one every 12 minutes, each at the start of an epoch"
+      },
+      "source": {
+        "citation": "Basner M, Müller U, Elmenhorst E-M. 2011. Single and combined effects of air, road, and rail traffic noise on sleep and recuperation. Sleep 34(1):11-23",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3001788",
+        "read": false,
+        "date": "2026-12-09",
+        "where": "Table 3, model 1: the logit of an awakening is -2.1434 + 0.0632 (L - 55) + 0.0023 (L - 55)^2, and of an arousal -0.7729 + 0.0521 (L - 55) + 0.0014 (L - 55)^2, for a noise whose loudest moment is L dB(A). At 65 dB that is 47 %. The paper's text was opened and its methods read word for word (72 healthy adults of 18 to 71, 11 nights each; an awakening is a change to stage wake in the first epoch of a noise or the one after; an arousal is looked for over the 60 s from its start). The table of coefficients lies past the part of the page that could be read word for word: its numbers were not read word for word, and are to be checked by eye."
+      },
+      "status": "cited"
+    },
+    {
+      "id": "conditions.sound.per_10_db",
+      "suite": "conditions",
+      "metric": "Odds of being scored awake after a sound of 65 dB against 55 dB, in N2",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [1.3, 2.7],
+      "population": {
+        "ages": [25, 45],
+        "sexes": "both",
+        "nights": 600,
+        "sounds": "45, 55, 65 and 75 dB in turn, one every 12 minutes, each at the start of an epoch"
+      },
+      "source": {
+        "citation": "Basner M, McGuire S. 2018. WHO Environmental Noise Guidelines for the European Region: a systematic review on environmental noise and effects on sleep. Int J Environ Res Public Health 15(3):519",
+        "where": "Abstract: the unadjusted odds ratio for the probability of awakening for a 10 dBA increase in the indoor Lmax, from pooled polysomnography in the field: 1.35 for aircraft, 1.36 for road and 1.35 for rail noise. An awakening there is a change to stage wake or S1",
+        "url": "https://www.mdpi.com/1660-4601/15/3/519/htm",
+        "read": true,
+        "date": "2026-12-09"
+      },
+      "status": "cited",
+      "note": "In the laboratory the same ratio is larger than in the field: 1.8 to 1.9 by the pooled model of Elmenhorst and others 2019 (0.0635 a decibel for road traffic), and 2.4 between 55 and 65 dB by the model of Basner and others 2011. The range takes in all three."
+    },
+    {
+      "id": "conditions.sound.deep_vs_light",
+      "suite": "conditions",
+      "metric": "Odds of being scored awake after a sound in N3 against N2",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.35, 0.7],
+      "population": {
+        "ages": [25, 45],
+        "sexes": "both",
+        "nights": 600,
+        "sounds": "45, 55, 65 and 75 dB in turn, one every 12 minutes, each at the start of an epoch"
+      },
+      "source": {
+        "citation": "Elmenhorst E-M, Griefahn B, Rolny V, Basner M. 2019. Comparing the effects of road, railway, and aircraft noise on sleep: exposure-response relationships from pooled data of three laboratory studies. Int J Environ Res Public Health 16(6):1073",
+        "url": "https://www.mdpi.com/1660-4601/16/6/1073/htm",
+        "read": false,
+        "date": "2026-12-09",
+        "where": "Results, word for word: awakenings from deep sleep (S3 and S4) and from REM sleep were less probable than from S2, the most prevalent stage. Table 3, the pooled model: S3 -0.6396 and S4 -0.6927 on the logit scale, odds ratios of 0.53 and 0.50. The table lies past the part of the page that could be read word for word: its numbers were not read word for word, and are to be checked by eye."
+      },
+      "status": "cited",
+      "note": "237 people, 109,836 noise events, three laboratories."
+    },
+    {
+      "id": "conditions.sound.rem_vs_light",
+      "suite": "conditions",
+      "metric": "Odds of being scored awake after a sound in REM against N2",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.65, 1.0],
+      "population": {
+        "ages": [25, 45],
+        "sexes": "both",
+        "nights": 600,
+        "sounds": "45, 55, 65 and 75 dB in turn, one every 12 minutes, each at the start of an epoch"
+      },
+      "source": {
+        "citation": "Elmenhorst E-M, Griefahn B, Rolny V, Basner M. 2019. Comparing the effects of road, railway, and aircraft noise on sleep: exposure-response relationships from pooled data of three laboratory studies. Int J Environ Res Public Health 16(6):1073",
+        "url": "https://www.mdpi.com/1660-4601/16/6/1073/htm",
+        "read": false,
+        "date": "2026-12-09",
+        "where": "Results, word for word: awakenings from REM sleep were less probable than from S2. Table 3, the pooled model: REM -0.2155 on the logit scale, an odds ratio of 0.81. The table lies past the part of the page that could be read word for word: its number was not read word for word, and is to be checked by eye."
+      },
+      "status": "cited"
     }
   ]
 }
