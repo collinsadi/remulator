@@ -18,9 +18,16 @@ __pycache__
 .pytest_cache
 .ruff_cache
 
-# Generated recordings: write them anywhere, they are rebuilt from a seed
+# Generated recordings, and what is written beside them: write them anywhere, they are rebuilt from a seed
 *.edf
 *.bdf
+*.truth.json
+*.device.json
+*.evidence.json
+
+# Films and logs of the checks
+*.mp4
+*.log
 
 # The asset build: downloads, working files such as .blend files and bakes, and what is built
 tools/assets/cache/
