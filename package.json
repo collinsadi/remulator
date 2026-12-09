@@ -24,6 +24,7 @@
     "cohort": "node packages/engine/src/cli/cohort.ts",
     "parameters": "node packages/engine/src/cli/parameters.ts > docs/science/parameters.md && prettier --write docs/science/parameters.md",
     "devices": "node packages/engine/src/cli/devices.ts > docs/science/devices.md && prettier --write docs/science/devices.md",
+    "mechanisms": "node packages/engine/src/cli/mechanisms.ts > docs/science/mechanisms.md && prettier --write docs/science/mechanisms.md",
     "e2e": "npm run build && node scripts/e2e.mjs",
     "a11y": "npm run build && node scripts/a11y.mjs",
     "poster": "npm run build && node scripts/poster.mjs && npm run build",
