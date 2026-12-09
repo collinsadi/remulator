@@ -2,7 +2,7 @@
 
 - Suite: conditions
 - Date: 2026-12-09
-- Rows: 29 (29 passed, 0 failed, 0 not run)
+- Rows: 65 (65 passed, 0 failed, 0 not run)
 
 | Metric                                                                                                           | Value     | Target         | Result |
 | ---------------------------------------------------------------------------------------------------------------- | --------- | -------------- | ------ |
@@ -35,3 +35,39 @@
 | From the breath that ends an apnea to the lowest oxygen at the fingertip, on the recordings (mean) (s)           | 18.711    | 17.2 to 19.7   | PASS   |
 | Events an hour a rule scorer counts on a recording of severe apnea under the mask (per hour)                     | 0         | <= 0.5         | PASS   |
 | Agreement of an automatic stager with the truth on nights of sleep apnea (Cohen's kappa, pooled) (Cohen's kappa) | 0.735925  | >= 0.65        | PASS   |
+| Time to fall asleep in severe insomnia (mean) (min)                                                              | 40.375    | >= 31          | PASS   |
+| Wake after sleep onset in severe insomnia, against without it (ratio)                                            | 2.12034   | >= 1.3         | PASS   |
+| Minutes of N3 in severe insomnia, against without it (ratio)                                                     | 0.774031  | <= 0.97        | PASS   |
+| Minutes of REM sleep in severe insomnia, against without it (ratio)                                              | 0.555319  | <= 0.97        | PASS   |
+| Nights of narcolepsy on which REM sleep comes within 15 minutes of falling asleep (share)                        | 0.476667  | 0.463 to 0.549 | PASS   |
+| The same sleepers' nights without it on which it does (share)                                                    | 0         | <= 0.015       | PASS   |
+| Awakenings in a night of narcolepsy, against without it (ratio)                                                  | 2.11537   | >= 1.3         | PASS   |
+| Eye movements a minute of REM sleep in severe depression, against without it (ratio)                             | 1.25794   | >= 1.1         | PASS   |
+| N3 as a share of sleep in severe depression, against without it (ratio)                                          | 0.661232  | <= 0.9         | PASS   |
+| Time from falling asleep to the first REM sleep in severe depression, against without it (ratio)                 | 0.554271  | <= 0.85        | PASS   |
+| Wake in the last two hours of the night in severe depression, against without it (ratio)                         | 2.00085   | >= 1.3         | PASS   |
+| Length of a stretch of REM sleep with frequent nightmares, against without them (ratio)                          | 0.495431  | <= 0.8         | PASS   |
+| Eye movements a minute of REM sleep with frequent nightmares, against without them (ratio)                       | 1.15054   | >= 1.05        | PASS   |
+| N1 as a share of sleep with frequent nightmares, against without them (ratio)                                    | 1.41243   | >= 1.1         | PASS   |
+| N3 as a share of sleep with frequent nightmares, against without them (ratio)                                    | 0.918951  | <= 0.97        | PASS   |
+| Rise of the heart rate at an awakening out of REM sleep with frequent nightmares, against without them (ratio)   | 2.54271   | >= 1.5         | PASS   |
+| Total sleep time after a day moved forward by six hours, against at home (ratio)                                 | 0.804309  | <= 0.95        | PASS   |
+| Time from falling asleep to the first REM sleep after it, against at home (ratio)                                | 1.63256   | >= 1.1         | PASS   |
+| Wake it adds to the first half of the night, less what it adds to the second (min)                               | 35.345    | >= 5           | PASS   |
+| Leg movements in series an hour of sleep, periodic limb movements set to severe (mean) (per hour)                | 37.6828   | >= 15          | PASS   |
+| The same, set to moderate (mean) (per hour)                                                                      | 18.455    | >= 15          | PASS   |
+| Median time from one movement of a series to the next (s)                                                        | 22.1217   | 15 to 30       | PASS   |
+| Leg movements in series a rule scorer counts on a recording, against those that were made (ratio)                | 1.03115   | 0.8 to 1.2     | PASS   |
+| Episodes of teeth grinding an hour of sleep, bruxism set to severe (mean) (per hour)                             | 5.88941   | 4.2 to 6.6     | PASS   |
+| Closings of the jaw in an episode (mean) (bursts)                                                                | 7.51777   | 5.6 to 8.4     | PASS   |
+| Sleep efficiency with severe bruxism, against without it (ratio)                                                 | 1         | 0.97 to 1.03   | PASS   |
+| Three-second stretches of REM sleep with the chin active, REM sleep behaviour disorder set to severe (share)     | 0.376371  | >= 0.18        | PASS   |
+| The same in the same sleepers without it (share)                                                                 | 0.0547316 | <= 0.17        | PASS   |
+| Limb movements and utterances an hour of REM sleep (per hour)                                                    | 16.0191   | >= 5           | PASS   |
+| The same share, read from a recording of the chin, with the disorder (share)                                     | 0.412183  | >= 0.18        | PASS   |
+| And read from a recording of the same sleeper without it (share)                                                 | 0.0529148 | <= 0.17        | PASS   |
+| Arousals of the body that begin in an epoch of N3 (share)                                                        | 1         | >= 0.9         | PASS   |
+| Arousals of the body that begin in the first third of the night (share)                                          | 0.730392  | >= 0.6         | PASS   |
+| Sleep efficiency with severe sleepwalking, against without it (ratio)                                            | 0.998882  | 0.97 to 1.03   | PASS   |
+| Slow waves over the 20 s after the body rouses, against the 20 s before, on recordings (median) (ratio)          | 0.930456  | >= 0.6         | PASS   |
+| Chin EMG over the 15 s after the body rouses, against the 15 s before, on recordings (median) (ratio)            | 22.0239   | >= 3           | PASS   |
