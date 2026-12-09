@@ -3225,3 +3225,47 @@ first night: getting used to a place belongs to runs of nights.
 **Also considered.** Deriving each table from levels of transmitters (orexin for narcolepsy, the clock for jet lag):
 a layer that can stand on top of these tables later and produce them, and is not needed to make them. A scoring
 rule of its own for REM sleep without atonia: its text is in no open source.
+
+## What a sleeper took is a dose, a time of day, and a table
+
+9 December 2026
+
+**Decided.** Coffee, alcohol, cannabis, a sleeping pill, an antidepressant, melatonin, and the nights after
+stopping something that held REM sleep down are each given as how much and when: two cups at nine, three drinks at
+ten. Like a condition, each is a list of changes to named parameters and nothing else. What is new is time: how
+strong the changes are at each second of the night follows from when the substance was taken and how the body
+clears it.
+
+- **A unit is an everyday one.** A cup, a drink, a tablet, a usual daily dose. Nothing is given in milligrams.
+  Each unit after the first does half as much again as the first did, so that a large dose takes no number of the
+  engine past nothing.
+- **Coffee, cannabis and a sleeping pill rise and then halve.** Each is at its strongest some time after it is
+  taken and loses half of that in a set time: six hours for caffeine, which is what the saliva of the nine men of
+  Landolt and others (1995) shows.
+- **Alcohol is cleared at a steady rate, and sleep pays for it afterwards.** It acts twice: while it is in the
+  blood, sleep comes fast and deep and holds, and REM sleep is held off; from the moment the last of it is cleared,
+  for some hours, sleep is restless and REM comes back. The two are separate lists, each with its own course, which
+  is how one substance makes the two halves of a night unlike each other (Ebrahim and others 2013).
+- **What is taken every day has no time of day.** An antidepressant, melatonin and the lack of a habit are as
+  strong all night as the dose.
+- **The time is the last time the clock showed that hour before lights-out,** unless the hour falls inside the
+  night, in which case it is that moment of the night, and nothing before it changes.
+- **Three things the engine could not do before:** quick eye movements in light NREM sleep (while the chin holds
+  its tone, so that a scorer does not take them for REM), more spindles than a sleeper would have, and a body clock
+  moved earlier.
+
+Each is held to what is published of sleep after it (the rows `conditions.caffeine.*` to `conditions.withdrawal.*`).
+Three targets are a source's own numbers: a sleeping pill in insomnia brings sleep 4.2 minutes sooner and makes
+it 61.8 minutes longer (Holbrook and others 2000), and melatonin 7.06 minutes sooner and 8.25 minutes longer
+(Ferracioli-Oda and others 2013); these are measured on sleepers with moderate insomnia, as the trials were. The
+rest are directions read in abstracts, with floors of this project's own.
+
+**What it does not do.** No one is told how much is safe: the units are there to set a scene, and the sizes are
+tuned to published sleep, not to a person. Tolerance, a habit of years, and what two substances do to each other
+are not made: two substances are two tables, added. A sleeping pill here is of the kind that acts where
+benzodiazepines do; the newer kinds that block orexin are not. The faster EEG rhythm such a pill brings is not
+made, because the background of the EEG does not yet read a night's own parameters.
+
+**Also considered.** Levels of transmitters, from which these tables would follow (caffeine as less adenosine):
+that layer can stand on top later. A dose in milligrams for a body weight: more exact than anything else in the
+table, and an invitation to read the simulator as advice.
