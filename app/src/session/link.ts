@@ -9,11 +9,17 @@
 import {
   castMember,
   CATALOGUE,
+  CONDITION_IDS,
   fitFor,
   MODEL_VERSION,
+  SUBSTANCE_IDS,
+  type Condition,
+  type ConditionId,
   type FitState,
   type NightSetup,
   type SleeperProfile,
+  type Substance,
+  type SubstanceId,
   type UserEvent
 } from '@remulator/engine';
 import { ORDINARY_NIGHT, type Setup, fitWithin } from './setup';
@@ -35,6 +41,12 @@ interface Packed {
   /** The device, and how it is worn where that is not as it was designed. */
   d: string;
   f?: Partial<FitState>;
+  /** What the sleeper has: each a condition and how severe it is. */
+  h?: [string, number][];
+  /** What the sleeper took: each a substance, how much, and the time of day. */
+  x?: [string, number, string][];
+  /** A mask with air under pressure, worn all night. */
+  q?: 1;
   /** What was done to the night: each a kind, a moment, and for a sound its loudness. */
   e?: [string, number, number?][];
   /** Where in the night the sender was looking, in seconds, and whether the laboratory was beside the band. */
@@ -94,6 +106,9 @@ export function linkOf(setup: Setup, view: Partial<View> = {}): string {
   if (fit) packed.f = fit;
   if (profile) packed.p = profile;
   if (night) packed.n = night;
+  if (setup.conditions.length) packed.h = setup.conditions.map(({ id, severity }) => [id, severity]);
+  if (setup.substances.length) packed.x = setup.substances.map(({ id, dose, takenAt }) => [id, dose, takenAt]);
+  if (setup.mask) packed.q = 1;
   if (setup.events.length) {
     packed.e = setup.events.map((event) =>
       event.loudnessDb === undefined ? [event.kind, event.at] : [event.kind, event.at, event.loudnessDb]
@@ -123,6 +138,21 @@ export function openLink(fragment: string): Opened | null {
       if (typeof kind !== 'string' || !(at >= 0)) throw new RangeError('An event of the link is not one.');
       return loudnessDb === undefined ? { kind: kind as UserEvent['kind'], at } : { kind: kind as UserEvent['kind'], at, loudnessDb };
     });
+    // A condition or a substance the engine does not know, or one out of its range, is no part of a night.
+    const conditions: Condition[] = (packed.h ?? []).flatMap(([id, severity]) =>
+      CONDITION_IDS.includes(id as ConditionId) && typeof severity === 'number' && severity > 0 && severity <= 1
+        ? [{ id: id as ConditionId, severity }]
+        : []
+    );
+    const substances: Substance[] = (packed.x ?? []).flatMap(([id, dose, takenAt]) =>
+      SUBSTANCE_IDS.includes(id as SubstanceId) &&
+      typeof dose === 'number' &&
+      dose > 0 &&
+      dose <= 6 &&
+      /^\d{2}:\d{2}$/.test(String(takenAt))
+        ? [{ id: id as SubstanceId, dose, takenAt }]
+        : []
+    );
     const profile = { ...member.profile, ...known(packed.p, member.profile) };
     // The band as the link wore it, or in the size that fits and as designed where it says nothing.
     const fitted = fitFor(profile.headCircumferenceCm);
@@ -134,6 +164,9 @@ export function openLink(fragment: string): Opened | null {
         seed: packed.k,
         deviceId: packed.d,
         fit: fitWithin({ ...fitted, ...known(packed.f, fitted) }),
+        conditions,
+        substances,
+        mask: packed.q === 1,
         events
       },
       view: { time: typeof packed.t === 'number' && packed.t > 0 ? packed.t : 0, compare: packed.c === 1 },

@@ -7,11 +7,15 @@ import {
   fitFor,
   SIZES,
   sizeFor,
+  type Condition,
+  type ConditionId,
   type FitState,
   type Lens,
   type NightConfig,
   type NightSetup,
   type SleeperProfile,
+  type Substance,
+  type SubstanceId,
   type UserEvent
 } from '@remulator/engine';
 
@@ -24,6 +28,12 @@ export interface Setup {
   /** The device the night is recorded with, and how it is worn. */
   deviceId: string;
   fit: FitState;
+  /** What the sleeper has, each with how severe it is: nothing, for a healthy sleeper. */
+  conditions: readonly Condition[];
+  /** What the sleeper took before the night, each with how much and when. */
+  substances: readonly Substance[];
+  /** True where the sleeper wears a mask with air under pressure all night. */
+  mask: boolean;
   /** What the visitor has done to this night so far: sounds dropped into it, and the like. */
   events: readonly UserEvent[];
 }
@@ -46,6 +56,9 @@ export function firstSetup(): Setup {
     seed: 7,
     deviceId: 'forehead-4',
     fit: fitFor(castMember('sam').profile.headCircumferenceCm),
+    conditions: [],
+    substances: [],
+    mask: false,
     events: []
   };
 }
@@ -93,6 +106,51 @@ export function withHairWorn(setup: Setup, style: SleeperProfile['hair']['style'
 
 export function withNight(setup: Setup, change: Partial<NightSetup>): Setup {
   return { ...setup, night: { ...setup.night, ...change }, events: [] };
+}
+
+/**
+ * The same sleeper with a condition, as severe as is said from 0 to 1, or without it where that
+ * is nothing. Those the sleeper has keep the order they were given in.
+ */
+export function withCondition(setup: Setup, id: ConditionId, severity: number): Setup {
+  const others = setup.conditions.filter((one) => one.id !== id);
+  const held = Math.min(1, Math.max(0, severity));
+  const conditions =
+    held > 0
+      ? setup.conditions.some((one) => one.id === id)
+        ? setup.conditions.map((one) => (one.id === id ? { id, severity: held } : one))
+        : [...others, { id, severity: held }]
+      : others;
+  return { ...setup, conditions, events: [] };
+}
+
+/** The same night after something was taken, so much of it and at that time of day, or without it where the dose is nothing. */
+export function withSubstance(setup: Setup, id: SubstanceId, dose: number, takenAt: string): Setup {
+  const others = setup.substances.filter((one) => one.id !== id);
+  const held = Math.min(6, Math.max(0, dose));
+  const taken = { id, dose: held, takenAt };
+  const substances =
+    held > 0
+      ? setup.substances.some((one) => one.id === id)
+        ? setup.substances.map((one) => (one.id === id ? taken : one))
+        : [...others, taken]
+      : others;
+  return { ...setup, substances, events: [] };
+}
+
+/** The same sleeper with one condition and no other, as severe as is said, or with none at all. */
+export function withOnly(setup: Setup, id: ConditionId | null, severity: number): Setup {
+  return { ...setup, conditions: id ? [{ id, severity: Math.min(1, Math.max(0, severity)) }] : [], events: [] };
+}
+
+/** A night with these conditions and substances and no others, and no mask. */
+export function withGiven(setup: Setup, conditions: readonly Condition[], substances: readonly Substance[]): Setup {
+  return { ...setup, conditions: [...conditions], substances: [...substances], mask: false, events: [] };
+}
+
+/** The same night with a mask worn from lights-out, or without one. */
+export function withMask(setup: Setup, mask: boolean): Setup {
+  return { ...setup, mask, events: [] };
 }
 
 /** Another night of the same sleeper: the seed is all that tells two of them apart. */
@@ -163,8 +221,19 @@ export function lensOf(setup: Setup, deviceId: string = setup.deviceId): Lens {
   return { device: deviceId, fit, room: setup.night.room };
 }
 
-/** The same night with one more thing done to it. */
+const ofMask = (event: UserEvent): boolean => event.kind === 'cpap-on' || event.kind === 'cpap-off';
+
+/**
+ * The same night with one more thing done to it. A mask taken off at the instant it was put on,
+ * or put back at the instant it was taken off, undoes that: the two are no event at all. At
+ * lights-out, taking off a mask that is worn all night is not wearing one.
+ */
 export function withEvent(setup: Setup, event: UserEvent): Setup {
+  if (ofMask(event)) {
+    const same = setup.events.findLastIndex((one) => ofMask(one) && one.at === event.at && one.kind !== event.kind);
+    if (same >= 0) return { ...setup, events: setup.events.filter((_, index) => index !== same) };
+    if (setup.mask && event.kind === 'cpap-off' && event.at <= 0) return { ...setup, mask: false };
+  }
   return { ...setup, events: [...setup.events, event] };
 }
 
@@ -175,8 +244,18 @@ export function isChanged(setup: Setup): boolean {
 }
 
 /** The night of a setup, as the engine is asked for it. The device and its fit are no part of it: they only listen. */
-export function configOf(setup: Pick<Setup, 'profile' | 'night' | 'seed' | 'events'>): NightConfig {
-  return { seed: setup.seed, sleeper: setup.profile, night: setup.night, conditions: [], substances: [], events: [...setup.events] };
+export function configOf(
+  setup: Pick<Setup, 'profile' | 'night' | 'seed' | 'events'> & Partial<Pick<Setup, 'conditions' | 'substances' | 'mask'>>
+): NightConfig {
+  return {
+    seed: setup.seed,
+    sleeper: setup.profile,
+    night: setup.night,
+    conditions: [...(setup.conditions ?? [])],
+    substances: [...(setup.substances ?? [])],
+    // A mask worn all night is put on as the lights go out: it is the first thing that happens to the night.
+    events: setup.mask ? [{ kind: 'cpap-on', at: 0 }, ...setup.events] : [...setup.events]
+  };
 }
 
 /** The hours in bed, from lights-out to the alarm, which may be past midnight. */

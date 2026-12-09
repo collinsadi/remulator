@@ -197,6 +197,46 @@ describe('a night as a link', () => {
     expect(openLink(linkOf(setup, { time: 3612.4, compare: true }))?.view).toEqual({ time: 3612, compare: true });
   });
 
+  it('carries what the sleeper has, what they took and the mask, and drops what it does not know', async () => {
+    const { linkOf, openLink } = await import('../src/session/link.ts');
+    const { firstSetup, withCondition, withEvent, withMask, withSubstance } = await import('../src/session/setup.ts');
+    let setup = withCondition(firstSetup(), 'obstructive-apnea', 2 / 3);
+    setup = withCondition(setup, 'bruxism', 1);
+    setup = withSubstance(setup, 'alcohol', 2, '22:00');
+    setup = withMask(setup, true);
+    setup = withEvent(setup, { kind: 'cpap-off', at: 9000 });
+    setup = withEvent(setup, { kind: 'apnea', at: 9600 });
+    expect(openLink(linkOf(setup))?.setup).toEqual(setup);
+
+    const pack = (value: unknown): string => `#night=1.${btoa(JSON.stringify(value)).replace(/=+$/, '')}`;
+    const odd = openLink(
+      pack({
+        m: 0,
+        s: 'sam',
+        k: 7,
+        d: 'psg',
+        h: [
+          ['insomnia', 0.5],
+          ['a-cold', 1],
+          ['narcolepsy', 4],
+          ['bruxism', '1']
+        ],
+        x: [
+          ['caffeine', 2, '21:00'],
+          ['tea', 1, '21:00'],
+          ['alcohol', 2, 'late'],
+          ['cannabis', 40, '22:00']
+        ],
+        q: 'yes'
+      })
+    );
+    expect(odd?.setup).toMatchObject({
+      conditions: [{ id: 'insomnia', severity: 0.5 }],
+      substances: [{ id: 'caffeine', dose: 2, takenAt: '21:00' }],
+      mask: false
+    });
+  });
+
   it('is short for a night that is as it comes', async () => {
     const { linkOf, openLink } = await import('../src/session/link.ts');
     const { firstSetup } = await import('../src/session/setup.ts');
