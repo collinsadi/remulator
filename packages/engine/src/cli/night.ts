@@ -15,7 +15,8 @@ import { truthOf } from '../export/truth.ts';
 import { castMember } from '../model/cast.ts';
 import { averageSleeper } from '../model/sleeper.ts';
 import { createNight } from '../night.ts';
-import type { NightConfig } from '../types.ts';
+import { inOrder } from '../score/drivers.ts';
+import type { NightConfig, UserEvent } from '../types.ts';
 import { readArguments, USAGE, UsageError } from './arguments.ts';
 import type { Made, RecordingJob, Stretch } from './record-thread.ts';
 
@@ -107,9 +108,12 @@ try {
         startingPosition: 'back',
         room: { noiseDb: 30, lightLux: 0, temperatureC: 19, mainsHz: 50 }
       },
-      conditions: [],
+      conditions: read.conditions,
       substances: [],
-      events: read.sounds.map(({ at, loudnessDb }) => ({ kind: 'sound' as const, at, loudnessDb }))
+      events: inOrder([
+        ...read.sounds.map(({ at, loudnessDb }): UserEvent => ({ kind: 'sound', at, loudnessDb })),
+        ...(read.cpap === undefined ? [] : [{ kind: 'cpap-on', at: read.cpap } satisfies UserEvent])
+      ])
     };
     const began = performance.now();
     const night = createNight(config);

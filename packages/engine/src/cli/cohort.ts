@@ -3,6 +3,7 @@
 //
 //   node packages/engine/src/cli/cohort.ts --ages 25,45,70 --nights 200 [--first 1]
 //   node packages/engine/src/cli/cohort.ts --ages 25 --nights 200 --sounds 45,55,65,75 [--every 12]
+//   node packages/engine/src/cli/cohort.ts --ages 50 --nights 100 --conditions obstructive-apnea:0.67 [--cpap 0] [--bmi 30]
 //
 // Night k of an age has seed `first + k`; odd seeds are women and even seeds men.
 //
@@ -11,13 +12,18 @@
 // says of each sound how loud it was, how the epoch before it, its own and the next were scored,
 // what it did, and whether an arousal began within a minute of it. Half way between two sounds
 // the same is said of a moment at which nothing was played, to compare with.
+//
+// With `--conditions`, every sleeper has those conditions, each as severe as is said (0 to 1), and
+// the line also gives the figures of the night's breathing. `--cpap` puts a mask with air under
+// pressure on them from that second of the night, and `--bmi` gives them that build.
 
 import { parseArgs } from 'node:util';
 import { averageSleeper } from '../model/sleeper.ts';
 import { HEARD } from '../score/drivers.ts';
 import { buildScore } from '../score/score.ts';
-import { summarize } from '../score/summary.ts';
+import { summarize, summarizeBreathing } from '../score/summary.ts';
 import type { NightConfig, UserEvent } from '../types.ts';
+import { readConditions } from './arguments.ts';
 
 const { values } = parseArgs({
   options: {
@@ -25,9 +31,15 @@ const { values } = parseArgs({
     nights: { type: 'string', default: '200' },
     first: { type: 'string', default: '1' },
     sounds: { type: 'string', default: '' },
-    every: { type: 'string', default: '12' }
+    every: { type: 'string', default: '12' },
+    conditions: { type: 'string', default: '' },
+    cpap: { type: 'string' },
+    bmi: { type: 'string' }
   }
 });
+const conditions = readConditions(values.conditions);
+const cpap = values.cpap === undefined ? undefined : Number(values.cpap);
+const bmi = values.bmi === undefined ? undefined : Number(values.bmi);
 const ages = values.ages.split(',').map(Number);
 const nights = Number(values.nights);
 const first = Number(values.first);
@@ -40,10 +52,12 @@ if (
   !Number.isInteger(first) ||
   first < 0 ||
   loudnesses.some((loudness) => !(loudness >= 0 && loudness <= 120)) ||
-  !(every >= 1)
+  !(every >= 1) ||
+  (cpap !== undefined && !(cpap >= 0)) ||
+  (bmi !== undefined && !(bmi >= 15 && bmi <= 60))
 ) {
   console.error(
-    'Usage: node packages/engine/src/cli/cohort.ts --ages 25,45,70 --nights 200 [--first 1] [--sounds 45,55,65,75] [--every 12]'
+    'Usage: node packages/engine/src/cli/cohort.ts --ages 25,45,70 --nights 200 [--first 1] [--sounds 45,55,65,75] [--every 12] [--conditions obstructive-apnea:0.67] [--cpap 0] [--bmi 30]'
   );
   process.exit(2);
 }
@@ -63,7 +77,7 @@ for (const age of ages) {
     const sex = seed % 2 === 1 ? 'female' : 'male';
     const config: NightConfig = {
       seed,
-      sleeper: averageSleeper(age, sex, seed),
+      sleeper: bmi === undefined ? averageSleeper(age, sex, seed) : { ...averageSleeper(age, sex, seed), bmi },
       night: {
         bedtime: '23:00',
         alarm: '07:00',
@@ -71,13 +85,16 @@ for (const age of ages) {
         startingPosition: 'back',
         room: { noiseDb: 30, lightLux: 0, temperatureC: 19, mainsHz: 50 }
       },
-      conditions: [],
+      conditions,
       substances: [],
-      events: soundTimes(seed, 8 * 3600).map((at, k): UserEvent => ({
-        kind: 'sound',
-        at,
-        loudnessDb: loudnesses[(k + seed) % loudnesses.length]!
-      }))
+      events: [
+        ...(cpap === undefined ? [] : [{ kind: 'cpap-on', at: cpap } satisfies UserEvent]),
+        ...soundTimes(seed, 8 * 3600).map((at, k): UserEvent => ({
+          kind: 'sound',
+          at,
+          loudnessDb: loudnesses[(k + seed) % loudnesses.length]!
+        }))
+      ]
     };
     const began = performance.now();
     const score = buildScore(config);
@@ -129,6 +146,8 @@ for (const age of ages) {
         heartbeats: score.heartbeats.count,
         breaths: score.breaths.count,
         soundsHeard: heard,
+        // The night's breathing, where the sleepers were given something that troubles it.
+        ...(conditions.length > 0 || cpap !== undefined ? { breathing: summarizeBreathing(score) } : {}),
         // Each sound that was made: how loud; how the epoch before it, its own and the next were scored (0 W, 1 N1,
         // 2 N2, 3 N3, 4 R); what it did (0 nothing, 1 a K-complex, 2 an arousal, 3 an awakening, 4 the sleeper was
         // awake); the hour of the night; and whether an arousal or an awakening began within a minute of it.

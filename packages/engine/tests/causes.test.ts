@@ -103,7 +103,10 @@ describe('what makes a night unlike an ordinary one', () => {
     const source = join(import.meta.dirname, '../src');
     const files = (readdirSync(source, { recursive: true }) as string[]).filter((name) => name.endsWith('.ts'));
     expect(files.length).toBeGreaterThan(60);
-    const readers = files.filter((name) => /\.(conditions|substances)\b/.test(readFileSync(join(source, name), 'utf8')));
+    // The command line writes them into a configuration from what it is given: it reads none.
+    const readers = files
+      .filter((name) => !name.replaceAll('\\', '/').startsWith('cli/'))
+      .filter((name) => /\.(conditions|substances)\b/.test(readFileSync(join(source, name), 'utf8')));
     expect(readers.map((name) => name.replaceAll('\\', '/'))).toEqual(['model/causes.ts']);
   });
 

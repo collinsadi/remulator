@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import type { FitState } from '../types.ts';
+import type { Condition, ConditionId, FitState } from '../types.ts';
 
 export interface NightArguments {
   seed: number;
@@ -29,6 +29,10 @@ export interface NightArguments {
   evidence: boolean;
   /** Sounds in the sleeper's room: when each comes, in seconds from lights-out, and how loud it is. */
   sounds: { at: number; loudnessDb: number }[];
+  /** What the sleeper has, each with how severe it is. */
+  conditions: Condition[];
+  /** When a mask that holds the throat open is put on, in seconds from lights-out. Left out, none is worn. */
+  cpap?: number;
   /** How many threads make the recording. Left out, one for each core of the machine, up to eight. */
   threads?: number;
 }
@@ -65,9 +69,46 @@ With --device all the same night is written through every device, one file each,
   --evidence    also write what the scoring rules read of the night
   --sounds      sounds in the room, each as seconds from lights-out, a colon and decibels,
                 separated by commas: 3600:65,3610:70
+  --conditions  what the sleeper has, each as a name, a colon and a severity from 0 (none) to
+                1 (severe), separated by commas: obstructive-apnea:0.67
+  --cpap        a mask with air under pressure is worn from this second of the night on
+                (0 for the whole night)
   --threads     how many threads make the recording, 1 to 64 (one for each core, up to 8, if left out)`;
 
 export class UsageError extends Error {}
+
+/** The conditions a night can be given. */
+export const CONDITION_IDS: readonly ConditionId[] = [
+  'obstructive-apnea',
+  'central-apnea',
+  'insomnia',
+  'narcolepsy',
+  'rem-behaviour-disorder',
+  'periodic-limb-movements',
+  'bruxism',
+  'sleepwalking',
+  'nightmares',
+  'depression',
+  'jet-lag'
+];
+
+/** Reads conditions written as `name:severity`, separated by commas. */
+export function readConditions(text: string): Condition[] {
+  return text
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const [id, severity] = part.split(':');
+      const amount = Number(severity);
+      if (!CONDITION_IDS.includes(id as ConditionId) || !(amount >= 0 && amount <= 1) || part.split(':').length !== 2) {
+        throw new UsageError(
+          `--conditions takes a name and a severity from 0 to 1, such as obstructive-apnea:0.67, not "${part}". The names: ${CONDITION_IDS.join(', ')}.`
+        );
+      }
+      return { id: id as ConditionId, severity: amount };
+    });
+}
 
 /** Reads the command line. Throws UsageError with a sentence that says what is wrong. */
 export function readArguments(argv: readonly string[]): NightArguments | 'help' {
@@ -87,6 +128,8 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     'truth-only'?: boolean;
     evidence?: boolean;
     sounds?: string;
+    conditions?: string;
+    cpap?: string;
     threads?: string;
     help?: boolean;
   };
@@ -109,6 +152,8 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
         'truth-only': { type: 'boolean' },
         evidence: { type: 'boolean' },
         sounds: { type: 'string' },
+        conditions: { type: 'string' },
+        cpap: { type: 'string' },
         threads: { type: 'string' },
         help: { type: 'boolean', short: 'h' }
       },
@@ -181,6 +226,11 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
       return { at: at!, loudnessDb: loudnessDb! };
     });
 
+  const conditions = readConditions(values.conditions ?? '');
+  const cpap = values.cpap === undefined ? undefined : Number(values.cpap);
+  if (cpap !== undefined && !(cpap >= 0))
+    throw new UsageError(`--cpap takes seconds from lights-out, such as 0 or 7200, not "${values.cpap}".`);
+
   const read: NightArguments = {
     seed,
     device: values.device!,
@@ -193,8 +243,10 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     fit,
     signals: !values['truth-only'],
     evidence: values.evidence === true,
-    sounds
+    sounds,
+    conditions
   };
+  if (cpap !== undefined) read.cpap = cpap;
   if (values['device-file'] !== undefined) read.deviceFile = values['device-file'];
   if (values.sleeper !== undefined) {
     if (values.age !== undefined || values.sex !== undefined)

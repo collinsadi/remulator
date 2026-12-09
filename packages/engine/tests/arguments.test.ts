@@ -15,8 +15,36 @@ describe('the night command reads its arguments', () => {
       fit: {},
       signals: true,
       evidence: false,
-      sounds: []
+      sounds: [],
+      conditions: []
     });
+  });
+
+  it('takes what the sleeper has, and a mask put on in the night', () => {
+    const read = readArguments([
+      '--seed',
+      '7',
+      '--device',
+      'psg',
+      '--out',
+      'night.edf',
+      '--conditions',
+      'obstructive-apnea:0.67, central-apnea:0.2',
+      '--cpap',
+      '7200'
+    ]);
+    expect(read).toMatchObject({
+      conditions: [
+        { id: 'obstructive-apnea', severity: 0.67 },
+        { id: 'central-apnea', severity: 0.2 }
+      ],
+      cpap: 7200
+    });
+    for (const wrong of ['snoring:1', 'obstructive-apnea', 'obstructive-apnea:2', 'obstructive-apnea:severe'])
+      expect(() => readArguments(['--seed', '7', '--device', 'psg', '--out', 'night.edf', '--conditions', wrong])).toThrow(
+        /--conditions takes/
+      );
+    expect(() => readArguments(['--seed', '7', '--device', 'psg', '--out', 'night.edf', '--cpap', 'on'])).toThrow(/--cpap takes/);
   });
 
   it('takes a sleeper, a choice of channels, and a wish for the truth alone', () => {
@@ -48,7 +76,8 @@ describe('the night command reads its arguments', () => {
       channels: ['C4-M1', 'Chin'],
       signals: false,
       evidence: false,
-      sounds: []
+      sounds: [],
+      conditions: []
     });
   });
 
