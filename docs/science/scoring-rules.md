@@ -118,6 +118,33 @@ more after 10 seconds or more of sleep; in R it also needs chin tone to rise for
 The scoring tests the 3 seconds and the 10 seconds of sleep. The rise of chin tone in R holds by the way arousals are made, and is
 not tested. Sleep onset is the start of the first epoch that is not W (Tripathi 2008).
 
+## Breathing events
+
+A scorer also marks breathing that stops or grows shallow. The engine marks its own by the same two rules (Summary v2.0, VIII,
+Part 1, C and D; FAQ, R.5, R.9, R.10 and R.13):
+
+| Event    | The rule, in this project's words                                                                                                                                                                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apnea    | The peaks of the thermal airflow sensor's signal drop by 90 % or more from where they were before the event, for 10 seconds or more. Obstructive if the effort to breathe goes on through it; central if there is none; mixed if there is none at first and it returns. |
+| Hypopnea | The peaks of the nasal pressure signal drop by 30 % or more, for 10 seconds or more, and the oxygen falls by 3 % or more from where it was before the event, or the event ends with an arousal.                                                                         |
+
+**How the engine applies them.** An event is made in the sleeper (a throat that closes or narrows, an effort that stops or wanes)
+and written into the breaths. What is listed among a night's events is what a recording shows: an event runs from the first breath
+that is short of air to the first that is not, and it is listed only if the rule counts it. One that an arousal cut short before
+ten seconds had passed is not listed; nor is a shallow stretch that ends with no arousal and takes less than 3 % off the oxygen.
+The fall of oxygen is taken where the engine knows it exactly, at the lungs, some twenty seconds before a fingertip shows it. Each
+event says which kind it is, how much air was left, how far the oxygen fell and whether an arousal ended it. The index of a night
+is its counted events for each hour of sleep.
+
+Where one event follows another and breathing is never steady, the breaths between events serve as the baseline (the FAQ's answers on breathing events). The
+classes of severity (mild 5 to 15 events an hour, moderate 15 to 30, severe more than 30) are not scoring rules: they are those of
+the AASM's fact sheet on obstructive sleep apnea (https://aasm.org/resources/factsheets/sleepapnea.pdf).
+
+**How it is checked.** `packages/engine/tests/breathing.test.ts` holds each kind of event to what it should show. A second scorer,
+in Python (`tools/validate/src/remulator_validate/breathing.py`), reads a recording alone (the two airflow signals, the oximeter,
+the stages and the marks of arousals), applies the two rules, and must count within 15 % of the events that were made
+(`conditions.apnea.index_recovered`).
+
 ## What the engine leaves out, for now
 
 - **Major body movements.** The rule for an epoch that movement hides is not applied. A change of position is short in a healthy
@@ -128,7 +155,9 @@ not tested. Sleep onset is the start of the first epoch that is not W (Tripathi 
   scoring does not test it.
 - **Part of an epoch before definite R.** R reaches back over whole epochs only. An epoch whose last K-complex or spindle comes in
   its first half stays N2, though most of it lies after that.
-- **Breathing events and limb movements.** Their rules belong with the conditions that cause them, which are not simulated yet.
+- **Limb movements in series.** A leg movement is made and listed; the rule that counts a run of them is not applied yet.
+- **Of breathing:** arousals that follow rising effort without an apnea or a hypopnea, hypoventilation and Cheyne–Stokes
+  breathing. The engine makes none of these.
 
 ## What could not be confirmed without the manual
 
