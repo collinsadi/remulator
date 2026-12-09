@@ -198,3 +198,8 @@ reads the file back and checks every point of every shape against what was worke
 The scripts here are under the repository's licence. They import `bpy`, which is under the GNU
 General Public License, version 3 or later: Blender is run by them, and none of its code is copied
 into this repository. What Blender produces is not under its licence.
+
+The six sleepers in `out/packed` are in the repository as the site is sent them. Their heads are built
+from GNM Head 3.0, Copyright 2026 Google LLC, under the Apache License 2.0, whose text is kept in
+`app/licences/apache-2.0.txt`; their bodies and what they wear are built from data under CC0. What was
+changed of each, and the credit each is owed, is in `docs/assets-ledger.md`.

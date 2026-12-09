@@ -3543,8 +3543,9 @@ scene is of a sleeper. Fetching at each arrow key: six sleepers fetched to pass 
 - **The licences go out with the site.** `/licences.txt` lists what the site is made with, the credit each
   thing is owed, and each licence in full. It is put together when the site is built: from every bundled
   package's own licence file, from the notices kept in `app/licences/` for what has no file of its own (the
-  glass kit, whose licence is not among its copied files, and three small libraries that the 3D library
-  carries), and from the credits, which a test holds to the assets ledger. A package without a licence file
+  glass kit, whose licence is not among its copied files, three small libraries that the 3D library carries,
+  and the Apache License, which the sleepers' heads are under), and from the credits, which a test holds to
+  the assets ledger. A package without a licence file
   stops the build. Settings and the first page each end with a link to it, beside "Report a problem" and the
   source.
 - **The sleepers as the site is sent them are in the repository** (`tools/assets/out/packed`, about 50 MB for

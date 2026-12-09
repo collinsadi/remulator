@@ -48,6 +48,15 @@ describe('the licences the site goes out with', () => {
       expect(text).toContain(words);
   });
 
+  it('give the Apache License from the copy the repository keeps, once, before what is under it', () => {
+    const kept = readFileSync(join(root, 'app/licences/apache-2.0.txt'), 'utf8').trim();
+    expect(kept.startsWith('Apache License')).toBe(true);
+    expect(kept.endsWith('END OF TERMS AND CONDITIONS')).toBe(true);
+    const at = text.indexOf(`\nApache License, Version 2.0\n${'-'.repeat(78)}\n\n${kept}\n`);
+    expect(at).toBeGreaterThan(0);
+    expect(text.indexOf('The sleepers’ heads')).toBeGreaterThan(at);
+  });
+
   it('say what was changed of what is under the Apache License, as that licence asks', () => {
     expect(text).toMatch(/Basis Universal’s transcoder[^]*Changed when the site is built/);
     expect(text).toMatch(/The sleepers’ heads[^]*Changed: the model is read by this project’s own code/);

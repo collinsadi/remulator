@@ -38,7 +38,10 @@ const KEPT: readonly { file: string; title: string; says?: string }[] = [
   { file: 'zstddec.txt', title: 'zstddec, as three carries it (examples/jsm/libs/zstddec.module.js)' }
 ];
 
-/** What is under the Apache License 2.0 and has no file of its own here: its text is the one given for the UI SDK. */
+/** The title the Apache License's own text is given under. */
+const APACHE_TEXT = 'Apache License, Version 2.0';
+
+/** What is under the Apache License 2.0 and has no file of its own here: its text is kept in `licences/`, and given once. */
 const APACHE: readonly Part[] = [
   {
     title: 'Basis Universal’s transcoder, as three carries it (examples/jsm/libs/basis)',
@@ -79,7 +82,8 @@ export function licenceTexts(root: string): string {
       title,
       text: `${readFileSync(join(kept, file), 'utf8').trim()}${says ? `\n\n${says}` : ''}`
     })),
-    ...APACHE.map(({ title, text }) => ({ title, text: `${text} The licence’s text is given above, under @ui-sdk/core.` })),
+    { title: APACHE_TEXT, text: readFileSync(join(kept, 'apache-2.0.txt'), 'utf8') },
+    ...APACHE.map(({ title, text }) => ({ title, text: `${text} The licence’s text is given above, under “${APACHE_TEXT}”.` })),
     { title: 'Remulator', text: readFileSync(join(root, 'LICENSE'), 'utf8') }
   ];
   const credits = CREDITS.map(({ what, licence, credit }) => `  - ${what}. ${licence}. ${credit.replace(/\.$/, '')}.`);
