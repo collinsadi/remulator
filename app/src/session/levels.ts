@@ -12,8 +12,6 @@ export const LEVELS: readonly Level[] = ['beginner', 'expert'];
 
 /** What is shown first, thing by thing, at each level. */
 export const FIRST = {
-  /** A first visit goes through its three steps (who sleeps, the band, the fitting room), or opens on the night at once. */
-  steps: { beginner: true, expert: false },
   /** The first night is guided, and a guide is offered when a night of a new kind is made. */
   guide: { beginner: true, expert: false },
   /** A stage is named in plain words with its letter after, or by its letter alone. */

@@ -6,8 +6,10 @@ import { FIRST, LEVELS, first, forgetLevel, keptLevel, setLevel, type Level } fr
 describe('what each level is shown first', () => {
   it('is said for both levels, of every thing in the table', () => {
     for (const [what, shown] of Object.entries(FIRST)) expect(Object.keys(shown).sort(), what).toEqual([...LEVELS].sort());
-    expect(first('beginner', 'steps')).toBe(true);
-    expect(first('expert', 'steps')).toBe(false);
+    // The steps of a first visit are the same at either level: the night that follows them is guided for a beginner only.
+    expect(first('beginner', 'guide')).toBe(true);
+    expect(first('expert', 'guide')).toBe(false);
+    expect('steps' in FIRST).toBe(false);
   });
 
   it('locks nothing: whatever a beginner is shown first, an expert is shown too', () => {

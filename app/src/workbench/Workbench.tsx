@@ -60,7 +60,7 @@ import {
 } from '@/lib/visited';
 import { createRoomSound, type RoomSound } from '@/sound/room';
 import { createClock } from '@/session/clock';
-import { first as shownFirst, keptLevel, setLevel, useFirst, type Level } from '@/session/levels';
+import { keptLevel, setLevel, useFirst, type Level } from '@/session/levels';
 import { linkOf, openLink } from '@/session/link';
 import { SPEEDS } from '@/session/clock';
 import { besideOf, type BesideId } from '@/session/beside';
@@ -147,9 +147,10 @@ const REFERENCE_CHANNELS = ['F4-M1', 'C4-M1', 'O2-M1', 'E1-M2', 'E2-M2', 'Chin']
 const ALL_TOOLS = 4;
 
 /**
- * Where a visit is. A first one is asked one question: how much to show at first. A beginner's
- * then goes through three steps: a sleeper, a band on their head (and the fitting room, where they
- * sit awake with it on), and good night. After that, and for an expert at once, it is the night.
+ * Where a visit is. A first one is asked one question: how much to show at first. Then, at
+ * either level, it goes through three steps: a sleeper, a band on their head (and the fitting
+ * room, where they sit awake with it on), and good night. After that it is the night, which is
+ * guided for a beginner and at rest for an expert.
  */
 type Phase = 'level' | 'sleeper' | 'band' | 'fitting' | 'night';
 /** How fast a first night starts running, in seconds of the night for each second. */
@@ -186,32 +187,21 @@ export default function Workbench() {
     const level = keptLevel();
     if (level === null) return 'level';
     if (opened || linked || hasVisited()) return 'night';
-    if (shownFirst(level, 'steps')) return 'sleeper';
-    // The three steps are a beginner's: whoever reads sleep recordings is shown the workbench at once.
-    markVisited();
-    return 'night';
+    // Whoever comes for the first time goes through the steps, at either level.
+    return 'sleeper';
   });
   const guideFirst = useFirst('guide');
-  // The level is set, here as in Settings: it is not asked for a second time. Whoever says, part of the way through
-  // the steps, that they read sleep recordings is shown the workbench too; one who already sits in the fitting room
-  // stays there until they say good night.
-  const changeLevel = (level: Level): void => {
-    setLevel(level);
-    if (shownFirst(level, 'steps') || (phase !== 'sleeper' && phase !== 'band')) return;
-    markVisited();
-    setPhase('night');
-  };
+  // The level is set, here as in Settings: it is not asked for a second time. It says what is shown first, and
+  // nothing of where a first visit is: the steps are the same at either level.
+  const changeLevel = (level: Level): void => setLevel(level);
   // Whether anyone has been chosen to sleep yet: until then there is no head to fit, to look through or into.
   const chosen = phase !== 'level' && phase !== 'sleeper';
-  // The one question of a first visit is answered. Whoever was here before goes on to their night; a beginner to
-  // the first step; an expert to the night at once, with nothing to step through.
+  // The one question of a first visit is answered. Whoever was here before goes on to their night; anyone else to
+  // the first step, at either level: who sleeps tonight.
   const answer = (level: Level): void => {
     if (hasVisited()) keepSingleKeysAsTheyWere();
     setLevel(level);
-    if (opened || linked || hasVisited()) return setPhase('night');
-    if (shownFirst(level, 'steps')) return setPhase('sleeper');
-    markVisited();
-    setPhase('night');
+    setPhase(opened || linked || hasVisited() ? 'night' : 'sleeper');
   };
   // What the top of the page has to say: that a link was copied, or that the one opened may not give the night it was made from.
   const [word, setWord] = useState<string | null>(() =>
