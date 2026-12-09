@@ -2,6 +2,8 @@
 import './structure.ts';
 import './events.ts';
 import './acts.ts';
+import './breathing.ts';
+import './conditions.ts';
 import './spectra.ts';
 import './head.ts';
 import './contact.ts';
