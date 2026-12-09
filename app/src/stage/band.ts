@@ -26,11 +26,18 @@ export interface Seat {
 export interface WornBand {
   /** The strip round the head. */
   strip: Shape;
-  /** A tab for each electrode that lies below the strip: behind an ear. */
+  /** What reaches each electrode that is off the strip: a tab below it, behind an ear, or an arm up from it. */
   tabs: Shape[];
-  /** Where each electrode is, on the outside of the band over it, by the place it listens at. */
-  electrodes: (Seat & { place: string })[];
-  /** Where the box of the band's workings sits: on the middle of the strip, over the middle of the forehead. */
+  /** The strap over the top of the head, for a band that has one. */
+  straps: Shape[];
+  /** The patch of gel under the front of the band, for a band that listens through one. */
+  patch: Shape | null;
+  /**
+   * Where each electrode is, on the outside of the band over it, by the place it listens at, and
+   * how far that is off the skin under it, in metres.
+   */
+  electrodes: (Seat & { place: string; off: number })[];
+  /** Where the box of the band's workings sits: on the band's middle, where its make has it. */
   box: Seat;
   /** The least distance between the inside of the band and the skin under it, in metres. Never less than nothing. */
   clearance: number;
@@ -45,8 +52,8 @@ export interface WornBand {
 
 /** The band's measures, in metres but where said. */
 export const BAND = {
-  /** How wide the strip is at the middle of the forehead, and at the back of the head. */
-  wide: [0.026, 0.026] as const,
+  /** How wide the strip is at the middle of the forehead, over each ear, and at the back of the head. */
+  wide: [0.026, 0.026, 0.026] as const,
   /** How far above the line of its electrodes the middle of the strip is: they are in its lower part, and its lower edge is clear of the brows. */
   above: 0.0075,
   thick: 0.0032,
@@ -67,6 +74,89 @@ export const BAND = {
    */
   tab: { wide: 0.018, thick: 0.0024, along: 16, across: 5, beyond: 0.32, behind: 10, most: 0.016 }
 };
+
+/** How a band is made. What holds its electrodes to the head says most of it. Lengths in metres. */
+export interface Make {
+  /** How wide the strip is at the middle of the forehead, over each ear, and at the back of the head. */
+  wide: readonly [front: number, side: number, back: number];
+  thick: number;
+  /** How far above the line of its electrodes the middle of the strip is. */
+  above: number;
+  /** What reaches an electrode that is off the strip, a tab or an arm: how wide and how thick. */
+  reach: { wide: number; thick: number };
+  /** How much of the strip there is to every side of an electrode that lies on it: the strip is let out to that, where the electrode is not well inside it. */
+  covers: number;
+  /** Where the box of its workings is: over the middle of the forehead, at the back of the head, or on top of it. */
+  box: 'front' | 'back' | 'top';
+  /** A strap over the top of the head, from over one ear to over the other: how wide and how thick. None, for most. */
+  over: { wide: number; thick: number } | null;
+  /** A patch of gel under the front of the band: how far it shows beyond the band's edges, and how thick it is. */
+  patch: { shows: number; thick: number } | null;
+}
+
+/** The kinds of electrode a band holds to a head. A laboratory's cups are glued on, and are no band. */
+export type Holding = 'dry-fabric' | 'hydrogel' | 'dry-pins' | 'saline-felt';
+
+/**
+ * A band for each kind of electrode. Each is an original design, of no maker's.
+ *
+ * Fabric electrodes are sewn into a soft knitted strip. A patch of gel sticks by itself, and needs
+ * only a slim strap to keep its wires still: the band is broad over the patch and narrow round the
+ * rest of the head. Dry pins have to be pushed through hair, front and back: the band is padded,
+ * broad where its pins are, and held down by a strap over the top, where the box of its workings
+ * sits clear of a pillow. Wet felts are held each in its own holder, on a stiff hoop with an arm to
+ * every place off it; the box is at the back.
+ */
+export const MAKES: Readonly<Record<Holding, Make>> = {
+  'dry-fabric': {
+    wide: BAND.wide,
+    thick: BAND.thick,
+    above: BAND.above,
+    reach: { wide: BAND.tab.wide, thick: BAND.tab.thick },
+    covers: 0.0056,
+    box: 'front',
+    over: null,
+    patch: null
+  },
+  hydrogel: {
+    wide: [0.028, 0.014, 0.014],
+    thick: 0.003,
+    above: 0.0095,
+    reach: { wide: 0.014, thick: 0.0024 },
+    covers: 0.0056,
+    box: 'front',
+    over: null,
+    patch: { shows: 0.002, thick: 0.0009 }
+  },
+  'dry-pins': {
+    wide: [0.03, 0.018, 0.03],
+    thick: 0.005,
+    above: 0.0095,
+    reach: { wide: 0.016, thick: 0.003 },
+    covers: 0.0066,
+    box: 'top',
+    over: { wide: 0.016, thick: 0.003 },
+    patch: null
+  },
+  'saline-felt': {
+    wide: [0.012, 0.012, 0.012],
+    thick: 0.004,
+    above: 0,
+    reach: { wide: 0.007, thick: 0.003 },
+    covers: 0.006,
+    box: 'back',
+    over: null,
+    patch: null
+  }
+};
+/** How sharply a strip that is broader at the front or the back comes to its width there: the higher, the shorter the broad part. */
+const WIDENS = 1.5;
+/** A strip is let out to an electrode over so many degrees round the head to either side of it. */
+const COVERS = { round: 16 };
+/** The strap over the top of the head leaves the strip so far round from over an ear, in radians: inside the strip's own width. */
+const STRAP_FROM = 0.09;
+/** A patch of gel reaches so many degrees round the head past the outermost electrode on it, and lies so far off the skin. */
+const PATCH = { past: 9, least: 20, front: 75, lift: 0.0002 };
 
 const unit = ([x, y, z]: Vec3): Vec3 => {
   const long = Math.hypot(x, y, z) || 1;
@@ -138,6 +228,8 @@ export interface BandOn {
   electrodes: readonly Electrode[];
   /** How deep the hair is, in metres, at a place on the skin's square of texture. */
   hair(uv: readonly [number, number]): number;
+  /** How the band is made: as a knitted strip, where it is not said. */
+  make?: Make;
 }
 
 /** A strip from rings of points: each ring goes round the strip's section, and the rings follow one another along it. */
@@ -216,7 +308,7 @@ const full = (across: number): number => 0.5 + 0.5 * Math.sin(Math.PI * across) 
  * band that is drawn tight lies flat, and the sites of a head do not, so it lies in the flat
  * that is nearest to them all. And where the head is hollow under it, it goes straight across.
  */
-export function bandOn({ head, place, landed, electrodes, hair }: BandOn): WornBand {
+export function bandOn({ head, place, landed, electrodes, hair, make = MAKES['dry-fabric'] }: BandOn): WornBand {
   const { round: steps, across } = BAND;
   const turn = (2 * Math.PI) / steps;
   // The ring of sites round the head, as the fit carries it: the way to each place on it, and the point of the skin there.
@@ -231,7 +323,7 @@ export function bandOn({ head, place, landed, electrodes, hair }: BandOn): WornB
   ring.forEach((point, step) => (wound = plus(wound, cross(minus(point, among), minus(ring[(step + 1) % steps]!, among)))));
   const normal = unit(wound);
   // The strip's middle is a little above the ring its electrodes are on.
-  const height = dot(among, normal) + BAND.above;
+  const height = dot(among, normal) + make.above;
   // The middle of the strip: where the skin meets that flat, as far round the head as each place of the ring.
   const ways = ring.map((point) => {
     let way = unit(point);
@@ -258,12 +350,42 @@ export function bandOn({ head, place, landed, electrodes, hair }: BandOn): WornB
     );
     return { middle, along, out, up: cross(out, along) };
   });
+  // As wide as it is over the ears, and as wide as its make has it toward the front and toward the back.
   const wideAt = (step: number): number => {
-    const front = 0.5 + 0.5 * Math.cos(step * turn);
-    return BAND.wide[1] + (BAND.wide[0] - BAND.wide[1]) * front * front;
+    const front = Math.cos(step * turn);
+    const [there, share] = front >= 0 ? [make.wide[0], front] : [make.wide[2], -front];
+    return make.wide[1] + (there - make.wide[1]) * share ** WIDENS;
   };
+  // How far a way out of the head is above the strip's middle, where the strip passes it: up the strip from its middle line.
+  const aboveMiddle = (way: Vec3, step: number): number =>
+    dot(minus(plus([0, 0, 0], way, long(frames[step]!.middle)), frames[step]!.middle), frames[step]!.up);
+  // The strip from its lower edge to its upper, at each place round the head, measured up from its middle
+  // line. Its lower edge is level all the way round: where it is narrower it is so from above. And it covers
+  // every electrode that lies on it: the ring of a head's sites is not flat, and where a site is below the
+  // strip, or above it, the strip is let out to it there.
+  const lowest = -Math.max(...make.wide) / 2;
+  const spans = frames.map((_, step): [low: number, high: number] => [lowest, lowest + wideAt(step)]);
+  for (const electrode of electrodes) {
+    const designed = unit(electrode.designed);
+    if (Math.abs(designed[1]) >= 0.05) continue;
+    const way = unit(place(electrode.at));
+    const round = Math.atan2(designed[0], designed[2]) / turn;
+    const wrapped = (step: number): number => ((step % steps) + steps) % steps;
+    const off = aboveMiddle(way, wrapped(Math.round(round)));
+    const reach = COVERS.round / (360 / steps);
+    for (let by = -Math.ceil(reach); by <= Math.ceil(reach); by += 1) {
+      const near = Math.max(0, 1 - Math.abs(Math.round(round) + by - round) / reach);
+      const share = near * near * (3 - 2 * near);
+      const span = spans[wrapped(Math.round(round) + by)]!;
+      span[0] = Math.min(span[0], span[0] + (off - make.covers - span[0]) * share);
+      span[1] = Math.max(span[1], span[1] + (off + make.covers - span[1]) * share);
+    }
+  }
   const toward: Vec3[][] = frames.map(({ middle, up }, step) =>
-    Array.from({ length: across }, (_, at) => unit(plus(middle, up, (at / (across - 1) - 0.5) * wideAt(step))))
+    Array.from({ length: across }, (_, at) => {
+      const [low, high] = spans[step]!;
+      return unit(plus(middle, up, low + (at / (across - 1)) * (high - low)));
+    })
   );
   const skin = toward.map((row) => row.map((way) => head.outer(way)));
   const floor = toward.map((row, step) => row.map((way, at) => covered(way, skin[step]![at]!)));
@@ -273,7 +395,7 @@ export function bandOn({ head, place, landed, electrodes, hair }: BandOn): WornB
 
   // The strip's section at each place: its outer face from one edge to the other, and its inner face back again.
   const rings = toward.map((row, step) => {
-    const outer = row.map((way, at) => plus([0, 0, 0], way, lies[step]![at]! + BAND.thick * full(at / (across - 1))));
+    const outer = row.map((way, at) => plus([0, 0, 0], way, lies[step]![at]! + make.thick * full(at / (across - 1))));
     const inner = row.map((way, at) => plus([0, 0, 0], way, lies[step]![at]!)).reverse();
     return [...outer, ...inner];
   });
@@ -284,17 +406,18 @@ export function bandOn({ head, place, landed, electrodes, hair }: BandOn): WornB
    * `share` how far round the head it is from the middle of the forehead toward the left ear, in
    * turns of the whole.
    */
-  const onStrip = (way: Vec3, share: number): Seat => {
+  const onStrip = (way: Vec3, share: number): Seat & { off: number } => {
     const at = (((share % 1) + 1) % 1) * steps;
     const [step, by] = [Math.floor(at) % steps, at - Math.floor(at)];
     const next = (step + 1) % steps;
     // How far up the strip the place is, from its lower edge (0) to its upper (1): an electrode need not be on its middle.
-    const off = dot(minus(plus([0, 0, 0], way, long(frames[step]!.middle)), frames[step]!.middle), frames[step]!.up);
-    const up = Math.min(1, Math.max(0, off / wideAt(step) + 0.5)) * (across - 1);
+    const [lower, upper] = spans[step]!;
+    const up = Math.min(1, Math.max(0, (aboveMiddle(way, step) - lower) / (upper - lower))) * (across - 1);
     const [low, part] = [Math.min(across - 2, Math.floor(up)), up - Math.min(across - 2, Math.floor(up))];
     const lie = (which: number): number => lies[which]![low]! + (lies[which]![low + 1]! - lies[which]![low]!) * part;
-    const far = lie(step) + (lie(next) - lie(step)) * by + BAND.thick * full(up / (across - 1));
+    const far = lie(step) + (lie(next) - lie(step)) * by + make.thick * full(up / (across - 1));
     return {
+      off: far - head.inner(way),
       at: plus(head.centre, way, far),
       out: unit(plus(frames[step]!.out, minus(frames[next]!.out, frames[step]!.out), by)),
       along: unit(plus(frames[step]!.along, minus(frames[next]!.along, frames[step]!.along), by))
@@ -302,7 +425,7 @@ export function bandOn({ head, place, landed, electrodes, hair }: BandOn): WornB
   };
 
   const tabs: Shape[] = [];
-  const seats: (Seat & { place: string })[] = [];
+  const seats: (Seat & { place: string; off: number })[] = [];
   for (const electrode of electrodes) {
     const designed = unit(electrode.designed);
     const round = Math.atan2(designed[0], designed[2]) / (2 * Math.PI);
@@ -314,7 +437,8 @@ export function bandOn({ head, place, landed, electrodes, hair }: BandOn): WornB
     // One off the ring is at the end of a tab that lies on the head itself. Below the ring the tab
     // hangs from the strip, behind an ear and not on it. Above the ring it goes up from the strip,
     // straight toward its electrode: a device that listens over the top of the head has an arm to each place.
-    const { along: count, across: places, beyond, wide, thick, behind } = BAND.tab;
+    const { along: count, across: places, beyond, behind } = BAND.tab;
+    const { wide, thick } = make.reach;
     const from = Math.atan2(designed[0], designed[2]) + (designed[1] < 0 ? (Math.sign(designed[0]) * behind * Math.PI) / 180 : 0);
     const top: Vec3 = [Math.sin(from), 0, Math.cos(from)];
     const reach = angle(top, designed);
@@ -355,14 +479,88 @@ export function bandOn({ head, place, landed, electrodes, hair }: BandOn): WornB
     const way = unit(place(electrode.at));
     seats.push({
       place: electrode.place,
+      off: tabLies[end]![(places - 1) / 2]! + thick - head.inner(way),
       at: plus(head.centre, way, tabLies[end]![(places - 1) / 2]! + thick),
       out: way,
       along: lines[end]!
     });
   }
 
-  const box = onStrip(ways[0]!, 0);
+  // A strip that lies on the head itself, over whatever hair is there, as a tab does: along the ways of its middle line.
+  const lyingAlong = (middle: Vec3[], wide: (share: number) => number, thick: number, lift: number, deepest: number) => {
+    const count = middle.length - 1;
+    const { across: places } = BAND.tab;
+    const rests = (way: Vec3): number => head.inner(way) + Math.min(hair(head.uvAt(way)), deepest) + lift;
+    const points = middle.map((way) => plus([0, 0, 0], way, rests(way)));
+    const lines = points.map((_, at) => unit(minus(points[Math.min(count, at + 1)]!, points[Math.max(0, at - 1)]!)));
+    const toward = points.map((point, at) => {
+      const aside = unit(cross(middle[at]!, lines[at]!));
+      return Array.from({ length: places }, (_, which) => unit(plus(point, aside, (which / (places - 1) - 0.5) * wide(at / count))));
+    });
+    const lies = drawnTight(
+      toward.map((row) => row.map(rests)),
+      false,
+      1
+    );
+    toward.forEach((row, at) => row.forEach((way, which) => (clearance = Math.min(clearance, lies[at]![which]! - head.inner(way)))));
+    const rings = toward.map((row, at) => {
+      const outer = row.map((way, which) => plus([0, 0, 0], way, lies[at]![which]! + thick * full(which / (places - 1))));
+      const inner = row.map((way, which) => plus([0, 0, 0], way, lies[at]![which]!)).reverse();
+      return [...outer, ...inner];
+    });
+    return { shape: skinned(rings, false, head.centre), lies, lines, places };
+  };
+
+  // The strap over the top of the head: from the strip over one ear, over the top, to the strip over the other.
+  const straps: Shape[] = [];
+  let top: Seat | null = null;
+  if (make.over) {
+    const count = 48;
+    const middle: Vec3[] = [];
+    for (let at = 0; at <= count; at += 1) {
+      const turned = STRAP_FROM + (at / count) * (Math.PI - 2 * STRAP_FROM);
+      middle.push(unit(place(landed([Math.cos(turned), Math.sin(turned), 0]))));
+    }
+    const { wide, thick } = make.over;
+    const strap = lyingAlong(middle, () => wide, thick, BAND.lift, BAND.tab.most);
+    straps.push(strap.shape);
+    const way = middle[count / 2]!;
+    top = { at: plus(head.centre, way, strap.lies[count / 2]![(strap.places - 1) / 2]! + thick), out: way, along: strap.lines[count / 2]! };
+  }
+
+  // The patch of gel: under the front of the strip, from the outermost electrode there on one side to that on the other.
+  let patch: Shape | null = null;
+  if (make.patch) {
+    const front = electrodes
+      .map(({ designed }) => unit(designed))
+      .filter((way) => Math.abs(way[1]) < 0.05)
+      .map((way) => Math.abs(Math.atan2(way[0], way[2]) * (180 / Math.PI)))
+      .filter((round) => round < PATCH.front);
+    const reach = Math.max(PATCH.least, ...front.map((round) => round + PATCH.past));
+    const most = Math.floor(reach / (360 / steps));
+    const { shows, thick } = make.patch;
+    const rings: Vec3[][] = [];
+    for (let at = -most; at <= most; at += 1) {
+      const step = (at + steps) % steps;
+      const { middle, up } = frames[step]!;
+      // Rounded off at each end.
+      const past = Math.abs(at) / most;
+      const [low, high] = spans[step]!;
+      const [mid, half] = [(low + high) / 2, ((high - low) / 2 + shows) * Math.sqrt(Math.max(0.05, 1 - past ** 6))];
+      const row = Array.from({ length: across }, (_, which) => unit(plus(middle, up, mid + (which / (across - 1) - 0.5) * 2 * half)));
+      const outer = row.map((way) => plus([0, 0, 0], way, head.outer(way) + PATCH.lift + thick));
+      const inner = row.map((way) => plus([0, 0, 0], way, head.outer(way) + PATCH.lift)).reverse();
+      clearance = Math.min(clearance, PATCH.lift);
+      rings.push([...outer, ...inner]);
+    }
+    patch = skinned(rings, false, head.centre);
+  }
+
+  const box = make.box === 'top' && top ? top : make.box === 'back' ? onStrip(ways[steps / 2]!, 0.5) : onStrip(ways[0]!, 0);
   // How much of its depth the hair under the strip keeps: what a band leaves any hair, or less where the hair is deeper than a band lies on.
   const keeps = deepest > 0 ? Math.min(BAND.pressed, BAND.most / deepest) : BAND.pressed;
-  return { strip, tabs, electrodes: seats, box, clearance, under: { normal, height, half: BAND.wide[0] / 2, keeps } };
+  // Hair is under the strip over the ears and at the back: it is pressed as far up and down as the strip is wide there,
+  // from the strip's lower edge up.
+  const half = Math.max(make.wide[1], make.wide[2]) / 2;
+  return { strip, tabs, straps, patch, electrodes: seats, box, clearance, under: { normal, height: height + lowest + half, half, keeps } };
 }

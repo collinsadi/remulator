@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { AS_DESIGNED, deviceById, landing, landings, scalpRadiusOf, siteDirections } from '@remulator/engine';
 import type { FitState } from '@remulator/engine';
-import { BAND, bandOn, placer } from '../src/stage/band.ts';
+import { BAND, MAKES, bandOn, placer } from '../src/stage/band.ts';
+import type { Holding, Shape } from '../src/stage/band.ts';
 import { headMap } from '../src/stage/headmap.ts';
 import type { Vec3 } from '../src/stage/headmap.ts';
 
@@ -290,5 +291,142 @@ describe('a band on a head', () => {
     }
     expect(nearest).toBeGreaterThan(0.004);
     expect(over.clearance).toBeGreaterThanOrEqual(BAND.lift - 1e-9);
+  });
+});
+
+describe('a band for each kind of electrode', () => {
+  const KINDS: readonly (readonly [Holding, string])[] = [
+    ['dry-fabric', 'forehead-4'],
+    ['hydrogel', 'frontal-2'],
+    ['dry-pins', 'dry-headband'],
+    ['saline-felt', 'saline-14']
+  ];
+  const laid = (kind: Holding, id: string, hair: (uv: readonly [number, number]) => number = () => 0) =>
+    bandOn({
+      head,
+      place,
+      landed: (way) => landing(way, AS_DESIGNED, RADIUS),
+      electrodes: landings(deviceById(id), AS_DESIGNED, RADIUS),
+      hair,
+      make: MAKES[kind]
+    });
+  /** Every point of a shape, from the middle of the head. */
+  const pointsOf = (shape: Shape): Vec3[] => {
+    const points: Vec3[] = [];
+    for (let at = 0; at < shape.positions.length; at += 3)
+      points.push([shape.positions[at]! - CENTRE[0], shape.positions[at + 1]! - CENTRE[1], shape.positions[at + 2]! - CENTRE[2]]);
+    return points;
+  };
+  /** From how low to how high the strip reaches, among its points that are so near a way round the head, in radians. */
+  const reachAt = (strip: Shape, round: number): [low: number, high: number] => {
+    const near = pointsOf(strip).filter(
+      ([x, , z]) => Math.abs(Math.atan2(Math.sin(Math.atan2(x, z) - round), Math.cos(Math.atan2(x, z) - round))) < 0.04
+    );
+    return [Math.min(...near.map((point) => point[1])), Math.max(...near.map((point) => point[1]))];
+  };
+
+  it("is of the engine's own kinds of electrode, but for the cups a laboratory glues on", () => {
+    const kinds = new Set(['forehead-4', 'frontal-2', 'dry-headband', 'saline-14', 'paired-band'].map((id) => deviceById(id).electrode));
+    expect([...kinds].sort()).toEqual(Object.keys(MAKES).sort());
+  });
+
+  for (const [kind, id] of KINDS) {
+    it(`${kind}: lies outside the skin, over hair and without it, with a seat for every electrode`, () => {
+      const all = landings(deviceById(id), AS_DESIGNED, RADIUS);
+      for (const hair of [() => 0, () => 0.006]) {
+        const band = laid(kind, id, hair);
+        expect(band.clearance).toBeGreaterThan(0);
+        expect(band.electrodes.map((seat) => seat.place).sort()).toEqual(all.map((electrode) => electrode.place).sort());
+        for (const shape of [band.strip, ...band.tabs, ...band.straps, ...(band.patch ? [band.patch] : [])])
+          for (const point of pointsOf(shape)) expect(long(point)).toBeGreaterThan(skinAlong(unit(point)));
+        // Each seat is off the skin under it by what lies between: the band, and the hair it lies on.
+        for (const seat of band.electrodes) {
+          expect(seat.off).toBeGreaterThan(MAKES[kind].reach.thick * 0.9);
+          expect(seat.off).toBeLessThan(0.02);
+        }
+      }
+    });
+
+    it(`${kind}: the strip is let out to every electrode that lies on it`, () => {
+      const band = laid(kind, id);
+      for (const electrode of landings(deviceById(id), AS_DESIGNED, RADIUS)) {
+        const designed = unit(electrode.designed);
+        if (Math.abs(designed[1]) >= 0.05) continue;
+        const seat = band.electrodes.find((one) => one.place === electrode.place)!;
+        const [low, high] = reachAt(band.strip, Math.atan2(seat.at[0] - CENTRE[0], seat.at[2] - CENTRE[2]));
+        // There is band below the electrode and above it: all but a millimetre of what the make asks for.
+        expect(seat.at[1] - CENTRE[1] - low).toBeGreaterThan(MAKES[kind].covers - 0.0015);
+        expect(high - (seat.at[1] - CENTRE[1])).toBeGreaterThan(MAKES[kind].covers - 0.0015);
+      }
+    });
+  }
+
+  it('has its lower edge level all the way round, however much narrower it is over the ears', () => {
+    for (const [kind] of KINDS) {
+      // With no electrode to be let out to, the strip is its make's own shape.
+      const band = bandOn({ head, place, landed: (way) => way, electrodes: [], hair: () => 0, make: MAKES[kind] });
+      const lows = [0, Math.PI / 2, Math.PI, -Math.PI / 2].map((round) => reachAt(band.strip, round)[0]);
+      expect(Math.max(...lows) - Math.min(...lows)).toBeLessThan(0.002);
+      const [front, side, back] = [0, Math.PI / 2, Math.PI].map((round) => reachAt(band.strip, round)).map(([low, high]) => high - low);
+      for (const [measured, made] of [
+        [front, MAKES[kind].wide[0]],
+        [side, MAKES[kind].wide[1]],
+        [back, MAKES[kind].wide[2]]
+      ] as const)
+        expect(Math.abs(measured! - made)).toBeLessThan(0.003);
+    }
+  });
+
+  it('presses the hair under it where it lies over the ears and at the back', () => {
+    for (const [kind] of KINDS) {
+      const band = bandOn({ head, place, landed: (way) => way, electrodes: [], hair: () => 0, make: MAKES[kind] });
+      const [low, high] = reachAt(band.strip, Math.PI);
+      // The flat it presses about is the middle of the strip at the back, and it presses as far as the strip is wide there.
+      expect(Math.abs(band.under.height - (low + high) / 2)).toBeLessThan(0.003);
+      expect(band.under.half).toBeCloseTo(Math.max(MAKES[kind].wide[1], MAKES[kind].wide[2]) / 2, 6);
+    }
+  });
+
+  it('for a patch of gel: is broad over the patch and slim round the rest, and the patch shows beyond its edges', () => {
+    const band = laid('hydrogel', 'frontal-2');
+    expect(band.patch).not.toBeNull();
+    expect(band.straps).toHaveLength(0);
+    const [stripLow, stripHigh] = reachAt(band.strip, 0);
+    const [patchLow, patchHigh] = reachAt(band.patch!, 0);
+    expect(stripLow - patchLow).toBeGreaterThan(0.001);
+    expect(patchHigh - stripHigh).toBeGreaterThan(0.001);
+    // It reaches past the outermost electrode at the front, and not round to the ears.
+    const rounds = pointsOf(band.patch!).map(([x, , z]) => Math.abs(Math.atan2(x, z)));
+    expect(Math.max(...rounds)).toBeGreaterThan((54 * Math.PI) / 180);
+    expect(Math.max(...rounds)).toBeLessThan((80 * Math.PI) / 180);
+    // It lies on the skin, thinner than the band.
+    for (const point of pointsOf(band.patch!)) expect(long(point) - skinAlong(unit(point))).toBeLessThan(0.002);
+    // The box of its workings is over the forehead.
+    expect(band.box.at[2]).toBeGreaterThan(CENTRE[2] + 0.09);
+  });
+
+  it('for dry pins: has a strap over the top of the head, from over one ear to over the other, with the box on it', () => {
+    const band = laid('dry-pins', 'dry-headband');
+    expect(band.patch).toBeNull();
+    expect(band.straps).toHaveLength(1);
+    const strap = pointsOf(band.straps[0]!);
+    expect(Math.max(...strap.map((point) => point[1]))).toBeGreaterThan(HALF[1]);
+    expect(Math.max(...strap.map((point) => point[0]))).toBeGreaterThan(HALF[0] * 0.9);
+    expect(Math.min(...strap.map((point) => point[0]))).toBeLessThan(-HALF[0] * 0.9);
+    // It goes straight over: from side to side, and neither forward nor back.
+    for (const point of strap) expect(Math.abs(point[2])).toBeLessThan(0.02);
+    // The box is on top, in the middle.
+    expect(band.box.at[1] - CENTRE[1]).toBeGreaterThan(HALF[1]);
+    expect(Math.abs(band.box.at[0] - CENTRE[0])).toBeLessThan(0.004);
+  });
+
+  it('for wet felts: is a hoop with an arm to every place off it, and the box at the back', () => {
+    const band = laid('saline-felt', 'saline-14');
+    expect(band.patch).toBeNull();
+    expect(band.straps).toHaveLength(0);
+    const all = landings(deviceById('saline-14'), AS_DESIGNED, RADIUS);
+    expect(band.tabs).toHaveLength(all.filter((electrode) => Math.abs(unit(electrode.designed)[1]) >= 0.05).length);
+    expect(band.box.at[2]).toBeLessThan(CENTRE[2] - 0.09);
+    expect(Math.abs(band.box.at[0] - CENTRE[0])).toBeLessThan(0.004);
   });
 });
