@@ -15,6 +15,7 @@ import { clockHours, secondsBetween } from '../core/time.ts';
 import type { Tuned } from '../model/causes.ts';
 import { pressureAtBedtime } from '../model/sleeper.ts';
 import * as bodily from '../params/acts.ts';
+import * as breathing from '../params/breathing.ts';
 import * as registered from '../params/structure.ts';
 import type { NightConfig, UserEvent } from '../types.ts';
 import { addEvent, createTable, keepUpTo, type EventTable } from './table.ts';
@@ -26,9 +27,17 @@ export const REM = 2;
 
 /** Body positions, by number. */
 export const POSITIONS = ['back', 'left', 'right', 'front', 'upright'] as const;
+const BACK = 0;
 
 /** Why an arousal happened. */
-export const CAUSE = { chance: 0, remEnd: 1, sound: 2, forced: 3, movement: 4, grinding: 5, talking: 6 } as const;
+export const CAUSE = { chance: 0, remEnd: 1, sound: 2, forced: 3, movement: 4, grinding: 5, talking: 6, breathing: 7 } as const;
+
+/**
+ * The kinds of breathing event, by number. In an apnea no air moves: with the throat closed and
+ * the chest still trying (obstructive), with no effort at all (central), or the one and then the
+ * other (mixed). In a hypopnea too little moves: the throat is narrowed, or the effort wanes.
+ */
+export const APNEA = { obstructive: 0, central: 1, mixed: 2, hypopnea: 3, centralHypopnea: 4 } as const;
 
 /** What a sleeper's body does in sleep, by number: a limb moves, the jaw grinds, the sleeper talks. */
 export const ACT = { kick: 0, grind: 1, talk: 2 } as const;
@@ -99,6 +108,14 @@ export interface DriverRun {
    * says that an arousal came with it.
    */
   acts: EventTable<'start' | 'duration' | 'kind' | 'strength' | 'side' | 'aroused'>;
+  /**
+   * Breathing that stopped or grew shallow: `kind` is one of APNEA, `flow` how much of the usual
+   * flow of air was left (nothing, in an apnea), and `aroused` says how it ended: with no arousal
+   * (0), with an arousal of its own as its time was up (1), or cut short by an arousal or an
+   * awakening that came from elsewhere (2). How long one is to last is settled when it begins
+   * (`planned`), and `duration` is how long it did last.
+   */
+  apneas: EventTable<'start' | 'duration' | 'planned' | 'kind' | 'flow' | 'aroused'>;
   /** What the sleeper was asked to do while awake: `start` is when, `kind` one of ASKED. */
   asked: EventTable<'start' | 'kind'>;
   /** True if the sleeper stays awake throughout: the fitting room. */
@@ -133,7 +150,14 @@ const D = {
   actArouses: 21,
   actSeconds: 22,
   actSide: 23,
-  actStrength: 24
+  actStrength: 24,
+  apnea: 25,
+  apneaOffset: 26,
+  apneaSeconds: 27,
+  apneaShallow: 28,
+  apneaMixed: 29,
+  apneaFlow: 30,
+  apneaArouses: 31
 } as const;
 
 // The fields of the saved state.
@@ -165,7 +189,10 @@ const FIELDS = [
   'episode',
   'remRow',
   'skippedRem',
-  'lastSound'
+  'lastSound',
+  'apneaEnd',
+  'apneaRow',
+  'lastApneaEnd'
 ] as const;
 type Field = (typeof FIELDS)[number];
 type State = Record<Field, number>;
@@ -204,6 +231,9 @@ function saveState(st: State, out: Float64Array, at: number): void {
   out[at + 25] = st.remRow;
   out[at + 26] = st.skippedRem;
   out[at + 27] = st.lastSound;
+  out[at + 28] = st.apneaEnd;
+  out[at + 29] = st.apneaRow;
+  out[at + 30] = st.lastApneaEnd;
 }
 
 /** The body clock's push toward wake at a clock time: a skewed sine that peaks in the evening. With the clock as a night has it, or as it is registered. */
@@ -280,6 +310,7 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     of(registered.sound)
   ];
   const [acts, limb, grinding, talking] = [of(bodily.acts), of(bodily.limb), of(bodily.grinding), of(bodily.talking)];
+  const apnea = of(breathing.apnea);
   const seconds = secondsBetween(config.night.bedtime, config.night.alarm);
   // The night begins as its parameters are at lights-out.
   night.at(0);
@@ -306,6 +337,7 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     remPeriods: earlier ? keepUpTo(earlier.remPeriods, from) : createTable(['start', 'duration', 'index']),
     sounds: earlier ? keepUpTo(earlier.sounds, from) : createTable(['start', 'at', 'loudness', 'outcome'], 16),
     acts: earlier ? keepUpTo(earlier.acts, from) : createTable(['start', 'duration', 'kind', 'strength', 'side', 'aroused'], 64),
+    apneas: earlier ? keepUpTo(earlier.apneas, from) : createTable(['start', 'duration', 'planned', 'kind', 'flow', 'aroused'], 256),
     asked: createTable(['start', 'kind'], 16),
     awake: config.night.awake === true,
     checkpoints: new Float64Array(seconds * STATE_SIZE)
@@ -341,7 +373,10 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     episode: -1,
     remRow: -1,
     skippedRem: 0,
-    lastSound: -1e9
+    lastSound: -1e9,
+    apneaEnd: -1,
+    apneaRow: -1,
+    lastApneaEnd: -1e9
   };
 
   if (earlier) {
@@ -447,8 +482,41 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     st.position = to;
   }
 
+  /**
+   * A breathing event begins: of a throat that closes or narrows, or (`central`) of an effort that
+   * stops or wanes. `kind` says which it is, where one is asked for by hand.
+   */
+  function beginApnea(time: number, t: number, central: boolean, kind = -1): void {
+    const median = apnea.seconds * (st.hidden === REM ? apnea.remLonger : 1);
+    const length = clamp(lognormal(median, apnea.secondsSpread, t, D.apneaSeconds), apnea.shortest, apnea.longest);
+    let which = kind;
+    if (which < 0) {
+      const shallow = uniform(draws, t, D.apneaShallow) < apnea.hypopneas;
+      if (central) which = shallow ? APNEA.centralHypopnea : APNEA.central;
+      else if (shallow) which = APNEA.hypopnea;
+      else which = uniform(draws, t, D.apneaMixed) < apnea.mixed ? APNEA.mixed : APNEA.obstructive;
+    }
+    const [least, most] = apnea.hypopneaFlow;
+    const shallow = which === APNEA.hypopnea || which === APNEA.centralHypopnea;
+    const flow = shallow ? least + (most - least) * uniform(draws, t, D.apneaFlow) : 0;
+    st.apneaRow = addEvent(run.apneas, { start: time, duration: length, planned: length, kind: which, flow, aroused: 0 });
+    st.apneaEnd = time + length;
+  }
+
+  /** The breathing event that is under way ends: `aroused` says how, as the table has it. */
+  function endApnea(time: number, aroused: 0 | 1 | 2): void {
+    if (st.apneaRow < 0) return;
+    run.apneas.columns.duration[st.apneaRow] = time - run.apneas.columns.start[st.apneaRow]!;
+    run.apneas.columns.aroused[st.apneaRow] = aroused;
+    st.apneaRow = -1;
+    st.apneaEnd = -1;
+    st.lastApneaEnd = time;
+  }
+
   /** `still` says that the sleeper does not turn over with it by chance: whatever brings it says so itself. */
   function awaken(time: number, t: number, cause: number, arousalSeconds: number, still = false): void {
+    // Whoever wakes breathes again.
+    endApnea(time, 2);
     const late = exp(awakening.latePressure * Math.max(0, onset.referencePressure - st.s));
     addEvent(run.arousals, { start: time, duration: arousalSeconds, awakening: 1, cause, from: st.hidden });
     st.lastArousalEnd = time + arousalSeconds;
@@ -478,17 +546,20 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
   function arouse(time: number, t: number, cause: number, still = false): void {
     const length = clamp(lognormal(arousal.seconds, arousal.secondsSpread, t, D.arousalSeconds), arousal.shortest, arousal.longest);
     const late = exp(awakening.latePressure * Math.max(0, onset.referencePressure - st.s));
-    const chance = Math.min(0.95, sleeper.awakeningChance * late);
+    // The arousal that ends a breathing event is brief, and less often becomes an awakening.
+    const chance = Math.min(0.95, sleeper.awakeningChance * late) * (cause === CAUSE.breathing ? apnea.awakens : 1);
     if (cause === CAUSE.forced || uniform(draws, t, D.awakens) < chance) {
       awaken(time, t, cause, length, still);
       return;
     }
     addEvent(run.arousals, { start: time, duration: length, awakening: 0, cause, from: st.hidden });
+    // An arousal opens the throat: whatever stopped the breath is over.
+    endApnea(time, 2);
     st.arousedUntil = time + length;
     st.lastArousalEnd = time + length;
     if (st.hidden === NREM) {
       const [low, high] = arousal.knock;
-      st.depth *= 1 - (low + (high - low) * uniform(draws, t, D.knock));
+      st.depth *= 1 - (low + (high - low) * uniform(draws, t, D.knock)) * (cause === CAUSE.breathing ? apnea.lightens : 1);
     }
     if (!still) maybeMove(time, t, arousal.moves);
   }
@@ -555,20 +626,23 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
   // What the visitor has the sleeper's body do: a limb kicks, the jaw grinds, the sleeper talks, or
   // turns over. The body stirs before it is seen to: each is seen a moment after it is asked for,
   // and is made in the second in which it is seen. So nothing before the asking changes.
-  const TURN = -1;
+  const [TURN, STOP] = [-1, -2];
   const ASKED_OF_THE_BODY: Readonly<Record<string, number>> = {
     'leg-kick': ACT.kick,
     'teeth-grinding': ACT.grind,
     'sleep-talking': ACT.talk,
-    'roll-over': TURN
+    'roll-over': TURN,
+    apnea: STOP
   };
   const doings = events
     .filter((event) => ASKED_OF_THE_BODY[event.kind] !== undefined)
     .map((event) => {
       const made = Math.max(0, event.at);
       night.at(Math.floor(made));
-      const start = made + acts.lead;
-      return { kind: ASKED_OF_THE_BODY[event.kind]!, start, second: Math.floor(start) };
+      const kind = ASKED_OF_THE_BODY[event.kind]!;
+      // The breath stops at the asking: there is nothing of it to be seen a moment before.
+      const start = kind === STOP ? made : made + acts.lead;
+      return { kind, start, second: Math.floor(start) };
     })
     .sort((a, b) => a.start - b.start || a.kind - b.kind);
   let doing = 0;
@@ -583,6 +657,11 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
     if (one.kind === TURN) {
       if (asleep && !busy) arouse(time, t, CAUSE.movement, true);
       turn(time, t);
+      return;
+    }
+    if (one.kind === STOP) {
+      // The throat closes on a sleeper: on one whose breath has not already stopped, and whose throat nothing holds open.
+      if (asleep && st.apneaRow < 0 && apnea.heldOpen < 1) beginApnea(time, t, false, APNEA.obstructive);
       return;
     }
     const strength = exp(0.3 * normal(draws, t, D.actStrength));
@@ -742,11 +821,36 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
       if (uniform(draws, t, D.arousal) < hazard) arouse(t + 0.001 + 0.998 * uniform(draws, t, D.arousalOffset), t, CAUSE.chance);
     }
 
+    // Breathing that stops or grows shallow. An event under way ends when its time is up, with an arousal more often
+    // than not; and at once, with none, if the throat was closed and air under pressure now holds it open. One may
+    // begin in sleep, with some breathing since the last: likelier on the back, less likely in the deepest sleep,
+    // a closing throat likelier in REM and an effort that stops less likely there.
+    if (st.apneaRow >= 0) {
+      const which = run.apneas.columns.kind[st.apneaRow]!;
+      const closed = which !== APNEA.central && which !== APNEA.centralHypopnea;
+      if (closed && apnea.heldOpen >= 1) {
+        endApnea(t + 0.001, 0);
+      } else if (st.apneaEnd < t + 1) {
+        const time = clamp(st.apneaEnd, t + 0.001, t + 0.999);
+        const arouses = t >= st.lastArousalEnd && uniform(draws, t, D.apneaArouses) < apnea.arouses;
+        endApnea(time, arouses ? 1 : 0);
+        if (arouses) arouse(time, t, CAUSE.breathing, true);
+      }
+    } else if ((apnea.perHour > 0 || apnea.centralPerHour > 0) && t >= st.lastApneaEnd + apnea.gap && t >= st.lastArousalEnd) {
+      const lying = st.position === BACK ? apnea.onBack : 1;
+      const deep = st.hidden === REM ? 1 : 1 + (apnea.inDeep - 1) * smoothstep(0.45, 0.8, st.depth);
+      const closes = (apnea.perHour / 3600) * (1 - apnea.heldOpen) * (st.hidden === REM ? apnea.inRem : deep) * lying;
+      const stops = (apnea.centralPerHour / 3600) * (st.hidden === REM ? apnea.centralInRem : deep) * lying;
+      const drawn = uniform(draws, t, D.apnea);
+      if (drawn < closes + stops) beginApnea(t + 0.001 + 0.998 * uniform(draws, t, D.apneaOffset), t, drawn >= closes);
+    }
+
     for (; call < calls.length && calls[call]!.second === t; call += 1) hear(calls[call]!, t);
     for (; doing < doings.length && doings[doing]!.second === t; doing += 1) act(doings[doing]!, t);
   }
 
   // The night ends with whatever was under way still open: close it at the last second.
+  if (st.apneaRow >= 0) run.apneas.columns.duration[st.apneaRow] = seconds - run.apneas.columns.start[st.apneaRow]!;
   if (st.bout >= 0) run.wakeBouts.columns.duration[st.bout] = seconds - st.wakeStart;
   if (st.episode >= 0) run.nremEpisodes.columns.duration[st.episode] = seconds - st.episodeStart;
   if (st.remRow >= 0) run.remPeriods.columns.duration[st.remRow] = seconds - st.remStart;
