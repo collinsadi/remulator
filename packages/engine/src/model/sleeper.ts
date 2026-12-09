@@ -6,6 +6,7 @@
 
 import { exp } from '../core/maths.ts';
 import { normal, stream, STREAM, uniform } from '../core/rng.ts';
+import * as breathing from '../params/breathing.ts';
 import * as events from '../params/events.ts';
 import * as structure from '../params/structure.ts';
 import type { SleeperProfile } from '../types.ts';
@@ -48,6 +49,8 @@ export interface SleeperModel {
 
   /** Beats a minute to add to every heart rate for this sleeper. */
   heartOffset: number;
+  /** How many times faster than in a sleeper of ordinary build this sleeper's oxygen falls when no air moves. */
+  oxygenFall: number;
 }
 
 const clampAge = (age: number) => (age < 18 ? 18 : age > 85 ? 85 : age);
@@ -99,6 +102,7 @@ export function quirksOf(profile: SleeperProfile): Quirks {
 export function sleeperModel(profile: SleeperProfile, of: Of = asRegistered, quirks: Quirks = quirksOf(profile)): SleeperModel {
   const [alpha, heart, slowWave, spindle] = [of(events.alpha), of(events.heart), of(events.slowWave), of(events.spindle)];
   const [arousal, awakening, nrem] = [of(structure.arousal), of(structure.awakening), of(structure.nrem)];
+  const apnea = of(breathing.apnea);
   const decades = (clampAge(profile.age) - 25) / 10;
   const older = decades > 0 ? decades : 0;
   const female = profile.sex === 'female';
@@ -131,7 +135,8 @@ export function sleeperModel(profile: SleeperProfile, of: Of = asRegistered, qui
     alphaHz: alpha.hz + alpha.hzPerDecade * older + alpha.hzBetweenPeople * quirk(Q.alphaHz),
     alphaStrength,
 
-    heartOffset: (female ? heart.female : 0) + 4 * quirk(Q.heart)
+    heartOffset: (female ? heart.female : 0) + 4 * quirk(Q.heart),
+    oxygenFall: Math.max(0.5, 1 + (apnea.oxygenByBuild * (profile.bmi - 25)) / 10)
   };
 }
 

@@ -7,7 +7,7 @@ import { tunedFor, tuningOf } from '../model/causes.ts';
 import type { SleeperModel } from '../model/sleeper.ts';
 import * as structure from '../params/structure.ts';
 import type { NightConfig } from '../types.ts';
-import { buildBreaths, buildHeartbeats, type Breaths, type Heartbeats } from './body.ts';
+import { buildBreaths, buildHeartbeats, buildOxygen, type Breaths, type BreathingEvents, type Heartbeats } from './body.ts';
 import { HEARD, runDrivers, type DriverRun } from './drivers.ts';
 import { buildEyeEvents, type EyeMovements, type SawtoothWaves, type Twitches } from './eyes.ts';
 import { buildLabels, type Labels } from './labels.ts';
@@ -29,6 +29,10 @@ export interface Score {
   twitches: Twitches;
   breaths: Breaths;
   heartbeats: Heartbeats;
+  /** How far the oxygen read at a fingertip is under where it would be, in percent, at each second. */
+  oxygenDips: Float32Array;
+  /** Breathing that stopped or grew shallow, as a recording shows it. */
+  breathing: BreathingEvents;
   labels: Labels;
 }
 
@@ -70,6 +74,7 @@ export function buildScore(config: NightConfig, options: ScoreOptions = {}): Sco
   const eyeEvents = buildEyeEvents(seed, drivers, tracks, night);
   const breaths = buildBreaths(seed, drivers, night);
   const heartbeats = buildHeartbeats(seed, drivers, night, breaths);
+  const oxygen = buildOxygen(drivers, breaths, night);
   // The score keeps the sleeper's own numbers as they are at lights-out: what reads them later (the
   // scoring of epochs, the synthesizer) reads what does not change through a night.
   night.at(0);
@@ -90,6 +95,8 @@ export function buildScore(config: NightConfig, options: ScoreOptions = {}): Sco
     twitches: eyeEvents.twitches,
     breaths,
     heartbeats,
+    oxygenDips: oxygen.dips,
+    breathing: oxygen.events,
     labels
   };
 }
