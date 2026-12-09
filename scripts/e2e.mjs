@@ -2182,9 +2182,15 @@ try {
         const alone = [...body.querySelectorAll('button, [role="slider"], [role="switch"], input, select')].filter(
           (node) => shown(node) && node.type !== 'hidden' && !groups.some((group) => group.contains(node))
         );
-        return { spills: body.scrollHeight - body.clientHeight, things: groups.length + alone.length };
+        // Nothing of the sheet lies under its own edge: only the part under its head scrolls.
+        return {
+          spills: body.scrollHeight - body.clientHeight,
+          things: groups.length + alone.length,
+          under: element.scrollHeight - element.clientHeight
+        };
       });
       assert.ok(view.spills <= 0, `${name} scrolls by ${view.spills} px at 1280 × 720`);
+      assert.ok(view.under <= 0, `${view.under} px of ${name} lie under its own edge`);
       assert.ok(view.things <= 5, `${name} opens on ${view.things} things to set`);
       // The glass kit writes a label of its own beside a switch that is given none.
       assert.equal(await sheet.getByText('Notifications').count(), 0);

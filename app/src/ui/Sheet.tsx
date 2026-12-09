@@ -59,12 +59,14 @@ export function Sheet({ open, onClose, title, about, children }: SheetProps) {
             <Icon as={X} />
           </DialogClose>
         </header>
-        {/* Where there is more below than shows, the lower edge fades out, so that it is plain the sheet scrolls. */}
+        {/* Where there is more below than shows, the lower edge fades out, so that it is plain the sheet scrolls. What
+            is kept for a screen reader alone is placed by this part, and scrolls with it: placed by the sheet, it would
+            lie under the sheet's own edge, and the sheet could be scrolled to it with its head pushed out of sight. */}
         <div
           ref={body}
           onScroll={measure}
           data-more={more ? '' : undefined}
-          className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 data-[more]:[mask-image:linear-gradient(to_bottom,black_calc(100%-36px),transparent)]"
+          className="relative min-h-0 flex-1 overflow-y-auto px-5 pb-5 data-[more]:[mask-image:linear-gradient(to_bottom,black_calc(100%-36px),transparent)]"
         >
           {children}
         </div>
