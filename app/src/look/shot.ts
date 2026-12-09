@@ -52,6 +52,8 @@ export interface Shot {
   band: string | null;
   /** How the device is worn: millimetres above where it was designed to sit, degrees tilted, degrees turned. */
   fit: readonly [heightMm: number, tiltDeg: number, turnDeg: number];
+  /** True to put a mask that gives air under pressure on the head, and, for one who lies in the bedroom, its pump on the bedside table. */
+  mask: boolean;
   /** True to mark the electrode sites the file carries for its head. */
   sites: boolean;
   /** True to have the head looked through: its hair thinned away and the skin over the skull drawn faint. */
@@ -96,6 +98,7 @@ export const FIRST_SHOT: Shot = {
   orbit: [0, 0, 1],
   band: null,
   fit: [0, 0, 0],
+  mask: false,
   sites: false,
   through: false,
   flat: null,
@@ -183,6 +186,7 @@ export function shotOf(search: string): Shot {
     orbit: (numbers(asked.get('orbit'), 3)?.[2] ?? 0) > 0 ? (numbers(asked.get('orbit'), 3) as [number, number, number]) : FIRST_SHOT.orbit,
     band: /^[a-z0-9-]+$/.test(asked.get('band') ?? '') ? asked.get('band') : null,
     fit: (numbers(asked.get('fit'), 3) as [number, number, number] | null) ?? FIRST_SHOT.fit,
+    mask: asked.get('mask') === '1',
     sites: asked.get('sites') === '1',
     through: asked.get('through') === '1',
     flat: (numbers(asked.get('flat'), 1) ?? []).find((tall) => tall > 0) ?? null,

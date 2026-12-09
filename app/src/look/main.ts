@@ -14,6 +14,7 @@ import { buildStool } from '../stage/stool';
 import { buildStudio } from '../stage/studio';
 import { buildHeadBox } from '../stage/lab';
 import { buildOximeter } from '../stage/oximeter';
+import { buildPump } from '../stage/pump';
 import { wearerOf } from '../stage/worn';
 import { frameOf, label, marksOf } from '../stage/sites';
 import { shotOf } from './shot';
@@ -123,6 +124,17 @@ if (device && worn) {
   document.body.dataset.band = `${laid.electrodes.map((one) => one.place).join(',')} clear by ${(laid.clearance * 1000).toFixed(2)} mm; ${took}`;
 }
 
+// A mask that gives air under pressure, where the shot asks for one: on the head, over whatever band is on it. Its
+// pump stands on the bedside table of one who lies in the bedroom, with the hose between them.
+let pump: ReturnType<typeof buildPump> | null = null;
+const masked = shot.mask && sleeper.head ? (worn ?? wearerOf(sleeper.head)) : null;
+const leaves = masked?.mask(true) ?? null;
+if (masked && leaves) {
+  pump = buildPump();
+  pump.from(masked.worn.group, leaves.at, leaves.out);
+  if (shot.through) masked.worn.fade(1);
+}
+
 if (shot.through) sleeper.setThrough(1);
 // The head looked into: its skin a faint shell, its hair gone, and its cortex tinted as the shot has it making.
 if (shot.inside && sleeper.head) {
@@ -214,6 +226,7 @@ if (shot.clock !== null && sleeper.inBed && sleeper.mattress) {
   const room = buildBedroom();
   room.setBed(sleeper.mattress);
   if (headBox) room.hang(headBox.group);
+  if (pump) room.stand(pump.group);
   room.setLight(daylightAt(shot.clock), shot.lamp);
   scene.remove(...plainLight);
   scene.add(room.group);
@@ -288,6 +301,7 @@ const draw = (): void => {
   camera.updateProjectionMatrix();
   scene.updateMatrixWorld();
   headBox?.beforeFrame();
+  pump?.beforeFrame();
   oximeter?.beforeFrame();
   sleeper.beforeFrame();
   renderer.render(scene, camera);
