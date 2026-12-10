@@ -3566,3 +3566,28 @@ small, and every rebuilt sleeper needs a release made by hand before the site ca
 build and each clone would draw on an allowance that a few dozen of them use up. A credits page inside the
 Studio: the list is short, the texts are long, and a plain file holds both and is read by anything. Licence
 comments left in the scripts: a bundler drops or scatters them, and nobody reads a script for them.
+
+## What a link to the site is shown with
+
+10 December 2026
+
+**Decided.** Both pages say what a link to them is shown with, where links are shown with a picture: a title, a
+line, the page's own whole address, and one picture, `social.jpg`, served by the site itself.
+
+- **The picture is made from the site** (`npm run social`), as the README's are: one of the six sleepers
+  asleep, up close, in the bedroom at night, with the band on; under him a strip of that moment's own traces,
+  as the Studio draws them; over him the mark, the name, the first page's own headline, which says the night
+  is simulated, and the site's address. The moment is found by rule in the night, so the picture is the same
+  each time it is made. A second, of the size a repository's page is shown with, is kept in `docs/images`.
+- **Whole addresses, written out.** Whoever fetches a page to show a link does not work a relative address
+  out, so the pages name `https://remulator.duetdreaming.com`. A copy of the site served elsewhere still
+  names that one, which is the address meant.
+- **A link to a night is shown as the Studio is.** What follows the `#` in a link never reaches a server, so
+  a night cannot have a picture of its own without one.
+- **The first page says less at its head:** the headline, one line, the action. That it is for teaching and
+  research and that every signal is simulated is said in the headline, in its own section and at the foot.
+  The drawn night beside the headline is an ornament and is hidden from a screen reader.
+
+**Also considered.** A picture of the whole Studio: at the size links are shown, the traces and the controls
+are too small to read, and a face is not. A picture for each sleeper or each night: one address has one
+picture. A PNG: three times the weight for a photograph-like picture, to no gain.
