@@ -46,6 +46,8 @@ export interface Truth {
   reports: DreamReport[];
   /** What came of each question put to the sleeper. */
   answers: Answer[];
+  /** When a click was aimed at a slow oscillation, where the night's protocol aims them. */
+  clicks: number[];
 }
 
 /** To the fourth decimal: finer than any use of the truth, and it keeps the file small. */
@@ -111,6 +113,7 @@ export function truthOf(night: EngineNight): Truth {
       lucidity: tableOf(score.dreams.lucidity)
     },
     reports: night.reports(),
+    clicks: [...score.clicks],
     answers: night.answers()
   };
 }

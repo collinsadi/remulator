@@ -288,3 +288,28 @@ export const cueing = {
   ),
   lucidMinutes: p('dream.cue.lucid_minutes', 5, 'min', 'For how long after the cue.', TLR)
 };
+
+const LOOP = read(
+  'Ngo H-VV, Martinetz T, Born J, Mölle M. 2013. Auditory closed-loop stimulation of the sleep slow oscillation enhances memory. Neuron 78(3):545–553',
+  'Abstract read on 6 December 2026: clicks in phase with the up states of the slow oscillation strengthened it and the spindles coupled to it, and the memory of what was learnt; clicks out of phase did not. By how much is not in the abstract: the sizes here are this project’s own',
+  'https://doi.org/10.1016/j.neuron.2013.03.006'
+);
+
+/** Sound aimed at a phase of each slow oscillation of deep sleep. */
+export const loop = {
+  depth: p('dream.loop.depth', 0.45, 'of 1', 'How deep NREM sleep must be for a slow oscillation in it to be aimed at.', LOOP),
+  follows: p(
+    'dream.loop.follows',
+    0.15,
+    's',
+    'After a click on the up state of a slow oscillation, how soon the next one it calls up begins after the first ends.',
+    LOOP
+  ),
+  gain: p(
+    'dream.loop.gain',
+    1.15,
+    'times',
+    'How many times larger the slow oscillation a click in phase calls up is than one would be by itself.',
+    LOOP
+  )
+};

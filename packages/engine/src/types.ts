@@ -166,6 +166,8 @@ export interface Protocol {
   awakenings: Seconds[];
   /** True if the sleeper was asked before sleep to signal a lucid dream with the eyes: left, right, left, right. */
   signal?: boolean;
+  /** A click aimed at each slow oscillation of deep sleep: at its up state, in phase, or at its trough, out of phase. */
+  closedLoop?: 'up' | 'down';
 }
 
 /** A group of neurons whose level a night can be played with. */

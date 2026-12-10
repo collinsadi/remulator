@@ -244,4 +244,26 @@ describe('what a sleeper is living through', () => {
     }
     expect(withCues).toBeGreaterThan(1.5 * without);
   });
+
+  it('aims a click at each slow oscillation of deep sleep: in phase it calls up more of them, out of phase it does not', () => {
+    const count = (closedLoop?: 'up' | 'down'): [number, number, number] => {
+      let [waves, spindles, clicks] = [0, 0, 0];
+      for (let seed = 60; seed < 66; seed += 1) {
+        const score = createNight({ ...config(seed), ...(closedLoop ? { protocol: { cues: [], awakenings: [], closedLoop } } : {}) }).score;
+        waves += score.slowWaves.count;
+        spindles += score.spindles.count;
+        clicks += score.clicks.length;
+      }
+      return [waves, spindles, clicks];
+    };
+    const [none, up, down] = [count(), count('up'), count('down')];
+    expect(none[2]).toBe(0);
+    expect(up[2]).toBeGreaterThan(1000);
+    expect(down[2]).toBeGreaterThan(1000);
+    expect(up[0]).toBeGreaterThan(1.1 * none[0]);
+    expect(up[1]).toBeGreaterThan(none[1]);
+    // Out of phase the night is the night it was: its slow waves and spindles are the same.
+    expect(down[0]).toBe(none[0]);
+    expect(down[1]).toBe(none[1]);
+  });
 });

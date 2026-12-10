@@ -37,6 +37,8 @@ export interface Score {
   breathing: BreathingEvents;
   /** What the sleeper is living through, which no recording shows outright. */
   dreams: Dreams;
+  /** When a click was aimed at a slow oscillation, where the night's protocol aims them. */
+  clicks: readonly number[];
   labels: Labels;
 }
 
@@ -72,7 +74,9 @@ export function buildScore(config: NightConfig, options: ScoreOptions = {}): Sco
     called.push(made + waveSoonest + (waveLatest - waveSoonest) * share);
   }
   called.sort((a, b) => a - b);
-  const slowWaves = buildSlowWaves(seed, drivers, night, called);
+  const clicks: number[] = [];
+  const aimed = config.protocol?.closedLoop ? { at: config.protocol.closedLoop, clicks } : null;
+  const slowWaves = buildSlowWaves(seed, drivers, night, called, aimed);
   const spindles = buildSpindles(seed, drivers, night, slowWaves);
   const vertexWaves = buildVertexWaves(seed, drivers, night);
   const eyeEvents = buildEyeEvents(seed, drivers, tracks, night);
@@ -120,6 +124,7 @@ export function buildScore(config: NightConfig, options: ScoreOptions = {}): Sco
     oxygenDips: oxygen.dips,
     breathing: oxygen.events,
     dreams,
+    clicks,
     labels
   };
 }

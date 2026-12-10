@@ -5,6 +5,7 @@
 // up to its own moment, and the same night always gives the same events.
 
 import { clamp, exp, log, smoothstep } from '../core/maths.ts';
+import { loop } from '../params/dreams.ts';
 import { wander } from '../core/noise.ts';
 import { normal, stream, STREAM, uniform } from '../core/rng.ts';
 import type { Tuned } from '../model/causes.ts';
@@ -31,7 +32,13 @@ export const troughOf = (start: number, duration: number) => start + (slowWave.n
  * Slow waves. In deep sleep they come in trains; in light sleep one stands alone, larger and
  * sharper, and is a K-complex. `evoked` lists the moments at which something (a sound) calls one up.
  */
-export function buildSlowWaves(seed: number, run: DriverRun, night: Tuned, evoked: readonly number[] = []): SlowWaves {
+export function buildSlowWaves(
+  seed: number,
+  run: DriverRun,
+  night: Tuned,
+  evoked: readonly number[] = [],
+  aimed: { at: 'up' | 'down'; clicks: number[] } | null = null
+): SlowWaves {
   // The parameters, and the sleeper's own numbers, as the night has them at the second being worked on.
   const { sleeper } = night;
   const sw = night.of(slowWave);
@@ -41,7 +48,7 @@ export function buildSlowWaves(seed: number, run: DriverRun, night: Tuned, evoke
   const arousalFrom = arousalStarts(run);
   let nextEvoked = 0;
 
-  const make = (start: number, slot: number, depth: number, called: boolean): number => {
+  const make = (start: number, slot: number, depth: number, called: boolean, gain = 1): number => {
     const duration = clamp(sw.seconds * exp(sw.secondsSpread * normal(draws, slot, 2)), sw.shortest, sw.longest);
     // Deeper sleep makes larger waves, and most of the growth comes as light sleep turns to deep.
     const scatter = exp(sw.amplitudeSpread * normal(draws, slot, 3));
@@ -62,7 +69,7 @@ export function buildSlowWaves(seed: number, run: DriverRun, night: Tuned, evoke
       start,
       duration,
       // A K-complex is a large wave however light the sleep it stands in.
-      amplitude: complex ? sleeper.slowWaveAmplitude * sw.lightSleepBoost * scatter : size,
+      amplitude: complex ? sleeper.slowWaveAmplitude * sw.lightSleepBoost * scatter : size * gain,
       isolated: complex ? 1 : 0,
       evoked: called ? 1 : 0,
       travel,
@@ -76,10 +83,23 @@ export function buildSlowWaves(seed: number, run: DriverRun, night: Tuned, evoke
   let slot = 0;
   let chanceSecond = -1;
   let chance = 0;
+  // A slow oscillation called up by a click in phase with the one before it: when it is to begin, and how deep the sleep was.
+  let calledAt = -1;
+  let calledDepth = 0;
   while (slot < lastSlot) {
     const time = slot * SLOT;
     const second = Math.floor(time);
     night.at(second);
+
+    // The slow oscillation a click on an up state calls up, whatever the chance of one by itself.
+    if (calledAt >= 0 && calledAt < time + SLOT) {
+      const at = Math.max(time, calledAt);
+      calledAt = -1;
+      if (run.hidden[second] === NREM && !run.aroused[second] && at < arousalFrom[second]!) {
+        slot = Math.ceil(make(at, slot, calledDepth, false, loop.gain) / SLOT);
+        continue;
+      }
+    }
 
     // A wave that was called up comes whatever the chance of one by itself.
     if (nextEvoked < evoked.length && evoked[nextEvoked]! < time + SLOT) {
@@ -110,7 +130,18 @@ export function buildSlowWaves(seed: number, run: DriverRun, night: Tuned, evoke
     const at = time + SLOT * uniform(draws, slot, 1);
     // No wave begins once an arousal has: one that starts earlier in the same second still does.
     if (uniform(draws, slot, 0) < chance && at < arousalFrom[second]!) {
-      slot = Math.ceil(make(at, slot, depth, false) / SLOT);
+      const ends = make(at, slot, depth, false);
+      slot = Math.ceil(ends / SLOT);
+      // Closed loop: a click aimed at this one, if the sleep is deep enough. On its up state it calls up the next.
+      const made = table.count - 1;
+      if (aimed && depth >= loop.depth && table.columns.isolated[made] === 0) {
+        const duration = table.columns.duration[made]!;
+        aimed.clicks.push(aimed.at === 'up' ? at + 0.75 * duration : at + 0.25 * duration);
+        if (aimed.at === 'up') {
+          calledAt = ends + loop.follows;
+          calledDepth = depth;
+        }
+      }
     } else {
       slot += 1;
     }
