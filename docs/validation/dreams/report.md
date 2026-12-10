@@ -2,7 +2,7 @@
 
 - Suite: dreams
 - Date: 2026-12-10
-- Rows: 15 (15 passed, 0 failed, 0 not run)
+- Rows: 19 (19 passed, 0 failed, 0 not run)
 
 | Metric                                                                                                                                                       | Value    | Target         | Result |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | -------------- | ------ |
@@ -17,6 +17,10 @@
 | In N2 and N3: the share recalled in the second half of the night over that in the first (ratio)                                                              | 1.2607   | >= 1.05        | PASS   |
 | In REM: the share recalled in the second half of the night over that in the first (ratio)                                                                    | 1.01758  | 0.85 to 1.15   | PASS   |
 | In N2: the share recalled by sleepers who nearly always recall a dream, over that by sleepers who hardly ever do (ratio)                                     | 1.84941  | >= 1.2         | PASS   |
+| Called awake every 20 minutes, from N2: the share that tell a dream (share)                                                                                  | 0.572104 | 0.527 to 0.593 | PASS   |
+| Called awake every 20 minutes, from R: the share that tell a dream (share)                                                                                   | 0.810277 | 0.776 to 0.844 | PASS   |
+| Of dreams told: the share told as lived through, seen and heard, from REM over that from N2 (ratio)                                                          | 1.9647   | >= 1.5         | PASS   |
+| Of dreams told: the share told as long, from REM over that from N2 (ratio)                                                                                   | 3.06449  | >= 1.5         | PASS   |
 | In NREM: how well power under 4 Hz at the back over the front tells an experience from none, on a sleep laboratory, O2 over F4 (area under the curve) (area) | 0.813131 | >= 0.7         | PASS   |
 | In REM: how well power under 4 Hz at the back over the front tells an experience from none, on a sleep laboratory, O2 over F4 (area under the curve) (area)  | 0.917057 | >= 0.7         | PASS   |
 | In NREM: how well power under 4 Hz at the back over the front tells an experience from none, on a forehead band, TP10 over AF8 (area under the curve) (area) | 0.552951 | <= 0.65        | PASS   |
