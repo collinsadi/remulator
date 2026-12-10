@@ -3591,3 +3591,45 @@ line, the page's own whole address, and one picture, `social.jpg`, served by the
 **Also considered.** A picture of the whole Studio: at the size links are shown, the traces and the controls
 are too small to read, and a face is not. A picture for each sleeper or each night: one address has one
 picture. A PNG: three times the weight for a photograph-like picture, to no gain.
+
+## What a sleeper lives through in sleep, and the trace it leaves
+
+10 December 2026
+
+**Decided.** The engine holds, at each second of sleep, one of three things that no recording shows
+outright: nothing, an experience whose content would be lost on waking, or one that would be recalled.
+
+- **It is drawn, not worked out.** Ten seconds at a time, from the stage of the moment, the hour of the
+  night and the sleeper's own readiness to recall a dream. What a stretch holds goes on until a draw
+  changes it (on average two and a half minutes in NREM sleep and five in REM), or the sleeper moves
+  into another stage, wakes, or falls asleep, when it is drawn anew. It changes nothing of how the night
+  is slept: the stages, the events and the body are what they were, and nothing in the score reads it.
+- **The stage is told as a scorer tells it, from what has already happened.** REM; N3 where the sleep
+  is deep; N2 where a K-complex or a spindle a scorer would see has come since the last arousal; N1
+  where none has. Depth alone could not do it: the depths of what a scorer calls N1 and N2 overlap by
+  a third. Nothing looks ahead, so the past of a night stays fixed when something is dropped on it.
+- **Its shares are those of the DREAM database by stage** (table 4, 1,550 awakenings), held by the
+  dreams suite to the interval the table itself is known to: 1.96 standard errors of each share. The
+  shares of N1 and N2 are drawn a few points apart from the table's (92 and 54 % against 88 and 56),
+  because a scorer calls some moments N1 that are counted N2 here, and the other way: what comes out by
+  the scorer's stage is the table's. A moment the scorer calls sleep at which the sleeper is in truth
+  awake is reported as a waking moment, which holds something.
+- **Later in the night more is recalled in N2 and N3, and not in N1 or REM**, after a serial-awakening
+  study that read it so in seven sleepers. It gives the direction only; the size (the odds a sixth
+  higher for each hour) is this project's own.
+- **The trace.** While something is lived, activity under 4 Hz is smaller at the back of the head (by
+  about a quarter over the occipital patches, less over the parietal, almost nothing at the front), and
+  activity from about 20 Hz up a little larger, coming and going over eight seconds. It is drawn in the
+  background, in the slow waves, and in the view into the head alike. The source gives where and in what
+  direction, not how much: the sizes are this project's own, set so that two channels of a sleep
+  laboratory's montage tell an experience from none about as well as the source's rule did with 64, and
+  a forehead band, which has nothing at the back of the head, cannot.
+- **The model's number goes from 0 to 1,** since what a device records at the back of the head changes.
+  The kept nights were taken again on purpose: their scores are the same to the last checksum, and only
+  their signals moved. A link made before says, when it is opened, that it was made with another model.
+
+**Also considered.** Working the experience out of the slow waves themselves (an experience where the
+back of the head has few): it would make the trace the cause and not the effect, and the shares could
+not be held to the table. Drawing it once for each epoch: it would change at the epoch's edges, which
+nothing in sleep does. Waking the sleeper to ask, in the suite: it would change the night that is
+measured; asking without waking reads what an awakening at that moment would find.
