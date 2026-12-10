@@ -50,7 +50,7 @@ npm run pack                              # writes each built sleeper's files as
 npm run pack:proof -- --sleeper sam --out folder   # the six standard shots as built and as packed, and where they differ
 ```
 
-Six more write files of the repository again from what they are made of. Each is run after a change to what it reads:
+Seven more write files of the repository again from what they are made of. Each is run after a change to what it reads:
 
 ```sh
 npm run parameters    # docs/science/parameters.md, from the engine's parameters
@@ -59,6 +59,7 @@ npm run mechanisms    # docs/science/mechanisms.md, from the groups of neurons
 npm run policy        # vercel.json, from the page policy and the hashes of the styles the site carries
 npm run poster        # the still shown before the scene, from the live scene
 npm run pictures      # the README's two pictures, from the built site
+npm run social        # the picture a link to the site is shown with, and the one for the repository's page
 ```
 
 ## What each check shows
