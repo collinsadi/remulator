@@ -52,8 +52,10 @@ interface Packed {
   q?: 1;
   /** The groups of neurons that are not as a healthy sleeper has them: each a group and its level. */
   g?: [string, number][];
-  /** What was done to the night: each a kind, a moment, and for a sound its loudness. */
+  /** What was done to the night: each a kind, a moment, and for a sound its loudness or for a question its answer. */
   e?: [string, number, number?][];
+  /** The sleeper was asked to signal a lucid dream with the eyes. */
+  l?: 1;
   /** Where in the night the sender was looking, in seconds, and whether the laboratory was beside the band. */
   t?: number;
   c?: 1;
@@ -115,9 +117,14 @@ export function linkOf(setup: Setup, view: Partial<View> = {}): string {
   if (setup.substances.length) packed.x = setup.substances.map(({ id, dose, takenAt }) => [id, dose, takenAt]);
   if (setup.mask) packed.q = 1;
   if (Object.keys(setup.groups).length) packed.g = Object.entries(setup.groups);
+  if (setup.signal) packed.l = 1;
   if (setup.events.length) {
     packed.e = setup.events.map((event) =>
-      event.loudnessDb === undefined ? [event.kind, event.at] : [event.kind, event.at, event.loudnessDb]
+      event.kind === 'question'
+        ? [event.kind, event.at, event.answer ?? 1]
+        : event.loudnessDb === undefined
+          ? [event.kind, event.at]
+          : [event.kind, event.at, event.loudnessDb]
     );
   }
   if (view.time !== undefined && view.time > 0) packed.t = Math.round(view.time);
@@ -140,9 +147,11 @@ export function openLink(fragment: string): Opened | null {
     const member = castMember(packed.s);
     if (!Number.isInteger(packed.k) || packed.k < 0 || packed.k > 0xffffffff) return null;
     if (!CATALOGUE.some((device) => device.id === packed.d)) return null;
-    const events: UserEvent[] = (packed.e ?? []).map(([kind, at, loudnessDb]) => {
+    const events: UserEvent[] = (packed.e ?? []).map(([kind, at, third]) => {
       if (typeof kind !== 'string' || !(at >= 0)) throw new RangeError('An event of the link is not one.');
-      return loudnessDb === undefined ? { kind: kind as UserEvent['kind'], at } : { kind: kind as UserEvent['kind'], at, loudnessDb };
+      // A question carries its answer, from 1 to 4; a sound its loudness.
+      if (kind === 'question') return { kind, at, answer: Math.min(4, Math.max(1, Math.round(Number(third) || 1))) };
+      return third === undefined ? { kind: kind as UserEvent['kind'], at } : { kind: kind as UserEvent['kind'], at, loudnessDb: third };
     });
     // A condition or a substance the engine does not know, or one out of its range, is no part of a night.
     const conditions: Condition[] = (packed.h ?? []).flatMap(([id, severity]) =>
@@ -182,7 +191,8 @@ export function openLink(fragment: string): Opened | null {
         substances,
         mask: packed.q === 1,
         groups,
-        events
+        events,
+        ...(packed.l === 1 ? { signal: true } : {})
       },
       view: { time: typeof packed.t === 'number' && packed.t > 0 ? packed.t : 0, compare: packed.c === 1 },
       otherModel: packed.m !== MODEL_VERSION
