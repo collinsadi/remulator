@@ -3753,3 +3753,26 @@ as it is: a camera place behind the head would show the pillow.
 **Also considered.** A glow at the back of the head: nothing in this view glows, and a glow says more
 than a model knows. A colour of its own: clay already means REM sleep on the ribbon, where most of what is
 recalled is dreamt.
+
+## A cue, and what it does to a dream
+
+10 December 2026
+
+**Decided.** A cue can be given at any moment from the Dreams sheet: a soft sound, which comes through the
+room, or a light on the closed eyes or the band's vibration, which come only from a band that has them (of
+the five, the frontal band has a light and a vibration, and the dry headband a speaker). A band that has
+no light cannot flash one, and the sheet says so.
+
+- **A cue given during a dream that does not wake the sleeper may be taken into it:** about a third of
+  sounds in REM sleep, a quarter of lights and a fifth of vibrations, and half as many in NREM sleep. From
+  then on the dream holds it, and a sleeper woken while it lasts says that the cue was in it. These shares
+  are this project's own.
+- **A cue in REM sleep makes a lucid dream more likely** for five minutes after it, six times, as a study of
+  cues learnt before sleep and given in REM sleep found in a direction; that study was located and not
+  read, and the sizes are this project's own.
+- **A sound is a sound**: whether it calls up a K-complex, an arousal or an awakening is what every sound
+  does, by its loudness and the depth of the sleep, as the conditions suite holds. A light or a vibration
+  wakes no one here.
+
+**Not yet.** Sound aimed at a phase of the slow oscillation, closed-loop: it changes the slow waves and the
+spindles themselves, and comes as a piece of its own. The light of a cue on the eyelids in the 3D.
