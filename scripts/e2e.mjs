@@ -3303,7 +3303,13 @@ try {
       assert.match(await sheet.locator('[data-dream-band]').textContent(), /^Slow waves at the back of the head are (low|high|as usual)/);
 
       // Lucid dreams: the switch is carried by the link, and a question gets its answer.
-      await sheet.locator('[data-fold="Lucid dreams"] > button').click();
+      await sheet.locator('[data-fold="Lucid dreams and cues"] > button').click();
+      // A sound comes through the room; a light or a vibration only from a band that has one, and the laboratory's has none.
+      assert.deepEqual(await sheet.locator('[data-cue]').evaluateAll((all) => all.map((one) => [one.dataset.cue, one.disabled])), [
+        ['sound', false],
+        ['light', true],
+        ['vibration', true]
+      ]);
       await sheet.getByRole('switch', { name: /Asked to signal a lucid dream/ }).click();
       await sheet.locator('[data-question="3"]').click();
       await sheet.locator('[data-dream-answers] li').first().waitFor({ timeout: 30_000 });

@@ -29,6 +29,12 @@ interface DreamsSheetProps {
 }
 
 const BUTTON = 'flex h-11 items-center gap-2 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised';
+/** The cues, by what gives them. */
+const CUES = [
+  { kind: 'sound', label: 'Sound' },
+  { kind: 'light', label: 'Light' },
+  { kind: 'vibration', label: 'Vibration' }
+] as const;
 /** Seconds of the recording the rule reads. */
 const WINDOW = 20;
 /** How many moments of sleep the rule is read at, for what is usual in this night. */
@@ -152,7 +158,7 @@ export function DreamsSheet({ open, onClose, setup, onChange, night, lens, momen
         </ul>
       )}
 
-      <Fold title="Lucid dreams" set={setup.signal ? 1 : 0}>
+      <Fold title="Lucid dreams and cues" set={setup.signal ? 1 : 0}>
         <SwitchRow
           label="Asked to signal a lucid dream"
           does="Before sleep, the sleeper was asked to move the eyes left, right, left, right when they know they are dreaming."
@@ -177,6 +183,30 @@ export function DreamsSheet({ open, onClose, setup, onChange, night, lens, momen
                 {answer}
               </button>
             ))}
+          </div>
+        </Row>
+        <Row
+          label="Give a cue"
+          does="A soft sound, a light on the closed eyes or the band’s vibration. A cue may be taken into a dream, and in REM sleep it makes a lucid dream more likely for a while."
+        >
+          <div role="group" aria-label="A cue to give" className="flex flex-wrap gap-1.5">
+            {CUES.map(({ kind, label }) => {
+              // A sound comes through the room; a light or a vibration only from a band that has one.
+              const can = kind === 'sound' || deviceById(lens.device).cues.includes(kind);
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  data-cue={kind}
+                  title={can ? undefined : `${band} cannot give one`}
+                  onClick={() => onEvent(kind === 'sound' ? { kind, at: moment(), loudnessDb: 40 } : { kind, at: moment() })}
+                  disabled={!view || !can}
+                  className={`${BUTTON} disabled:opacity-50`}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </Row>
         {answers.length > 0 && (
