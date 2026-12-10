@@ -2,9 +2,11 @@
 //
 // Four backgrounds share the same noise and differ only in how it is shaped: relaxed wake with the
 // alpha rhythm in, wake without it (and the first drowsing), NREM sleep at the depth of the
-// moment, and REM. At each sample the sleeper's state says how much of each is heard. Because all
-// four are shapings of one noise, moving from one to another is a change of spectrum, never a
-// cross-fade between unrelated signals.
+// moment, and REM. The two of sleep have each a second shaping, for while the sleeper is living
+// through something: less slow activity at the back of the head, and a little more that is fast.
+// At each sample the sleeper's state says how much of each is heard. Because all are shapings of
+// one noise, moving from one to another is a change of spectrum, never a cross-fade between
+// unrelated signals.
 
 import { clamp, exp, pow, smoothstep } from '../core/maths.ts';
 import { stream, STREAM } from '../core/rng.ts';
@@ -15,7 +17,7 @@ import { NREM, REM, WAKE } from '../score/drivers.ts';
 import type { Score } from '../score/score.ts';
 import { overlapping } from '../score/table.ts';
 import { BIN_HZ, binGain, BINS, BLOCK, compact, FADE, FADE_IN, FS, noiseSpectrum, toSignal, type NoiseSpectrum } from './background.ts';
-import { nremLevel } from './levels.ts';
+import { fastMore, nremLevel, slowLeft } from './levels.ts';
 import { createSwell } from './swell.ts';
 
 /** A patch of cortex: where it is, which region it belongs to, and which side of the head it is on. */
@@ -31,12 +33,14 @@ export interface Patch {
   direction: readonly [number, number, number];
 }
 
-/** The four backgrounds, by number. */
+/** The backgrounds, by number. The last two are those of sleep and of REM with an experience under way. */
 const ALPHA = 0;
 const DROWSY = 1;
 const SLEEP = 2;
 const DREAM = 3;
-const BASES = 4;
+const SLEEP_LIVED = 4;
+const DREAM_LIVED = 5;
+const BASES = 6;
 
 const DEPTH_STEPS = 50;
 /** Samples between two readings of the swell of the background: a quarter of a second. */
@@ -109,11 +113,14 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
   const shapings = new Map<number, Float32Array[]>();
 
   function shapingFor(basis: number, depthStep: number): Float32Array[] {
-    const key = basis === SLEEP ? BASES + depthStep : basis;
+    const key = basis === SLEEP ? BASES + depthStep : basis === SLEEP_LIVED ? BASES + DEPTH_STEPS + 1 + depthStep : basis;
     const known = shapings.get(key);
     if (known) return known;
     const depth = depthStep / DEPTH_STEPS;
     const gains: Float32Array[] = [];
+    // With an experience under way the background is that of the same sleep, changed where the experience leaves its trace.
+    const lived = basis === SLEEP_LIVED || basis === DREAM_LIVED;
+    const kind = basis === SLEEP_LIVED ? SLEEP : basis === DREAM_LIVED ? DREAM : basis;
 
     for (let p = 0; p < count; p += 1) {
       const { region, polar } = patches[p]!;
@@ -131,14 +138,14 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
 
         let flat: number; // power with no rhythm in it
         let rhythms: number; // power of the rhythms that stand on it
-        if (basis === ALPHA) {
+        if (kind === ALPHA) {
           flat = aperiodic(hz, bg.alpha.aperiodic, bg.kneeAwakeHz);
           const power = bg.alpha.rhythm * sleeper.alphaStrength * sleeper.alphaStrength * alphaHere;
           rhythms = bump(hz, sleeper.alphaHz, bg.alpha.rhythmWidth, power) + bump(hz, 17, 5, bg.alpha.beta * betaHere);
-        } else if (basis === DROWSY) {
+        } else if (kind === DROWSY) {
           flat = aperiodic(hz, bg.drowsy.aperiodic, bg.kneeAwakeHz);
           rhythms = bump(hz, 5.5, 1.3, bg.drowsy.theta * thetaHere) + bump(hz, 17, 5, bg.drowsy.beta * betaHere);
-        } else if (basis === SLEEP) {
+        } else if (kind === SLEEP) {
           flat = aperiodic(
             hz,
             {
@@ -165,6 +172,12 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
             bump(hz, 14, 3, bg.rem.beta * betaHere);
         }
         gain[m] = binGain((flat * place * place + rhythms) * edges(hz));
+        if (lived) {
+          // Under 4 Hz less is left, at the back of the head above all; from about 20 Hz up there is a little more.
+          const slow = 1 - smoothstep(4, 6, hz);
+          const fast = smoothstep(16, 22, hz);
+          gain[m] = gain[m]! * (1 + (slowLeft(region, 1) - 1) * slow + (fastMore(region, 1) - 1) * fast);
+        }
       }
       compact(gain);
       gains.push(gain);
@@ -191,11 +204,12 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
    * change it.
    */
   function weights(firstSample: number, length: number, out: Float32Array[]): boolean[] {
-    const used = [false, false, false, false];
+    const used = [false, false, false, false, false, false];
     const last = run.seconds - 1;
     const arousals = run.arousals;
     const hidden = run.hidden;
     const alpha = score.tracks.alpha;
+    const trace = score.dreams.trace;
     const [first, end] = overlapping(arousals, firstSample / FS - 1, (firstSample + length) / FS + 1);
     for (let i = 0; i < length; i += 1) {
       const time = (firstSample + i) / FS;
@@ -219,16 +233,24 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
       if (aroused > 1) aroused = 1;
       const a = wakeAlpha + (1 - wake) * aroused;
       const d = wake - wakeAlpha;
-      const s = sleep * (1 - aroused);
-      const r = dream * (1 - aroused);
+      // How far the trace of an experience has come: reached over the second, as the state is.
+      const living = trace[before]! * then + trace[t]! * now;
+      const s = sleep * (1 - aroused) * (1 - living);
+      const r = dream * (1 - aroused) * (1 - living);
+      const sLived = sleep * (1 - aroused) * living;
+      const rLived = dream * (1 - aroused) * living;
       out[ALPHA]![i] = a;
       out[DROWSY]![i] = d > 0 ? d : 0;
       out[SLEEP]![i] = s;
       out[DREAM]![i] = r;
+      out[SLEEP_LIVED]![i] = sLived;
+      out[DREAM_LIVED]![i] = rLived;
       if (a > 1e-4) used[ALPHA] = true;
       if (d > 1e-4) used[DROWSY] = true;
       if (s > 1e-4) used[SLEEP] = true;
       if (r > 1e-4) used[DREAM] = true;
+      if (sLived > 1e-4) used[SLEEP_LIVED] = true;
+      if (rLived > 1e-4) used[DREAM_LIVED] = true;
     }
     return used;
   }
@@ -272,7 +294,7 @@ export function createCortex(score: Score, patches: readonly Patch[]): Cortex {
     }
 
     const depthStep = depthStepOf(index);
-    const bases: (Float32Array[] | null)[] = [null, null, null, null];
+    const bases: (Float32Array[] | null)[] = [null, null, null, null, null, null];
     for (let basis = 0; basis < BASES; basis += 1) {
       if (!used[basis]) continue;
       const gains = shapingFor(basis, depthStep);

@@ -6,6 +6,7 @@ import type { Score } from '../score/score.ts';
 import { overlapping } from '../score/table.ts';
 import { BLOCK, FS } from './background.ts';
 import type { Patch } from './cortex.ts';
+import { slowLeft } from './levels.ts';
 import { sawtoothAt, slowWaveAt, spindleAt, vertexWaveAt } from './waveforms.ts';
 
 /**
@@ -33,6 +34,11 @@ export function slowWaveDelay(travel: number, patch: Patch): number {
 /** How much of a slow wave a patch carries for the side it lies on: `lean` is positive toward the sleeper's right. */
 export const slowWaveLean = (lean: number, patch: Patch): number => 1 + lean * patch.side;
 
+/** How far the trace of an experience had come as a wave began: what the wave keeps for as long as it lasts. */
+export function traceAt(score: Score, start: number): number {
+  return score.dreams.trace[Math.max(0, Math.min(score.seconds - 1, Math.floor(start)))]!;
+}
+
 /** The lag of a spindle from patch to patch, in turns of its own rhythm. */
 export const spindleLag = (patch: Patch): number => where.spindleLagFrontToBack * backness(patch) + 0.015 * patch.side;
 
@@ -47,8 +53,9 @@ export function addCortexEvents(score: Score, patches: readonly Patch[], weights
     const { start, duration, amplitude, isolated, travel, lean } = table.columns;
     const [first, end] = overlapping(table, from - 0.3, to);
     for (let i = first; i < end; i += 1) {
+      const trace = traceAt(score, start[i]!);
       for (let p = 0; p < patches.length; p += 1) {
-        const size = amplitude[i]! * weights.slowWave[p]! * slowWaveLean(lean[i]!, patches[p]!);
+        const size = amplitude[i]! * weights.slowWave[p]! * slowWaveLean(lean[i]!, patches[p]!) * slowLeft(patches[p]!.region, trace);
         if (size === 0) continue;
         const begins = start[i]! + slowWaveDelay(travel[i]!, patches[p]!);
         const a = Math.max(0, Math.ceil((begins - from) * FS));

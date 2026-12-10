@@ -10,8 +10,8 @@ import { NREM, REM, WAKE } from './score/drivers.ts';
 import type { Score } from './score/score.ts';
 import { overlapping } from './score/table.ts';
 import { gazeAt } from './synth/body-sources.ts';
-import { slowWaveDelay, slowWaveLean, type EventWeights } from './synth/cortex-events.ts';
-import { nremLevel } from './synth/levels.ts';
+import { slowWaveDelay, slowWaveLean, traceAt, type EventWeights } from './synth/cortex-events.ts';
+import { nremLevel, slowLeft } from './synth/levels.ts';
 import { PATCHES } from './synth/patches.ts';
 import { createSwell, type Swell } from './synth/swell.ts';
 import { sawtoothAt, slowWaveAt, spindleEnvelope, vertexWaveAt } from './synth/waveforms.ts';
@@ -58,9 +58,10 @@ export function brainAt(score: Score, weights: EventWeights, time: number, into:
     const { start, duration, amplitude, isolated, travel, lean } = table.columns;
     const [first, end] = overlapping(table, t - 0.3, t);
     for (let i = first; i < end; i += 1) {
+      const trace = traceAt(score, start[i]!);
       for (let p = 0; p < count; p += 1) {
         const since = t - start[i]! - slowWaveDelay(travel[i]!, PATCHES[p]!);
-        const size = amplitude[i]! * weights.slowWave[p]! * slowWaveLean(lean[i]!, PATCHES[p]!);
+        const size = amplitude[i]! * weights.slowWave[p]! * slowWaveLean(lean[i]!, PATCHES[p]!) * slowLeft(PATCHES[p]!.region, trace);
         slow[p] = slow[p]! + size * slowWaveAt(since, duration[i]!, isolated[i] === 1);
       }
     }
@@ -131,8 +132,9 @@ export function brainAt(score: Score, weights: EventWeights, time: number, into:
   for (let p = 0; p < count; p += 1) {
     const region = PATCHES[p]!.region;
     alpha[p] = strength * topography.alpha[region]!;
-    // As in the traces, the level swells and ebbs from moment to moment.
-    level[p] = size * (hidden === NREM ? topography.slow[region]! : topography.fast[region]!) * swell.at(p, t);
+    // As in the traces, the level swells and ebbs from moment to moment, and in sleep there is less of it where an experience leaves its trace.
+    const left = hidden === WAKE ? 1 : slowLeft(region, score.dreams.trace[second]!);
+    level[p] = size * (hidden === NREM ? topography.slow[region]! : topography.fast[region]!) * swell.at(p, t) * left;
   }
 
   gazeAt(score, t, gaze);

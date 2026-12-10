@@ -1,5 +1,5 @@
 {
-  "model": 0,
+  "model": 1,
   "nights": [
     {
       "seed": 7,
@@ -27,7 +27,7 @@
         }
       ],
       "score": "89547ec08fe80b20",
-      "signals": "17da5bacae052326"
+      "signals": "1190c7f073a095dd"
     },
     {
       "seed": 3,
@@ -36,7 +36,7 @@
       "sleepDebtHours": 2,
       "events": [],
       "score": "b501fcc60feae6cf",
-      "signals": "3ed2bc34afc3f902"
+      "signals": "382771864ad4d3f3"
     },
     {
       "seed": 21,
@@ -45,7 +45,7 @@
       "sleepDebtHours": 0,
       "events": [],
       "score": "ac3e382b539af730",
-      "signals": "80c5c22557b27489"
+      "signals": "dec1fdf91a3f47be"
     }
   ]
 }
