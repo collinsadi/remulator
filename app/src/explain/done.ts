@@ -3,6 +3,7 @@
 // awake does not talk in their sleep, and the page does not say that they did.
 
 import { HEARD, type EventKind, type NightView, type SleepEvent, type UserEvent } from '@remulator/engine';
+import { reportShape } from './report';
 
 const HEARD_WORDS: Readonly<Record<number, string>> = {
   [HEARD.nothing]: 'the sleeper did not stir',
@@ -36,9 +37,10 @@ export function doneWords(event: UserEvent, view: NightView, clock: (second: num
       const heard = view.events({ from: event.at, to: view.duration }, ['cue']).findLast((one) => one.values.at === event.at);
       if (!heard) return '';
       const outcome = HEARD_WORDS[heard.values.outcome!];
-      return event.kind === 'sound'
-        ? `A sound of ${Math.round(heard.values.loudness!)} dB at ${at}: ${outcome}.`
-        : `Called to wake at ${at}: ${outcome}.`;
+      if (event.kind === 'sound') return `A sound of ${Math.round(heard.values.loudness!)} dB at ${at}: ${outcome}.`;
+      // A sleeper who is called is asked what was going on.
+      const told = view.reports().find((one) => Math.abs(one.at - heard.start) < 0.01);
+      return `Called to wake at ${at}: ${outcome}.${told ? ` ${reportShape(told)}` : ''}`;
     }
     case 'apnea': {
       const stopped = made(['apnea', 'hypopnea']);

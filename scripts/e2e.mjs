@@ -3049,7 +3049,11 @@ try {
       await list.getByRole('menuitem', { name: /^Wake the sleeper/ }).click();
       await list.waitFor({ state: 'detached' });
       await things.locator('[data-last-done="awakening"]').waitFor({ timeout: 15_000 });
-      assert.match(await done.textContent(), /Called to wake at 00:00:00: (it woke the sleeper|the sleeper was already awake)\./);
+      // Woken, the sleeper is asked what was going on: the line says what they told, in the engine's own facts.
+      assert.match(
+        await done.textContent(),
+        /Called to wake at 00:00:00: (it woke the sleeper\. Asked, they (told a dream: .+|said there had been .+)|the sleeper was already awake\. They had been awake)\./
+      );
       await made(things);
 
       // The what-if: the night with what was done, beside the night before it was done. The two are one night up to

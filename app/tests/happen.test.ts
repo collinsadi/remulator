@@ -85,8 +85,13 @@ describe('what can be made to happen in a night', () => {
         `^A sound of 65 dB at at ${asleep}: (the sleeper did not stir|the sleeper answered with a K-complex and slept on|it caused an arousal|it woke the sleeper)\\.$`
       )
     );
-    expect(said({ kind: 'awakening', at: asleep })).toBe(`Called to wake at at ${asleep}: it woke the sleeper.`);
-    expect(said({ kind: 'awakening', at: 5 })).toBe('Called to wake at at 5: the sleeper was already awake.');
+    // Woken, the sleeper is asked what was going on, and the line says what the engine holds of it: no invented words.
+    expect(said({ kind: 'awakening', at: asleep })).toMatch(
+      new RegExp(
+        `^Called to wake at at ${asleep}: it woke the sleeper\\. Asked, they (said there had been no dream|said there had been a dream, and could not say what it was|told a dream: (short|not long|long), (vivid|clear enough|faint), (lived through, seen and heard|more thought than seen))\\.$`
+      )
+    );
+    expect(said({ kind: 'awakening', at: 5 })).toBe('Called to wake at at 5: the sleeper was already awake. They had been awake.');
 
     expect(said({ kind: 'apnea', at: asleep })).toMatch(new RegExp(`^A breath stopped at at ${asleep}, for \\d+ seconds`));
     // The throat closes on a sleeper, and not under the mask: the page does not say that it did.
