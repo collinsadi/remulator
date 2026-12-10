@@ -138,6 +138,16 @@ def woken_cohort(ages: tuple[int, ...], nights: int, every: int, first: int = 1)
     return [json.loads(line) for line in _node("cohort.ts", *arguments).splitlines()]
 
 
+@functools.cache
+def asked_cohort(ages: tuple[int, ...], nights: int, every: int) -> list[dict[str, Any]]:
+    """Score `nights` nights at each age of sleepers who dream lucidly as readily as can be, a question put every `every` seconds of a lucid dream.
+
+    Each night's "answers" says of each question what came of it: 0 answered rightly, 1 wrongly, 2 not clearly, 3 not at all.
+    """
+    arguments = ["--ages", ",".join(map(str, ages)), "--nights", str(nights), "--questions", str(every)]
+    return [json.loads(line) for line in _node("cohort.ts", *arguments).splitlines()]
+
+
 @contextlib.contextmanager
 def recorded_night(
     seed: int,

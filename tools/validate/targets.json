@@ -5303,6 +5303,98 @@
       },
       "status": "starting",
       "note": "Ordinary eye movements of REM must seldom look like a signal. The ceiling is this project's own."
+    },
+    {
+      "id": "dreams.answer.correct",
+      "suite": "dreams",
+      "metric": "Of questions put while a dream is lucid: the share answered rightly",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.123, 0.244],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 600,
+        "asked": "every 30 seconds of a lucid dream, from 20 seconds into it"
+      },
+      "source": {
+        "citation": "Konkoly KR, Appel K, Chabani E, and others. 2021. Real-time dialogue between experimenters and dreamers during REM sleep. Curr Biol 31(7):1417-1427",
+        "where": "In the 15 sessions with a lucid dream shown by its signal, 158 questions: 29 answered rightly, 5 wrongly, 28 not clearly, 96 not at all. One laboratory gave 21 of the 29 right answers",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8162929/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The study gives 29 of 158; the range is 1.96 standard errors of that share to either side. Its shares are of questions put in sessions with a lucid dream; here, of questions put while the dream is lucid."
+    },
+    {
+      "id": "dreams.answer.incorrect",
+      "suite": "dreams",
+      "metric": "Of questions put while a dream is lucid: the share answered wrongly",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.004, 0.059],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 600,
+        "asked": "every 30 seconds of a lucid dream, from 20 seconds into it"
+      },
+      "source": {
+        "citation": "Konkoly KR, Appel K, Chabani E, and others. 2021. Real-time dialogue between experimenters and dreamers during REM sleep. Curr Biol 31(7):1417-1427",
+        "where": "In the 15 sessions with a lucid dream shown by its signal, 158 questions: 29 answered rightly, 5 wrongly, 28 not clearly, 96 not at all. One laboratory gave 21 of the 29 right answers",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8162929/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The study gives 5 of 158; the range is 1.96 standard errors of that share to either side. Its shares are of questions put in sessions with a lucid dream; here, of questions put while the dream is lucid."
+    },
+    {
+      "id": "dreams.answer.unclear",
+      "suite": "dreams",
+      "metric": "Of questions put while a dream is lucid: the share answered not clearly",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.118, 0.237],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 600,
+        "asked": "every 30 seconds of a lucid dream, from 20 seconds into it"
+      },
+      "source": {
+        "citation": "Konkoly KR, Appel K, Chabani E, and others. 2021. Real-time dialogue between experimenters and dreamers during REM sleep. Curr Biol 31(7):1417-1427",
+        "where": "In the 15 sessions with a lucid dream shown by its signal, 158 questions: 29 answered rightly, 5 wrongly, 28 not clearly, 96 not at all. One laboratory gave 21 of the 29 right answers",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8162929/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The study gives 28 of 158; the range is 1.96 standard errors of that share to either side. Its shares are of questions put in sessions with a lucid dream; here, of questions put while the dream is lucid."
+    },
+    {
+      "id": "dreams.answer.none",
+      "suite": "dreams",
+      "metric": "Of questions put while a dream is lucid: the share not answered",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.531, 0.684],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 600,
+        "asked": "every 30 seconds of a lucid dream, from 20 seconds into it"
+      },
+      "source": {
+        "citation": "Konkoly KR, Appel K, Chabani E, and others. 2021. Real-time dialogue between experimenters and dreamers during REM sleep. Curr Biol 31(7):1417-1427",
+        "where": "In the 15 sessions with a lucid dream shown by its signal, 158 questions: 29 answered rightly, 5 wrongly, 28 not clearly, 96 not at all. One laboratory gave 21 of the 29 right answers",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8162929/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The study gives 96 of 158; the range is 1.96 standard errors of that share to either side. Its shares are of questions put in sessions with a lucid dream; here, of questions put while the dream is lucid."
     }
   ]
 }

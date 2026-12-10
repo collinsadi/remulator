@@ -20,6 +20,10 @@ A dream in REM can turn lucid, mostly late in the night, and a sleeper who was a
 the eyes left, right, left, right: a simple detector must find those signals on a frontal band, and find
 almost nothing where none was given.
 
+A question put while the dream is lucid is answered rightly, wrongly, not clearly or not at all, as
+often as in the four laboratories that first did it: over many questions, each share inside the interval
+of the study's own 158.
+
 Last, the trace: less power under 4 Hz at the back of the head while something is lived. A simple rule
 (that power at the hindmost channel over that at the foremost) must tell a moment with an experience from
 one without well above chance on a sleep laboratory's montage, and must not on a forehead band, which
@@ -71,6 +75,14 @@ def _woken_story(context: RunContext) -> float:
 @suite.row("dreams.woken.long", "Of dreams told: the share told as long, from REM over that from N2")
 def _woken_long(context: RunContext) -> float:
     return dreams.woken_shape(context.quick, "long")
+
+
+for _outcome, _said in (("correct", "answered rightly"), ("incorrect", "answered wrongly"), ("unclear", "answered not clearly"), ("none", "not answered")):
+
+    def _answer(context: RunContext, outcome: str = _outcome) -> float:
+        return dreams.answer_share(context.quick, outcome)
+
+    suite.row(f"dreams.answer.{_outcome}", f"Of questions put while a dream is lucid: the share {_said}")(_answer)
 
 
 @suite.row("dreams.lucid.later", "Of lucid dreams: the share that begin in the second half of the night")

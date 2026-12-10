@@ -226,3 +226,20 @@ def lucid_signals(quick: bool) -> dict[str, float]:
         "false": false / rem_hours if rem_hours else float("nan"),
         "late": late / onsets if onsets else float("nan"),
     }
+
+
+# What came of a question, as the engine numbers it.
+ANSWERS = ("correct", "incorrect", "unclear", "none")
+
+
+@functools.cache
+def answered(quick: bool) -> list[int]:
+    """What came of each question put while a dream was lucid, one every 30 seconds of it."""
+    nights = engine.asked_cohort(AGES, 60 if quick else 200, 30)
+    return [int(outcome) for night in nights for outcome in night["answers"]]
+
+
+def answer_share(quick: bool, outcome: str) -> float:
+    """Of the questions put while a dream was lucid: the share with this outcome."""
+    found = answered(quick)
+    return sum(1 for one in found if one == ANSWERS.index(outcome)) / len(found) if found else float("nan")
