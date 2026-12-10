@@ -63,6 +63,11 @@ export function doneWords(event: UserEvent, view: NightView, clock: (second: num
     }
     case 'roll-over':
       return `The sleeper turned over at ${at}.`;
+    // Whether a cue was taken into a dream is the sleeper's to tell, when woken and asked.
+    case 'light':
+      return `A light shone on the closed eyes at ${at}.`;
+    case 'vibration':
+      return `The band vibrated at ${at}.`;
     case 'cpap-on':
       return `The mask went on at ${at}: from there on it holds the throat open.`;
     case 'cpap-off':

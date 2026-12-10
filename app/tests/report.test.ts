@@ -10,6 +10,7 @@ const told = (change: Partial<DreamReport>): DreamReport => ({
   vivid: 0.8,
   story: true,
   lucid: false,
+  cue: false,
   ...change
 });
 
@@ -27,6 +28,9 @@ describe('what a woken sleeper says', () => {
     expect(reportShape(told({})).includes('“')).toBe(false);
     expect(reportShape(told({ lucid: true }))).toBe(
       'Asked, they told a dream: long, vivid, lived through, seen and heard, and they knew it was a dream.'
+    );
+    expect(reportShape(told({ cue: true }))).toBe(
+      'Asked, they told a dream: long, vivid, lived through, seen and heard, with the cue in it.'
     );
   });
 
