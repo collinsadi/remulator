@@ -32,7 +32,8 @@ const THOUGHT: Record<'short' | 'medium' | 'long', readonly string[]> = {
 function shapeOf(report: DreamReport): string {
   const length = report.length === 'medium' ? 'not long' : (report.length ?? 'short');
   const vivid = (report.vivid ?? 0) >= 0.6 ? 'vivid' : (report.vivid ?? 0) >= 0.35 ? 'clear enough' : 'faint';
-  return `${length}, ${vivid}, ${report.story ? 'lived through, seen and heard' : 'more thought than seen'}`;
+  const lucid = report.lucid ? ', and they knew it was a dream' : '';
+  return `${length}, ${vivid}, ${report.story ? 'lived through, seen and heard' : 'more thought than seen'}${lucid}`;
 }
 
 /** What the sleeper said, in one short sentence of the engine's own facts: no invented words. */
