@@ -5237,6 +5237,72 @@
       },
       "status": "starting",
       "note": "The source gives levels and no numbers: the floor is this project's own."
+    },
+    {
+      "id": "dreams.lucid.later",
+      "suite": "dreams",
+      "metric": "Of lucid dreams: the share that begin in the second half of the night",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.6,
+      "population": {
+        "sleepers": "the six of the cast, their dreams readily lucid, asked to signal",
+        "nights": 20,
+        "device": "frontal band, F7-Fpz and F8-Fpz"
+      },
+      "source": {
+        "citation": "Konkoly KR, Appel K, Chabani E, and others. 2021. Real-time dialogue between experimenters and dreamers during REM sleep. Curr Biol 31(7):1417-1427",
+        "where": "36 people in four laboratories, chosen for dreaming lucidly or trained to; 15 of 57 sessions with REM sleep held a lucid dream shown by its agreed signal of the eyes, counted where three of four raters agreed. How large or quick a signal was is not given",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8162929/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "Lucid dreams come late in the night, when REM periods are long; the source studied them in sessions late in the night or in naps. The floor is this project's own."
+    },
+    {
+      "id": "dreams.lucid.found",
+      "suite": "dreams",
+      "metric": "Of the left-right signals of lucid dreamers: the share a simple detector finds on the frontal band",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.9,
+      "population": {
+        "sleepers": "the six of the cast, their dreams readily lucid, asked to signal",
+        "nights": 20,
+        "device": "frontal band, F7-Fpz and F8-Fpz"
+      },
+      "source": {
+        "citation": "Konkoly KR, Appel K, Chabani E, and others. 2021. Real-time dialogue between experimenters and dreamers during REM sleep. Curr Biol 31(7):1417-1427",
+        "where": "36 people in four laboratories, chosen for dreaming lucidly or trained to; 15 of 57 sessions with REM sleep held a lucid dream shown by its agreed signal of the eyes, counted where three of four raters agreed. How large or quick a signal was is not given",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8162929/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "Raters agreed on signals by eye in the source. The detector: three or more movements of more than 100 microvolts of the left-right difference in 0.3 s, each the other way from the one before, 0.25 to 0.9 s apart. The floor is this project's own."
+    },
+    {
+      "id": "dreams.lucid.false",
+      "suite": "dreams",
+      "metric": "Detections of the signal where none was given, by the hour of REM sleep, on the frontal band",
+      "unit": "per hour",
+      "comparison": "<=",
+      "value": 0.5,
+      "population": {
+        "sleepers": "the six of the cast, their dreams readily lucid, asked to signal",
+        "nights": 20,
+        "device": "frontal band, F7-Fpz and F8-Fpz"
+      },
+      "source": {
+        "citation": "Konkoly KR, Appel K, Chabani E, and others. 2021. Real-time dialogue between experimenters and dreamers during REM sleep. Curr Biol 31(7):1417-1427",
+        "where": "36 people in four laboratories, chosen for dreaming lucidly or trained to; 15 of 57 sessions with REM sleep held a lucid dream shown by its agreed signal of the eyes, counted where three of four raters agreed. How large or quick a signal was is not given",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8162929/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "Ordinary eye movements of REM must seldom look like a signal. The ceiling is this project's own."
     }
   ]
 }

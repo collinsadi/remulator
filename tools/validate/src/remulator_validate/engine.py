@@ -188,13 +188,16 @@ def recorded_device(
     alarm: str = "",
     bdf: bool = False,
     device_file: str = "",
+    lucid: float | None = None,
+    signal: bool = False,
 ) -> Iterator[tuple[Path, dict[str, Any], dict[str, Any]]]:
     """Write one night through one device and yield the file, the night's truth and the device's report.
 
     `sleeper` names one of the six sleepers; left out, the average sleeper of 25 sleeps. `fit` says how
     the device is worn, as the night command takes it: "tension=0.1,height=12". `device_file` is a
-    file that describes a device of the caller's own, in place of `device`. The recording lives only
-    as long as the `with` block.
+    file that describes a device of the caller's own, in place of `device`. `lucid` sets how readily
+    the sleeper's dreams turn lucid, and `signal` that they were asked to signal it with the eyes.
+    The recording lives only as long as the `with` block.
     """
     with tempfile.TemporaryDirectory(prefix="remulator-device-") as folder:
         path = Path(folder) / f"{device or 'device'}.{'bdf' if bdf else 'edf'}"
@@ -205,6 +208,10 @@ def recorded_device(
                 arguments += [f"--{name}", value]
         if channels:
             arguments += ["--channels", ",".join(channels)]
+        if lucid is not None:
+            arguments += ["--lucid", f"{lucid:g}"]
+        if signal:
+            arguments += ["--signal"]
         _node("night.ts", *arguments)
         truth = json.loads(path.with_suffix(".truth.json").read_text(encoding="utf-8"))
         report = json.loads(path.with_suffix(".device.json").read_text(encoding="utf-8"))

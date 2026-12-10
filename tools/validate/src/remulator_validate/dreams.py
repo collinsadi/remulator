@@ -161,3 +161,68 @@ def _moments(truth: dict[str, Any]) -> list[tuple[float, str, bool]]:
                 out.append((float(t), "REM" if stage == "R" else "NREM", lived != NONE))
                 break
     return out
+
+
+# What a detector of the lucid signal looks for, on a band with electrodes at F7 and F8.
+SIGNAL_MICROVOLTS = 100  # how far the left-right difference must move in 0.3 s: a movement of the eyes made on purpose
+SIGNAL_GAPS = (0.25, 0.9)  # seconds between one movement of the signal and the next
+SIGNAL_NEAR = 3.0  # seconds: a detection this near a signal of the truth finds it
+
+
+def detect_signals(left: np.ndarray, right: np.ndarray, rate: float) -> list[float]:
+    """When a simple detector finds the left-right signal: three or more large movements of the eyes, each the other way from the one before."""
+    from scipy.signal import butter, filtfilt, find_peaks
+
+    b, a = butter(2, 3 / (rate / 2))
+    across = filtfilt(b, a, left - right)
+    lag = int(0.15 * rate)
+    moved = across[2 * lag :] - across[: -2 * lag]
+    peaks, _ = find_peaks(np.abs(moved), height=SIGNAL_MICROVOLTS, distance=int(0.2 * rate))
+    movements = [((peak + lag) / rate, float(np.sign(moved[peak]))) for peak in peaks]
+    found = []
+    i = 0
+    while i < len(movements):
+        j = i
+        while (
+            j + 1 < len(movements)
+            and SIGNAL_GAPS[0] <= movements[j + 1][0] - movements[j][0] <= SIGNAL_GAPS[1]
+            and movements[j + 1][1] == -movements[j][1]
+        ):
+            j += 1
+        if j - i + 1 >= 3:
+            found.append(movements[i][0])
+            i = j + 1
+        else:
+            i += 1
+    return found
+
+
+@functools.cache
+def lucid_signals(quick: bool) -> dict[str, float]:
+    """Nights of sleepers whose dreams readily turn lucid, asked to signal it, through the frontal band.
+
+    Returns the share of the truth's signals the detector finds, its detections that are no signal by
+    the hour of REM sleep, and the share of lucid dreams that began in the second half of the night.
+    """
+    sleepers = ("sam", "maya", "kai", "noa", "leo", "ada")
+    seeds = range(820, 828 if quick else 840)
+    given, found, false, rem_hours, onsets, late = 0, 0, 0, 0.0, 0, 0
+    for k, seed in enumerate(seeds):
+        with engine.recorded_device(seed, "frontal-2", sleeper=sleepers[k % len(sleepers)], lucid=1, signal=True) as (path, truth, _):
+            channels, rate = devices.read(path)
+        detected = detect_signals(channels["F7-Fpz"], channels["F8-Fpz"], rate)
+        table = truth["events"]["lucidity"]
+        column = {name: i for i, name in enumerate(table["columns"])}
+        signals = [row[column["signal"]] for row in table["rows"] if row[column["signal"]] >= 0]
+        for row in table["rows"]:
+            onsets += 1
+            late += row[column["start"]] >= 4 * 3600
+        given += len(signals)
+        found += sum(1 for at in signals if any(abs(t - at) <= SIGNAL_NEAR for t in detected))
+        false += sum(1 for t in detected if not any(abs(t - at) <= SIGNAL_NEAR for at in signals))
+        rem_hours += sum(1 for stage in truth["stages"] if stage == "R") * 30 / 3600
+    return {
+        "found": found / given if given else float("nan"),
+        "false": false / rem_hours if rem_hours else float("nan"),
+        "late": late / onsets if onsets else float("nan"),
+    }

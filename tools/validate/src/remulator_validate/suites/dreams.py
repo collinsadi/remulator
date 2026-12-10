@@ -16,6 +16,10 @@ Then the sleeper is called awake every twenty minutes and asked, as in a study o
 and the night changes with each call: what is told from N2 and from REM must still match the table,
 and a dream told from REM must more often be long and lived through than one told from N2.
 
+A dream in REM can turn lucid, mostly late in the night, and a sleeper who was asked to signal it moves
+the eyes left, right, left, right: a simple detector must find those signals on a frontal band, and find
+almost nothing where none was given.
+
 Last, the trace: less power under 4 Hz at the back of the head while something is lived. A simple rule
 (that power at the hindmost channel over that at the foremost) must tell a moment with an experience from
 one without well above chance on a sleep laboratory's montage, and must not on a forehead band, which
@@ -67,6 +71,21 @@ def _woken_story(context: RunContext) -> float:
 @suite.row("dreams.woken.long", "Of dreams told: the share told as long, from REM over that from N2")
 def _woken_long(context: RunContext) -> float:
     return dreams.woken_shape(context.quick, "long")
+
+
+@suite.row("dreams.lucid.later", "Of lucid dreams: the share that begin in the second half of the night")
+def _lucid_later(context: RunContext) -> float:
+    return dreams.lucid_signals(context.quick)["late"]
+
+
+@suite.row("dreams.lucid.found", "Of the left-right signals of lucid dreamers: the share a simple detector finds on the frontal band")
+def _lucid_found(context: RunContext) -> float:
+    return dreams.lucid_signals(context.quick)["found"]
+
+
+@suite.row("dreams.lucid.false", "Detections of the signal where none was given, by the hour of REM sleep, on the frontal band")
+def _lucid_false(context: RunContext) -> float:
+    return dreams.lucid_signals(context.quick)["false"]
 
 
 for _device, _place in (("psg", "a sleep laboratory, O2 over F4"), ("forehead-4", "a forehead band, TP10 over AF8")):
