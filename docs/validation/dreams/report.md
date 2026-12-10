@@ -17,10 +17,10 @@
 | In N2 and N3: the share recalled in the second half of the night over that in the first (ratio)                                                              | 1.2607    | >= 1.05        | PASS   |
 | In REM: the share recalled in the second half of the night over that in the first (ratio)                                                                    | 1.01758   | 0.85 to 1.15   | PASS   |
 | In N2: the share recalled by sleepers who nearly always recall a dream, over that by sleepers who hardly ever do (ratio)                                     | 1.84941   | >= 1.2         | PASS   |
-| Called awake every 20 minutes, from N2: the share that tell a dream (share)                                                                                  | 0.572104  | 0.527 to 0.593 | PASS   |
-| Called awake every 20 minutes, from R: the share that tell a dream (share)                                                                                   | 0.810277  | 0.776 to 0.844 | PASS   |
-| Of dreams told: the share told as lived through, seen and heard, from REM over that from N2 (ratio)                                                          | 1.9647    | >= 1.5         | PASS   |
-| Of dreams told: the share told as long, from REM over that from N2 (ratio)                                                                                   | 3.06449   | >= 1.5         | PASS   |
+| Called awake every 20 minutes, from N2: the share that tell a dream (share)                                                                                  | 0.58264   | 0.527 to 0.593 | PASS   |
+| Called awake every 20 minutes, from R: the share that tell a dream (share)                                                                                   | 0.817427  | 0.776 to 0.844 | PASS   |
+| Of dreams told: the share told as lived through, seen and heard, from REM over that from N2 (ratio)                                                          | 2.04815   | >= 1.5         | PASS   |
+| Of dreams told: the share told as long, from REM over that from N2 (ratio)                                                                                   | 2.82143   | >= 1.5         | PASS   |
 | Of questions put while a dream is lucid: the share answered rightly (share)                                                                                  | 0.195052  | 0.123 to 0.244 | PASS   |
 | Of questions put while a dream is lucid: the share answered wrongly (share)                                                                                  | 0.0339359 | 0.004 to 0.059 | PASS   |
 | Of questions put while a dream is lucid: the share answered not clearly (share)                                                                              | 0.171583  | 0.118 to 0.237 | PASS   |
