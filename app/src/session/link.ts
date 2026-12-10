@@ -58,6 +58,8 @@ interface Packed {
   l?: 1;
   /** Clicks aimed at the slow oscillation: at its up state, or at its trough. */
   o?: 'u' | 'd';
+  /** The sleeper is woken and asked every so many minutes. */
+  w?: number;
   /** Where in the night the sender was looking, in seconds, and whether the laboratory was beside the band. */
   t?: number;
   c?: 1;
@@ -121,6 +123,7 @@ export function linkOf(setup: Setup, view: Partial<View> = {}): string {
   if (Object.keys(setup.groups).length) packed.g = Object.entries(setup.groups);
   if (setup.signal) packed.l = 1;
   if (setup.loop) packed.o = setup.loop === 'up' ? 'u' : 'd';
+  if (setup.wakeEvery) packed.w = setup.wakeEvery;
   if (setup.events.length) {
     packed.e = setup.events.map((event) =>
       event.kind === 'question'
@@ -196,7 +199,9 @@ export function openLink(fragment: string): Opened | null {
         groups,
         events,
         ...(packed.l === 1 ? { signal: true } : {}),
-        ...(packed.o === 'u' ? { loop: 'up' as const } : packed.o === 'd' ? { loop: 'down' as const } : {})
+        ...(packed.o === 'u' ? { loop: 'up' as const } : packed.o === 'd' ? { loop: 'down' as const } : {}),
+        // A schedule the page does not offer is no part of a night.
+        ...(packed.w === 20 || packed.w === 40 ? { wakeEvery: packed.w } : {})
       },
       view: { time: typeof packed.t === 'number' && packed.t > 0 ? packed.t : 0, compare: packed.c === 1 },
       otherModel: packed.m !== MODEL_VERSION

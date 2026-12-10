@@ -1,7 +1,7 @@
 import { CATALOGUE, deviceById, type Answer, type SignalBlock } from '@remulator/engine';
 import { describe, expect, it } from 'vitest';
 import { linkOf, openLink } from '../src/session/link.ts';
-import { configOf, firstSetup, withEvent, withLoop, withSignal } from '../src/session/setup.ts';
+import { configOf, firstSetup, scheduled, withEvent, withLoop, withSignal, withWakeEvery } from '../src/session/setup.ts';
 import { answerWords, nowWords, ratioOf, readingOf, ruleWords, slowPower } from '../src/sheets/dreams.ts';
 
 describe('the Dreams sheet', () => {
@@ -61,5 +61,11 @@ describe('the Dreams sheet', () => {
     expect(openLink(linkOf(looped))?.setup).toEqual(looped);
     expect(configOf(looped).protocol).toEqual({ cues: [], awakenings: [], signal: true, closedLoop: 'up' });
     expect(withLoop(looped, null)).toEqual(setup);
+    // A schedule of calls to wake travels too, and is the protocol's awakenings.
+    const woken = withWakeEvery(setup, 40);
+    expect(openLink(linkOf(woken))?.setup).toEqual(woken);
+    expect(configOf(woken).protocol?.awakenings).toEqual(scheduled(woken.night, 40));
+    expect(scheduled(firstSetup().night, 40)).toEqual([1800, 4200, 6600, 9000, 11400, 13800, 16200, 18600, 21000, 23400, 25800]);
+    expect(withWakeEvery(woken, null)).toEqual(setup);
   });
 });

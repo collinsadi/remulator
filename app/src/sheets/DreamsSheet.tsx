@@ -6,7 +6,7 @@ import { deviceById, type Lens, type NightView, type UserEvent } from '@remulato
 import { useEffect, useMemo, useState } from 'react';
 import type { EngineClient } from '@/engine/client';
 import { reportWords } from '@/explain/report';
-import { withLoop, withSignal, type Setup } from '@/session/setup';
+import { withLoop, withSignal, withWakeEvery, type Setup } from '@/session/setup';
 import { ChoiceRow, Row, SwitchRow } from '@/ui/controls';
 import { Fold } from '@/ui/More';
 import { Sheet } from '@/ui/Sheet';
@@ -30,6 +30,12 @@ interface DreamsSheetProps {
 
 const BUTTON = 'flex h-11 items-center gap-2 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised';
 /** The cues, by what gives them. */
+/** How often the sleeper is woken and asked, as the choice names it. */
+const SCHEDULES = [
+  { value: 'never', label: 'Never' },
+  { value: '20', label: 'Every 20 min' },
+  { value: '40', label: 'Every 40 min' }
+] as const;
 /** Where a click is aimed, as the choice names it. */
 const LOOPS = [
   { value: 'none', label: 'None' },
@@ -108,7 +114,14 @@ export function DreamsSheet({ open, onClose, setup, onChange, night, lens, momen
   }, [open, client, canTell, second, lens, reading]);
 
   const state = view ? view.dream(time) : null;
-  const reports = view ? [...view.reports()].reverse().slice(0, 4) : [];
+  // What they said up to the moment the night is at: a schedule has them woken later in the night too.
+  const reports = view
+    ? view
+        .reports()
+        .filter((report) => report.at <= time + 30)
+        .reverse()
+        .slice(0, 4)
+    : [];
   const answers = view ? [...view.answers()].reverse().slice(0, 4) : [];
   const asleep = state !== null && state.experience !== null;
   const band = deviceById(lens.device).name;
@@ -154,6 +167,13 @@ export function DreamsSheet({ open, onClose, setup, onChange, night, lens, momen
           Wake and ask
         </button>
       </Row>
+      <ChoiceRow
+        label="Woken on a schedule"
+        does="As in studies that wake sleepers through the night: called awake every so often and asked, and the night goes on."
+        value={setup.wakeEvery ? (String(setup.wakeEvery) as '20' | '40') : 'never'}
+        options={SCHEDULES}
+        onChange={(value) => onChange(withWakeEvery(setup, value === 'never' ? null : Number(value)))}
+      />
       {reports.length > 0 && (
         <ul className="grid gap-y-1.5 pb-1" data-dream-reports="">
           {reports.map((report) => (
