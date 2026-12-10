@@ -28,11 +28,17 @@
 // night goes on as it was. The line then says of each moment how its epoch was scored, what was
 // lived (0 nothing, 1 an experience that would not be recalled, 2 one that would), whether the
 // sleeper was in truth awake, and the hour. `--recall` gives every sleeper that readiness to recall
-// a dream, from 0 to 1.
+// a dream, from 0 to 1. With `--wakes`, the sleeper is called awake every so many minutes and asked,
+// as in a study of serial awakenings: the night changes with each call. The line then says of each
+// call that woke the sleeper, or found them awake, how the epoch before it was scored, what was told
+// (0 nothing, 1 a dream that could not be told, 2 one that could, 3 they had been awake), how long the
+// dream was told as (0 short, 1 not long, 2 long; -1 for no dream), and whether it was told as lived
+// through (1) or thought (0; -1 for no dream).
 
 import { parseArgs } from 'node:util';
 import { checksum } from '../core/checksum.ts';
 import { averageSleeper } from '../model/sleeper.ts';
+import { reportOf } from '../score/dreams.ts';
 import { HEARD } from '../score/drivers.ts';
 import { buildScore, type Score } from '../score/score.ts';
 import { summarize, summarizeBreathing, summarizeSigns } from '../score/summary.ts';
@@ -56,7 +62,8 @@ const { values } = parseArgs({
     cpap: { type: 'string' },
     bmi: { type: 'string' },
     asks: { type: 'string' },
-    recall: { type: 'string' }
+    recall: { type: 'string' },
+    wakes: { type: 'string' }
   }
 });
 const conditions = readConditions(values.conditions);
@@ -68,6 +75,7 @@ const cpap = values.cpap === undefined ? undefined : Number(values.cpap);
 const bmi = values.bmi === undefined ? undefined : Number(values.bmi);
 const asks = values.asks === undefined ? undefined : Number(values.asks);
 const recall = values.recall === undefined ? undefined : Number(values.recall);
+const wakes = values.wakes === undefined ? undefined : Number(values.wakes);
 const ages = values.ages.split(',').map(Number);
 const nights = Number(values.nights);
 const first = Number(values.first);
@@ -85,7 +93,8 @@ if (
   (after !== undefined && !(after >= 1 && after <= 12)) ||
   (bmi !== undefined && !(bmi >= 15 && bmi <= 60)) ||
   (asks !== undefined && !(asks >= 1)) ||
-  (recall !== undefined && !(recall >= 0 && recall <= 1))
+  (recall !== undefined && !(recall >= 0 && recall <= 1)) ||
+  (wakes !== undefined && !(wakes >= 5))
 ) {
   console.error(
     'Usage: node packages/engine/src/cli/cohort.ts --ages 25,45,70 --nights 200 [--first 1] [--sounds 45,55,65,75] [--every 12] [--conditions obstructive-apnea:0.67] [--levels orexin:0] [--cpap 0] [--bmi 30]'
@@ -106,6 +115,37 @@ function sumOf(score: Score): string {
     sum.add(table.columns.start!.subarray(0, table.count));
   }
   return sum.digest();
+}
+
+/** When the sleeper is called awake to be asked: every so many minutes from the first half hour on, each at the start of an epoch. */
+function wakeTimes(seed: number, seconds: number): number[] {
+  const times: number[] = [];
+  if (wakes === undefined) return times;
+  for (let at = 1800 + ((seed * 41) % 60) * wakes; at < seconds - 120; at += wakes * 60) times.push(30 * Math.round(at / 30) + 0.5);
+  return times;
+}
+
+const TOLD = { none: 0, unrecalled: 1, recalled: 2, awake: 3 } as const;
+const LENGTHS = { short: 0, medium: 1, long: 2 } as const;
+
+/** What the sleeper told at each call that woke them or found them awake: see the head of this file. */
+function toldOf(score: Score, seed: number): number[][] {
+  const run = score.drivers;
+  const made = new Set(wakeTimes(seed, 8 * 3600));
+  const out: number[][] = [];
+  for (let i = 0; i < run.sounds.count; i += 1) {
+    const outcome = run.sounds.columns.outcome[i];
+    if (!made.has(run.sounds.columns.at[i]!) || (outcome !== HEARD.awakening && outcome !== HEARD.awake)) continue;
+    const told = reportOf(seed, run, score.dreams, run.sounds.columns.start[i]!);
+    const before = Math.max(0, Math.floor(run.sounds.columns.at[i]! / 30) - 1);
+    out.push([
+      score.labels.stages[before]!,
+      TOLD[told.experience],
+      told.length === null ? -1 : LENGTHS[told.length],
+      told.story === null ? -1 : told.story ? 1 : 0
+    ]);
+  }
+  return out;
 }
 
 /** When the sleeper is asked what is lived: every so many minutes from the first half hour on, begun at another place in each night. */
@@ -152,7 +192,8 @@ for (const age of ages) {
           kind: 'sound',
           at,
           loudnessDb: loudnesses[(k + seed) % loudnesses.length]!
-        }))
+        })),
+        ...wakeTimes(seed, 8 * 3600).map((at): UserEvent => ({ kind: 'awakening', at }))
       ]
     };
     const began = performance.now();
@@ -229,6 +270,7 @@ for (const age of ages) {
         // What was lived at each moment the sleeper was asked: the scored stage of its epoch (0 W, 1 N1, 2 N2, 3 N3,
         // 4 R), what was lived (0 nothing, 1 an experience not recalled, 2 one recalled), 1 if the sleeper was in truth
         // awake, and the hour of the night.
+        ...(wakes === undefined ? {} : { reports: toldOf(score, seed) }),
         ...(asks === undefined
           ? {}
           : {
