@@ -3686,3 +3686,27 @@ back, a few seconds after it begins.
 **Also considered.** A lucid dream with its own trace in the EEG (more activity near 40 Hz at the front,
 as one study reported): it was not read, and the signal is what laboratories go by. Signalling at every
 lucid dream: a sleeper who was not asked has no reason to, and an ordinary night would change.
+
+## A question put to a lucid dreamer, and its answer
+
+10 December 2026
+
+**Decided.** A question can be put to the sleeper at any moment, as a sound, with a right answer from
+one to four. A sleeper whose dream is lucid at that moment may answer it by moving the eyes to the left
+and back as many times; at any other moment there is no answer.
+
+- **How often, and how well, is the study's.** Of questions put while the dream is lucid, about 18 % are
+  answered rightly, 3 % wrongly, 18 % with movements that cannot be read, and 61 % not at all, as in the
+  four laboratories that first did it (158 questions). Their shares are of questions put in sessions with
+  a lucid dream; here they are of questions put while the dream is lucid, which is when their
+  experimenters put most of them, after the dreamer's signal. One of the four laboratories gave most of the
+  right answers: what is here is the four together.
+- **An answer is movements of the eyes,** as large as a signal's, half a second apart, a few seconds after
+  the question; one that cannot be read is a few small movements. They join the eyes' own, as the signal's
+  do, and a question changes nothing else of the night: the stages and the dreams are what they were.
+- **Questions are put as sounds that change nothing yet.** What a sound or a light does to a sleeper,
+  whether it is taken into the dream, calls up a K-complex or wakes them, is the cueing that comes next.
+
+**Also considered.** Answers to questions put outside a lucid dream, now and then: the study counted none
+there that could be read. Answers by the muscles of the face, as one laboratory took them: the eyes are
+what every device here can see.
