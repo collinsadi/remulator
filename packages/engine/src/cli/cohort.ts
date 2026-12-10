@@ -33,13 +33,16 @@
 // call that woke the sleeper, or found them awake, how the epoch before it was scored, what was told
 // (0 nothing, 1 a dream that could not be told, 2 one that could, 3 they had been awake), how long the
 // dream was told as (0 short, 1 not long, 2 long; -1 for no dream), and whether it was told as lived
-// through (1) or thought (0; -1 for no dream).
+// through (1) or thought (0; -1 for no dream). With `--questions`, every sleeper dreams lucidly as
+// readily as can be, and a question is put every so many seconds while a dream is lucid, as an
+// experimenter who saw its signal would: the line then says of each what came of it (0 rightly, 1
+// wrongly, 2 not clearly, 3 not at all).
 
 import { parseArgs } from 'node:util';
 import { checksum } from '../core/checksum.ts';
 import { averageSleeper } from '../model/sleeper.ts';
 import { reportOf } from '../score/dreams.ts';
-import { HEARD } from '../score/drivers.ts';
+import { HEARD, inOrder } from '../score/drivers.ts';
 import { buildScore, type Score } from '../score/score.ts';
 import { summarize, summarizeBreathing, summarizeSigns } from '../score/summary.ts';
 import type { EventTable } from '../score/table.ts';
@@ -63,7 +66,8 @@ const { values } = parseArgs({
     bmi: { type: 'string' },
     asks: { type: 'string' },
     recall: { type: 'string' },
-    wakes: { type: 'string' }
+    wakes: { type: 'string' },
+    questions: { type: 'string' }
   }
 });
 const conditions = readConditions(values.conditions);
@@ -76,6 +80,7 @@ const bmi = values.bmi === undefined ? undefined : Number(values.bmi);
 const asks = values.asks === undefined ? undefined : Number(values.asks);
 const recall = values.recall === undefined ? undefined : Number(values.recall);
 const wakes = values.wakes === undefined ? undefined : Number(values.wakes);
+const questions = values.questions === undefined ? undefined : Number(values.questions);
 const ages = values.ages.split(',').map(Number);
 const nights = Number(values.nights);
 const first = Number(values.first);
@@ -94,7 +99,8 @@ if (
   (bmi !== undefined && !(bmi >= 15 && bmi <= 60)) ||
   (asks !== undefined && !(asks >= 1)) ||
   (recall !== undefined && !(recall >= 0 && recall <= 1)) ||
-  (wakes !== undefined && !(wakes >= 5))
+  (wakes !== undefined && !(wakes >= 5)) ||
+  (questions !== undefined && !(questions >= 10))
 ) {
   console.error(
     'Usage: node packages/engine/src/cli/cohort.ts --ages 25,45,70 --nights 200 [--first 1] [--sounds 45,55,65,75] [--every 12] [--conditions obstructive-apnea:0.67] [--levels orexin:0] [--cpap 0] [--bmi 30]'
@@ -115,6 +121,17 @@ function sumOf(score: Score): string {
     sum.add(table.columns.start!.subarray(0, table.count));
   }
   return sum.digest();
+}
+
+/** Questions every so many seconds while a dream is lucid, from twenty seconds into it, each with a right answer from 1 to 4. */
+function questionsOf(score: Score, seed: number): UserEvent[] {
+  const out: UserEvent[] = [];
+  const { lucidity } = score.dreams;
+  for (let i = 0; i < lucidity.count; i += 1) {
+    const [from, to] = [lucidity.columns.start[i]!, lucidity.columns.start[i]! + lucidity.columns.duration[i]!];
+    for (let at = from + 20; at < to - 5; at += questions!) out.push({ kind: 'question', at, answer: 1 + ((seed + out.length) % 4) });
+  }
+  return out;
 }
 
 /** When the sleeper is called awake to be asked: every so many minutes from the first half hour on, each at the start of an epoch. */
@@ -174,7 +191,8 @@ for (const age of ages) {
       sleeper: {
         ...averageSleeper(age, sex, seed),
         ...(bmi === undefined ? {} : { bmi }),
-        ...(recall === undefined ? {} : { dreamRecall: recall })
+        ...(recall === undefined ? {} : { dreamRecall: recall }),
+        ...(questions === undefined ? {} : { lucidFrequency: 1 })
       },
       night: {
         bedtime: '23:00',
@@ -200,7 +218,12 @@ for (const age of ages) {
     // The night after a night of so many hours in bed: that night is made first, for what it leaves owing.
     const before: NightConfig = { ...config, night: { ...config.night, alarm: clockAfter(config.night.bedtime, after ?? 0) } };
     const owing = nightAfter(before, buildScore(before));
-    const score = buildScore(after === undefined ? config : { ...owing, night: { ...owing.night, alarm: config.night.alarm } });
+    const scored = buildScore(after === undefined ? config : { ...owing, night: { ...owing.night, alarm: config.night.alarm } });
+    // Questions are put while a dream is lucid: where that is, is read from the night first. A question changes nothing of the night.
+    const score =
+      questions === undefined
+        ? scored
+        : buildScore({ ...scored.config, events: inOrder([...scored.config.events, ...questionsOf(scored, seed)]) });
     const milliseconds = performance.now() - began;
     const run = score.drivers;
 
@@ -271,6 +294,7 @@ for (const age of ages) {
         // 4 R), what was lived (0 nothing, 1 an experience not recalled, 2 one recalled), 1 if the sleeper was in truth
         // awake, and the hour of the night.
         ...(wakes === undefined ? {} : { reports: toldOf(score, seed) }),
+        ...(questions === undefined ? {} : { answers: score.dreams.answers.map((one) => one.outcome) }),
         ...(asks === undefined
           ? {}
           : {
