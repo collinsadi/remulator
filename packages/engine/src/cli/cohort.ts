@@ -22,6 +22,13 @@
 // `--substances`, every sleeper took what is named, as much and when as is said. `--room` sets the
 // room where it is not quiet, dark and cool. With `--after`, each line is the night after a night
 // of that many hours in bed, with the sleep that night left owing.
+//
+// With `--asks`, the sleeper is asked every so many minutes, from the first half hour on, what is
+// being lived, as a laboratory of dreams wakes its sleepers to ask, but without waking them: the
+// night goes on as it was. The line then says of each moment how its epoch was scored, what was
+// lived (0 nothing, 1 an experience that would not be recalled, 2 one that would), whether the
+// sleeper was in truth awake, and the hour. `--recall` gives every sleeper that readiness to recall
+// a dream, from 0 to 1.
 
 import { parseArgs } from 'node:util';
 import { checksum } from '../core/checksum.ts';
@@ -47,7 +54,9 @@ const { values } = parseArgs({
     room: { type: 'string', default: '' },
     after: { type: 'string' },
     cpap: { type: 'string' },
-    bmi: { type: 'string' }
+    bmi: { type: 'string' },
+    asks: { type: 'string' },
+    recall: { type: 'string' }
   }
 });
 const conditions = readConditions(values.conditions);
@@ -57,6 +66,8 @@ const room = readRoom(values.room);
 const after = values.after === undefined ? undefined : Number(values.after);
 const cpap = values.cpap === undefined ? undefined : Number(values.cpap);
 const bmi = values.bmi === undefined ? undefined : Number(values.bmi);
+const asks = values.asks === undefined ? undefined : Number(values.asks);
+const recall = values.recall === undefined ? undefined : Number(values.recall);
 const ages = values.ages.split(',').map(Number);
 const nights = Number(values.nights);
 const first = Number(values.first);
@@ -72,7 +83,9 @@ if (
   !(every >= 1) ||
   (cpap !== undefined && !(cpap >= 0)) ||
   (after !== undefined && !(after >= 1 && after <= 12)) ||
-  (bmi !== undefined && !(bmi >= 15 && bmi <= 60))
+  (bmi !== undefined && !(bmi >= 15 && bmi <= 60)) ||
+  (asks !== undefined && !(asks >= 1)) ||
+  (recall !== undefined && !(recall >= 0 && recall <= 1))
 ) {
   console.error(
     'Usage: node packages/engine/src/cli/cohort.ts --ages 25,45,70 --nights 200 [--first 1] [--sounds 45,55,65,75] [--every 12] [--conditions obstructive-apnea:0.67] [--levels orexin:0] [--cpap 0] [--bmi 30]'
@@ -95,6 +108,14 @@ function sumOf(score: Score): string {
   return sum.digest();
 }
 
+/** When the sleeper is asked what is lived: every so many minutes from the first half hour on, begun at another place in each night. */
+function askTimes(seed: number, seconds: number): number[] {
+  const times: number[] = [];
+  if (asks === undefined) return times;
+  for (let at = 1800 + ((seed * 53) % 60) * asks; at < seconds - 60; at += asks * 60) times.push(at);
+  return times;
+}
+
 /** When the sounds of a night that is played to are made: one every so many minutes from the first half hour on, each at the start of an epoch, begun at another place in each night. */
 function soundTimes(seed: number, seconds: number): number[] {
   const times: number[] = [];
@@ -110,7 +131,11 @@ for (const age of ages) {
     const sex = seed % 2 === 1 ? 'female' : 'male';
     const config: NightConfig = {
       seed,
-      sleeper: bmi === undefined ? averageSleeper(age, sex, seed) : { ...averageSleeper(age, sex, seed), bmi },
+      sleeper: {
+        ...averageSleeper(age, sex, seed),
+        ...(bmi === undefined ? {} : { bmi }),
+        ...(recall === undefined ? {} : { dreamRecall: recall })
+      },
       night: {
         bedtime: '23:00',
         alarm: '07:00',
@@ -200,7 +225,20 @@ for (const age of ages) {
           studied(run.sounds.columns.at[i]!, run.sounds.columns.loudness[i]!, run.sounds.columns.outcome[i]!)
         ),
         // The same of moments half way between two sounds, at which nothing was played.
-        quiet: soundTimes(seed, 8 * 3600).map((at) => studied(at + every * 30, 0, -1))
+        quiet: soundTimes(seed, 8 * 3600).map((at) => studied(at + every * 30, 0, -1)),
+        // What was lived at each moment the sleeper was asked: the scored stage of its epoch (0 W, 1 N1, 2 N2, 3 N3,
+        // 4 R), what was lived (0 nothing, 1 an experience not recalled, 2 one recalled), 1 if the sleeper was in truth
+        // awake, and the hour of the night.
+        ...(asks === undefined
+          ? {}
+          : {
+              asks: askTimes(seed, run.seconds).map((at) => [
+                stageOf(Math.floor(at / 30)),
+                score.dreams.lived[at]!,
+                run.hidden[at] === 0 ? 1 : 0,
+                Math.round((at / 3600) * 1000) / 1000
+              ])
+            })
       })
     );
   }
