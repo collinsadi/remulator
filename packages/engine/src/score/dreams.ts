@@ -6,13 +6,14 @@
 // Nothing here looks ahead, and nothing here changes how the night is slept: what a second holds
 // depends on the night up to that second, and the drivers never read it.
 
-import { exp, pow } from '../core/maths.ts';
+import { clamp, exp, pow } from '../core/maths.ts';
 import { stream, STREAM, uniform } from '../core/rng.ts';
 import type { Tuned } from '../model/causes.ts';
-import { experience, hotZone } from '../params/dreams.ts';
+import { experience, hotZone, report } from '../params/dreams.ts';
+import type { DreamReport } from '../types.ts';
 import { REM, WAKE, type DriverRun } from './drivers.ts';
 import { K_COMPLEX_MICROVOLTS, SPINDLE_MICROVOLTS, SPINDLE_SECONDS } from './labels.ts';
-import { addEvent, createTable, type EventTable } from './table.ts';
+import { addEvent, createTable, firstFrom, type EventTable } from './table.ts';
 import type { SlowWaves, Spindles } from './waves.ts';
 
 /** What a moment of sleep holds. */
@@ -25,12 +26,14 @@ export interface Dreams {
   trace: Float32Array;
   /** The stretches of sleep through which what is lived stays the same: `lived` is one of LIVED. */
   experiences: EventTable<'start' | 'duration' | 'lived'>;
+  /** For each second of sleep, the stage it is counted as: one of N1, N2, N3, R. */
+  stages: Uint8Array;
 }
 
 /** The seconds to a slot. A draw is for a slot of the night: its place, never its turn. */
 const SLOT = 10;
 // Which draw of a slot is for what.
-const X = { changes: 0, which: 1 } as const;
+const X = { changes: 0, which: 1, story: 2, vivid: 3 } as const;
 /** How far past the depth at which N2 gives way to N3 the sleep must go before it counts as the other. */
 const HOLD = 0.01;
 /** The stages the shares are given for, by number: as `DREAM_STAGES`. */
@@ -74,6 +77,7 @@ export function buildDreams(seed: number, run: DriverRun, night: Tuned, recall: 
   const n = run.seconds;
   const lived = new Uint8Array(n);
   const trace = new Float32Array(n);
+  const stages = new Uint8Array(n);
   const share: [number, number] = [0, 0];
 
   // When a scorer would have seen a sign of N2, in time order: a K-complex, or a spindle.
@@ -131,6 +135,7 @@ export function buildDreams(seed: number, run: DriverRun, night: Tuned, recall: 
     for (let t = first; t < first + SLOT && t < n; t += 1) {
       if (run.hidden[t] === WAKE) break;
       lived[t] = holds;
+      stages[t] = now;
     }
   }
 
@@ -150,5 +155,31 @@ export function buildDreams(seed: number, run: DriverRun, night: Tuned, recall: 
     level = lived[t] === LIVED.none ? Math.max(0, level - step) : Math.min(1, level + step);
     trace[t] = level;
   }
-  return { lived, trace, experiences };
+  return { lived, trace, experiences, stages };
+}
+
+const STAGE_NAMES = ['N1', 'N2', 'N3', 'R'] as const;
+const EXPERIENCE_NAMES = ['none', 'unrecalled', 'recalled'] as const;
+
+/**
+ * What a sleeper woken at a second says of what was going on: read from the last second before it,
+ * and from draws keyed by that second, so the same awakening always gives the same report.
+ */
+export function reportOf(seed: number, run: DriverRun, dreams: Dreams, at: number): DreamReport {
+  const second = Math.max(0, Math.min(run.seconds - 1, Math.floor(at) - 1));
+  const told: DreamReport = { at, stage: 'W', experience: 'awake', length: null, vivid: null, story: null };
+  if (run.hidden[second] === WAKE) return told;
+  const stage = dreams.stages[second]!;
+  told.stage = STAGE_NAMES[stage]!;
+  told.experience = EXPERIENCE_NAMES[dreams.lived[second]!]!;
+  if (dreams.lived[second] !== LIVED.recalled) return told;
+  // How long it had gone on: from the start of the stretch it belongs to.
+  const table = dreams.experiences;
+  const row = Math.max(0, firstFrom(table, second + 1) - 1);
+  const age = second + 1 - table.columns.start[row]!;
+  told.length = age < report.shortUnder ? 'short' : age < report.longFrom ? 'medium' : 'long';
+  const draws = stream(seed, STREAM.dreams);
+  told.story = uniform(draws, second, X.story) < report.story[stage]!;
+  told.vivid = clamp(report.vivid[stage]! + 0.3 * (uniform(draws, second, X.vivid) - 0.5), 0, 1);
+  return told;
 }

@@ -111,4 +111,34 @@ describe('what a sleeper is living through', () => {
     const asleep = night.score.drivers.hidden.findIndex((hidden, t) => hidden !== WAKE && night.score.dreams.lived[t] === LIVED.recalled);
     expect(night.dream(asleep).experience).toBe('recalled');
   });
+
+  it('is told by a sleeper woken by a call, as it was the second before, and the same each time', () => {
+    const asleep = createNight(config(16));
+    const { drivers, dreams } = asleep.score;
+    // A moment of REM sleep five minutes into a dream that would be recalled, which goes on for a while after it.
+    const { start, duration, lived } = dreams.experiences.columns;
+    let at = -1;
+    for (let i = 0; i < dreams.experiences.count && at < 0; i += 1) {
+      const moment = start[i]! + 300;
+      if (lived[i] === LIVED.recalled && duration[i]! > 360 && drivers.hidden[moment] === 2) at = moment;
+    }
+    expect(at).toBeGreaterThan(0);
+    const woken = asleep.branch({ kind: 'awakening', at });
+    const told = woken.reports();
+    expect(told).toHaveLength(1);
+    const [one] = told;
+    expect(one!.at).toBeGreaterThan(at);
+    expect(one!.stage).toBe('R');
+    expect(one!.experience).toBe('recalled');
+    expect(['medium', 'long']).toContain(one!.length);
+    expect(one!.vivid).toBeGreaterThanOrEqual(0);
+    expect(one!.vivid).toBeLessThanOrEqual(1);
+    expect(typeof one!.story).toBe('boolean');
+    expect(asleep.branch({ kind: 'awakening', at }).reports()).toEqual(told);
+    // Called while awake, they say they were awake; a night with no call has nothing to tell.
+    expect(asleep.branch({ kind: 'awakening', at: 5 }).reports()).toEqual([
+      expect.objectContaining({ stage: 'W', experience: 'awake', length: null, vivid: null, story: null })
+    ]);
+    expect(asleep.reports()).toEqual([]);
+  });
 });

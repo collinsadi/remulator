@@ -131,3 +131,69 @@ export const hotZone = {
   ),
   seconds: p('dream.hot_zone.seconds', 8, 's', 'How long the change takes to come, and to go.', NONE)
 };
+
+const RICHNESS = read(
+  'Siclari F, LaRocque JJ, Postle BR, Tononi G. 2013. Assessing sleep consciousness within subjects using a serial awakening paradigm. Front Psychol 4:542',
+  'Table 2 and results, read in full through Europe PMC: what was recalled was longest, richest and most perceptual from REM sleep, short and poor from N2 and N3, and between thought and perception there (main effects of the stage on richness, F(3) = 3.8, p = 0.03, and on thinking against perceiving, F(3) = 9.2, p < 0.001). The table gives levels, high, intermediate and low, and no numbers: the sizes here are this project’s own',
+  'https://europepmc.org/article/PMC/PMC3747360'
+);
+
+/** How a sleeper who is woken tells what was going on. */
+export const report = {
+  story: [
+    p(
+      'dream.report.story.n1',
+      0.5,
+      'share',
+      'Of experiences recalled from N1 sleep: how many are told as something lived through, seen and heard, and not as a thought.',
+      RICHNESS
+    ),
+    p(
+      'dream.report.story.n2',
+      0.4,
+      'share',
+      'Of experiences recalled from N2 sleep: how many are told as something lived through.',
+      RICHNESS
+    ),
+    p(
+      'dream.report.story.n3',
+      0.35,
+      'share',
+      'Of experiences recalled from N3 sleep: how many are told as something lived through.',
+      RICHNESS
+    ),
+    p(
+      'dream.report.story.rem',
+      0.85,
+      'share',
+      'Of experiences recalled from REM sleep: how many are told as something lived through.',
+      RICHNESS
+    )
+  ],
+  vivid: [
+    p(
+      'dream.report.vivid.n1',
+      0.4,
+      'of 1',
+      'How vivid an experience recalled from N1 sleep is told as, on average, from 0 to 1.',
+      RICHNESS
+    ),
+    p('dream.report.vivid.n2', 0.3, 'of 1', 'How vivid an experience recalled from N2 sleep is told as, on average.', RICHNESS),
+    p('dream.report.vivid.n3', 0.25, 'of 1', 'How vivid an experience recalled from N3 sleep is told as, on average.', RICHNESS),
+    p('dream.report.vivid.rem', 0.7, 'of 1', 'How vivid an experience recalled from REM sleep is told as, on average.', RICHNESS)
+  ],
+  shortUnder: p(
+    'dream.report.short_under',
+    60,
+    's',
+    'An experience that had gone on for less than this when the sleeper woke is told as a short one.',
+    NONE
+  ),
+  longFrom: p(
+    'dream.report.long_from',
+    240,
+    's',
+    'One that had gone on for this long or more is told as a long one; between the two, as neither.',
+    NONE
+  )
+};

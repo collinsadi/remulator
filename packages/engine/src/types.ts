@@ -253,6 +253,20 @@ export interface BodyState {
 /** What a sleeper is living through at a moment of sleep: nothing, an experience whose content would be lost on waking, or one that would be recalled. */
 export type Experience = 'none' | 'unrecalled' | 'recalled';
 
+/** What a sleeper woken by a call says of what was going on. Its words are not the engine's: only what it holds. */
+export interface DreamReport {
+  /** The second they woke, counted from lights-out. */
+  at: Seconds;
+  /** The stage they were woken from, or W if they were awake already. */
+  stage: Stage;
+  /** What they say was going on: nothing, a dream they cannot tell, one they can, or, for one awake already, what they were thinking. */
+  experience: Experience | 'awake';
+  /** For a dream they can tell: how long it is told as, how vivid it was (0 to 1), and whether it is told as something lived through rather than thought. */
+  length: 'short' | 'medium' | 'long' | null;
+  vivid: number | null;
+  story: boolean | null;
+}
+
 /** What no recording shows outright, at one moment. */
 export interface DreamState {
   /** What the sleeper is living through. Null while awake. */
@@ -371,6 +385,8 @@ export interface Night {
   brain(t: Seconds, into?: BrainState): BrainState;
   /** What the sleeper is living through at one moment, and the trace it leaves. */
   dream(t: Seconds): DreamState;
+  /** What the sleeper said each time a call woke them, or found them awake, in time order. */
+  reports(): DreamReport[];
   /** How well each electrode of a device touches the head at one moment, in the order the device's channels name them. */
   contact(lens: Lens, t: Seconds): ElectrodeContact[];
   /**

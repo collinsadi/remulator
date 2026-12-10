@@ -8,7 +8,8 @@ import { deviceById } from './devices.ts';
 import { createContact, electrodePlaces, type Contact } from './lens/contact.ts';
 import { fitKey } from './lens/fit.ts';
 import { createLens, type Lens as DeviceLens } from './lens/lens.ts';
-import { ACT, APNEA, inOrder, WAKE } from './score/drivers.ts';
+import { reportOf } from './score/dreams.ts';
+import { ACT, APNEA, HEARD, inOrder, WAKE } from './score/drivers.ts';
 import { REASONS, STAGE_NAMES } from './score/labels.ts';
 import { buildScore, type Score } from './score/score.ts';
 import { overlapping, type EventTable } from './score/table.ts';
@@ -189,6 +190,18 @@ function viewOf(score: Score, weights: () => EventWeights): NightView {
       const second = Math.max(0, Math.min(score.seconds - 1, Math.floor(t)));
       const awake = score.drivers.hidden[second] === WAKE;
       return { experience: awake ? null : EXPERIENCES[score.dreams.lived[second]!]!, trace: score.dreams.trace[second]! };
+    },
+    reports() {
+      // Each call to wake that was made, by the moment it took effect: the night keeps what it did beside when it was made.
+      const made = new Set(score.config.events.filter((event) => event.kind === 'awakening').map((event) => Math.max(0, event.at)));
+      const { sounds } = score.drivers;
+      const told = [];
+      for (let i = 0; i < sounds.count; i += 1) {
+        const outcome = sounds.columns.outcome[i];
+        if (!made.has(sounds.columns.at[i]!) || (outcome !== HEARD.awakening && outcome !== HEARD.awake)) continue;
+        told.push(reportOf(score.config.seed, score.drivers, score.dreams, sounds.columns.start[i]!));
+      }
+      return told;
     },
     contact(lens, t) {
       const made = contactOf(lens);
