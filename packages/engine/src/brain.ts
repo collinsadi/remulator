@@ -11,6 +11,7 @@ import type { Score } from './score/score.ts';
 import { overlapping } from './score/table.ts';
 import { gazeAt } from './synth/body-sources.ts';
 import { slowWaveDelay, slowWaveLean, traceAt, type EventWeights } from './synth/cortex-events.ts';
+import { hotZone } from './params/dreams.ts';
 import { nremLevel, slowLeft } from './synth/levels.ts';
 import { PATCHES } from './synth/patches.ts';
 import { createSwell, type Swell } from './synth/swell.ts';
@@ -27,6 +28,9 @@ export const CORTEX_PATCHES: readonly CortexPatch[] = PATCHES.map((patch) => ({
 
 const gaze: [number, number, number] = [0, 0, 0];
 
+/** How much of the slow activity the trace of a dream takes away where it takes the most. */
+const DEEPEST = 1 - Math.min(...hotZone.slow);
+
 export function emptyBrain(): BrainState {
   const count = PATCHES.length;
   return {
@@ -35,6 +39,7 @@ export function emptyBrain(): BrainState {
     sharp: new Float32Array(count),
     alpha: new Float32Array(count),
     level: new Float32Array(count),
+    dream: new Float32Array(count),
     gaze: [0, 0]
   };
 }
@@ -47,7 +52,7 @@ export function brainAt(score: Score, weights: EventWeights, time: number, into:
   const second = Math.floor(t);
   const run = score.drivers;
   const count = PATCHES.length;
-  const { slow, spindle, sharp, alpha, level } = into;
+  const { slow, spindle, sharp, alpha, level, dream } = into;
   slow.fill(0);
   spindle.fill(0);
   sharp.fill(0);
@@ -133,8 +138,11 @@ export function brainAt(score: Score, weights: EventWeights, time: number, into:
     const region = PATCHES[p]!.region;
     alpha[p] = strength * topography.alpha[region]!;
     // As in the traces, the level swells and ebbs from moment to moment, and in sleep there is less of it where an experience leaves its trace.
-    const left = hidden === WAKE ? 1 : slowLeft(region, score.dreams.trace[second]!);
+    const trace = hidden === WAKE ? 0 : score.dreams.trace[second]!;
+    const left = slowLeft(region, trace);
     level[p] = size * (hidden === NREM ? topography.slow[region]! : topography.fast[region]!) * swell.at(p, t) * left;
+    // Where the mark is: as a share of where it is deepest.
+    dream[p] = (trace * (1 - hotZone.slow[region]!)) / DEEPEST;
   }
 
   gazeAt(score, t, gaze);

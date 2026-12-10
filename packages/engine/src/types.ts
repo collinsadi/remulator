@@ -317,6 +317,11 @@ export interface BrainState {
   alpha: Float32Array;
   /** The size of the ongoing background there. Microvolts. */
   level: Float32Array;
+  /**
+   * How far the trace of what is lived has come there, from 0 to 1: at its fullest where a dream leaves
+   * the most, at the back of the head, and nothing at the front, or with no dream.
+   */
+  dream: Float32Array;
   /** Where the eyes point, in degrees: to the sleeper's right, and up. */
   gaze: [number, number];
 }

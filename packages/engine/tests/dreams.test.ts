@@ -205,4 +205,15 @@ describe('what a sleeper is living through', () => {
     expect(Array.from(asked.score.dreams.lived)).toEqual(Array.from(plain.dreams.lived));
     expect(asked.score.eyes.count - plain.eyes.count).toBe(asked.score.dreams.signals.length - plain.dreams.signals.length);
   });
+
+  it('shows its mark in the view into the head at the back and not at the front, and none while awake', () => {
+    const night = createNight(config(20));
+    const { dreams, drivers } = night.score;
+    const full = dreams.trace.findIndex((trace, t) => trace === 1 && drivers.hidden[t] !== 0);
+    const brain = night.brain(full + 0.5);
+    const regionOf = (name: string): number => night.patches.findIndex((patch) => patch.name === name);
+    expect(brain.dream[regionOf('O2')]).toBeCloseTo(1, 1);
+    expect(brain.dream[regionOf('F3')]).toBe(0);
+    expect(Array.from(night.brain(0).dream).every((value) => value === 0)).toBe(true);
+  });
 });
