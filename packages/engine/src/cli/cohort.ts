@@ -37,6 +37,9 @@
 // readily as can be, and a question is put every so many seconds while a dream is lucid, as an
 // experimenter who saw its signal would: the line then says of each what came of it (0 rightly, 1
 // wrongly, 2 not clearly, 3 not at all).
+//
+// With `--loop up` or `--loop down`, a click is aimed at each slow oscillation of deep sleep, at its up state or at its
+// trough, as in a study of closed-loop sound: the line counts the night's slow waves, spindles and clicks.
 
 import { parseArgs } from 'node:util';
 import { checksum } from '../core/checksum.ts';
@@ -67,7 +70,8 @@ const { values } = parseArgs({
     asks: { type: 'string' },
     recall: { type: 'string' },
     wakes: { type: 'string' },
-    questions: { type: 'string' }
+    questions: { type: 'string' },
+    loop: { type: 'string' }
   }
 });
 const conditions = readConditions(values.conditions);
@@ -81,6 +85,7 @@ const asks = values.asks === undefined ? undefined : Number(values.asks);
 const recall = values.recall === undefined ? undefined : Number(values.recall);
 const wakes = values.wakes === undefined ? undefined : Number(values.wakes);
 const questions = values.questions === undefined ? undefined : Number(values.questions);
+const closedLoop = values.loop as 'up' | 'down' | undefined;
 const ages = values.ages.split(',').map(Number);
 const nights = Number(values.nights);
 const first = Number(values.first);
@@ -100,7 +105,8 @@ if (
   (asks !== undefined && !(asks >= 1)) ||
   (recall !== undefined && !(recall >= 0 && recall <= 1)) ||
   (wakes !== undefined && !(wakes >= 5)) ||
-  (questions !== undefined && !(questions >= 10))
+  (questions !== undefined && !(questions >= 10)) ||
+  (closedLoop !== undefined && closedLoop !== 'up' && closedLoop !== 'down')
 ) {
   console.error(
     'Usage: node packages/engine/src/cli/cohort.ts --ages 25,45,70 --nights 200 [--first 1] [--sounds 45,55,65,75] [--every 12] [--conditions obstructive-apnea:0.67] [--levels orexin:0] [--cpap 0] [--bmi 30]'
@@ -204,6 +210,7 @@ for (const age of ages) {
       conditions,
       substances: taken,
       ...(Object.keys(levels).length > 0 ? { levels } : {}),
+      ...(closedLoop ? { protocol: { cues: [], awakenings: [], closedLoop } } : {}),
       events: [
         ...(cpap === undefined ? [] : [{ kind: 'cpap-on', at: cpap } satisfies UserEvent]),
         ...soundTimes(seed, 8 * 3600).map((at, k): UserEvent => ({
@@ -271,6 +278,11 @@ for (const age of ages) {
         kComplexesPerMinuteN2: kComplexes / (stageSeconds(2) / 60 || 1),
         eyeMovementsPerMinuteRem: inStage(score.eyes.columns.start, score.eyes.count, 4) / (stageSeconds(4) / 60 || 1),
         heartbeats: score.heartbeats.count,
+        // The slow waves and spindles of the night, the hours of NREM sleep they came in, and the clicks aimed at slow oscillations.
+        slowWaves: score.slowWaves.count,
+        spindles: score.spindles.count,
+        nremHours: run.hidden.reduce((sum, hidden) => sum + (hidden === 1 ? 1 : 0), 0) / 3600,
+        clicks: score.clicks.length,
         breaths: score.breaths.count,
         soundsHeard: heard,
         // The night's breathing, where the sleepers were given something that troubles it.
