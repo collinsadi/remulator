@@ -6,7 +6,7 @@
 // night and the sleeper's own readiness to recall a dream. Nothing here changes how a night is
 // slept: the stages, the events and the body are what they were.
 
-import { byRegion, group, p, read, tuned, unread } from './registry.ts';
+import { byRegion, group, p, range, read, tuned, unread } from './registry.ts';
 
 const REPORTS = read(
   'Wong W, and others. 2025. A dream EEG and mentation database. Nat Commun 16:7495',
@@ -196,4 +196,37 @@ export const report = {
     'One that had gone on for this long or more is told as a long one; between the two, as neither.',
     NONE
   )
+};
+
+const DIALOGUE = read(
+  'Konkoly KR, Appel K, Chabani E, and others. 2021. Real-time dialogue between experimenters and dreamers during REM sleep. Curr Biol 31(7):1417–1427',
+  'Read on 6 December 2026: 36 people in four laboratories, chosen for dreaming lucidly or trained to; 57 sessions with REM sleep, 15 of them with a lucid dream shown by its agreed signal of the eyes (26 %). A signal counted where three of four raters agreed on it; how large or how quick it was is not given',
+  'https://pmc.ncbi.nlm.nih.gov/articles/PMC8162929/'
+);
+
+/** A dream that turns lucid, and the signal a sleeper who was asked to gives of it. */
+export const lucid = {
+  slots: p(
+    'dream.lucid.slots',
+    650,
+    'slots',
+    'How many slots of ten seconds of REM dreaming a night holds, about, over which a sleeper’s readiness to become lucid is spread: a readiness of 0.15 then gives a lucid dream on about one night in five, most of them late in the night.',
+    NONE
+  ),
+  signalAfter: range(
+    'dream.lucid.signal_after',
+    5,
+    20,
+    's',
+    'How long after becoming lucid a sleeper who was asked to signal it moves the eyes: left, right, left, right, and back.',
+    DIALOGUE
+  ),
+  signalDegrees: p(
+    'dream.lucid.signal_degrees',
+    30,
+    'degrees',
+    'How far the eyes go to each side in that signal: as far as they go, on purpose.',
+    NONE
+  ),
+  signalGap: p('dream.lucid.signal_gap', 0.45, 's', 'How long from one movement of the signal to the next.', NONE)
 };

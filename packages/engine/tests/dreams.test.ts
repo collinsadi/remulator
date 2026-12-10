@@ -107,7 +107,7 @@ describe('what a sleeper is living through', () => {
 
   it('answers by the moment: nothing to say of one who is awake', () => {
     const night = createNight(config(15));
-    expect(night.dream(0)).toEqual({ experience: null, trace: 0 });
+    expect(night.dream(0)).toEqual({ experience: null, lucid: false, trace: 0 });
     const asleep = night.score.drivers.hidden.findIndex((hidden, t) => hidden !== WAKE && night.score.dreams.lived[t] === LIVED.recalled);
     expect(night.dream(asleep).experience).toBe('recalled');
   });
@@ -140,5 +140,38 @@ describe('what a sleeper is living through', () => {
       expect.objectContaining({ stage: 'W', experience: 'awake', length: null, vivid: null, story: null })
     ]);
     expect(asleep.reports()).toEqual([]);
+  });
+
+  it('turns lucid only in a dream of REM, and a sleeper asked to signal it moves the eyes left, right, left, right', () => {
+    const lucidNight = (signal: boolean): NightConfig => {
+      const night = config(17);
+      return {
+        ...night,
+        sleeper: { ...night.sleeper, lucidFrequency: 1 },
+        ...(signal ? { protocol: { cues: [], awakenings: [], signal } } : {})
+      };
+    };
+    const [quiet, signalled] = [createNight(lucidNight(false)).score, createNight(lucidNight(true)).score];
+    expect(quiet.dreams.lucidity.count).toBeGreaterThan(0);
+    for (let t = 0; t < quiet.drivers.seconds; t += 1) {
+      if (!quiet.dreams.lucid[t]) continue;
+      expect(quiet.drivers.hidden[t]).toBe(2);
+      expect(quiet.dreams.lived[t]).toBe(LIVED.recalled);
+    }
+    // Asked or not, the same dreams turn lucid: asking changes only what the eyes do.
+    expect(Array.from(signalled.dreams.lucid)).toEqual(Array.from(quiet.dreams.lucid));
+    expect(quiet.dreams.signals).toEqual([]);
+    const given = Array.from({ length: signalled.dreams.lucidity.count }, (_, i) => signalled.dreams.lucidity.columns.signal[i]!).filter(
+      (at) => at >= 0
+    );
+    expect(given.length).toBeGreaterThan(0);
+    expect(signalled.dreams.signals).toHaveLength(5 * given.length);
+    expect(signalled.dreams.signals.slice(0, 5).map((one) => Math.sign(one.dx))).toEqual([-1, 1, -1, 1, -1]);
+    expect(signalled.eyes.count).toBe(quiet.eyes.count + signalled.dreams.signals.length);
+  });
+
+  it('leaves a night of a sleeper who was not asked to signal as it was: no movement of the eyes is added', () => {
+    const plain = createNight(config(18)).score;
+    expect(plain.dreams.signals).toEqual([]);
   });
 });

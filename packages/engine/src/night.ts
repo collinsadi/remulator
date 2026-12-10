@@ -189,7 +189,11 @@ function viewOf(score: Score, weights: () => EventWeights): NightView {
     dream(t) {
       const second = Math.max(0, Math.min(score.seconds - 1, Math.floor(t)));
       const awake = score.drivers.hidden[second] === WAKE;
-      return { experience: awake ? null : EXPERIENCES[score.dreams.lived[second]!]!, trace: score.dreams.trace[second]! };
+      return {
+        experience: awake ? null : EXPERIENCES[score.dreams.lived[second]!]!,
+        lucid: score.dreams.lucid[second] === 1,
+        trace: score.dreams.trace[second]!
+      };
     },
     reports() {
       // Each call to wake that was made, by the moment it took effect: the night keeps what it did beside when it was made.

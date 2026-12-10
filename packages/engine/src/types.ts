@@ -141,6 +141,8 @@ export type CueKind = 'sound' | 'light' | 'vibration';
 export interface Protocol {
   cues: { kind: CueKind; at: Seconds; strength: number }[];
   awakenings: Seconds[];
+  /** True if the sleeper was asked before sleep to signal a lucid dream with the eyes: left, right, left, right. */
+  signal?: boolean;
 }
 
 /** A group of neurons whose level a night can be played with. */
@@ -265,12 +267,16 @@ export interface DreamReport {
   length: 'short' | 'medium' | 'long' | null;
   vivid: number | null;
   story: boolean | null;
+  /** For a dream they can tell: whether it was lucid when they woke. */
+  lucid: boolean | null;
 }
 
 /** What no recording shows outright, at one moment. */
 export interface DreamState {
   /** What the sleeper is living through. Null while awake. */
   experience: Experience | null;
+  /** True while a dream is lucid: the sleeper knows that it is a dream. */
+  lucid: boolean;
   /** How far the trace an experience leaves at the back of the head has come, from 0 to 1: it comes and goes over some seconds. */
   trace: number;
 }

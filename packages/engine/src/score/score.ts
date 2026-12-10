@@ -10,7 +10,8 @@ import type { NightConfig } from '../types.ts';
 import { buildBreaths, buildHeartbeats, buildOxygen, type Breaths, type BreathingEvents, type Heartbeats } from './body.ts';
 import { buildDreams, type Dreams } from './dreams.ts';
 import { HEARD, runDrivers, type DriverRun } from './drivers.ts';
-import { buildEyeEvents, type EyeMovements, type SawtoothWaves, type Twitches } from './eyes.ts';
+import { buildEyeEvents, EYE, type EyeMovements, type SawtoothWaves, type Twitches } from './eyes.ts';
+import { addEvent, createTable } from './table.ts';
 import { buildLabels, type Labels } from './labels.ts';
 import { buildTracks, type Tracks } from './tracks.ts';
 import { buildSlowWaves, buildSpindles, buildVertexWaves, type SlowWaves, type Spindles, type VertexWaves } from './waves.ts';
@@ -78,12 +79,20 @@ export function buildScore(config: NightConfig, options: ScoreOptions = {}): Sco
   const breaths = buildBreaths(seed, drivers, night);
   const heartbeats = buildHeartbeats(seed, drivers, night, breaths);
   const oxygen = buildOxygen(drivers, breaths, night);
-  const dreams = buildDreams(seed, drivers, night, config.sleeper.dreamRecall, { slowWaves, spindles });
+  const dreams = buildDreams(
+    seed,
+    drivers,
+    night,
+    { recall: config.sleeper.dreamRecall, lucid: config.sleeper.lucidFrequency, signal: config.protocol?.signal === true },
+    { slowWaves, spindles }
+  );
+  // A lucid dreamer who was asked to signal it moves the eyes on purpose: the movements join the eyes' own.
+  const eyes = dreams.signals.length > 0 ? withSignals(eyeEvents.movements, dreams.signals) : eyeEvents.movements;
   // The score keeps the sleeper's own numbers as they are at lights-out: what reads them later (the
   // scoring of epochs, the synthesizer) reads what does not change through a night.
   night.at(0);
   const sleeper: SleeperModel = { ...night.sleeper };
-  const labels = buildLabels({ run: drivers, tracks, sleeper, slowWaves, spindles, vertexWaves, eyes: eyeEvents.movements });
+  const labels = buildLabels({ run: drivers, tracks, sleeper, slowWaves, spindles, vertexWaves, eyes });
 
   return {
     config,
@@ -95,7 +104,7 @@ export function buildScore(config: NightConfig, options: ScoreOptions = {}): Sco
     spindles,
     vertexWaves,
     sawtooth: eyeEvents.sawtooth,
-    eyes: eyeEvents.movements,
+    eyes,
     twitches: eyeEvents.twitches,
     breaths,
     heartbeats,
@@ -104,4 +113,17 @@ export function buildScore(config: NightConfig, options: ScoreOptions = {}): Sco
     dreams,
     labels
   };
+}
+
+/** The eyes' movements with the movements of a signal among them, in order of time. A signal is a glance made on purpose. */
+function withSignals(movements: EyeMovements, signals: readonly { start: number; duration: number; dx: number }[]): EyeMovements {
+  const all: { start: number; duration: number; kind: number; dx: number; dy: number }[] = [];
+  const { start, duration, kind, dx, dy } = movements.columns;
+  for (let i = 0; i < movements.count; i += 1)
+    all.push({ start: start[i]!, duration: duration[i]!, kind: kind[i]!, dx: dx[i]!, dy: dy[i]! });
+  for (const signal of signals) all.push({ ...signal, kind: EYE.glance, dy: 0 });
+  all.sort((a, b) => a.start - b.start || a.kind - b.kind);
+  const out: EyeMovements = createTable(['start', 'duration', 'kind', 'dx', 'dy'], Math.max(256, all.length));
+  for (const movement of all) addEvent(out, movement);
+  return out;
 }

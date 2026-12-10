@@ -9,7 +9,7 @@
 import { clamp, exp, pow } from '../core/maths.ts';
 import { stream, STREAM, uniform } from '../core/rng.ts';
 import type { Tuned } from '../model/causes.ts';
-import { experience, hotZone, report } from '../params/dreams.ts';
+import { experience, hotZone, lucid as lucidParams, report } from '../params/dreams.ts';
 import type { DreamReport } from '../types.ts';
 import { REM, WAKE, type DriverRun } from './drivers.ts';
 import { K_COMPLEX_MICROVOLTS, SPINDLE_MICROVOLTS, SPINDLE_SECONDS } from './labels.ts';
@@ -28,12 +28,25 @@ export interface Dreams {
   experiences: EventTable<'start' | 'duration' | 'lived'>;
   /** For each second of sleep, the stage it is counted as: one of N1, N2, N3, R. */
   stages: Uint8Array;
+  /** For each second, 1 while a dream is lucid. */
+  lucid: Uint8Array;
+  /** The stretches of a dream that is lucid: `signal` is when the sleeper began to signal it with the eyes, or -1. */
+  lucidity: EventTable<'start' | 'duration' | 'signal'>;
+  /** The movements of the eyes that signal it, for the eyes' own table: `dx` in degrees, to the right. */
+  signals: { start: number; duration: number; dx: number }[];
+}
+
+/** What of the sleeper the dream layer reads: their readiness to recall a dream and to become lucid, and whether they were asked to signal it. */
+export interface Dreamer {
+  recall: number;
+  lucid: number;
+  signal: boolean;
 }
 
 /** The seconds to a slot. A draw is for a slot of the night: its place, never its turn. */
 const SLOT = 10;
 // Which draw of a slot is for what.
-const X = { changes: 0, which: 1, story: 2, vivid: 3 } as const;
+const X = { changes: 0, which: 1, story: 2, vivid: 3, lucid: 4, signal: 5 } as const;
 /** How far past the depth at which N2 gives way to N3 the sleep must go before it counts as the other. */
 const HOLD = 0.01;
 /** The stages the shares are given for, by number: as `DREAM_STAGES`. */
@@ -71,14 +84,36 @@ export interface Signs {
   spindles: Spindles;
 }
 
-export function buildDreams(seed: number, run: DriverRun, night: Tuned, recall: number, signs: Signs): Dreams {
+export function buildDreams(seed: number, run: DriverRun, night: Tuned, dreamer: Dreamer, signs: Signs): Dreams {
+  const { recall } = dreamer;
   const shares = night.of(experience);
   const draws = stream(seed, STREAM.dreams);
   const n = run.seconds;
   const lived = new Uint8Array(n);
   const trace = new Float32Array(n);
   const stages = new Uint8Array(n);
+  const lucid = new Uint8Array(n);
+  const lucidity: Dreams['lucidity'] = createTable(['start', 'duration', 'signal'], 16);
+  const signals: Dreams['signals'] = [];
   const share: [number, number] = [0, 0];
+  // A dream that has turned lucid: from when, and when its signal is to be given.
+  let lucidFrom = -1;
+  let signalAt = -1;
+  const endLucid = (at: number): void => {
+    if (lucidFrom < 0) return;
+    // The signal is given only if the dream is still lucid when its last movement is made.
+    const given = signalAt >= 0 && signalAt + 5 * lucidParams.signalGap <= at;
+    addEvent(lucidity, { start: lucidFrom, duration: at - lucidFrom, signal: given ? signalAt : -1 });
+    if (given) {
+      const [d, gap] = [lucidParams.signalDegrees, lucidParams.signalGap];
+      // Left, right, left, right, and back to the middle: each a quick movement of the eyes.
+      [-d, 2 * d, -2 * d, 2 * d, -d].forEach((dx, k) =>
+        signals.push({ start: signalAt + k * gap, duration: 0.02 + 0.0022 * Math.abs(dx), dx })
+      );
+    }
+    lucidFrom = -1;
+    signalAt = -1;
+  };
 
   // When a scorer would have seen a sign of N2, in time order: a K-complex, or a spindle.
   const seen: number[] = [];
@@ -115,6 +150,7 @@ export function buildDreams(seed: number, run: DriverRun, night: Tuned, recall: 
     if (hidden === WAKE) {
       asleep = false;
       holds = LIVED.none;
+      endLucid(first);
       continue;
     }
     const depth = run.depth[first]!;
@@ -129,13 +165,27 @@ export function buildDreams(seed: number, run: DriverRun, night: Tuned, recall: 
       sharesOf(shares, now, first / 3600, recall, share);
       const draw = uniform(draws, slot, X.which);
       holds = draw < share[0] ? LIVED.recalled : draw < share[0] + share[1] ? LIVED.unrecalled : LIVED.none;
+      // A dream drawn anew is another dream: one that was lucid is over.
+      endLucid(first);
     }
     asleep = true;
+    // A dream in REM may turn lucid, more readily for a sleeper given to it, and more readily late in the night.
+    if (lucidFrom < 0 && now === R && holds === LIVED.recalled && dreamer.lucid > 0) {
+      if (uniform(draws, slot, X.lucid) < (dreamer.lucid * (first / 3600 / 4)) / lucidParams.slots) {
+        lucidFrom = first;
+        const [soonest, latest] = lucidParams.signalAfter;
+        signalAt = dreamer.signal ? first + soonest + (latest - soonest) * uniform(draws, slot, X.signal) : -1;
+      }
+    }
     // An awakening inside the slot ends it there.
     for (let t = first; t < first + SLOT && t < n; t += 1) {
-      if (run.hidden[t] === WAKE) break;
+      if (run.hidden[t] === WAKE) {
+        endLucid(t);
+        break;
+      }
       lived[t] = holds;
       stages[t] = now;
+      if (lucidFrom >= 0) lucid[t] = 1;
     }
   }
 
@@ -155,7 +205,8 @@ export function buildDreams(seed: number, run: DriverRun, night: Tuned, recall: 
     level = lived[t] === LIVED.none ? Math.max(0, level - step) : Math.min(1, level + step);
     trace[t] = level;
   }
-  return { lived, trace, experiences, stages };
+  endLucid(n);
+  return { lived, trace, experiences, stages, lucid, lucidity, signals };
 }
 
 const STAGE_NAMES = ['N1', 'N2', 'N3', 'R'] as const;
@@ -167,7 +218,7 @@ const EXPERIENCE_NAMES = ['none', 'unrecalled', 'recalled'] as const;
  */
 export function reportOf(seed: number, run: DriverRun, dreams: Dreams, at: number): DreamReport {
   const second = Math.max(0, Math.min(run.seconds - 1, Math.floor(at) - 1));
-  const told: DreamReport = { at, stage: 'W', experience: 'awake', length: null, vivid: null, story: null };
+  const told: DreamReport = { at, stage: 'W', experience: 'awake', length: null, vivid: null, story: null, lucid: null };
   if (run.hidden[second] === WAKE) return told;
   const stage = dreams.stages[second]!;
   told.stage = STAGE_NAMES[stage]!;
@@ -181,5 +232,6 @@ export function reportOf(seed: number, run: DriverRun, dreams: Dreams, at: numbe
   const draws = stream(seed, STREAM.dreams);
   told.story = uniform(draws, second, X.story) < report.story[stage]!;
   told.vivid = clamp(report.vivid[stage]! + 0.3 * (uniform(draws, second, X.vivid) - 0.5), 0, 1);
+  told.lucid = dreams.lucid[second] === 1;
   return told;
 }
