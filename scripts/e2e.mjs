@@ -3549,6 +3549,34 @@ try {
     const files = ['index.html', ...(entry.css ?? []), entry.file, ...(entry.imports ?? []).map((name) => manifest[name].file)];
     const weight = files.reduce((sum, file) => sum + gzipSync(readFileSync(`app/dist/${file}`)).length, 0) / 1000;
     assert.ok(weight <= 10, `the first page is ${weight.toFixed(1)} kB gzipped`);
+    // What a link to the site is shown with: each page names its own whole address, a title, a line, and the one picture.
+    const site = 'https://remulator.duetdreaming.com';
+    for (const [file, address] of [
+      ['index.html', `${site}/`],
+      ['studio/index.html', `${site}/studio/`]
+    ]) {
+      const html = readFileSync(`app/dist/${file}`, 'utf8');
+      const tag = (name) => new RegExp(`<meta\\s+(?:property|name)="${name}"\\s+content="([^"]*)"`).exec(html)?.[1];
+      assert.equal(/<link rel="canonical" href="([^"]*)"/.exec(html)?.[1], address, file);
+      assert.equal(tag('og:url'), address, file);
+      assert.equal(tag('og:image'), `${site}/social.jpg`, file);
+      assert.deepEqual([tag('og:image:width'), tag('og:image:height'), tag('twitter:card')], ['1200', '630', 'summary_large_image'], file);
+      for (const name of ['description', 'og:title', 'og:description', 'og:image:alt', 'og:site_name'])
+        assert.ok((tag(name) ?? '').length >= 9, `${file} has no ${name}`);
+      assert.ok(
+        tag('description').length <= 160,
+        `${file}: a description of ${tag('description').length} characters is cut short where it is shown`
+      );
+    }
+    // The picture is the site's own file, of the size the pages say.
+    assert.deepEqual(
+      await first.evaluate(async () => {
+        const answer = await fetch('./social.jpg');
+        const image = await createImageBitmap(await answer.blob());
+        return [answer.status, answer.headers.get('content-type'), image.width, image.height];
+      }),
+      [200, 'image/jpeg', 1200, 630]
+    );
     // One action, at the top and at the foot, and the name of who makes it.
     const actions = first.getByRole('link', { name: 'Open the Studio' });
     assert.equal(await actions.count(), 2);
