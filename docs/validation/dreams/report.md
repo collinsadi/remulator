@@ -2,7 +2,7 @@
 
 - Suite: dreams
 - Date: 2026-12-10
-- Rows: 26 (26 passed, 0 failed, 0 not run)
+- Rows: 30 (30 passed, 0 failed, 0 not run)
 
 | Metric                                                                                                                                                       | Value     | Target         | Result |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | -------------- | ------ |
@@ -25,6 +25,10 @@
 | Of questions put while a dream is lucid: the share answered wrongly (share)                                                                                  | 0.0339359 | 0.004 to 0.059 | PASS   |
 | Of questions put while a dream is lucid: the share answered not clearly (share)                                                                              | 0.171583  | 0.118 to 0.237 | PASS   |
 | Of questions put while a dream is lucid: the share not answered (share)                                                                                      | 0.599429  | 0.531 to 0.684 | PASS   |
+| With clicks in phase with the slow oscillation: slow waves by the hour of NREM sleep, over the same nights without (ratio)                                   | 1.34567   | >= 1.1         | PASS   |
+| With clicks in phase with the slow oscillation: spindles by the hour of NREM sleep, over the same nights without (ratio)                                     | 1.0609    | >= 1.02        | PASS   |
+| With clicks out of phase with the slow oscillation: slow waves by the hour of NREM sleep, over the same nights without (ratio)                               | 1         | 0.97 to 1.03   | PASS   |
+| With clicks out of phase with the slow oscillation: spindles by the hour of NREM sleep, over the same nights without (ratio)                                 | 1         | 0.97 to 1.03   | PASS   |
 | Of lucid dreams: the share that begin in the second half of the night (share)                                                                                | 0.944444  | >= 0.6         | PASS   |
 | Of the left-right signals of lucid dreamers: the share a simple detector finds on the frontal band (share)                                                   | 1         | >= 0.9         | PASS   |
 | Detections of the signal where none was given, by the hour of REM sleep, on the frontal band (per hour)                                                      | 0.169396  | <= 0.5         | PASS   |
