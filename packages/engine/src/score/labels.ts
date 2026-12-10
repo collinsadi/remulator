@@ -60,9 +60,9 @@ export interface LabelInput {
 // What counts as visible to a scorer.
 const ALPHA_VISIBLE = 0.3; // strength of alpha, against the usual, from which it shows in the trace
 const SLOW_WAVE_MICROVOLTS = 75; // the scoring rule's size for slow wave activity
-const K_COMPLEX_MICROVOLTS = 60; // a slow wave this large stands out from the background as a K-complex
-const SPINDLE_SECONDS = 0.5; // the scoring rule's shortest spindle
-const SPINDLE_MICROVOLTS = 6; // a spindle this high stands clear of the background
+export const K_COMPLEX_MICROVOLTS = 60; // a slow wave this large stands out from the background as a K-complex
+export const SPINDLE_SECONDS = 0.5; // the scoring rule's shortest spindle
+export const SPINDLE_MICROVOLTS = 6; // a spindle this high stands clear of the background
 const QUICK_DEGREES = 3; // a quick eye movement this large shows in the eye channels
 const LOW_TONE_TIMES = 1.7; // chin tone within this many times its level in REM counts as low
 const AROUSAL_SECONDS = 3; // the scoring rule's shortest arousal

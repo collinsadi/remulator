@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { createNight } from '../src/night.ts';
+import { experience } from '../src/params/dreams.ts';
+import { LIVED, N1, N2, N3, R, sharesOf } from '../src/score/dreams.ts';
+import { WAKE } from '../src/score/drivers.ts';
+import type { NightConfig } from '../src/types.ts';
+import { ordinaryNight } from './fixtures.ts';
+
+/** An ordinary night of a sleeper of thirty, who recalls a dream as readily as is said. */
+function config(seed: number, recall = 0.5): NightConfig {
+  const night = ordinaryNight(seed, 30, seed % 2 ? 'female' : 'male');
+  return { ...night, sleeper: { ...night.sleeper, dreamRecall: recall } };
+}
+
+// What the sleeper is living through is hidden from every recording: these hold it to its own rules.
+describe('what a sleeper is living through', () => {
+  it('is one of three things in sleep, and nothing while awake', () => {
+    const { drivers, dreams } = createNight(config(11)).score;
+    let asleep = 0;
+    for (let t = 0; t < drivers.seconds; t += 1) {
+      const lived = dreams.lived[t]!;
+      expect([LIVED.none, LIVED.unrecalled, LIVED.recalled]).toContain(lived);
+      if (drivers.hidden[t] === WAKE) expect(lived).toBe(LIVED.none);
+      else asleep += 1;
+      expect(dreams.trace[t]).toBeGreaterThanOrEqual(0);
+      expect(dreams.trace[t]).toBeLessThanOrEqual(1);
+    }
+    expect(asleep).toBeGreaterThan(20000);
+  });
+
+  it('is the same each time the night is made, and another night has another', () => {
+    const [one, again, other] = [
+      createNight(config(12)).score.dreams,
+      createNight(config(12)).score.dreams,
+      createNight(config(13)).score.dreams
+    ];
+    expect(Array.from(one.lived)).toEqual(Array.from(again.lived));
+    expect(Array.from(one.trace)).toEqual(Array.from(again.trace));
+    expect(Array.from(one.lived)).not.toEqual(Array.from(other.lived));
+  });
+
+  it('holds, by the stage a scorer gives, the shares of the reports it is drawn from', () => {
+    // Over many nights, asked every few minutes: what is lived, by the scored stage of the moment. A moment the
+    // scorer calls sleep at which the sleeper is in truth awake is reported as a waking moment, with something in it.
+    const seen = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0]
+    ];
+    for (let seed = 1; seed <= 24; seed += 1) {
+      const { drivers, dreams, labels } = createNight(config(100 + seed)).score;
+      for (let t = 1800; t < drivers.seconds - 60; t += 300) {
+        const stage = labels.stages[Math.floor(t / 30)]!;
+        if (stage === 0) continue;
+        seen[stage - 1]![drivers.hidden[t] === WAKE ? LIVED.recalled : dreams.lived[t]!]! += 1;
+      }
+    }
+    const share = (stage: number, which: number): number => seen[stage]![which]! / (seen[stage]![0]! + seen[stage]![1]! + seen[stage]![2]!);
+    // Inside the intervals the table itself is known to: its share, and twice its standard error to either side.
+    expect(share(N1, LIVED.recalled)).toBeGreaterThan(0.78);
+    expect(share(N2, LIVED.recalled)).toBeGreaterThan(0.5);
+    expect(share(N2, LIVED.recalled)).toBeLessThan(0.62);
+    expect(share(N3, LIVED.recalled)).toBeGreaterThan(0.36);
+    expect(share(N3, LIVED.recalled)).toBeLessThan(0.6);
+    expect(share(R, LIVED.recalled)).toBeGreaterThan(0.74);
+    expect(share(R, LIVED.recalled)).toBeLessThan(0.88);
+    expect(share(N3, LIVED.none)).toBeGreaterThan(share(R, LIVED.none));
+    expect(share(N3, LIVED.unrecalled)).toBeGreaterThan(share(R, LIVED.unrecalled));
+  });
+
+  it('is recalled more by a sleeper who recalls dreams readily, later in the night in N2 and N3, and at any hour alike in N1 and REM', () => {
+    const at = (stage: number, hours: number, recall: number): number => sharesOf(experience, stage, hours, recall)[0];
+    expect(at(N2, 4.2, 0.9)).toBeGreaterThan(at(N2, 4.2, 0.5));
+    expect(at(N2, 4.2, 0.1)).toBeLessThan(at(N2, 4.2, 0.5));
+    expect(at(N2, 7, 0.5)).toBeGreaterThan(at(N2, 1, 0.5));
+    expect(at(N3, 4, 0.5)).toBeGreaterThan(at(N3, 1, 0.5));
+    expect(at(R, 7, 0.5)).toBe(at(R, 1, 0.5));
+    expect(at(N1, 7, 0.5)).toBe(at(N1, 1, 0.5));
+    // At the hour a stage has its own shares, a sleeper of the usual readiness has exactly those.
+    expect(at(N2, experience.middles[0]!, 0.5)).toBeCloseTo(experience.recalled[N2]!, 12);
+    expect(at(N3, experience.middles[1]!, 0.5)).toBeCloseTo(experience.recalled[N3]!, 12);
+    expect(at(R, 3, 0.5)).toBeCloseTo(experience.recalled[R]!, 12);
+    expect(at(N1, 3, 0.5)).toBeCloseTo(experience.recalled[N1]!, 12);
+    // The three shares of a moment never pass the whole.
+    for (const recall of [0, 0.5, 1]) {
+      for (const hours of [0, 4, 8]) {
+        for (const stage of [N1, N2, N3, R]) {
+          const [recalled, unrecalled] = sharesOf(experience, stage, hours, recall);
+          expect(recalled + unrecalled).toBeLessThanOrEqual(1);
+          expect(unrecalled).toBeGreaterThanOrEqual(0);
+        }
+      }
+    }
+  });
+
+  it('is fixed before the moment a night is changed, and the night is slept the same with it', () => {
+    const night = createNight(config(14));
+    const woken = night.branch({ kind: 'awakening', at: 4 * 3600 });
+    const [before, after] = [night.score.dreams, woken.score.dreams];
+    for (let t = 0; t < 4 * 3600; t += 1) {
+      expect(after.lived[t]).toBe(before.lived[t]);
+      expect(after.trace[t]).toBe(before.trace[t]);
+    }
+    expect(Array.from(after.lived)).not.toEqual(Array.from(before.lived));
+  });
+
+  it('answers by the moment: nothing to say of one who is awake', () => {
+    const night = createNight(config(15));
+    expect(night.dream(0)).toEqual({ experience: null, trace: 0 });
+    const asleep = night.score.drivers.hidden.findIndex((hidden, t) => hidden !== WAKE && night.score.dreams.lived[t] === LIVED.recalled);
+    expect(night.dream(asleep).experience).toBe('recalled');
+  });
+});

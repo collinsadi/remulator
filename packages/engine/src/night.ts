@@ -8,7 +8,7 @@ import { deviceById } from './devices.ts';
 import { createContact, electrodePlaces, type Contact } from './lens/contact.ts';
 import { fitKey } from './lens/fit.ts';
 import { createLens, type Lens as DeviceLens } from './lens/lens.ts';
-import { ACT, APNEA, inOrder } from './score/drivers.ts';
+import { ACT, APNEA, inOrder, WAKE } from './score/drivers.ts';
 import { REASONS, STAGE_NAMES } from './score/labels.ts';
 import { buildScore, type Score } from './score/score.ts';
 import { overlapping, type EventTable } from './score/table.ts';
@@ -16,7 +16,7 @@ import { createHead } from './head/sphere.ts';
 import type { EventWeights } from './synth/cortex-events.ts';
 import { eventWeights } from './synth/patches.ts';
 import { createSources, type Sources } from './synth/sources.ts';
-import type { EventKind, Lens, Night, NightConfig, SignalBlock, SleepEvent, TimeRange, Timeline, UserEvent } from './types.ts';
+import type { EventKind, Experience, Lens, Night, NightConfig, SignalBlock, SleepEvent, TimeRange, Timeline, UserEvent } from './types.ts';
 
 /** A night, with what the engine's own tools need beside the public questions. */
 export interface EngineNight extends Night {
@@ -58,6 +58,8 @@ const ACT_KINDS: Readonly<Record<number, EventKind>> = {
   [ACT.talk]: 'sleep-talking'
 };
 const ID_SPAN = 16777216;
+/** What a moment of sleep holds, by the number the score keeps for it. */
+const EXPERIENCES: readonly Experience[] = ['none', 'unrecalled', 'recalled'];
 
 interface Reader {
   table: EventTable;
@@ -183,6 +185,11 @@ function viewOf(score: Score, weights: () => EventWeights): NightView {
     body: (t) => bodyAt(score, t),
     patches: CORTEX_PATCHES,
     brain: (t, into) => brainAt(score, weights(), t, into),
+    dream(t) {
+      const second = Math.max(0, Math.min(score.seconds - 1, Math.floor(t)));
+      const awake = score.drivers.hidden[second] === WAKE;
+      return { experience: awake ? null : EXPERIENCES[score.dreams.lived[second]!]!, trace: score.dreams.trace[second]! };
+    },
     contact(lens, t) {
       const made = contactOf(lens);
       const second = Math.floor(t);

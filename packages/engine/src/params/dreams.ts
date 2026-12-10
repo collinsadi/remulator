@@ -1,0 +1,133 @@
+// The dream layer: what a sleeper is living through while asleep, which no recording shows
+// outright, and the trace it leaves at the back of the head.
+//
+// At each moment of sleep there is no experience, an experience whose content would be lost on
+// waking, or one that would be recalled. Which, is drawn by rule from the stage, the hour of the
+// night and the sleeper's own readiness to recall a dream. Nothing here changes how a night is
+// slept: the stages, the events and the body are what they were.
+
+import { byRegion, group, p, read, tuned, unread } from './registry.ts';
+
+const REPORTS = read(
+  'Wong W, and others. 2025. A dream EEG and mentation database. Nat Commun 16:7495',
+  'Table 4: the class of report by sleep stage, over 1,550 awakenings pooled from twenty studies with different protocols. N1: 88 % an experience recalled, 1 % an experience without recall of what it was, 11 % none (110 awakenings). N2: 56, 8 and 36 % (861). N3: 48, 11 and 41 % (64). REM: 81, 2 and 17 % (515)',
+  'https://pmc.ncbi.nlm.nih.gov/articles/PMC12350935/'
+);
+const SERIAL = read(
+  'Siclari F, LaRocque JJ, Postle BR, Tononi G. 2013. Assessing sleep consciousness within subjects using a serial awakening paradigm. Front Psychol 4:542',
+  'Results and discussion, read in full through Europe PMC: seven sleepers, 44 nights, 741 questionings. In N2 and N3 the reports with content came later in the night than those of no experience (t(6) = −2.9, p = 0.03); in REM the hour made no sure difference (p = 0.2). By how much is not given: the size here is this project’s own. The sleepers differed from one another in what they reported',
+  'https://europepmc.org/article/PMC/PMC3747360'
+);
+const HOT_ZONE = read(
+  'Siclari F, Baird B, Perogamvros L, and others. 2017. The neural correlates of dreaming. Nat Neurosci 20(6):872–878',
+  'Read on 6 December 2026: less power of 1 to 4 Hz over a parieto-occipital region on both sides in the 20 s before an awakening with experience, in NREM sleep (32 people) and in REM sleep (10), and more power of 20 to 50 Hz. Watching that region foretold the report 87 % of the time, with 64 electrodes. How many times less the power was is not in what was read: the sizes here are this project’s own',
+  'https://pmc.ncbi.nlm.nih.gov/articles/PMC5462120/'
+);
+const NONE = unread(
+  'No source was opened for it. Reports from serial awakenings describe experiences that go on for minutes and come and go within a stage',
+  'A stand-in'
+);
+
+/** The stages the shares are given for, in the order of every list here. */
+export const DREAM_STAGES = ['N1', 'N2', 'N3', 'REM'] as const;
+
+export const experience = group({
+  recalled: [
+    p(
+      'dream.recalled.n1',
+      0.92,
+      'share',
+      'Of moments of N1 sleep: how many hold an experience that would be recalled on waking. The table gives 88 % of awakenings a scorer calls N1; a little more is drawn here, since a scorer calls N1 some moments this engine counts as N2.',
+      tuned(
+        'the class of report by scored stage (dreams.report.n1.recalled, dreams.report.n2.recalled), held to table 4 of the DREAM database'
+      )
+    ),
+    p(
+      'dream.recalled.n2',
+      0.54,
+      'share',
+      'Of moments of N2 sleep: how many hold an experience that would be recalled. The table gives 56 % of awakenings a scorer calls N2; a little less is drawn here, for the same reason the other way.',
+      tuned(
+        'the class of report by scored stage (dreams.report.n1.recalled, dreams.report.n2.recalled), held to table 4 of the DREAM database'
+      )
+    ),
+    p('dream.recalled.n3', 0.48, 'share', 'Of moments of N3 sleep: how many hold an experience that would be recalled.', REPORTS),
+    p('dream.recalled.rem', 0.81, 'share', 'Of moments of REM sleep: how many hold an experience that would be recalled.', REPORTS)
+  ],
+  unrecalled: [
+    p(
+      'dream.unrecalled.n1',
+      0.01,
+      'share',
+      'Of moments of N1 sleep: how many hold an experience whose content would be lost on waking.',
+      REPORTS
+    ),
+    p('dream.unrecalled.n2', 0.08, 'share', 'Of moments of N2 sleep: how many hold an experience whose content would be lost.', REPORTS),
+    p('dream.unrecalled.n3', 0.11, 'share', 'Of moments of N3 sleep: how many hold an experience whose content would be lost.', REPORTS),
+    p('dream.unrecalled.rem', 0.02, 'share', 'Of moments of REM sleep: how many hold an experience whose content would be lost.', REPORTS)
+  ],
+  deepest: p(
+    'dream.depth.n2_n3',
+    0.63,
+    'of 1',
+    'The depth of NREM sleep from which a moment counts as N3: where a scorer’s N3 begins. Lighter NREM sleep counts as N2 where a K-complex or a spindle has come since the last arousal, and as N1 where none has, as a scorer counts it.',
+    tuned('the class of report by scored stage (dreams.report.*)')
+  ),
+  lasts: p(
+    'dream.lasts',
+    150,
+    's',
+    'How long, on average, an experience or the lack of one goes on in NREM sleep before it may change.',
+    NONE
+  ),
+  lastsRem: p('dream.lasts_rem', 300, 's', 'How long, on average, an experience or the lack of one goes on in REM sleep.', NONE),
+  later: p(
+    'dream.later',
+    1.15,
+    'times',
+    'In N2 and N3 sleep: how many times the odds of an experience that is recalled grow with each hour of the night. In the lightest sleep and in REM sleep the hour changes nothing.',
+    SERIAL
+  ),
+  middles: [
+    p(
+      'dream.middle.n2',
+      4.2,
+      'h',
+      'The hour of the night, counted from lights-out, at which N2 sleep has the shares above: the hour its epochs fall at, on average.',
+      tuned('the class of report by scored stage (dreams.report.*)')
+    ),
+    p(
+      'dream.middle.n3',
+      2.3,
+      'h',
+      'The hour at which N3 sleep has the shares above. Deep sleep comes early.',
+      tuned('the class of report by scored stage (dreams.report.*)')
+    )
+  ],
+  trait: p(
+    'dream.trait',
+    2.5,
+    'times',
+    'How many times the odds of recalling an experience are, for a sleeper who nearly always recalls a dream, those of one who does on half of all mornings; and as many times less for one who never does.',
+    SERIAL
+  )
+});
+
+/** What an experience leaves in the recording. */
+export const hotZone = {
+  slow: byRegion(
+    'dream.hot_zone.slow',
+    [1, 0.96, 0.78, 0.74, 0.9],
+    'times',
+    'With an experience under way: how much is left of the height of activity under 4 Hz, the slow waves included.',
+    HOT_ZONE
+  ),
+  fast: byRegion(
+    'dream.hot_zone.fast',
+    [1, 1.02, 1.12, 1.15, 1.05],
+    'times',
+    'With an experience under way: how many times higher the activity of 20 to 50 Hz stands.',
+    HOT_ZONE
+  ),
+  seconds: p('dream.hot_zone.seconds', 8, 's', 'How long the change takes to come, and to go.', NONE)
+};

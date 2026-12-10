@@ -271,5 +271,7 @@ export const STREAM = {
   /** What differs from one electrode to the next: how well each sits, and how it is knocked when the sleeper moves. */
   contact: 19,
   /** What the way to the recorder does to a device's samples: the packets lost in the air, and how far its clock is off. */
-  link: 20
+  link: 20,
+  /** What the sleeper is living through, which no recording shows outright: one set of draws for each slot of ten seconds. */
+  dreams: 21
 } as const;

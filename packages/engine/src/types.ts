@@ -248,6 +248,19 @@ export interface BodyState {
   head: [number, number, number];
 }
 
+// ---------------------------------------------------------------- the dream layer
+
+/** What a sleeper is living through at a moment of sleep: nothing, an experience whose content would be lost on waking, or one that would be recalled. */
+export type Experience = 'none' | 'unrecalled' | 'recalled';
+
+/** What no recording shows outright, at one moment. */
+export interface DreamState {
+  /** What the sleeper is living through. Null while awake. */
+  experience: Experience | null;
+  /** How far the trace an experience leaves at the back of the head has come, from 0 to 1: it comes and goes over some seconds. */
+  trace: number;
+}
+
 // ---------------------------------------------------------------- the brain
 
 /**
@@ -356,6 +369,8 @@ export interface Night {
   readonly patches: readonly CortexPatch[];
   /** What the cortex is doing at one moment. `into`, if given, is filled and returned, so a view can ask every frame. */
   brain(t: Seconds, into?: BrainState): BrainState;
+  /** What the sleeper is living through at one moment, and the trace it leaves. */
+  dream(t: Seconds): DreamState;
   /** How well each electrode of a device touches the head at one moment, in the order the device's channels name them. */
   contact(lens: Lens, t: Seconds): ElectrodeContact[];
   /**
