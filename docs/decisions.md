@@ -3797,3 +3797,16 @@ link carries it.
 
 **Also considered.** Two clicks for each oscillation, as the study gave them: the second lands on the up
 state of the wave the first called up, and would call up a train without end here.
+
+## The sleeper woken on a schedule
+
+10 December 2026
+
+**Decided.** Besides waking the sleeper by hand, the Dreams sheet can have them woken every 20 or every 40
+minutes, from half an hour after lights-out until a quarter of an hour before the alarm, as studies of serial
+awakenings do. Each is a call like one made by hand: the sleeper wakes, is asked, and the night goes on, as
+changed as a night with that call would be. A link carries the schedule. The sheet lists what was said up to
+the moment the night is at.
+
+**Also considered.** A schedule at a stage, every REM period, say: a laboratory wakes at a moment it sees,
+by the scorer's stage, and that is the visitor's own Wake and ask.
