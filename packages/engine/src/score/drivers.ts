@@ -679,7 +679,8 @@ export function runDrivers(config: NightConfig, night: Tuned, options: DriverOpt
   // What an awake sleeper is asked to do. Each request stands at its own moment and depends on
   // nothing else, so the list is simply written down. Whether the sleeper is awake to hear it is
   // judged where it is used.
-  const events = inOrder(config.events);
+  // The visitor's events, and the calls to wake that a protocol schedules: each is a call like any other.
+  const events = inOrder([...config.events, ...(config.protocol?.awakenings ?? []).map((at): UserEvent => ({ kind: 'awakening', at }))]);
   for (const event of events) {
     const kind = ASKED_BY_KIND[event.kind];
     if (kind !== undefined && event.at >= 0 && event.at < seconds) addEvent(run.asked, { start: event.at, kind });

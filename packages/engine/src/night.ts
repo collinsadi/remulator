@@ -211,7 +211,12 @@ function viewOf(score: Score, weights: () => EventWeights): NightView {
     },
     reports() {
       // Each call to wake that was made, by the moment it took effect: the night keeps what it did beside when it was made.
-      const made = new Set(score.config.events.filter((event) => event.kind === 'awakening').map((event) => Math.max(0, event.at)));
+      const made = new Set(
+        [
+          ...score.config.events.filter((event) => event.kind === 'awakening').map((event) => event.at),
+          ...(score.config.protocol?.awakenings ?? [])
+        ].map((at) => Math.max(0, at))
+      );
       const { sounds } = score.drivers;
       const told = [];
       for (let i = 0; i < sounds.count; i += 1) {

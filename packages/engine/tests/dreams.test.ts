@@ -266,4 +266,13 @@ describe('what a sleeper is living through', () => {
     expect(down[0]).toBe(none[0]);
     expect(down[1]).toBe(none[1]);
   });
+
+  it('wakes the sleeper on a schedule, as a call by hand would, and has them asked each time', () => {
+    const times = [3600, 7200, 10800, 14400];
+    const scheduled = createNight({ ...config(22), protocol: { cues: [], awakenings: times } });
+    const byHand = createNight({ ...config(22), events: times.map((at) => ({ kind: 'awakening' as const, at })) });
+    expect(scheduled.reports()).toHaveLength(4);
+    expect(scheduled.reports()).toEqual(byHand.reports());
+    expect(Array.from(scheduled.score.labels.stages)).toEqual(Array.from(byHand.score.labels.stages));
+  });
 });
