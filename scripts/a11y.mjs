@@ -114,7 +114,8 @@ async function everyScreen(page, label) {
   };
   const shut = async () => {
     await page.keyboard.press('Escape');
-    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    // A sheet that closed a moment ago may still be leaving the page as this one closes: wait until none is left.
+    await page.waitForFunction(() => document.querySelector('[role="dialog"]') === null);
   };
 
   // The site's first page, of words; then the Studio, screen by screen.
