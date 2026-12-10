@@ -112,7 +112,7 @@ describe('what a sleeper is living through', () => {
     expect(night.dream(asleep).experience).toBe('recalled');
   });
 
-  it('is told by a sleeper woken by a call, as it was the second before, and the same each time', () => {
+  it('is told by a sleeper woken by a call, as it was as the call took effect, and the same each time', () => {
     const asleep = createNight(config(16));
     const { drivers, dreams } = asleep.score;
     // A moment of REM sleep five minutes into a dream that would be recalled, which goes on for a while after it.

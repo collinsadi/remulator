@@ -258,11 +258,12 @@ const STAGE_NAMES = ['N1', 'N2', 'N3', 'R'] as const;
 const EXPERIENCE_NAMES = ['none', 'unrecalled', 'recalled'] as const;
 
 /**
- * What a sleeper woken at a second says of what was going on: read from the last second before it,
- * and from draws keyed by that second, so the same awakening always gives the same report.
+ * What a sleeper woken at a moment says of what was going on: read from the second the call took
+ * effect in, the last that is still sleep, and from draws keyed by that second, so the same
+ * awakening always gives the same report.
  */
 export function reportOf(seed: number, run: DriverRun, dreams: Dreams, at: number): DreamReport {
-  const second = Math.max(0, Math.min(run.seconds - 1, Math.floor(at) - 1));
+  const second = Math.max(0, Math.min(run.seconds - 1, Math.floor(at)));
   const told: DreamReport = { at, stage: 'W', experience: 'awake', length: null, vivid: null, story: null, lucid: null };
   if (run.hidden[second] === WAKE) return told;
   const stage = dreams.stages[second]!;
