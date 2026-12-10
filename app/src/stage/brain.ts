@@ -1,7 +1,8 @@
 // Inside the head: the cortex as the engine models it. Fifteen patches, each under one of the
 // standard sites, each a flat tint of what it is making at the moment: a slow wave's down state
-// dark and its up state pale, a spindle green, the alpha rhythm amber. It is a model of patches
-// of cortex and nothing finer: no cell is drawn, nothing glows, and nothing moves but the tints.
+// dark and its up state pale, a spindle green, the alpha rhythm amber, and at the back of the
+// head the mark of a dream, in the clay of REM sleep. It is a model of patches of cortex and
+// nothing finer: no cell is drawn, nothing glows, and nothing moves but the tints.
 //
 // The surface is made by rule from the head it lies in: under the scalp by the thickness of scalp
 // and skull, in every direction above the brow and the ears; flat underneath; cleft along the
@@ -46,7 +47,9 @@ export const TINTS = {
   up: [0.78, 0.77, 0.74],
   spindle: [0.1, 0.5, 0.44],
   alpha: [0.8, 0.55, 0.16],
-  sharp: [0.74, 0.66, 0.46]
+  sharp: [0.74, 0.66, 0.46],
+  // The clay of REM sleep on the ribbon, #db8058, in linear light.
+  dream: [0.708, 0.216, 0.098]
 } as const;
 /**
  * How large each thing is, in microvolts, when its tint is at its fullest, and how far toward its
@@ -55,19 +58,21 @@ export const TINTS = {
  * its size would show two patches blinking where a wave crosses the whole head.
  */
 const FULL = { slow: 90, spindle: 35, sharp: 60 };
-const FAR = { spindle: 0.85, alpha: 0.7, sharp: 0.7 };
+const FAR = { spindle: 0.85, alpha: 0.7, sharp: 0.7, dream: 0.55 };
 
 const within = (value: number): number => Math.min(1, Math.max(0, value));
 
 /**
  * The tint of a patch for what it is making: the slow potential of a slow wave (negative in its
- * down state), how full a spindle is, a sharp wave, all in microvolts, and how strong the alpha
- * rhythm is, from 0 to 1. Red, green and blue in linear light.
+ * down state), how full a spindle is, a sharp wave, all in microvolts, how strong the alpha
+ * rhythm is, from 0 to 1, and how far the mark of a dream has come there, from 0 to 1. Red,
+ * green and blue in linear light. The mark is laid under the rest: a slow wave still shows over it.
  */
-export function tintOf(slow: number, spindle: number, sharp: number, alpha: number): [number, number, number] {
+export function tintOf(slow: number, spindle: number, sharp: number, alpha: number, dream = 0): [number, number, number] {
   const toward = (from: readonly number[], to: readonly number[], by: number): number[] =>
     from.map((part, place) => part + (to[place]! - part) * by);
   let tint: number[] = [...TINTS.rest];
+  tint = toward(tint, TINTS.dream, FAR.dream * within(dream));
   tint = toward(tint, slow < 0 ? TINTS.down : TINTS.up, Math.sqrt(within(Math.abs(slow) / FULL.slow)));
   tint = toward(tint, TINTS.alpha, FAR.alpha * within(alpha));
   tint = toward(tint, TINTS.spindle, FAR.spindle * within(spindle / FULL.spindle));
@@ -213,7 +218,13 @@ export function brainOn(head: WornOn, patches: readonly CortexPatch[]): Brain | 
     set(state) {
       for (let place = 0; place < patches.length; place += 1)
         (tints.array[place] as THREE.Color).setRGB(
-          ...tintOf(state.slow[place] ?? 0, state.spindle[place] ?? 0, state.sharp[place] ?? 0, state.alpha[place] ?? 0),
+          ...tintOf(
+            state.slow[place] ?? 0,
+            state.spindle[place] ?? 0,
+            state.sharp[place] ?? 0,
+            state.alpha[place] ?? 0,
+            state.dream[place] ?? 0
+          ),
           THREE.LinearSRGBColorSpace
         );
     },

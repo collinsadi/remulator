@@ -91,4 +91,14 @@ describe('the tint of a patch for what it is making', () => {
         expect(part).toBeLessThanOrEqual(1);
       }
   });
+
+  it('lays the mark of a dream under the rest, in the clay of REM sleep, and leaves a patch with none as it was', () => {
+    const far = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+    expect(tintOf(0, 0, 0, 0, 0)).toEqual([...TINTS.rest]);
+    const marked = tintOf(0, 0, 0, 0, 1);
+    expect(far(marked, TINTS.dream)).toBeLessThan(far(TINTS.rest, TINTS.dream));
+    expect(far(tintOf(0, 0, 0, 0, 0.5), TINTS.rest)).toBeCloseTo(far(marked, TINTS.rest) / 2);
+    // A slow wave's down state still shows over the mark.
+    expect(tintOf(-90, 0, 0, 0, 1)).toEqual([...TINTS.down]);
+  });
 });

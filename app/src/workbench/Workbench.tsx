@@ -789,7 +789,7 @@ function InsideNote({ className }: { className?: string }) {
   return (
     <StandingNote note="inside" data-inside-note="" className={className}>
       A model of fifteen patches of cortex, each tinted by what it is making: a slow wave dark and then pale, a spindle green, the alpha
-      rhythm amber, a sharp wave sand. It is not a picture of single cells.
+      rhythm amber, a sharp wave sand, and at the back, clay, the mark a dream leaves. It is not a picture of single cells.
     </StandingNote>
   );
 }
