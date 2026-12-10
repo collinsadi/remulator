@@ -78,7 +78,7 @@ def woken(quick: bool) -> list[tuple[int, int, int, int]]:
     it counts as a dream that could be told, with no shape.
     """
     out = []
-    for night in engine.woken_cohort(AGES, 6 if quick else 20, WAKE_EVERY):
+    for night in engine.woken_cohort(AGES, 15 if quick else 40, WAKE_EVERY):
         for stage, told, length, story in night["reports"]:
             if stage == 0:
                 continue

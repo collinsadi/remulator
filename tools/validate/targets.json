@@ -5156,7 +5156,7 @@
       "population": {
         "ages": "25, 45 and 70",
         "sexes": "both",
-        "nights": 60,
+        "nights": 120,
         "woken": "every 20 minutes from the first half hour"
       },
       "source": {
@@ -5179,7 +5179,7 @@
       "population": {
         "ages": "25, 45 and 70",
         "sexes": "both",
-        "nights": 60,
+        "nights": 120,
         "woken": "every 20 minutes from the first half hour"
       },
       "source": {
@@ -5202,7 +5202,7 @@
       "population": {
         "ages": "25, 45 and 70",
         "sexes": "both",
-        "nights": 60,
+        "nights": 120,
         "woken": "every 20 minutes from the first half hour"
       },
       "source": {
@@ -5225,7 +5225,7 @@
       "population": {
         "ages": "25, 45 and 70",
         "sexes": "both",
-        "nights": 60,
+        "nights": 120,
         "woken": "every 20 minutes from the first half hour"
       },
       "source": {
