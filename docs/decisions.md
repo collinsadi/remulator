@@ -3737,3 +3737,19 @@ before it made a dream that began in that second count as none.
 **Also considered.** The meter as a gauge with a number: the ratio means nothing without its night, and
 a number invites more trust than a simple rule deserves. The words of a dream in the line over the
 traces: there is no room there for the label that says they are invented.
+
+## A dream's mark in the view into the head
+
+10 December 2026
+
+**Decided.** In the view into the head, the patches where a dream leaves its mark take the clay of REM
+sleep on the ribbon, as far as the mark has come: fully over the back of the head, a little over the
+sides and the crown, not at all at the front. It is a flat tint laid under the others, so a slow wave
+still shows over it, and it comes and goes over the same eight seconds as the mark in the recording.
+
+In bed, the back of the head lies on the pillow, and no place of the camera there shows it. That is left
+as it is: a camera place behind the head would show the pillow.
+
+**Also considered.** A glow at the back of the head: nothing in this view glows, and a glow says more
+than a model knows. A colour of its own: clay already means REM sleep on the ribbon, where most of what is
+recalled is dreamt.
