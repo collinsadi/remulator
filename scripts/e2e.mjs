@@ -2733,7 +2733,7 @@ try {
       await learner
         .locator('[data-dock] button')
         .evaluateAll((buttons) => buttons.map((button) => `${button.dataset.action}${button.disabled ? ' held' : ''}`)),
-      ['sleeper held', 'band held', 'night held', 'neurons held', 'learn']
+      ['sleeper held', 'band held', 'night held', 'neurons held', 'dreams held', 'learn']
     );
     if (shots) {
       await learner.waitForTimeout(1500);
