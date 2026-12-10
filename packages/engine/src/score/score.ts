@@ -87,7 +87,11 @@ export function buildScore(config: NightConfig, options: ScoreOptions = {}): Sco
       recall: config.sleeper.dreamRecall,
       lucid: config.sleeper.lucidFrequency,
       signal: config.protocol?.signal === true,
-      questions: config.events.filter((event) => event.kind === 'question').map((event) => ({ at: event.at, answer: event.answer ?? 1 }))
+      questions: config.events.filter((event) => event.kind === 'question').map((event) => ({ at: event.at, answer: event.answer ?? 1 })),
+      cues: config.events.flatMap((event) => {
+        const kind = event.kind === 'sound' ? 0 : event.kind === 'light' ? 1 : event.kind === 'vibration' ? 2 : -1;
+        return kind < 0 ? [] : [{ at: event.at, kind }];
+      })
     },
     { slowWaves, spindles }
   );

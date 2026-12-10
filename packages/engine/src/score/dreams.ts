@@ -9,7 +9,7 @@
 import { clamp, exp, pow } from '../core/maths.ts';
 import { stream, STREAM, uniform } from '../core/rng.ts';
 import type { Tuned } from '../model/causes.ts';
-import { dialogue, experience, hotZone, lucid as lucidParams, report } from '../params/dreams.ts';
+import { cueing, dialogue, experience, hotZone, lucid as lucidParams, report } from '../params/dreams.ts';
 import type { DreamReport } from '../types.ts';
 import { REM, WAKE, type DriverRun } from './drivers.ts';
 import { K_COMPLEX_MICROVOLTS, SPINDLE_MICROVOLTS, SPINDLE_SECONDS } from './labels.ts';
@@ -30,6 +30,8 @@ export interface Dreams {
   stages: Uint8Array;
   /** For each second, 1 while a dream is lucid. */
   lucid: Uint8Array;
+  /** For each second, 1 while a dream holds a cue that was taken into it. */
+  cued: Uint8Array;
   /** The stretches of a dream that is lucid: `signal` is when the sleeper began to signal it with the eyes, or -1. */
   lucidity: EventTable<'start' | 'duration' | 'signal'>;
   /** The movements of the eyes made on purpose, to signal a lucid dream or to answer, for the eyes' own table: `dx` in degrees, to the right. */
@@ -48,12 +50,14 @@ export interface Dreamer {
   signal: boolean;
   /** The questions put to the sleeper: when, and their right answers. */
   questions: readonly { at: number; answer: number }[];
+  /** The cues given: when, and of what kind (0 a sound, 1 a light, 2 a vibration). */
+  cues: readonly { at: number; kind: number }[];
 }
 
 /** The seconds to a slot. A draw is for a slot of the night: its place, never its turn. */
 const SLOT = 10;
 // Which draw of a slot is for what.
-const X = { changes: 0, which: 1, story: 2, vivid: 3, lucid: 4, signal: 5, answer: 6, answerAfter: 7, otherAnswer: 8 } as const;
+const X = { changes: 0, which: 1, story: 2, vivid: 3, lucid: 4, signal: 5, answer: 6, answerAfter: 7, otherAnswer: 8, cue: 9 } as const;
 /** How far past the depth at which N2 gives way to N3 the sleep must go before it counts as the other. */
 const HOLD = 0.01;
 /** The stages the shares are given for, by number: as `DREAM_STAGES`. */
@@ -146,9 +150,17 @@ export function buildDreams(seed: number, run: DriverRun, night: Tuned, dreamer:
   let holds: number = LIVED.none;
   let asleep = false;
   let stage: number = N1;
+  // The cues in order of time, and when the last one given in REM sleep was: a lucid dream is more likely for a while after it.
+  const cues = [...dreamer.cues].sort((a, b) => a.at - b.at);
+  let nextCue = 0;
+  let lastRemCue = -Infinity;
   for (let slot = 0; slot * SLOT < n; slot += 1) {
     const first = slot * SLOT;
     for (; nextSign < seen.length && seen[nextSign]! <= first; nextSign += 1) lastSign = seen[nextSign]!;
+    for (; nextCue < cues.length && cues[nextCue]!.at <= first; nextCue += 1) {
+      const at = Math.floor(cues[nextCue]!.at);
+      if (at < n && run.hidden[at] === REM) lastRemCue = cues[nextCue]!.at;
+    }
     for (; nextArousal < run.arousals.count && run.arousals.columns.start[nextArousal]! <= first; nextArousal += 1) {
       lastArousal = run.arousals.columns.start[nextArousal]! + run.arousals.columns.duration[nextArousal]!;
     }
@@ -178,7 +190,8 @@ export function buildDreams(seed: number, run: DriverRun, night: Tuned, dreamer:
     asleep = true;
     // A dream in REM may turn lucid, more readily for a sleeper given to it, and more readily late in the night.
     if (lucidFrom < 0 && now === R && holds === LIVED.recalled && dreamer.lucid > 0) {
-      if (uniform(draws, slot, X.lucid) < (dreamer.lucid * (first / 3600 / 4)) / lucidParams.slots) {
+      const after = first - lastRemCue < cueing.lucidMinutes * 60 ? cueing.lucidAfter : 1;
+      if (uniform(draws, slot, X.lucid) < (after * dreamer.lucid * (first / 3600 / 4)) / lucidParams.slots) {
         lucidFrom = first;
         const [soonest, latest] = lucidParams.signalAfter;
         signalAt = dreamer.signal ? first + soonest + (latest - soonest) * uniform(draws, slot, X.signal) : -1;
@@ -213,6 +226,17 @@ export function buildDreams(seed: number, run: DriverRun, night: Tuned, dreamer:
     trace[t] = level;
   }
   endLucid(n);
+
+  // The cues. One given during a dream that does not wake the sleeper may be taken into it, more readily in REM
+  // sleep: from then on the dream holds it, for as long as it goes on.
+  const cued = new Uint8Array(n);
+  for (const { at, kind } of cues) {
+    const second = Math.floor(at);
+    if (second < 0 || second >= n || lived[second] === LIVED.none || run.hidden[Math.min(n - 1, second + 3)] === WAKE) continue;
+    const enters = cueing.enters[kind]! * (stages[second] === R ? 1 : 0.5);
+    if (uniform(draws, second, X.cue) >= enters) continue;
+    for (let t = second; t < n && lived[t] === lived[second] && run.hidden[t] !== WAKE; t += 1) cued[t] = 1;
+  }
 
   // The questions. A sleeper answers only while the dream is lucid, and then not always, nor always rightly.
   // Whether, and how, is drawn by the second the question is put in.
@@ -251,7 +275,7 @@ export function buildDreams(seed: number, run: DriverRun, night: Tuned, dreamer:
     answers.push({ at, asked: answer, outcome, given, start });
   }
   signals.sort((a, b) => a.start - b.start);
-  return { lived, trace, experiences, stages, lucid, lucidity, signals, answers };
+  return { lived, trace, experiences, stages, lucid, cued, lucidity, signals, answers };
 }
 
 const STAGE_NAMES = ['N1', 'N2', 'N3', 'R'] as const;
@@ -264,7 +288,7 @@ const EXPERIENCE_NAMES = ['none', 'unrecalled', 'recalled'] as const;
  */
 export function reportOf(seed: number, run: DriverRun, dreams: Dreams, at: number): DreamReport {
   const second = Math.max(0, Math.min(run.seconds - 1, Math.floor(at)));
-  const told: DreamReport = { at, stage: 'W', experience: 'awake', length: null, vivid: null, story: null, lucid: null };
+  const told: DreamReport = { at, stage: 'W', experience: 'awake', length: null, vivid: null, story: null, lucid: null, cue: null };
   if (run.hidden[second] === WAKE) return told;
   const stage = dreams.stages[second]!;
   told.stage = STAGE_NAMES[stage]!;
@@ -279,5 +303,6 @@ export function reportOf(seed: number, run: DriverRun, dreams: Dreams, at: numbe
   told.story = uniform(draws, second, X.story) < report.story[stage]!;
   told.vivid = clamp(report.vivid[stage]! + 0.3 * (uniform(draws, second, X.vivid) - 0.5), 0, 1);
   told.lucid = dreams.lucid[second] === 1;
+  told.cue = dreams.cued[second] === 1;
   return told;
 }

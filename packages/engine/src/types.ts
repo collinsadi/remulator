@@ -125,7 +125,12 @@ export type UserEventKind =
   | 'blink'
   | 'clench'
   // A question put to the sleeper, as a sound: one who is dreaming lucidly may answer it with the eyes.
-  | 'question';
+  | 'question'
+  // A cue of light shone on the closed eyes, or of the band's vibration, from a band that can give one: it
+  // may be taken into a dream, and in REM it makes a lucid dream more likely for a while. Neither wakes the
+  // sleeper here. A cue of sound is a sound.
+  | 'light'
+  | 'vibration';
 
 export interface UserEvent {
   kind: UserEventKind;
@@ -287,6 +292,8 @@ export interface DreamReport {
   story: boolean | null;
   /** For a dream they can tell: whether it was lucid when they woke. */
   lucid: boolean | null;
+  /** For a dream they can tell: whether a cue, a sound, a light or a vibration, was taken into it. */
+  cue: boolean | null;
 }
 
 /** What no recording shows outright, at one moment. */

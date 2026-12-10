@@ -216,4 +216,32 @@ describe('what a sleeper is living through', () => {
     expect(brain.dream[regionOf('F3')]).toBe(0);
     expect(Array.from(night.brain(0).dream).every((value) => value === 0)).toBe(true);
   });
+
+  it('takes a cue into a dream now and then, and a dream that holds one says so when told', () => {
+    // Lights every half minute through the REM sleep of a night: some are taken into the dream they fall in.
+    const plain = createNight(config(21)).score;
+    const lights = [];
+    for (let t = 3600; t < plain.drivers.seconds - 60; t += 30)
+      if (plain.drivers.hidden[t] === 2) lights.push({ kind: 'light' as const, at: t });
+    const lit = createNight({ ...config(21), events: lights }).score;
+    expect(lit.dreams.cued.some((value) => value === 1)).toBe(true);
+    // A light changes nothing of how the night is slept.
+    expect(Array.from(lit.labels.stages)).toEqual(Array.from(plain.labels.stages));
+    for (let t = 0; t < lit.drivers.seconds; t += 1) if (lit.dreams.cued[t]) expect(lit.dreams.lived[t]).not.toBe(LIVED.none);
+  });
+
+  it('makes a lucid dream more likely for a while after a cue in REM sleep', () => {
+    let [without, withCues] = [0, 0];
+    for (let seed = 30; seed < 50; seed += 1) {
+      const base = config(seed);
+      const ready = { ...base, sleeper: { ...base.sleeper, lucidFrequency: 0.3 } };
+      const plain = createNight(ready).score;
+      const cues = [];
+      for (let t = 3600; t < plain.drivers.seconds - 60; t += 120)
+        if (plain.drivers.hidden[t] === 2) cues.push({ kind: 'light' as const, at: t });
+      without += plain.dreams.lucidity.count;
+      withCues += createNight({ ...ready, events: cues }).score.dreams.lucidity.count;
+    }
+    expect(withCues).toBeGreaterThan(1.5 * without);
+  });
 });

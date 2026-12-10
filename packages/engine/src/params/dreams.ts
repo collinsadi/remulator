@@ -260,3 +260,31 @@ export const dialogue = {
   degrees: p('dream.answer.degrees', 25, 'degrees', 'How far the eyes go to each side in an answer.', NONE),
   gap: p('dream.answer.gap', 0.5, 's', 'From one movement of an answer to the next.', NONE)
 };
+
+const TLR = unread(
+  'Carr M, Konkoly K, Mallett R, Edwards C, Appel K, Blagrove M. 2023. Combining presleep cognitive training and REM-sleep stimulation in a laboratory morning nap for lucid dream induction. Psychol Conscious 10(4):413–430',
+  'Located on 6 December 2026, not read: cues of sound and light in REM sleep, learnt before sleep, made lucid dreams more likely in a morning nap. By how much is this project’s own'
+);
+
+/** What a cue does to a dream: a sound, a light or a vibration, given while the sleeper sleeps. */
+export const cueing = {
+  enters: [
+    p(
+      'dream.cue.enters_sound',
+      0.3,
+      'share',
+      'Of sounds given during a dream of REM sleep that do not wake the sleeper: how many are taken into the dream. Half as many in NREM sleep.',
+      NONE
+    ),
+    p('dream.cue.enters_light', 0.25, 'share', 'The same, for a light shone on the closed eyes.', NONE),
+    p('dream.cue.enters_vibration', 0.2, 'share', 'The same, for a vibration of the band.', NONE)
+  ],
+  lucidAfter: p(
+    'dream.cue.lucid_after',
+    6,
+    'times',
+    'How many times more likely a dream of REM sleep is to turn lucid for a while after a cue given in REM sleep.',
+    TLR
+  ),
+  lucidMinutes: p('dream.cue.lucid_minutes', 5, 'min', 'For how long after the cue.', TLR)
+};
