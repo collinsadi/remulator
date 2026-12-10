@@ -5395,6 +5395,98 @@
       },
       "status": "cited",
       "note": "The study gives 96 of 158; the range is 1.96 standard errors of that share to either side. Its shares are of questions put in sessions with a lucid dream; here, of questions put while the dream is lucid."
+    },
+    {
+      "id": "dreams.loop.up.slowwaves",
+      "suite": "dreams",
+      "metric": "With clicks in phase with the slow oscillation: slow waves by the hour of NREM sleep, over the same nights without",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.1,
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 180,
+        "aimed": "every slow oscillation of NREM sleep at a depth of 0.45 or more"
+      },
+      "source": {
+        "citation": "Ngo H-VV, Martinetz T, Born J, Molle M. 2013. Auditory closed-loop stimulation of the sleep slow oscillation enhances memory. Neuron 78(3):545-553",
+        "where": "Abstract: clicks in phase with the up states of the slow oscillation strengthened it and the spindles coupled to it; clicks out of phase did not. No amounts in the abstract",
+        "url": "https://doi.org/10.1016/j.neuron.2013.03.006",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "The source gives a direction: the floor is this project's own."
+    },
+    {
+      "id": "dreams.loop.up.spindles",
+      "suite": "dreams",
+      "metric": "With clicks in phase with the slow oscillation: spindles by the hour of NREM sleep, over the same nights without",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.02,
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 180,
+        "aimed": "every slow oscillation of NREM sleep at a depth of 0.45 or more"
+      },
+      "source": {
+        "citation": "Ngo H-VV, Martinetz T, Born J, Molle M. 2013. Auditory closed-loop stimulation of the sleep slow oscillation enhances memory. Neuron 78(3):545-553",
+        "where": "Abstract: clicks in phase with the up states of the slow oscillation strengthened it and the spindles coupled to it; clicks out of phase did not. No amounts in the abstract",
+        "url": "https://doi.org/10.1016/j.neuron.2013.03.006",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "The source gives a direction: the floor is this project's own."
+    },
+    {
+      "id": "dreams.loop.down.slowwaves",
+      "suite": "dreams",
+      "metric": "With clicks out of phase with the slow oscillation: slow waves by the hour of NREM sleep, over the same nights without",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.97, 1.03],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 180,
+        "aimed": "every slow oscillation of NREM sleep at a depth of 0.45 or more"
+      },
+      "source": {
+        "citation": "Ngo H-VV, Martinetz T, Born J, Molle M. 2013. Auditory closed-loop stimulation of the sleep slow oscillation enhances memory. Neuron 78(3):545-553",
+        "where": "Abstract: clicks in phase with the up states of the slow oscillation strengthened it and the spindles coupled to it; clicks out of phase did not. No amounts in the abstract",
+        "url": "https://doi.org/10.1016/j.neuron.2013.03.006",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "No change, as the source found none: the width is this project's own."
+    },
+    {
+      "id": "dreams.loop.down.spindles",
+      "suite": "dreams",
+      "metric": "With clicks out of phase with the slow oscillation: spindles by the hour of NREM sleep, over the same nights without",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.97, 1.03],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 180,
+        "aimed": "every slow oscillation of NREM sleep at a depth of 0.45 or more"
+      },
+      "source": {
+        "citation": "Ngo H-VV, Martinetz T, Born J, Molle M. 2013. Auditory closed-loop stimulation of the sleep slow oscillation enhances memory. Neuron 78(3):545-553",
+        "where": "Abstract: clicks in phase with the up states of the slow oscillation strengthened it and the spindles coupled to it; clicks out of phase did not. No amounts in the abstract",
+        "url": "https://doi.org/10.1016/j.neuron.2013.03.006",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "No change, as the source found none: the width is this project's own."
     }
   ]
 }

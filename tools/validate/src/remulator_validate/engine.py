@@ -148,6 +148,18 @@ def asked_cohort(ages: tuple[int, ...], nights: int, every: int) -> list[dict[st
     return [json.loads(line) for line in _node("cohort.ts", *arguments).splitlines()]
 
 
+@functools.cache
+def loop_cohort(ages: tuple[int, ...], nights: int, loop: str = "") -> list[dict[str, Any]]:
+    """Score `nights` nights at each age, with a click aimed at each slow oscillation of deep sleep ("up" or "down"), or none ("").
+
+    Each night's "slowWaves", "spindles", "nremHours" and "clicks" count what the night held.
+    """
+    arguments = ["--ages", ",".join(map(str, ages)), "--nights", str(nights)]
+    if loop:
+        arguments += ["--loop", loop]
+    return [json.loads(line) for line in _node("cohort.ts", *arguments).splitlines()]
+
+
 @contextlib.contextmanager
 def recorded_night(
     seed: int,

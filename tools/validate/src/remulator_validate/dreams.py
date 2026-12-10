@@ -243,3 +243,14 @@ def answer_share(quick: bool, outcome: str) -> float:
     """Of the questions put while a dream was lucid: the share with this outcome."""
     found = answered(quick)
     return sum(1 for one in found if one == ANSWERS.index(outcome)) / len(found) if found else float("nan")
+
+
+def looped(quick: bool, loop: str, what: str) -> float:
+    """Slow waves or spindles by the hour of NREM sleep with clicks aimed at the slow oscillations, over the same nights with none."""
+    nights = 20 if quick else 60
+
+    def rate(aim: str) -> float:
+        found = engine.loop_cohort(AGES, nights, aim)
+        return sum(night[what] for night in found) / sum(night["nremHours"] for night in found)
+
+    return rate(loop) / rate("")

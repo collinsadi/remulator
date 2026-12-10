@@ -24,6 +24,9 @@ A question put while the dream is lucid is answered rightly, wrongly, not clearl
 often as in the four laboratories that first did it: over many questions, each share inside the interval
 of the study's own 158.
 
+Clicks aimed at each slow oscillation of deep sleep: in phase with its up state they call up more slow
+oscillations, and with them more of the spindles that ride them; out of phase they change nothing.
+
 Last, the trace: less power under 4 Hz at the back of the head while something is lived. A simple rule
 (that power at the hindmost channel over that at the foremost) must tell a moment with an experience from
 one without well above chance on a sleep laboratory's montage, and must not on a forehead band, which
@@ -83,6 +86,18 @@ for _outcome, _said in (("correct", "answered rightly"), ("incorrect", "answered
         return dreams.answer_share(context.quick, outcome)
 
     suite.row(f"dreams.answer.{_outcome}", f"Of questions put while a dream is lucid: the share {_said}")(_answer)
+
+
+for _loop, _phase in (("up", "in phase"), ("down", "out of phase")):
+    for _what, _said in (("slowWaves", "slow waves"), ("spindles", "spindles")):
+
+        def _looped(context: RunContext, loop: str = _loop, what: str = _what) -> float:
+            return dreams.looped(context.quick, loop, what)
+
+        suite.row(
+            f"dreams.loop.{_loop}.{_what.lower()}",
+            f"With clicks {_phase} with the slow oscillation: {_said} by the hour of NREM sleep, over the same nights without",
+        )(_looped)
 
 
 @suite.row("dreams.lucid.later", "Of lucid dreams: the share that begin in the second half of the night")
