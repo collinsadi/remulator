@@ -230,3 +230,33 @@ export const lucid = {
   ),
   signalGap: p('dream.lucid.signal_gap', 0.45, 's', 'How long from one movement of the signal to the next.', NONE)
 };
+
+const ANSWERS = read(
+  'Konkoly KR, Appel K, Chabani E, and others. 2021. Real-time dialogue between experimenters and dreamers during REM sleep. Curr Biol 31(7):1417–1427',
+  'Read on 6 December 2026: in the 15 sessions with a lucid dream shown by its signal, 158 questions were put: 29 answered rightly (18.4 %), 5 wrongly (3.2 %), 28 not clearly (17.7 %) and 96 not at all (60.8 %; the running text says 60.1 %, the table’s counts give 60.8). One laboratory gave 21 of the 29 right answers. The shares are those of questions put in those sessions; here they are those of questions put while the dream is lucid',
+  'https://pmc.ncbi.nlm.nih.gov/articles/PMC8162929/'
+);
+
+/** A question put to a lucid dreamer, and how it is answered with the eyes. */
+export const dialogue = {
+  shares: [
+    p(
+      'dream.answer.correct',
+      0.184,
+      'share',
+      'Of questions put to a sleeper while the dream is lucid: how many are answered rightly.',
+      ANSWERS
+    ),
+    p('dream.answer.incorrect', 0.032, 'share', 'How many are answered wrongly.', ANSWERS),
+    p(
+      'dream.answer.unclear',
+      0.177,
+      'share',
+      'How many are answered with movements that cannot be read. The rest are not answered.',
+      ANSWERS
+    )
+  ],
+  after: range('dream.answer.after', 3, 10, 's', 'How long after a question its answer begins.', NONE),
+  degrees: p('dream.answer.degrees', 25, 'degrees', 'How far the eyes go to each side in an answer.', NONE),
+  gap: p('dream.answer.gap', 0.5, 's', 'From one movement of an answer to the next.', NONE)
+};

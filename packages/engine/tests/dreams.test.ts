@@ -174,4 +174,35 @@ describe('what a sleeper is living through', () => {
     const plain = createNight(config(18)).score;
     expect(plain.dreams.signals).toEqual([]);
   });
+
+  it('answers a question only while the dream is lucid, with as many movements of the eyes as the answer, and changes nothing else', () => {
+    // The first night of a sleeper as given to lucid dreams as can be that holds one.
+    const lucidConfig = (seed: number): NightConfig => {
+      const night = config(seed);
+      return { ...night, sleeper: { ...night.sleeper, lucidFrequency: 1 } };
+    };
+    let seed = 19;
+    while (createNight(lucidConfig(seed)).score.dreams.lucidity.count === 0) seed += 1;
+    const plain = createNight(lucidConfig(seed)).score;
+    const { lucidity } = plain.dreams;
+    expect(lucidity.count).toBeGreaterThan(0);
+    const during = lucidity.columns.start[0]! + 15;
+    const asleepNotLucid = plain.drivers.hidden.findIndex((hidden, t) => hidden !== 0 && t > 3600 && !plain.dreams.lucid[t]);
+    const asked = createNight({
+      ...lucidConfig(seed),
+      events: [
+        { kind: 'question', at: asleepNotLucid, answer: 3 },
+        { kind: 'question', at: during, answer: 3 }
+      ]
+    });
+    const [outside, inside] = asked.answers();
+    expect(outside).toEqual({ at: asleepNotLucid, asked: 3, outcome: 'none', given: null, start: null });
+    expect(inside!.at).toBe(during);
+    if (inside!.outcome === 'correct') expect(inside!.given).toBe(3);
+    if (inside!.outcome === 'incorrect') expect(inside!.given).not.toBe(3);
+    // The night is the same night: the same stages and the same dreams, and the eyes have only the answer's movements more.
+    expect(Array.from(asked.score.labels.stages)).toEqual(Array.from(plain.labels.stages));
+    expect(Array.from(asked.score.dreams.lived)).toEqual(Array.from(plain.dreams.lived));
+    expect(asked.score.eyes.count - plain.eyes.count).toBe(asked.score.dreams.signals.length - plain.dreams.signals.length);
+  });
 });

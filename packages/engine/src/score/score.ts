@@ -83,10 +83,15 @@ export function buildScore(config: NightConfig, options: ScoreOptions = {}): Sco
     seed,
     drivers,
     night,
-    { recall: config.sleeper.dreamRecall, lucid: config.sleeper.lucidFrequency, signal: config.protocol?.signal === true },
+    {
+      recall: config.sleeper.dreamRecall,
+      lucid: config.sleeper.lucidFrequency,
+      signal: config.protocol?.signal === true,
+      questions: config.events.filter((event) => event.kind === 'question').map((event) => ({ at: event.at, answer: event.answer ?? 1 }))
+    },
     { slowWaves, spindles }
   );
-  // A lucid dreamer who was asked to signal it moves the eyes on purpose: the movements join the eyes' own.
+  // A lucid dreamer who was asked to signal it, or who answers a question, moves the eyes on purpose: the movements join the eyes' own.
   const eyes = dreams.signals.length > 0 ? withSignals(eyeEvents.movements, dreams.signals) : eyeEvents.movements;
   // The score keeps the sleeper's own numbers as they are at lights-out: what reads them later (the
   // scoring of epochs, the synthesizer) reads what does not change through a night.

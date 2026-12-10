@@ -9,7 +9,7 @@
 import { clamp, exp, pow } from '../core/maths.ts';
 import { stream, STREAM, uniform } from '../core/rng.ts';
 import type { Tuned } from '../model/causes.ts';
-import { experience, hotZone, lucid as lucidParams, report } from '../params/dreams.ts';
+import { dialogue, experience, hotZone, lucid as lucidParams, report } from '../params/dreams.ts';
 import type { DreamReport } from '../types.ts';
 import { REM, WAKE, type DriverRun } from './drivers.ts';
 import { K_COMPLEX_MICROVOLTS, SPINDLE_MICROVOLTS, SPINDLE_SECONDS } from './labels.ts';
@@ -32,21 +32,28 @@ export interface Dreams {
   lucid: Uint8Array;
   /** The stretches of a dream that is lucid: `signal` is when the sleeper began to signal it with the eyes, or -1. */
   lucidity: EventTable<'start' | 'duration' | 'signal'>;
-  /** The movements of the eyes that signal it, for the eyes' own table: `dx` in degrees, to the right. */
+  /** The movements of the eyes made on purpose, to signal a lucid dream or to answer, for the eyes' own table: `dx` in degrees, to the right. */
   signals: { start: number; duration: number; dx: number }[];
+  /** What came of each question: `outcome` one of ANSWERED, `given` the times the eyes went left and back (-1 where it cannot be read), `start` when the answer began (-1 for none). */
+  answers: { at: number; asked: number; outcome: number; given: number; start: number }[];
 }
+
+/** What came of a question, by number. */
+export const ANSWERED = { correct: 0, incorrect: 1, unclear: 2, none: 3 } as const;
 
 /** What of the sleeper the dream layer reads: their readiness to recall a dream and to become lucid, and whether they were asked to signal it. */
 export interface Dreamer {
   recall: number;
   lucid: number;
   signal: boolean;
+  /** The questions put to the sleeper: when, and their right answers. */
+  questions: readonly { at: number; answer: number }[];
 }
 
 /** The seconds to a slot. A draw is for a slot of the night: its place, never its turn. */
 const SLOT = 10;
 // Which draw of a slot is for what.
-const X = { changes: 0, which: 1, story: 2, vivid: 3, lucid: 4, signal: 5 } as const;
+const X = { changes: 0, which: 1, story: 2, vivid: 3, lucid: 4, signal: 5, answer: 6, answerAfter: 7, otherAnswer: 8 } as const;
 /** How far past the depth at which N2 gives way to N3 the sleep must go before it counts as the other. */
 const HOLD = 0.01;
 /** The stages the shares are given for, by number: as `DREAM_STAGES`. */
@@ -206,7 +213,45 @@ export function buildDreams(seed: number, run: DriverRun, night: Tuned, dreamer:
     trace[t] = level;
   }
   endLucid(n);
-  return { lived, trace, experiences, stages, lucid, lucidity, signals };
+
+  // The questions. A sleeper answers only while the dream is lucid, and then not always, nor always rightly.
+  // Whether, and how, is drawn by the second the question is put in.
+  const answers: Dreams['answers'] = [];
+  for (const { at, answer } of [...dreamer.questions].sort((a, b) => a.at - b.at)) {
+    const second = Math.max(0, Math.min(n - 1, Math.floor(at)));
+    let outcome: number = ANSWERED.none;
+    if (lucid[second]) {
+      const draw = uniform(draws, second, X.answer);
+      const [correct, incorrect, unclear] = dialogue.shares;
+      outcome =
+        draw < correct!
+          ? ANSWERED.correct
+          : draw < correct! + incorrect!
+            ? ANSWERED.incorrect
+            : draw < correct! + incorrect! + unclear!
+              ? ANSWERED.unclear
+              : ANSWERED.none;
+    }
+    if (outcome === ANSWERED.none) {
+      answers.push({ at, asked: answer, outcome, given: -1, start: -1 });
+      continue;
+    }
+    const [soonest, latest] = dialogue.after;
+    const start = at + soonest + (latest - soonest) * uniform(draws, second, X.answerAfter);
+    // A wrong answer is another number of times; one that cannot be read is a few small movements.
+    const other = 1 + ((answer + Math.floor(1 + 3 * uniform(draws, second, X.otherAnswer))) % 4);
+    const given =
+      outcome === ANSWERED.correct ? answer : outcome === ANSWERED.incorrect ? (other === answer ? 1 + (answer % 4) : other) : -1;
+    const [d, gap] = [dialogue.degrees, dialogue.gap];
+    const moves =
+      given > 0
+        ? [-d, ...Array.from({ length: 2 * given - 1 }, (_, k) => (k % 2 === 0 ? 2 * d : -2 * d)), -d]
+        : [-0.35 * d, 0.6 * d, -0.25 * d];
+    moves.forEach((dx, k) => signals.push({ start: start + k * gap, duration: 0.02 + 0.0022 * Math.abs(dx), dx }));
+    answers.push({ at, asked: answer, outcome, given, start });
+  }
+  signals.sort((a, b) => a.start - b.start);
+  return { lived, trace, experiences, stages, lucid, lucidity, signals, answers };
 }
 
 const STAGE_NAMES = ['N1', 'N2', 'N3', 'R'] as const;

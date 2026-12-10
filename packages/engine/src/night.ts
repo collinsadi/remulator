@@ -8,7 +8,7 @@ import { deviceById } from './devices.ts';
 import { createContact, electrodePlaces, type Contact } from './lens/contact.ts';
 import { fitKey } from './lens/fit.ts';
 import { createLens, type Lens as DeviceLens } from './lens/lens.ts';
-import { reportOf } from './score/dreams.ts';
+import { ANSWERED, reportOf } from './score/dreams.ts';
 import { ACT, APNEA, HEARD, inOrder, WAKE } from './score/drivers.ts';
 import { REASONS, STAGE_NAMES } from './score/labels.ts';
 import { buildScore, type Score } from './score/score.ts';
@@ -17,7 +17,19 @@ import { createHead } from './head/sphere.ts';
 import type { EventWeights } from './synth/cortex-events.ts';
 import { eventWeights } from './synth/patches.ts';
 import { createSources, type Sources } from './synth/sources.ts';
-import type { EventKind, Experience, Lens, Night, NightConfig, SignalBlock, SleepEvent, TimeRange, Timeline, UserEvent } from './types.ts';
+import type {
+  Answer,
+  EventKind,
+  Experience,
+  Lens,
+  Night,
+  NightConfig,
+  SignalBlock,
+  SleepEvent,
+  TimeRange,
+  Timeline,
+  UserEvent
+} from './types.ts';
 
 /** A night, with what the engine's own tools need beside the public questions. */
 export interface EngineNight extends Night {
@@ -61,6 +73,8 @@ const ACT_KINDS: Readonly<Record<number, EventKind>> = {
 const ID_SPAN = 16777216;
 /** What a moment of sleep holds, by the number the score keeps for it. */
 const EXPERIENCES: readonly Experience[] = ['none', 'unrecalled', 'recalled'];
+/** What came of a question, by the number the score keeps for it. */
+const OUTCOMES: readonly Answer['outcome'][] = ['correct', 'incorrect', 'unclear', 'none'];
 
 interface Reader {
   table: EventTable;
@@ -206,6 +220,15 @@ function viewOf(score: Score, weights: () => EventWeights): NightView {
         told.push(reportOf(score.config.seed, score.drivers, score.dreams, sounds.columns.start[i]!));
       }
       return told;
+    },
+    answers() {
+      return score.dreams.answers.map(({ at, asked, outcome, given, start }) => ({
+        at,
+        asked,
+        outcome: OUTCOMES[outcome]!,
+        given: outcome === ANSWERED.correct || outcome === ANSWERED.incorrect ? given : null,
+        start: start >= 0 ? start : null
+      }));
     },
     contact(lens, t) {
       const made = contactOf(lens);

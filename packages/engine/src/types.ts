@@ -123,7 +123,9 @@ export type UserEventKind =
   | 'look-left'
   | 'look-right'
   | 'blink'
-  | 'clench';
+  | 'clench'
+  // A question put to the sleeper, as a sound: one who is dreaming lucidly may answer it with the eyes.
+  | 'question';
 
 export interface UserEvent {
   kind: UserEventKind;
@@ -133,6 +135,22 @@ export interface UserEvent {
   /** For a level: which group, and what its level is from then on. */
   group?: GroupId;
   level?: number;
+  /** For a question: its right answer, from 1 to 4, to be given as so many movements of the eyes to the left and back to the right. */
+  answer?: number;
+}
+
+/** What came of a question put to the sleeper. */
+export interface Answer {
+  /** When it was put. */
+  at: Seconds;
+  /** Its right answer. */
+  asked: number;
+  /** Answered rightly, wrongly, with movements that cannot be read, or not at all. */
+  outcome: 'correct' | 'incorrect' | 'unclear' | 'none';
+  /** How many times the eyes went to the left and back, where that can be read; null otherwise. */
+  given: number | null;
+  /** When the answer began; null if there was none. */
+  start: Seconds | null;
 }
 
 export type CueKind = 'sound' | 'light' | 'vibration';
@@ -393,6 +411,8 @@ export interface Night {
   dream(t: Seconds): DreamState;
   /** What the sleeper said each time a call woke them, or found them awake, in time order. */
   reports(): DreamReport[];
+  /** What came of each question put to the sleeper, in time order. */
+  answers(): Answer[];
   /** How well each electrode of a device touches the head at one moment, in the order the device's channels name them. */
   contact(lens: Lens, t: Seconds): ElectrodeContact[];
   /**
