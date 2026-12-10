@@ -243,6 +243,27 @@ async function everyScreen(page, label) {
   await sheet.locator('[data-neurons-preset="as-it-is"]').click();
   await shut();
   await page.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
+  // Dreams: from the dock where it has room, and from the Night sheet where it has not; then woken and asked, and its fold open.
+  if (await page.getByRole('button', { name: 'Dreams', exact: true }).isVisible()) {
+    sheet = await open('Dreams');
+  } else {
+    sheet = await open('Night');
+    const more = sheet.getByRole('button', { name: 'More' });
+    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+    await sheet.locator('[data-open-dreams]').click();
+    sheet = page.getByRole('dialog', { name: 'Dreams' });
+    await sheet.waitFor();
+    await page.waitForTimeout(600);
+  }
+  await check(page, at('the Dreams sheet'));
+  await sheet.locator('[data-action="wake-ask"]').click();
+  await sheet.locator('[data-dream-reports] li').first().waitFor({ timeout: 60_000 });
+  const lucid = sheet.getByRole('button', { name: /^Lucid dreams/ });
+  if ((await lucid.getAttribute('aria-expanded')) !== 'true') await lucid.click();
+  await page.waitForTimeout(600);
+  await check(page, at('the Dreams sheet, woken and asked, with its fold open'));
+  await shut();
+  await page.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
   await open('Settings');
   await check(page, at('Settings'));
   await shut();

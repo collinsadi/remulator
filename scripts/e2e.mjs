@@ -2288,7 +2288,7 @@ try {
     };
     await level('Beginner');
     await page.setViewportSize({ width: 1280, height: 720 });
-    for (const name of ['Sleeper', 'Band', 'Night', 'Neurons', 'Settings']) {
+    for (const name of ['Sleeper', 'Band', 'Night', 'Neurons', 'Dreams', 'Settings']) {
       await page.getByRole('button', { name, exact: true }).click();
       const sheet = page.getByRole('dialog', { name });
       await sheet.waitFor();
@@ -3237,6 +3237,83 @@ try {
       assert.equal((await showing()).mask, false);
       assert.deepEqual(said, []);
       await seen.context().close();
+    }
+  );
+
+  await step(
+    'Dreams: what is lived now, in truth and as the band can read it; a sleeper woken and asked; a question to a lucid dreamer',
+    async () => {
+      const page = await (await visitor({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }, 'expert')).newPage();
+      const said = [];
+      page.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+      page.on('pageerror', (error) => said.push(String(error)));
+      // Kai's ordinary night, opened a minute into a dream of REM sleep that would be recalled.
+      const { configOf, firstSetup, withSleeper } = await import('../app/src/session/setup.ts');
+      const { linkOf } = await import('../app/src/session/link.ts');
+      const { createNight } = await import('@remulator/engine');
+      const setup = withSleeper(firstSetup(), 'kai');
+      const night = createNight(configOf(setup));
+      const { start, duration, lived } = night.score.dreams.experiences.columns;
+      let moment = -1;
+      for (let i = 0; i < night.score.dreams.experiences.count && moment < 0; i += 1) {
+        const at = start[i] + 60;
+        if (lived[i] === 2 && duration[i] > 120 && at > 3 * 3600 && night.score.drivers.hidden[at] === 2) moment = at;
+      }
+      assert.ok(moment > 0, 'the night has a moment of REM dreaming to open on');
+      await page.goto(`${studio}${linkOf(setup, { time: moment })}`);
+      await page.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
+      await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 60_000 });
+
+      // The sheet, from the dock: in truth there is a dream, and the forehead band cannot read it.
+      await page.getByRole('button', { name: 'Dreams', exact: true }).click();
+      const sheet = page.getByRole('dialog', { name: 'Dreams' });
+      await sheet.waitFor();
+      assert.equal(await sheet.locator('[data-dream-truth]').textContent(), 'Dreaming: a dream they could tell if woken now.');
+      assert.match(
+        await sheet.locator('[data-dream-band="cannot"]').textContent(),
+        /cannot tell: it has no electrode at the back of the head/
+      );
+      // Its first view fits, as every sheet's does.
+      const spill = await sheet
+        .locator('.overflow-y-auto')
+        .first()
+        .evaluate((body) => body.scrollHeight - body.clientHeight);
+      assert.ok(spill <= 1, `the first view of the Dreams sheet spills by ${spill} px`);
+
+      // Woken and asked: what they said, its shape the engine's, its words said to be invented.
+      await sheet.locator('[data-action="wake-ask"]').click();
+      await sheet.locator('[data-dream-reports] li').first().waitFor({ timeout: 30_000 });
+      assert.match(
+        await sheet.locator('[data-dream-reports] li').first().textContent(),
+        /^\d\d:\d\d:\d\d · Asked what was going on, they (told a dream: .+ An invented story: Remulator decides only whether there was a dream, and its shape\.|said there had been a dream, and could not say what it was\.|said nothing: there had been no dream\.)$/
+      );
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+
+      // With the laboratory's montage the band line reads the back of the head: the same night, opened afresh by its link.
+      await page.goto('about:blank');
+      await page.goto(`${studio}${linkOf({ ...setup, deviceId: 'psg' }, { time: moment })}`);
+      await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 60_000 });
+      await page.getByRole('button', { name: 'Dreams', exact: true }).click();
+      await sheet.waitFor();
+      await sheet.locator('[data-dream-band="reads"]').waitFor();
+      await page.waitForFunction(() => !/Reading the band/.test(document.querySelector('[data-dream-band]')?.textContent ?? ''), null, {
+        timeout: 30_000
+      });
+      assert.match(await sheet.locator('[data-dream-band]').textContent(), /^Slow waves at the back of the head are (low|high|as usual)/);
+
+      // Lucid dreams: the switch is carried by the link, and a question gets its answer.
+      await sheet.locator('[data-fold="Lucid dreams"] > button').click();
+      await sheet.getByRole('switch', { name: /Asked to signal a lucid dream/ }).click();
+      await sheet.locator('[data-question="3"]').click();
+      await sheet.locator('[data-dream-answers] li').first().waitFor({ timeout: 30_000 });
+      assert.match(
+        await sheet.locator('[data-dream-answers] li').first().textContent(),
+        /· asked for 3: (answered \d, (rightly|wrongly)|moved the eyes, but the answer cannot be read|no answer)$/
+      );
+      await page.keyboard.press('Escape');
+      assert.deepEqual(said, []);
+      await page.context().close();
     }
   );
 
