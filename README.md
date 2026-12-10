@@ -29,6 +29,10 @@ tool, and it gives no medical advice.
   numbers. Fourteen short lessons find what they teach in the night on show.
 - **Change the night.** Eleven conditions, from sleep apnea to jet lag; coffee, alcohol and five more things taken; the
   room; a mask; a sound dropped in at any moment. Two nights are set side by side on one clock.
+- **Wake the sleeper and ask.** What a sleeper lives through in sleep is drawn at the rates of studies that woke
+  sleepers to ask, and leaves its mark at the back of the head, where some bands can read it and a forehead band cannot.
+  A dream can turn lucid; a lucid dreamer can signal it with the eyes and answer a question; a cue can be taken into a
+  dream; clicks can be aimed at the slow oscillation.
 - **Turn groups of neurons down or up.** Orexin, the wake groups, the preoptic group, adenosine and the clock, as a teaching
   model that names what it was read in and where the doubt is.
 - **Take it with you.** A link carries a night to someone else, who sees the same one. From the command line a night is
