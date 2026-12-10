@@ -8,7 +8,7 @@ import { POSITIONS } from '../score/drivers.ts';
 import { REASONS, STAGE_NAMES } from '../score/labels.ts';
 import { summarize, type NightSummary } from '../score/summary.ts';
 import type { EventTable } from '../score/table.ts';
-import type { NightConfig } from '../types.ts';
+import type { DreamReport, NightConfig } from '../types.ts';
 import { MODEL_VERSION } from '../version.ts';
 
 /** A table of events as plain lists: the names of its columns, then one list of numbers for each event. */
@@ -42,6 +42,8 @@ export interface Truth {
   /** One value for each minute: the depth of NREM sleep (0 in wake and REM) and the tone of the chin muscle. */
   minutes: { depth: number[]; tone: number[] };
   events: Record<string, TruthTable>;
+  /** What the sleeper said each time a call woke them. Its words are not the engine's. */
+  reports: DreamReport[];
 }
 
 /** To the fourth decimal: finer than any use of the truth, and it keeps the file small. */
@@ -103,6 +105,7 @@ export function truthOf(night: EngineNight): Truth {
       partialArousals: tableOf(run.partials),
       // What was lived, stretch by stretch: 0 nothing, 1 an experience that would not be recalled, 2 one that would.
       experiences: tableOf(score.dreams.experiences)
-    }
+    },
+    reports: night.reports()
   };
 }
