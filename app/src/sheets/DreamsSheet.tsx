@@ -6,8 +6,8 @@ import { deviceById, type Lens, type NightView, type UserEvent } from '@remulato
 import { useEffect, useMemo, useState } from 'react';
 import type { EngineClient } from '@/engine/client';
 import { reportWords } from '@/explain/report';
-import { withSignal, type Setup } from '@/session/setup';
-import { Row, SwitchRow } from '@/ui/controls';
+import { withLoop, withSignal, type Setup } from '@/session/setup';
+import { ChoiceRow, Row, SwitchRow } from '@/ui/controls';
 import { Fold } from '@/ui/More';
 import { Sheet } from '@/ui/Sheet';
 import { answerWords, nowWords, ratioOf, readingOf, ruleWords } from './dreams';
@@ -30,6 +30,12 @@ interface DreamsSheetProps {
 
 const BUTTON = 'flex h-11 items-center gap-2 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised';
 /** The cues, by what gives them. */
+/** Where a click is aimed, as the choice names it. */
+const LOOPS = [
+  { value: 'none', label: 'None' },
+  { value: 'up', label: 'In phase' },
+  { value: 'down', label: 'Out of phase' }
+] as const;
 const CUES = [
   { kind: 'sound', label: 'Sound' },
   { kind: 'light', label: 'Light' },
@@ -158,7 +164,7 @@ export function DreamsSheet({ open, onClose, setup, onChange, night, lens, momen
         </ul>
       )}
 
-      <Fold title="Lucid dreams and cues" set={setup.signal ? 1 : 0}>
+      <Fold title="Lucid dreams and cues" set={(setup.signal ? 1 : 0) + (setup.loop ? 1 : 0)}>
         <SwitchRow
           label="Asked to signal a lucid dream"
           does="Before sleep, the sleeper was asked to move the eyes left, right, left, right when they know they are dreaming."
@@ -209,6 +215,13 @@ export function DreamsSheet({ open, onClose, setup, onChange, night, lens, momen
             })}
           </div>
         </Row>
+        <ChoiceRow
+          label="Clicks in deep sleep"
+          does="A soft click aimed at each slow oscillation, as in studies of closed-loop sound: on its up state it calls up more of them and their spindles; on its trough, nothing."
+          value={setup.loop ?? 'none'}
+          options={LOOPS}
+          onChange={(value) => onChange(withLoop(setup, value === 'none' ? null : value))}
+        />
         {answers.length > 0 && (
           <ul className="grid gap-y-1.5 pb-1" data-dream-answers="">
             {answers.map((answer) => (

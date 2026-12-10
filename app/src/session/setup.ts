@@ -46,6 +46,8 @@ export interface Setup {
   events: readonly UserEvent[];
   /** True where the sleeper was asked before sleep to signal a lucid dream with the eyes. Left out, they were not. */
   signal?: boolean;
+  /** Clicks aimed at each slow oscillation of deep sleep: at its up state, or at its trough. Left out, none. */
+  loop?: 'up' | 'down';
 }
 
 /** An ordinary night: lights out at eleven, an alarm at seven, a quiet, dark, cool room. */
@@ -174,6 +176,15 @@ export function withGroup(setup: Setup, id: GroupId, level: number): Setup {
   return { ...setup, groups, events: [] };
 }
 
+/** The same night, with clicks aimed at each slow oscillation of deep sleep, in phase or out of it, or none. */
+export function withLoop(setup: Setup, loop: 'up' | 'down' | null): Setup {
+  if (loop) return { ...setup, loop };
+  // None is said by leaving it out, so a setup is as it was before any were aimed.
+  const rest = { ...setup };
+  delete rest.loop;
+  return rest;
+}
+
 /** The same night, with the sleeper asked before sleep to signal a lucid dream with the eyes, or not. */
 export function withSignal(setup: Setup, signal: boolean): Setup {
   if (signal) return { ...setup, signal: true };
@@ -281,7 +292,7 @@ export function isChanged(setup: Setup): boolean {
 /** The night of a setup, as the engine is asked for it. The device and its fit are no part of it: they only listen. */
 export function configOf(
   setup: Pick<Setup, 'profile' | 'night' | 'seed' | 'events'> &
-    Partial<Pick<Setup, 'conditions' | 'substances' | 'mask' | 'groups' | 'signal'>>
+    Partial<Pick<Setup, 'conditions' | 'substances' | 'mask' | 'groups' | 'signal' | 'loop'>>
 ): NightConfig {
   return {
     seed: setup.seed,
@@ -291,8 +302,17 @@ export function configOf(
     substances: [...(setup.substances ?? [])],
     // A night whose groups are all as they are is asked for as it always was: nothing is said of them.
     ...(setup.groups && Object.keys(setup.groups).length > 0 ? { levels: { ...setup.groups } } : {}),
-    // A sleeper asked to signal a lucid dream: what they were told before sleep, and nothing else of the night.
-    ...(setup.signal ? { protocol: { cues: [], awakenings: [], signal: true } } : {}),
+    // What the night's protocol holds: a sleeper asked to signal a lucid dream, and clicks aimed at the slow oscillation.
+    ...(setup.signal || setup.loop
+      ? {
+          protocol: {
+            cues: [],
+            awakenings: [],
+            ...(setup.signal ? { signal: true } : {}),
+            ...(setup.loop ? { closedLoop: setup.loop } : {})
+          }
+        }
+      : {}),
     // A mask worn all night is put on as the lights go out: it is the first thing that happens to the night.
     events: setup.mask ? [{ kind: 'cpap-on', at: 0 }, ...setup.events] : [...setup.events]
   };

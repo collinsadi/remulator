@@ -1,7 +1,7 @@
 import { CATALOGUE, deviceById, type Answer, type SignalBlock } from '@remulator/engine';
 import { describe, expect, it } from 'vitest';
 import { linkOf, openLink } from '../src/session/link.ts';
-import { firstSetup, withEvent, withSignal } from '../src/session/setup.ts';
+import { configOf, firstSetup, withEvent, withLoop, withSignal } from '../src/session/setup.ts';
 import { answerWords, nowWords, ratioOf, readingOf, ruleWords, slowPower } from '../src/sheets/dreams.ts';
 
 describe('the Dreams sheet', () => {
@@ -56,5 +56,10 @@ describe('the Dreams sheet', () => {
     expect(openLink(linkOf(setup))?.setup).toEqual(setup);
     // Not asked is said by leaving it out: a setup is as it was before anyone asked.
     expect(withSignal(withSignal(firstSetup(), true), false)).toEqual(firstSetup());
+    // Clicks travel too, and become the night's protocol with the signal.
+    const looped = withLoop(setup, 'up');
+    expect(openLink(linkOf(looped))?.setup).toEqual(looped);
+    expect(configOf(looped).protocol).toEqual({ cues: [], awakenings: [], signal: true, closedLoop: 'up' });
+    expect(withLoop(looped, null)).toEqual(setup);
   });
 });

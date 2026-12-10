@@ -56,6 +56,8 @@ interface Packed {
   e?: [string, number, number?][];
   /** The sleeper was asked to signal a lucid dream with the eyes. */
   l?: 1;
+  /** Clicks aimed at the slow oscillation: at its up state, or at its trough. */
+  o?: 'u' | 'd';
   /** Where in the night the sender was looking, in seconds, and whether the laboratory was beside the band. */
   t?: number;
   c?: 1;
@@ -118,6 +120,7 @@ export function linkOf(setup: Setup, view: Partial<View> = {}): string {
   if (setup.mask) packed.q = 1;
   if (Object.keys(setup.groups).length) packed.g = Object.entries(setup.groups);
   if (setup.signal) packed.l = 1;
+  if (setup.loop) packed.o = setup.loop === 'up' ? 'u' : 'd';
   if (setup.events.length) {
     packed.e = setup.events.map((event) =>
       event.kind === 'question'
@@ -192,7 +195,8 @@ export function openLink(fragment: string): Opened | null {
         mask: packed.q === 1,
         groups,
         events,
-        ...(packed.l === 1 ? { signal: true } : {})
+        ...(packed.l === 1 ? { signal: true } : {}),
+        ...(packed.o === 'u' ? { loop: 'up' as const } : packed.o === 'd' ? { loop: 'down' as const } : {})
       },
       view: { time: typeof packed.t === 'number' && packed.t > 0 ? packed.t : 0, compare: packed.c === 1 },
       otherModel: packed.m !== MODEL_VERSION
