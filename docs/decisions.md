@@ -3776,3 +3776,24 @@ no light cannot flash one, and the sheet says so.
 
 **Not yet.** Sound aimed at a phase of the slow oscillation, closed-loop: it changes the slow waves and the
 spindles themselves, and comes as a piece of its own. The light of a cue on the eyelids in the 3D.
+
+## Clicks aimed at the slow oscillation
+
+10 December 2026
+
+**Decided.** A night can have a soft click aimed at each slow oscillation of its deep sleep, as in studies of
+closed-loop sound: at its up state (in phase) or at its trough (out of phase). The Dreams sheet sets it, and a
+link carries it.
+
+- **In phase, a click calls up the next slow oscillation,** a little larger than one would be by itself, a
+  moment after the first ends; the spindles that ride slow oscillations' up states come with it, because
+  they ride whatever oscillation is there. Out of phase, a click calls up nothing, and the night is the night
+  it was. That is the direction the study found, in its abstract, for the oscillation and its spindles;
+  by how much is this project's own (over a whole night, about a third more slow waves, and a few percent
+  more spindles).
+- **Only waves in sleep at least so deep are aimed at,** and only those that come by themselves: a wave a
+  click called up calls up no other, so the train stops after one.
+- **What the study measured most, memory, is not here:** nothing is learnt before the night.
+
+**Also considered.** Two clicks for each oscillation, as the study gave them: the second lands on the up
+state of the wave the first called up, and would call up a train without end here.
