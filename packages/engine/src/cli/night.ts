@@ -99,7 +99,8 @@ try {
       }
     }
     const devices = everyDevice ? CATALOGUE : [deviceFile === undefined ? deviceById(read.device) : addDevice(deviceFile)];
-    const sleeper = read.sleeper === undefined ? averageSleeper(read.age, read.sex, read.seed) : castMember(read.sleeper).profile;
+    const own = read.sleeper === undefined ? averageSleeper(read.age, read.sex, read.seed) : castMember(read.sleeper).profile;
+    const sleeper = read.lucid === undefined ? own : { ...own, lucidFrequency: read.lucid };
     const config: NightConfig = {
       seed: read.seed,
       sleeper,
@@ -113,6 +114,7 @@ try {
       conditions: read.conditions,
       substances: read.substances,
       ...(Object.keys(read.levels).length > 0 ? { levels: read.levels } : {}),
+      ...(read.signal ? { protocol: { cues: [], awakenings: [], signal: true } } : {}),
       events: inOrder([
         ...read.sounds.map(({ at, loudnessDb }): UserEvent => ({ kind: 'sound', at, loudnessDb })),
         ...(read.cpap === undefined ? [] : [{ kind: 'cpap-on', at: read.cpap } satisfies UserEvent])

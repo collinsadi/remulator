@@ -22,7 +22,8 @@ worn: `tension=0.1,height=12`), `--device-file` (a device of your own, as a file
 `--substances` (what was taken, how much and when: `caffeine:2@21:00`), `--levels` (groups of neurons, each from none of it
 to twice as much: `orexin:0,adenosine:0.7`), `--room` (`noise=55,light=40,temperature=30`), `--after`
 (the night written is the one after a night of that many hours in bed), `--cpap` (the second from which a mask with air under
-pressure is worn) and `--evidence` (what the scoring rules read of the night,
+pressure is worn), `--lucid` (how readily the sleeper's dreams turn lucid), `--signal` (the sleeper was asked to signal a
+lucid dream with the eyes: left, right, left, right) and `--evidence` (what the scoring rules read of the night,
 for anyone who wants to apply them again). Beside each recording it writes the truth of the night and the truth of the device: how each electrode touched the
 head minute by minute, what the link lost, how far the clock ran off. A full night of the laboratory is about 190 MB.
 

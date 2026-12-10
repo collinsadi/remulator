@@ -43,6 +43,10 @@ export interface NightArguments {
   after?: number;
   /** When a mask that holds the throat open is put on, in seconds from lights-out. Left out, none is worn. */
   cpap?: number;
+  /** How readily the sleeper's dreams turn lucid, 0 to 1, where it is not the sleeper's own. */
+  lucid?: number;
+  /** True if the sleeper was asked to signal a lucid dream with the eyes. */
+  signal?: boolean;
   /** How many threads make the recording. Left out, one for each core of the machine, up to eight. */
   threads?: number;
 }
@@ -94,6 +98,9 @@ With --device all the same night is written through every device, one file each,
                 (1 to 12), with the sleep that night left owing
   --cpap        a mask with air under pressure is worn from this second of the night on
                 (0 for the whole night)
+  --lucid       how readily the sleeper's dreams turn lucid, 0 to 1
+  --signal      the sleeper was asked to signal a lucid dream with the eyes: left, right,
+                left, right
   --threads     how many threads make the recording, 1 to 64 (one for each core, up to 8, if left out)`;
 
 export class UsageError extends Error {}
@@ -201,6 +208,8 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     room?: string;
     after?: string;
     cpap?: string;
+    lucid?: string;
+    signal?: boolean;
     threads?: string;
     help?: boolean;
   };
@@ -229,6 +238,8 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
         room: { type: 'string' },
         after: { type: 'string' },
         cpap: { type: 'string' },
+        lucid: { type: 'string' },
+        signal: { type: 'boolean' },
         threads: { type: 'string' },
         help: { type: 'boolean', short: 'h' }
       },
@@ -332,6 +343,12 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
   };
   if (after !== undefined) read.after = after;
   if (cpap !== undefined) read.cpap = cpap;
+  if (values.lucid !== undefined) {
+    const lucid = Number(values.lucid);
+    if (!(lucid >= 0 && lucid <= 1)) throw new UsageError(`--lucid takes a number from 0 to 1, not "${values.lucid}".`);
+    read.lucid = lucid;
+  }
+  if (values.signal) read.signal = true;
   if (values['device-file'] !== undefined) read.deviceFile = values['device-file'];
   if (values.sleeper !== undefined) {
     if (values.age !== undefined || values.sex !== undefined)
