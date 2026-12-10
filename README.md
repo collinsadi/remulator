@@ -1,4 +1,9 @@
-# Remulator
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/remulator-on-dark.svg" />
+    <img src="docs/images/remulator-on-light.svg" alt="Remulator" height="48" />
+  </picture>
+</h1>
 
 A sleep laboratory in the browser. Pick a sleeper, fit a headband, and watch a whole night of sleep with its EEG: what the
 band records, what it misses, and what was going on underneath.
