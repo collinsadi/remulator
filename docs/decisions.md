@@ -3633,3 +3633,29 @@ back of the head has few): it would make the trace the cause and not the effect,
 not be held to the table. Drawing it once for each epoch: it would change at the epoch's edges, which
 nothing in sleep does. Waking the sleeper to ask, in the suite: it would change the night that is
 measured; asking without waking reads what an awakening at that moment would find.
+
+## What a sleeper says when called awake
+
+10 December 2026
+
+**Decided.** A call to wake is also a question. A sleeper woken by it says what was going on, and what
+they say is read from the dream layer at the last second before they woke.
+
+- **What is said is the engine's; the words are not.** The engine holds whether there was a dream they
+  can tell, one they cannot, or none, and of one they can tell: how long it is told as (from how long it
+  had gone on: under a minute short, from four minutes long), how vivid, and whether it is told as
+  something lived through, seen and heard, or as thought. From REM it is more often long, vivid and
+  lived through; from N2 and N3 short, faint and between the two, as a study of serial awakenings found
+  (by levels, with no numbers: the sizes are this project's own). The same call always gives the same
+  report, and nothing before the call changes.
+- **The line over the traces says only those facts:** "Asked, they told a dream: long, vivid, lived
+  through, seen and heard." Words that fit them, a short dream in the first person, are made up from a
+  few built-in sentences, and are shown only where there is room to say beside them that they are an
+  invented story. A sleeper called while awake says they had been awake.
+- **The suite calls the sleeper awake every twenty minutes,** as such studies do, and the night changes
+  with each call: what is told from N2 and from REM must still fall inside the table's intervals.
+
+**Also considered.** Writing the words into the line over the traces: two sentences there push the
+page down at every call, and the label that they are invented would be the first thing cut. Drawing
+the report's shape afresh at waking, with no link to how long the dream had gone on: a dream cut short a
+minute in would be as long as one that had run through a REM period.
