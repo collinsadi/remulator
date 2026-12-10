@@ -3710,3 +3710,30 @@ and back as many times; at any other moment there is no answer.
 **Also considered.** Answers to questions put outside a lucid dream, now and then: the study counted none
 there that could be read. Answers by the muscles of the face, as one laboratory took them: the eyes are
 what every device here can see.
+
+## The Dreams sheet
+
+10 December 2026
+
+**Decided.** What the sleeper lives through has a sheet of its own, Dreams, in the dock beside Neurons
+(and like it, reached on a phone from the Night sheet and the search). Its first view:
+
+- **Now, in truth and as the band could read it.** One line says what is going on in truth (dreaming, a
+  dream they could or could not tell if woken, lucid, not dreaming, awake). The next says what a simple
+  rule on the fitted band's own channels makes of the last 20 seconds: slow activity at the back of the
+  head against the front, against the same rule at a dozen moments of this night's sleep. A band with no
+  electrode at the back of the head (the forehead band, the frontal band) says that it cannot tell, and
+  why. The rule is read from what the band records, never from the truth, so it can be wrong, as it is in
+  the first seconds of a dream, before its mark has come.
+- **Wake and ask.** The sleeper is called awake at the moment the night is at, and what they said is
+  listed: the engine's facts, and words made up to fit them, said beside them to be invented.
+- **Lucid dreams,** folded: whether the sleeper was asked before sleep to signal a lucid dream with the
+  eyes (carried by a link), and a question to put, with its answer from one to four, and what came of
+  each.
+
+A report is read from the second the call took effect in: the last second of sleep. Reading the second
+before it made a dream that began in that second count as none.
+
+**Also considered.** The meter as a gauge with a number: the ratio means nothing without its night, and
+a number invites more trust than a simple rule deserves. The words of a dream in the line over the
+traces: there is no room there for the label that says they are invented.
