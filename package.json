@@ -19,7 +19,7 @@
     "format": "node scripts/format.mjs",
     "format:check": "node scripts/format.mjs --check",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run test:validate && npm run test:assets",
+    "check": "node scripts/check.mjs",
     "night": "node packages/engine/src/cli/night.ts",
     "cohort": "node packages/engine/src/cli/cohort.ts",
     "parameters": "node packages/engine/src/cli/parameters.ts > docs/science/parameters.md && prettier --write docs/science/parameters.md",
