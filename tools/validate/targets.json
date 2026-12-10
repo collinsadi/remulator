@@ -4803,6 +4803,348 @@
       },
       "status": "cited",
       "note": "A strip is a dial and not a switch: the figure is followed through none, half, as it is, one and a half and twice, on the same sleepers, and must move the same way at each of the four steps."
+    },
+    {
+      "id": "dreams.report.n1.recalled",
+      "suite": "dreams",
+      "metric": "Of moments scored N1: the share that report an experience recalled",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.819, 0.941],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 210,
+        "asked": "every 5 minutes from the first half hour, without waking"
+      },
+      "source": {
+        "citation": "Wong W, and others. 2025. A dream EEG and mentation database. Nat Commun 16:7495",
+        "where": "Table 4: the class of report by sleep stage over 1,550 awakenings pooled from twenty studies with different protocols",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12350935/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The table gives 88 % of 110 awakenings; the range is 1.96 standard errors of that share to either side. A moment the scorer calls sleep at which the sleeper is in truth awake is reported as a waking moment, which holds something: it counts as recalled."
+    },
+    {
+      "id": "dreams.report.n1.none",
+      "suite": "dreams",
+      "metric": "Of moments scored N1: the share that report no experience",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.052, 0.168],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 210,
+        "asked": "every 5 minutes from the first half hour, without waking"
+      },
+      "source": {
+        "citation": "Wong W, and others. 2025. A dream EEG and mentation database. Nat Commun 16:7495",
+        "where": "Table 4: the class of report by sleep stage over 1,550 awakenings pooled from twenty studies with different protocols",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12350935/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The table gives 11 % of 110 awakenings; the range is 1.96 standard errors of that share to either side. A moment the scorer calls sleep at which the sleeper is in truth awake is reported as a waking moment, which holds something: it counts as recalled."
+    },
+    {
+      "id": "dreams.report.n2.recalled",
+      "suite": "dreams",
+      "metric": "Of moments scored N2: the share that report an experience recalled",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.527, 0.593],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 210,
+        "asked": "every 5 minutes from the first half hour, without waking"
+      },
+      "source": {
+        "citation": "Wong W, and others. 2025. A dream EEG and mentation database. Nat Commun 16:7495",
+        "where": "Table 4: the class of report by sleep stage over 1,550 awakenings pooled from twenty studies with different protocols",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12350935/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The table gives 56 % of 861 awakenings; the range is 1.96 standard errors of that share to either side. A moment the scorer calls sleep at which the sleeper is in truth awake is reported as a waking moment, which holds something: it counts as recalled."
+    },
+    {
+      "id": "dreams.report.n2.none",
+      "suite": "dreams",
+      "metric": "Of moments scored N2: the share that report no experience",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.328, 0.392],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 210,
+        "asked": "every 5 minutes from the first half hour, without waking"
+      },
+      "source": {
+        "citation": "Wong W, and others. 2025. A dream EEG and mentation database. Nat Commun 16:7495",
+        "where": "Table 4: the class of report by sleep stage over 1,550 awakenings pooled from twenty studies with different protocols",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12350935/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The table gives 36 % of 861 awakenings; the range is 1.96 standard errors of that share to either side. A moment the scorer calls sleep at which the sleeper is in truth awake is reported as a waking moment, which holds something: it counts as recalled."
+    },
+    {
+      "id": "dreams.report.n3.recalled",
+      "suite": "dreams",
+      "metric": "Of moments scored N3: the share that report an experience recalled",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.358, 0.602],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 210,
+        "asked": "every 5 minutes from the first half hour, without waking"
+      },
+      "source": {
+        "citation": "Wong W, and others. 2025. A dream EEG and mentation database. Nat Commun 16:7495",
+        "where": "Table 4: the class of report by sleep stage over 1,550 awakenings pooled from twenty studies with different protocols",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12350935/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The table gives 48 % of 64 awakenings; the range is 1.96 standard errors of that share to either side. A moment the scorer calls sleep at which the sleeper is in truth awake is reported as a waking moment, which holds something: it counts as recalled."
+    },
+    {
+      "id": "dreams.report.n3.none",
+      "suite": "dreams",
+      "metric": "Of moments scored N3: the share that report no experience",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.29, 0.53],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 210,
+        "asked": "every 5 minutes from the first half hour, without waking"
+      },
+      "source": {
+        "citation": "Wong W, and others. 2025. A dream EEG and mentation database. Nat Commun 16:7495",
+        "where": "Table 4: the class of report by sleep stage over 1,550 awakenings pooled from twenty studies with different protocols",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12350935/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The table gives 41 % of 64 awakenings; the range is 1.96 standard errors of that share to either side. A moment the scorer calls sleep at which the sleeper is in truth awake is reported as a waking moment, which holds something: it counts as recalled."
+    },
+    {
+      "id": "dreams.report.rem.recalled",
+      "suite": "dreams",
+      "metric": "Of moments scored R: the share that report an experience recalled",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.776, 0.844],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 210,
+        "asked": "every 5 minutes from the first half hour, without waking"
+      },
+      "source": {
+        "citation": "Wong W, and others. 2025. A dream EEG and mentation database. Nat Commun 16:7495",
+        "where": "Table 4: the class of report by sleep stage over 1,550 awakenings pooled from twenty studies with different protocols",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12350935/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The table gives 81 % of 515 awakenings; the range is 1.96 standard errors of that share to either side. A moment the scorer calls sleep at which the sleeper is in truth awake is reported as a waking moment, which holds something: it counts as recalled."
+    },
+    {
+      "id": "dreams.report.rem.none",
+      "suite": "dreams",
+      "metric": "Of moments scored R: the share that report no experience",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.138, 0.202],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 210,
+        "asked": "every 5 minutes from the first half hour, without waking"
+      },
+      "source": {
+        "citation": "Wong W, and others. 2025. A dream EEG and mentation database. Nat Commun 16:7495",
+        "where": "Table 4: the class of report by sleep stage over 1,550 awakenings pooled from twenty studies with different protocols",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12350935/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "The table gives 17 % of 515 awakenings; the range is 1.96 standard errors of that share to either side. A moment the scorer calls sleep at which the sleeper is in truth awake is reported as a waking moment, which holds something: it counts as recalled."
+    },
+    {
+      "id": "dreams.later.nrem",
+      "suite": "dreams",
+      "metric": "In N2 and N3: the share recalled in the second half of the night over that in the first",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.05,
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 210,
+        "asked": "every 5 minutes from the first half hour, without waking"
+      },
+      "source": {
+        "citation": "Siclari F, LaRocque JJ, Postle BR, Tononi G. 2013. Assessing sleep consciousness within subjects using a serial awakening paradigm. Front Psychol 4:542",
+        "where": "Results and discussion: seven sleepers, 44 nights, 741 questionings. In N2 and N3 reports with content came later in the night than those of no experience (t(6) = -2.9, p = 0.03); in REM the hour made no sure difference (t(3) = -1.6, p = 0.2); the sleepers differed from one another (an effect of the sleeper on the length of what was reported, F(6) = 6.6, p < 0.01)",
+        "url": "https://europepmc.org/article/PMC/PMC3747360",
+        "read": true,
+        "date": "2026-12-10"
+      },
+      "status": "starting",
+      "note": "The source gives a direction and no amount: the floor is this project's own."
+    },
+    {
+      "id": "dreams.later.rem",
+      "suite": "dreams",
+      "metric": "In REM: the share recalled in the second half of the night over that in the first",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.85, 1.15],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 210,
+        "asked": "every 5 minutes from the first half hour, without waking"
+      },
+      "source": {
+        "citation": "Siclari F, LaRocque JJ, Postle BR, Tononi G. 2013. Assessing sleep consciousness within subjects using a serial awakening paradigm. Front Psychol 4:542",
+        "where": "Results and discussion: seven sleepers, 44 nights, 741 questionings. In N2 and N3 reports with content came later in the night than those of no experience (t(6) = -2.9, p = 0.03); in REM the hour made no sure difference (t(3) = -1.6, p = 0.2); the sleepers differed from one another (an effect of the sleeper on the length of what was reported, F(6) = 6.6, p < 0.01)",
+        "url": "https://europepmc.org/article/PMC/PMC3747360",
+        "read": true,
+        "date": "2026-12-10"
+      },
+      "status": "starting",
+      "note": "The source found no sure difference in REM, in four sleepers: the range is this project's own."
+    },
+    {
+      "id": "dreams.readiness",
+      "suite": "dreams",
+      "metric": "In N2: the share recalled by sleepers who nearly always recall a dream, over that by sleepers who hardly ever do",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.2,
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 210,
+        "asked": "every 5 minutes from the first half hour, without waking",
+        "recall": "0.9 against 0.1"
+      },
+      "source": {
+        "citation": "Siclari F, LaRocque JJ, Postle BR, Tononi G. 2013. Assessing sleep consciousness within subjects using a serial awakening paradigm. Front Psychol 4:542",
+        "where": "Results and discussion: seven sleepers, 44 nights, 741 questionings. In N2 and N3 reports with content came later in the night than those of no experience (t(6) = -2.9, p = 0.03); in REM the hour made no sure difference (t(3) = -1.6, p = 0.2); the sleepers differed from one another (an effect of the sleeper on the length of what was reported, F(6) = 6.6, p < 0.01)",
+        "url": "https://europepmc.org/article/PMC/PMC3747360",
+        "read": true,
+        "date": "2026-12-10"
+      },
+      "status": "starting",
+      "note": "Sleepers differ in what they report; by how much, for recall alone, the source does not say. The floor is this project's own."
+    },
+    {
+      "id": "dreams.hot_zone.lab_nrem",
+      "suite": "dreams",
+      "metric": "In NREM: how well power under 4 Hz at the back over the front tells an experience from none, on a sleep laboratory, O2 over F4 (area under the curve)",
+      "unit": "area",
+      "comparison": ">=",
+      "value": 0.7,
+      "population": {
+        "sleepers": "the six of the cast",
+        "nights": 6,
+        "moments": "every 4 minutes, where what is lived has held for 30 s"
+      },
+      "source": {
+        "citation": "Siclari F, Baird B, Perogamvros L, and others. 2017. The neural correlates of dreaming. Nat Neurosci 20(6):872-878",
+        "where": "Less power of 1 to 4 Hz over a parieto-occipital region on both sides before awakenings with experience, in NREM (32 people) and REM (10); a real-time rule on that region foretold the report in 87 % of 62 awakenings, with a 64-channel cap",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5462120/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "Well above chance, on two channels where the source had 64: the floor is this project's own."
+    },
+    {
+      "id": "dreams.hot_zone.lab_rem",
+      "suite": "dreams",
+      "metric": "In REM: how well power under 4 Hz at the back over the front tells an experience from none, on a sleep laboratory, O2 over F4 (area under the curve)",
+      "unit": "area",
+      "comparison": ">=",
+      "value": 0.7,
+      "population": {
+        "sleepers": "the six of the cast",
+        "nights": 6,
+        "moments": "every 4 minutes, where what is lived has held for 30 s"
+      },
+      "source": {
+        "citation": "Siclari F, Baird B, Perogamvros L, and others. 2017. The neural correlates of dreaming. Nat Neurosci 20(6):872-878",
+        "where": "Less power of 1 to 4 Hz over a parieto-occipital region on both sides before awakenings with experience, in NREM (32 people) and REM (10); a real-time rule on that region foretold the report in 87 % of 62 awakenings, with a 64-channel cap",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5462120/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "Well above chance: the floor is this project's own."
+    },
+    {
+      "id": "dreams.hot_zone.forehead_nrem",
+      "suite": "dreams",
+      "metric": "In NREM: how well power under 4 Hz at the back over the front tells an experience from none, on a forehead band, TP10 over AF8 (area under the curve)",
+      "unit": "area",
+      "comparison": "<=",
+      "value": 0.65,
+      "population": {
+        "sleepers": "the six of the cast",
+        "nights": 6,
+        "moments": "every 4 minutes, where what is lived has held for 30 s"
+      },
+      "source": {
+        "citation": "Siclari F, Baird B, Perogamvros L, and others. 2017. The neural correlates of dreaming. Nat Neurosci 20(6):872-878",
+        "where": "Less power of 1 to 4 Hz over a parieto-occipital region on both sides before awakenings with experience, in NREM (32 people) and REM (10); a real-time rule on that region foretold the report in 87 % of 62 awakenings, with a 64-channel cap",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5462120/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "A band with nothing at the back of the head should do little better than chance (0.5): the ceiling is this project's own."
+    },
+    {
+      "id": "dreams.hot_zone.forehead_rem",
+      "suite": "dreams",
+      "metric": "In REM: how well power under 4 Hz at the back over the front tells an experience from none, on a forehead band, TP10 over AF8 (area under the curve)",
+      "unit": "area",
+      "comparison": "<=",
+      "value": 0.65,
+      "population": {
+        "sleepers": "the six of the cast",
+        "nights": 6,
+        "moments": "every 4 minutes, where what is lived has held for 30 s"
+      },
+      "source": {
+        "citation": "Siclari F, Baird B, Perogamvros L, and others. 2017. The neural correlates of dreaming. Nat Neurosci 20(6):872-878",
+        "where": "Less power of 1 to 4 Hz over a parieto-occipital region on both sides before awakenings with experience, in NREM (32 people) and REM (10); a real-time rule on that region foretold the report in 87 % of 62 awakenings, with a 64-channel cap",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5462120/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "starting",
+      "note": "As in NREM: the ceiling is this project's own."
     }
   ]
 }

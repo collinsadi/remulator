@@ -1,0 +1,125 @@
+"""What a sleeper lives through in sleep, and the trace it leaves: measured from the engine's own exports.
+
+The class of report by stage is read from nights in which the sleeper is asked every few minutes what is
+being lived, as a laboratory of dreams asks, without being woken. The trace is measured on recordings:
+the power under 4 Hz at the back of the head against the front, in the 20 seconds before moments at
+which an experience, or none, has held for half a minute, read from the night's truth.
+"""
+
+import functools
+from typing import Any
+
+import numpy as np
+
+from . import devices, engine
+
+# The stages as the scoring rules number them.
+STAGES = ("W", "N1", "N2", "N3", "R")
+# What is lived, as the engine numbers it.
+NONE, UNRECALLED, RECALLED = 0, 1, 2
+AGES = (25, 45, 70)
+# Minutes between two asks.
+EVERY = 5
+
+
+@functools.cache
+def asked(quick: bool, recall: float | None = None) -> list[tuple[int, int, float]]:
+    """Every ask of moments a scorer calls sleep: (scored stage, what is reported, hour).
+
+    A moment the scorer calls sleep at which the sleeper is in truth awake is reported as a waking
+    moment, which nearly always holds something: it counts as an experience recalled.
+    """
+    nights = engine.dream_cohort(AGES, 20 if quick else 70, EVERY, recall)
+    out = []
+    for night in nights:
+        for stage, lived, awake, hour in night["asks"]:
+            if stage == 0:
+                continue
+            out.append((int(stage), RECALLED if awake else int(lived), float(hour)))
+    return out
+
+
+def share(quick: bool, stage: str, lived: int) -> float:
+    """Of the moments a scorer calls a stage, the share that report what is said."""
+    number = STAGES.index(stage)
+    found = [reported for scored, reported, _ in asked(quick) if scored == number]
+    return sum(1 for reported in found if reported == lived) / len(found) if found else float("nan")
+
+
+def later(quick: bool, stages: tuple[str, ...]) -> float:
+    """The share recalled in the second half of the night over that in the first, at moments scored as these stages."""
+    numbers = {STAGES.index(stage) for stage in stages}
+    halves = ([], [])
+    for scored, reported, hour in asked(quick):
+        if scored in numbers:
+            halves[hour >= 4].append(reported == RECALLED)
+    early, late = (float(np.mean(half)) if half else float("nan") for half in halves)
+    return late / early
+
+
+def readiness(quick: bool) -> float:
+    """The share recalled in N2 by sleepers who nearly always recall a dream, over that by sleepers who hardly ever do."""
+    def recalled(recall: float) -> float:
+        found = [reported for scored, reported, _ in asked(quick, recall) if scored == 2]
+        return sum(1 for reported in found if reported == RECALLED) / len(found)
+
+    return recalled(0.9) / recalled(0.1)
+
+
+def _area(lower_with: list[float], without: list[float]) -> float:
+    """The chance that a moment with an experience gives a lower value than one without: the area under the curve of the rule."""
+    a = np.asarray(lower_with)
+    b = np.asarray(without)
+    if len(a) == 0 or len(b) == 0:
+        return float("nan")
+    below = (a[:, None] < b[None, :]).sum() + 0.5 * (a[:, None] == b[None, :]).sum()
+    return float(below / (len(a) * len(b)))
+
+
+def _slow(signal: np.ndarray, rate: float, end: float) -> float:
+    """The power from 1 to 4 Hz over the 20 seconds before a moment."""
+    window = signal[int((end - 20) * rate) : int(end * rate)]
+    window = window - window.mean()
+    spectrum = np.abs(np.fft.rfft(window * np.hanning(len(window)))) ** 2
+    frequencies = np.fft.rfftfreq(len(window), 1 / rate)
+    return float(spectrum[(frequencies >= 1) & (frequencies <= 4)].sum())
+
+
+# The rule, on each device: power under 4 Hz at its hindmost channel over that at its foremost.
+RULES = {"psg": ("O2-M1", "F4-M1"), "forehead-4": ("TP10", "AF8")}
+
+
+@functools.cache
+def hot_zone(quick: bool) -> dict[tuple[str, str], float]:
+    """For each device and each of NREM and REM: how well the rule tells a moment with an experience from one without."""
+    found: dict[tuple[str, str], tuple[list[float], list[float]]] = {}
+    sleepers = ("sam", "maya", "kai") if quick else ("sam", "maya", "kai", "noa", "leo", "ada")
+    for k, sleeper in enumerate(sleepers):
+        seed = 800 + k
+        for device, (back, front) in RULES.items():
+            with engine.recorded_device(seed, device, sleeper=sleeper, channels=(back, front)) as (path, truth, _):
+                channels, rate = devices.read(path)
+                moments = _moments(truth)
+            for t, kind, lived in moments:
+                value = np.log(_slow(channels[back], rate, t) / _slow(channels[front], rate, t))
+                with_, without = found.setdefault((device, kind), ([], []))
+                (with_ if lived else without).append(value)
+    return {key: _area(with_, without) for key, (with_, without) in found.items()}
+
+
+def _moments(truth: dict[str, Any]) -> list[tuple[float, str, bool]]:
+    """Moments every four minutes at which what is lived has held for half a minute: (second, NREM or REM, an experience or not)."""
+    table = truth["events"]["experiences"]
+    column = {name: i for i, name in enumerate(table["columns"])}
+    stretches = [(row[column["start"]], row[column["start"]] + row[column["duration"]], row[column["lived"]]) for row in table["rows"]]
+    stages = truth["stages"]
+    out = []
+    for t in range(600, int(truth["seconds"]) - 30, 240):
+        stage = stages[t // 30]
+        if stage not in ("N1", "N2", "N3", "R"):
+            continue
+        for start, end, lived in stretches:
+            if start + 30 <= t < end:
+                out.append((float(t), "REM" if stage == "R" else "NREM", lived != NONE))
+                break
+    return out

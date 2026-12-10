@@ -34,6 +34,7 @@ npm run validate -- --suite lens --quick      # three minutes; without --quick, 
 npm run validate -- --suite exports
 npm run validate -- --suite conditions        # sounds in the night, and each condition held to its signs
 npm run validate -- --suite mechanisms        # five groups of neurons, each turned down and up; a quarter of an hour
+npm run validate -- --suite dreams            # what is lived in sleep, by stage and hour, and the trace it leaves
 uv run --project tools/validate python -m remulator_validate.compass --quick
 ```
 

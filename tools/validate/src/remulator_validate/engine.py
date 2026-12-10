@@ -110,6 +110,21 @@ def breathing_cohort(
     return [json.loads(line) for line in _node("cohort.ts", *arguments).splitlines()]
 
 
+@functools.cache
+def dream_cohort(ages: tuple[int, ...], nights: int, every: int, recall: float | None = None, first: int = 1) -> list[dict[str, Any]]:
+    """Score `nights` nights at each age, asking the sleeper every `every` minutes what is lived, without waking them.
+
+    Each night's "asks" says of each moment how its epoch was scored (0 W, 1 N1, 2 N2, 3 N3, 4 R), what
+    was lived (0 nothing, 1 an experience that would not be recalled, 2 one that would), 1 if the
+    sleeper was in truth awake, and the hour of the night. `recall` gives every sleeper that readiness
+    to recall a dream, from 0 to 1.
+    """
+    arguments = ["--ages", ",".join(map(str, ages)), "--nights", str(nights), "--first", str(first), "--asks", str(every)]
+    if recall is not None:
+        arguments += ["--recall", f"{recall:g}"]
+    return [json.loads(line) for line in _node("cohort.ts", *arguments).splitlines()]
+
+
 @contextlib.contextmanager
 def recorded_night(
     seed: int,
