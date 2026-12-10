@@ -3659,3 +3659,30 @@ they say is read from the dream layer at the last second before they woke.
 page down at every call, and the label that they are invented would be the first thing cut. Drawing
 the report's shape afresh at waking, with no link to how long the dream had gone on: a dream cut short a
 minute in would be as long as one that had run through a REM period.
+
+## A lucid dream, and the signal of the eyes that shows it
+
+10 December 2026
+
+**Decided.** A dream in REM that would be recalled can turn lucid: the sleeper knows it is a dream. A
+sleeper who was asked before sleep to signal it moves the eyes on purpose, left, right, left, right, and
+back, a few seconds after it begins.
+
+- **How often is the sleeper's own.** Each sleeper has a readiness to dream lucidly, from 0 to 1. It is
+  spread over the slots of REM dreaming a night holds, and grows with the hour, so most lucid dreams come
+  in the second half of the night. A readiness of 0.15 gives a lucid dream on about one night in five.
+  The sizes are this project's own: the study it is held to chose its sleepers for dreaming lucidly, and
+  found a dream shown by its signal in a quarter of its sessions.
+- **The signal is movements of the eyes, as large as they go** (30 degrees each way), half a second
+  apart. They join the eyes' own movements, so the scoring rules, the traces, the body and the view into
+  the head all show them; a night of a sleeper who was not asked to signal is the night it was.
+- **What a detector must do.** On a frontal band, three or more movements of more than 100 microvolts of
+  the left-right difference within 0.3 seconds, each the other way from the one before, 0.25 to 0.9
+  seconds apart. The dreams suite holds it to finding nine signals in ten, and to fewer than one false
+  detection in two hours of REM sleep.
+- **A woken lucid dreamer says so.** The report of a dream that was lucid when the call came says that
+  they knew it was a dream.
+
+**Also considered.** A lucid dream with its own trace in the EEG (more activity near 40 Hz at the front,
+as one study reported): it was not read, and the signal is what laboratories go by. Signalling at every
+lucid dream: a sleeper who was not asked has no reason to, and an ordinary night would change.
