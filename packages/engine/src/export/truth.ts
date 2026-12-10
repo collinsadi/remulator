@@ -100,7 +100,9 @@ export function truthOf(night: EngineNight): Truth {
       sounds: tableOf(run.sounds),
       acts: tableOf(run.acts),
       breathing: tableOf(score.breathing),
-      partialArousals: tableOf(run.partials)
+      partialArousals: tableOf(run.partials),
+      // What was lived, stretch by stretch: 0 nothing, 1 an experience that would not be recalled, 2 one that would.
+      experiences: tableOf(score.dreams.experiences)
     }
   };
 }
