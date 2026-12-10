@@ -26,6 +26,12 @@ export const ACTIONS = [
       'brain switches switchboard orexin adenosine caffeine noradrenaline serotonin histamine preoptic clock transmitter mechanism narcolepsy',
     where: 'dock'
   },
+  {
+    id: 'dreams',
+    title: 'Dreams: what the sleeper lives through',
+    words: 'dream dreaming wake ask report lucid signal question answer experience hot zone',
+    where: 'dock'
+  },
   { id: 'another', title: 'Make another night of the same sleeper', words: 'new different seed number again dice', where: 'dock' },
   {
     id: 'beside',

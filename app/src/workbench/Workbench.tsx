@@ -18,6 +18,7 @@ import {
   ArrowUpDown,
   Brain,
   Camera,
+  CloudMoon,
   Ellipsis,
   GraduationCap,
   Headphones,
@@ -67,6 +68,7 @@ import { besideOf, type BesideId } from '@/session/beside';
 import { configOf, firstSetup, withEvent, withFit, withNight, withSeed, withSleeper, WORN_AS, type Setup } from '@/session/setup';
 import { BandSheet } from '@/sheets/BandSheet';
 import { BesideSheet } from '@/sheets/BesideSheet';
+import { DreamsSheet } from '@/sheets/DreamsSheet';
 import { LearnSheet } from '@/sheets/LearnSheet';
 import { NeuronsSheet } from '@/sheets/NeuronsSheet';
 import { NightSheet } from '@/sheets/NightSheet';
@@ -110,7 +112,7 @@ const PAGES = [30, 10] as const;
 /** How many times taller than usual the head's channels can be drawn. */
 const GAINS = [0.5, 1, 2, 4] as const;
 
-type SheetId = 'sleeper' | 'band' | 'night' | 'neurons' | 'learn' | 'settings' | 'beside';
+type SheetId = 'sleeper' | 'band' | 'night' | 'neurons' | 'dreams' | 'learn' | 'settings' | 'beside';
 /** What the button that moves the camera says it will do, by where the camera will then stand. */
 const LOOKS: Record<View, string> = {
   seated: 'Look at the head and shoulders',
@@ -125,6 +127,7 @@ const DOCK: readonly DockItem<SheetId>[] = [
   { id: 'band', label: 'Band', icon: Headphones },
   { id: 'night', label: 'Night', icon: Moon },
   { id: 'neurons', label: 'Neurons', icon: Waypoints, wide: true },
+  { id: 'dreams', label: 'Dreams', icon: CloudMoon, wide: true },
   { id: 'learn', label: 'Learn', icon: GraduationCap }
 ];
 const NONE: readonly SheetId[] = [];
@@ -224,6 +227,8 @@ export default function Workbench() {
   // The moment a link opens on, and the moment being looked at, as the deck last told it: a link to the night carries it.
   const [startAt, setStartAt] = useState(() => opened?.view.time ?? 0);
   const moment = useRef(startAt);
+  // The moment the night is at, for a sheet that reads it while it is open.
+  const readMoment = useCallback(() => moment.current, []);
   // The moment the fitting room is at: its clock is its own.
   const sat = useRef(0);
   // The night's configuration stays the same object until the night itself changes: a device only listens.
@@ -427,6 +432,7 @@ export default function Workbench() {
     band: (atNight && !lesson) || phase === 'fitting' ? () => openSheet('band') : undefined,
     night: atNight && !lesson ? () => openSheet('night') : undefined,
     neurons: atNight && !lesson ? () => openSheet('neurons') : undefined,
+    dreams: atNight && !lesson ? () => openSheet('dreams') : undefined,
     another: atNight && !lesson ? () => change(withSeed(own, freshSeed())) : undefined,
     beside: atNight && !lesson ? () => openBeside() : undefined,
     learn: atNight ? () => openSheet('learn') : undefined,
@@ -709,7 +715,7 @@ export default function Workbench() {
               items={DOCK}
               open={sheet === 'settings' || sheet === 'beside' ? null : sheet}
               onOpen={openSheet}
-              held={lesson ? ['sleeper', 'band', 'night', 'neurons'] : NONE}
+              held={lesson ? ['sleeper', 'band', 'night', 'neurons', 'dreams'] : NONE}
               why="Leave the lesson to set up the night"
             />
           </div>
@@ -738,8 +744,20 @@ export default function Workbench() {
         after={after}
         onBeside={() => openBeside()}
         onNeurons={() => openSheet('neurons')}
+        onDreams={() => openSheet('dreams')}
       />
       <NeuronsSheet open={sheet === 'neurons'} onClose={() => setSheet(null)} setup={own} onChange={change} own={shown} />
+      <DreamsSheet
+        open={sheet === 'dreams'}
+        onClose={() => setSheet(null)}
+        setup={own}
+        onChange={change}
+        night={state.status === 'ready' ? { view: state.night.view, client: state.client } : null}
+        lens={lens}
+        moment={readMoment}
+        onEvent={(event) => setSetup((now) => withEvent(now, event))}
+        clock={(second) => clockText(night.bedtime, second)}
+      />
       <BesideSheet
         open={sheet === 'beside'}
         onClose={() => setSheet(null)}
