@@ -104,7 +104,9 @@ export function truthOf(night: EngineNight): Truth {
       breathing: tableOf(score.breathing),
       partialArousals: tableOf(run.partials),
       // What was lived, stretch by stretch: 0 nothing, 1 an experience that would not be recalled, 2 one that would.
-      experiences: tableOf(score.dreams.experiences)
+      experiences: tableOf(score.dreams.experiences),
+      // The stretches of a dream that was lucid: `signal` is when the sleeper began to signal it with the eyes, or -1.
+      lucidity: tableOf(score.dreams.lucidity)
     },
     reports: night.reports()
   };
