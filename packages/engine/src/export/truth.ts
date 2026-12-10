@@ -8,7 +8,7 @@ import { POSITIONS } from '../score/drivers.ts';
 import { REASONS, STAGE_NAMES } from '../score/labels.ts';
 import { summarize, type NightSummary } from '../score/summary.ts';
 import type { EventTable } from '../score/table.ts';
-import type { DreamReport, NightConfig } from '../types.ts';
+import type { Answer, DreamReport, NightConfig } from '../types.ts';
 import { MODEL_VERSION } from '../version.ts';
 
 /** A table of events as plain lists: the names of its columns, then one list of numbers for each event. */
@@ -44,6 +44,8 @@ export interface Truth {
   events: Record<string, TruthTable>;
   /** What the sleeper said each time a call woke them. Its words are not the engine's. */
   reports: DreamReport[];
+  /** What came of each question put to the sleeper. */
+  answers: Answer[];
 }
 
 /** To the fourth decimal: finer than any use of the truth, and it keeps the file small. */
@@ -108,6 +110,7 @@ export function truthOf(night: EngineNight): Truth {
       // The stretches of a dream that was lucid: `signal` is when the sleeper began to signal it with the eyes, or -1.
       lucidity: tableOf(score.dreams.lucidity)
     },
-    reports: night.reports()
+    reports: night.reports(),
+    answers: night.answers()
   };
 }
