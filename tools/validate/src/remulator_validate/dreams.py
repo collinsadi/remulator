@@ -66,6 +66,44 @@ def readiness(quick: bool) -> float:
     return recalled(0.9) / recalled(0.1)
 
 
+# Minutes between two calls to wake, as in a study of serial awakenings.
+WAKE_EVERY = 20
+
+
+@functools.cache
+def woken(quick: bool) -> list[tuple[int, int, int, int]]:
+    """Every call that woke a sleeper from an epoch scored as sleep: (scored stage, what was told, length, lived through).
+
+    A sleeper the scorer had asleep who was in truth awake tells a waking moment, which holds something:
+    it counts as a dream that could be told, with no shape.
+    """
+    out = []
+    for night in engine.woken_cohort(AGES, 6 if quick else 20, WAKE_EVERY):
+        for stage, told, length, story in night["reports"]:
+            if stage == 0:
+                continue
+            out.append((int(stage), RECALLED if told == 3 else int(told), int(length), int(story)))
+    return out
+
+
+def woken_share(quick: bool, stage: str, told: int) -> float:
+    """Of the calls that woke a sleeper from a stage, the share that told what is said."""
+    number = STAGES.index(stage)
+    found = [one for scored, one, _, _ in woken(quick) if scored == number]
+    return sum(1 for one in found if one == told) / len(found) if found else float("nan")
+
+
+def woken_shape(quick: bool, what: str) -> float:
+    """Of dreams told from REM over those told from N2: the share told as lived through, or the share told as long."""
+    def share(stage: int) -> float:
+        found = [(length, story) for scored, told, length, story in woken(quick) if scored == stage and told == RECALLED and length >= 0]
+        if not found:
+            return float("nan")
+        return sum(1 for length, story in found if (story == 1 if what == "story" else length == 2)) / len(found)
+
+    return share(STAGES.index("R")) / share(STAGES.index("N2"))
+
+
 def _area(lower_with: list[float], without: list[float]) -> float:
     """The chance that a moment with an experience gives a lower value than one without: the area under the curve of the rule."""
     a = np.asarray(lower_with)

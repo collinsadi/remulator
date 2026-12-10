@@ -12,6 +12,10 @@ the first half hour on, without being woken.
 Then the hour: in N2 and N3 more is recalled later in the night, and in REM the hour makes no sure
 difference. And a sleeper who recalls dreams readily recalls more.
 
+Then the sleeper is called awake every twenty minutes and asked, as in a study of serial awakenings,
+and the night changes with each call: what is told from N2 and from REM must still match the table,
+and a dream told from REM must more often be long and lived through than one told from N2.
+
 Last, the trace: less power under 4 Hz at the back of the head while something is lived. A simple rule
 (that power at the hindmost channel over that at the foremost) must tell a moment with an experience from
 one without well above chance on a sleep laboratory's montage, and must not on a forehead band, which
@@ -45,6 +49,24 @@ def _later_rem(context: RunContext) -> float:
 @suite.row("dreams.readiness", "In N2: the share recalled by sleepers who nearly always recall a dream, over that by sleepers who hardly ever do")
 def _readiness(context: RunContext) -> float:
     return dreams.readiness(context.quick)
+
+
+for _stage, _name in (("N2", "n2"), ("R", "rem")):
+
+    def _woken(context: RunContext, stage: str = _stage) -> float:
+        return dreams.woken_share(context.quick, stage, dreams.RECALLED)
+
+    suite.row(f"dreams.woken.{_name}.recalled", f"Called awake every 20 minutes, from {_stage}: the share that tell a dream")(_woken)
+
+
+@suite.row("dreams.woken.story", "Of dreams told: the share told as lived through, seen and heard, from REM over that from N2")
+def _woken_story(context: RunContext) -> float:
+    return dreams.woken_shape(context.quick, "story")
+
+
+@suite.row("dreams.woken.long", "Of dreams told: the share told as long, from REM over that from N2")
+def _woken_long(context: RunContext) -> float:
+    return dreams.woken_shape(context.quick, "long")
 
 
 for _device, _place in (("psg", "a sleep laboratory, O2 over F4"), ("forehead-4", "a forehead band, TP10 over AF8")):

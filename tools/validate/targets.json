@@ -5145,6 +5145,98 @@
       },
       "status": "starting",
       "note": "As in NREM: the ceiling is this project's own."
+    },
+    {
+      "id": "dreams.woken.n2.recalled",
+      "suite": "dreams",
+      "metric": "Called awake every 20 minutes, from N2: the share that tell a dream",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.527, 0.593],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 60,
+        "woken": "every 20 minutes from the first half hour"
+      },
+      "source": {
+        "citation": "Wong W, and others. 2025. A dream EEG and mentation database. Nat Commun 16:7495",
+        "where": "Table 4: the class of report by sleep stage over 1,550 awakenings pooled from twenty studies with different protocols",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12350935/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "As in the table: 56 % of 861 awakenings, with 1.96 standard errors to either side. Here the night is changed by each call, as in a study."
+    },
+    {
+      "id": "dreams.woken.rem.recalled",
+      "suite": "dreams",
+      "metric": "Called awake every 20 minutes, from R: the share that tell a dream",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.776, 0.844],
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 60,
+        "woken": "every 20 minutes from the first half hour"
+      },
+      "source": {
+        "citation": "Wong W, and others. 2025. A dream EEG and mentation database. Nat Commun 16:7495",
+        "where": "Table 4: the class of report by sleep stage over 1,550 awakenings pooled from twenty studies with different protocols",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12350935/",
+        "read": true,
+        "date": "2026-12-06"
+      },
+      "status": "cited",
+      "note": "As in the table: 81 % of 515 awakenings, with 1.96 standard errors to either side. Here the night is changed by each call, as in a study."
+    },
+    {
+      "id": "dreams.woken.story",
+      "suite": "dreams",
+      "metric": "Of dreams told: the share told as lived through, seen and heard, from REM over that from N2",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.5,
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 60,
+        "woken": "every 20 minutes from the first half hour"
+      },
+      "source": {
+        "citation": "Siclari F, LaRocque JJ, Postle BR, Tononi G. 2013. Assessing sleep consciousness within subjects using a serial awakening paradigm. Front Psychol 4:542",
+        "where": "Table 2 and results: what was recalled from REM was longest, richest and most perceptual; from N2 and N3 short, poor, and between thought and perception (effects of the stage on richness, F(3) = 3.8, p = 0.03, and on thinking against perceiving, F(3) = 9.2, p < 0.001). Levels are given, and no numbers",
+        "url": "https://europepmc.org/article/PMC/PMC3747360",
+        "read": true,
+        "date": "2026-12-10"
+      },
+      "status": "starting",
+      "note": "The source gives levels and no numbers: the floor is this project's own."
+    },
+    {
+      "id": "dreams.woken.long",
+      "suite": "dreams",
+      "metric": "Of dreams told: the share told as long, from REM over that from N2",
+      "unit": "ratio",
+      "comparison": ">=",
+      "value": 1.5,
+      "population": {
+        "ages": "25, 45 and 70",
+        "sexes": "both",
+        "nights": 60,
+        "woken": "every 20 minutes from the first half hour"
+      },
+      "source": {
+        "citation": "Siclari F, LaRocque JJ, Postle BR, Tononi G. 2013. Assessing sleep consciousness within subjects using a serial awakening paradigm. Front Psychol 4:542",
+        "where": "Table 2 and results: what was recalled from REM was longest, richest and most perceptual; from N2 and N3 short, poor, and between thought and perception (effects of the stage on richness, F(3) = 3.8, p = 0.03, and on thinking against perceiving, F(3) = 9.2, p < 0.001). Levels are given, and no numbers",
+        "url": "https://europepmc.org/article/PMC/PMC3747360",
+        "read": true,
+        "date": "2026-12-10"
+      },
+      "status": "starting",
+      "note": "The source gives levels and no numbers: the floor is this project's own."
     }
   ]
 }
