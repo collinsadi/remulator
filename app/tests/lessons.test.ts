@@ -312,6 +312,25 @@ describe('the lessons on breathing, conditions and substances', () => {
   });
 });
 
+describe('the lesson on scoring', () => {
+  it('ends by asking for twelve pages to be scored, from four before sleep, and goes to the first, the middle and the last', () => {
+    const lesson = lessonById('score-a-stretch')!;
+    for (const seed of [1, 7]) {
+      const { view, lens } = nightOf('sam', seed);
+      const { stages } = view.timeline();
+      const asleep = stages.findIndex((stage) => stage !== 'W');
+      const stretch = lesson.score!(view);
+      expect(stretch, `night ${seed}`).toEqual({ from: asleep - 4, to: asleep + 8 });
+      // Wake and sleep are both among them.
+      const scored = stages.slice(stretch.from, stretch.to);
+      expect(scored.includes('W') && scored.some((stage) => stage !== 'W'), `night ${seed}`).toBe(true);
+      expect(lesson.steps(view, lens).map((step) => step.time / 30)).toEqual([stretch.from, stretch.from + 6, stretch.to - 1]);
+    }
+    // Only it asks for pages to be scored.
+    expect(LESSONS.filter((one) => one.score).map((one) => one.id)).toEqual(['score-a-stretch']);
+  });
+});
+
 describe('the lessons on how sleep is switched', () => {
   it('give every group a lesson, in the first sleeper’s night with that group turned down or up and nothing else', () => {
     const turned: string[] = [];

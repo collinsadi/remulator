@@ -101,6 +101,8 @@ export interface Lesson {
    * it is.
    */
   night?(setup: Setup): Setup;
+  /** The pages a lesson ends by asking to be scored, where it does: from the first, up to the one after the last. */
+  score?(view: NightView): { from: number; to: number };
 }
 
 export const PARTS = {
@@ -109,6 +111,7 @@ export const PARTS = {
   lens: 'A band is a lens',
   given: 'Breathing, conditions and substances',
   dreams: 'Dreams',
+  score: 'Score it yourself',
   switch: 'How sleep is switched'
 } as const;
 export type PartId = keyof typeof PARTS;
@@ -3679,6 +3682,74 @@ const CLOCK: Lesson = {
   night: withLevel('clock', 2)
 };
 
+// ---------------------------------------------------------------- score it yourself
+
+/** How many pages the lesson on scoring asks to be scored: six minutes. */
+const TO_SCORE = 12;
+
+/** The pages the lesson on scoring asks to be scored: twelve, from four before sleep begins, so that wake, its end and sleep are among them. */
+function stretchToScore(view: NightView): { from: number; to: number } {
+  const { stages, asleep } = searching(view);
+  const from = Math.max(0, Math.min(Math.max(0, asleep) - 4, stages.length - TO_SCORE));
+  return { from, to: Math.min(stages.length, from + TO_SCORE) };
+}
+
+const SCORE_A_STRETCH: Lesson = {
+  id: 'score-a-stretch',
+  number: 26,
+  part: 'score',
+  title: 'Score a stretch of night',
+  can: ['Give a page of 30 seconds the stage that fills most of it', 'Read a grade: the share that agrees, and kappa'],
+  steps(view) {
+    const { from, to } = stretchToScore(view);
+    return [
+      {
+        id: 'first',
+        time: from * EPOCH,
+        title: 'Twelve pages',
+        text: 'From a little before sleep into it. A scorer gives each page of 30 seconds one stage: the one that fills most of it, by the rules.',
+        view: 'bed',
+        with: { device: LAB }
+      },
+      {
+        id: 'look',
+        time: (from + Math.floor((to - from) / 2)) * EPOCH,
+        title: 'Where to look',
+        text: 'At the back of the head, for waves of 8 to 12 a second; at the eyes, for a slow roll; at the centre, for a spindle or a K-complex.',
+        view: 'bed',
+        with: { device: LAB },
+        asks: ['channel:psg:O2-M1', 'What does the back of the head show?']
+      },
+      {
+        id: 'last',
+        time: (to - 1) * EPOCH,
+        title: 'The last of them',
+        text: 'Six minutes in all. At the end, score them: a stage for each page, then the grade, with any page scored otherwise shown again.',
+        view: 'bed',
+        with: { device: LAB }
+      }
+    ];
+  },
+  needs: ['first', 'last'],
+  try: 'Open Score from the dock and score an hour of this night yourself: the grade’s table shows where you and the engine part.',
+  words: ['stage:W', 'stage:N1', 'stage:N2', 'event:alpha', 'event:spindle'],
+  check: () => [
+    {
+      text: 'Of a page, 18 seconds hold waves of 8 to 12 a second at the back of the head, and 12 seconds slower ones. Which stage is it?',
+      choices: ['W', 'N1', 'N2'],
+      right: 0,
+      because: 'The rhythm of wake with the eyes closed fills more than half of it, 18 of its 30 seconds: the page is W.'
+    },
+    {
+      text: 'What does Cohen’s kappa say that the share of pages agreeing does not?',
+      choices: ['How much of the agreement is more than chance', 'Which pages were scored otherwise', 'How long the stretch is'],
+      right: 0,
+      because: 'Saying N2 of every page agrees on about half of a night, since about half of a night is N2; its kappa is 0, as chance.'
+    }
+  ],
+  score: stretchToScore
+};
+
 /**
  * The night a lesson is taken in where the visitor's own does not serve: the first sleeper's ordinary
  * night, which a test holds to have all that every lesson shows, as the lesson changes it. The band
@@ -3689,7 +3760,7 @@ export function ownNightOf(lesson: Lesson | null, visitor: Setup): Setup {
   return lesson?.night ? lesson.night(first) : first;
 }
 
-/** The lessons, in their order. One on scoring a stretch of night joins them with the scoring it needs. */
+/** The lessons, in their order. */
 export const LESSONS: readonly Lesson[] = [
   NIGHT,
   AWAKE,
@@ -3731,6 +3802,7 @@ export const LESSONS: readonly Lesson[] = [
   DREAMS_WHERE,
   SIGNAL,
   CUE,
+  SCORE_A_STRETCH,
   OREXIN,
   WAKE_TONE,
   PREOPTIC,
