@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { CAST, createNight, deviceById, sizeFor, AS_DESIGNED, type Lens, type NightView } from '@remulator/engine';
+import {
+  CAST,
+  CONDITION_IDS,
+  SUBSTANCE_IDS,
+  createNight,
+  deviceById,
+  sizeFor,
+  AS_DESIGNED,
+  type Lens,
+  type NightView
+} from '@remulator/engine';
 import { askedOf } from '../src/learn/askable.ts';
 import { lessonLink, lessonLinked } from '../src/learn/address.ts';
 import { LESSONS, PARTS, lacking, lessonById, ownNightOf, type Lesson } from '../src/learn/lessons.ts';
 import { configOf, firstSetup, hoursInBed, lensOf, withSeed, withSleeper, type Setup } from '../src/session/setup.ts';
+import { NOT_A_DIAGNOSIS } from '../src/sheets/given.ts';
 
 /**
  * The nights the lessons are tried on: the first sleeper's, with eight numbers; and every sleeper's,
@@ -264,5 +275,38 @@ describe('the lessons on dreams', () => {
     expect(lesson.check(view, lens)[1]!.because).toMatch(
       /^No: only what the sleeper says on waking tells it\. In this night [1-9]\d* of the sounds came into a dream/
     );
+  });
+});
+
+describe('the lessons on breathing, conditions and substances', () => {
+  const given = LESSONS.filter((lesson) => lesson.part === 'given');
+
+  it('give every condition and every thing taken a lesson, in the first sleeper’s night with that and nothing else', () => {
+    const [conditions, taken] = [new Set<string>(), new Set<string>()];
+    for (const lesson of given) {
+      const night = ownNightOf(lesson, firstSetup());
+      expect(night.substances.length, lesson.id).toBeLessThanOrEqual(1);
+      // Something taken for insomnia is taken by a sleeper who has it.
+      if (night.substances.length === 1) {
+        taken.add(night.substances[0]!.id);
+        for (const condition of night.conditions) expect(condition.id, lesson.id).toBe('insomnia');
+      } else {
+        expect(night.conditions, lesson.id).toHaveLength(1);
+        conditions.add(night.conditions[0]!.id);
+      }
+      expect({ ...night, conditions: [], substances: [] }, lesson.id).toEqual(firstSetup());
+    }
+    expect([...conditions].sort()).toEqual([...CONDITION_IDS].sort());
+    expect([...taken].sort()).toEqual([...SUBSTANCE_IDS].sort());
+  });
+
+  it('say at lights out what the night was given, and, where it names a condition, that this is no diagnosis', () => {
+    for (const lesson of given) {
+      const { view, lens } = ownNight(lesson);
+      const [first] = lesson.steps(view, lens);
+      expect(first!.id, lesson.id).toBe('lights-out');
+      expect(first!.time, lesson.id).toBeLessThan(30);
+      if (view.config.conditions.length > 0) expect(first!.detail, lesson.id).toContain(NOT_A_DIAGNOSIS);
+    }
   });
 });

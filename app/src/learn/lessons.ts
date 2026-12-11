@@ -8,22 +8,28 @@
 // whose answers are read off the night.
 
 import {
+  APNEA,
   CATALOGUE,
   HEARD,
   REASONS,
+  parameters,
   sizeFor,
+  type Condition,
+  type ConditionId,
   type BodyPosition,
   type Experience,
   type Lens,
   type NightView,
   type SleepEvent,
   type Stage,
+  type SubstanceId,
   type UserEvent
 } from '@remulator/engine';
 import { EVENT_NOTES, type MadeKind } from '../explain/notes';
 import { plainReason, stageInWords } from '../explain/plain';
 import { guidedMoments, type Moment } from '../explain/tour';
 import { WORN_AS, firstSetup, hoursInBed, type Setup, type WornAs } from '../session/setup';
+import { CONDITION_WORDS, NOT_A_DIAGNOSIS, SUBSTANCE_WORDS, doseWords, severityWord } from '../sheets/given';
 import type { View } from '../stage/framing';
 import { resistance } from './askable';
 
@@ -97,6 +103,7 @@ export const PARTS = {
   night: 'A night',
   signals: 'The signals',
   lens: 'A band is a lens',
+  given: 'Breathing, conditions and substances',
   dreams: 'Dreams'
 } as const;
 export type PartId = keyof typeof PARTS;
@@ -1657,6 +1664,1295 @@ const STAGING: Lesson = {
   ]
 };
 
+// ---------------------------------------------------------------- breathing, conditions and substances
+
+/** A name as it reads inside a sentence: its first letter small, unless it begins with an abbreviation. */
+const inSentence = (name: string): string => (/^[A-Z]{2}/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1));
+
+/** The first sleeper's ordinary night with one condition, as severe as is said from 0 to 1. */
+const withCondition =
+  (id: ConditionId, severity: number) =>
+  (setup: Setup): Setup => ({ ...setup, conditions: [{ id, severity }] });
+
+/** The first sleeper's ordinary night after so much of something taken, at the time the Night sheet takes it at; with a condition too, where one is given. */
+const withTaken =
+  (id: SubstanceId, dose: number, condition?: Condition) =>
+  (setup: Setup): Setup => ({
+    ...setup,
+    conditions: condition ? [condition] : [],
+    substances: [{ id, dose, takenAt: SUBSTANCE_WORDS.find((one) => one.id === id)!.at }]
+  });
+
+/** The first step of a lesson in a night given a condition: lights out, the condition, how severe, and what it does. */
+function withIt(view: NightView): LessonStep {
+  const [given] = view.config.conditions;
+  const words = CONDITION_WORDS.find((one) => one.id === given?.id)!;
+  return {
+    id: 'lights-out',
+    time: 2,
+    title: 'Lights out',
+    text: `This lesson’s night is the first sleeper’s, with ${inSentence(words.name)}. ${words.does}`,
+    detail: `Set to ${severityWord(given!.severity)}. ${NOT_A_DIAGNOSIS}`,
+    view: 'bed'
+  };
+}
+
+/** The first step of a lesson in a night after something taken: lights out, what was taken, how much and when, and what it does. */
+function afterIt(view: NightView, text: string): LessonStep {
+  const [taken] = view.config.substances;
+  const words = SUBSTANCE_WORDS.find((one) => one.id === taken?.id)!;
+  const condition = view.config.conditions[0];
+  const also = condition
+    ? ` With ${inSentence(CONDITION_WORDS.find((one) => one.id === condition.id)!.name)}, set to ${severityWord(condition.severity)}. ${NOT_A_DIAGNOSIS}`
+    : '';
+  return {
+    id: 'lights-out',
+    time: 2,
+    title: 'Lights out',
+    text: `${text} ${words.does}`,
+    detail: `${doseWords(words, taken!.dose)}${words.daily ? '' : ` at ${taken!.takenAt}`}.${also}`,
+    view: 'bed'
+  };
+}
+
+/** Events of some kinds an hour of sleep. */
+function perHourOfSleep(view: NightView, kinds: MadeKind[]): number {
+  const slept = view.timeline().stages.filter((stage) => stage !== 'W').length * EPOCH;
+  const found = kinds.reduce((sum, kind) => sum + searching(view).events(kind).length, 0);
+  return slept > 0 ? found / (slept / 3600) : 0;
+}
+
+/** Three counts about a true one, the true one among them, and which it is. */
+function around(value: number): { choices: string[]; right: number } {
+  const n = Math.max(0, Math.round(value));
+  const all = (n < 3 ? [n, n + 4, n + 12] : [Math.round(n / 3), n, n * 3]).sort((a, b) => a - b).map(String);
+  return { choices: all, right: all.indexOf(String(n)) };
+}
+
+/** The stretches of wake after sleep began, the longest first, each as its first second and its length in seconds. */
+function wakeAfterOnset(view: NightView): { from: number; seconds: number }[] {
+  const { runs, asleep } = searching(view);
+  return runs('W')
+    .filter((run) => asleep >= 0 && run.from > asleep)
+    .map((run) => ({ from: run.from * EPOCH, seconds: run.epochs * EPOCH }))
+    .sort((a, b) => b.seconds - a.seconds || a.from - b.from);
+}
+
+/** Seconds awake after sleep began, in the first half of the night and in the second. */
+function halves(view: NightView): [number, number] {
+  const half = view.duration / 2;
+  const wake = wakeAfterOnset(view);
+  const sum = (some: typeof wake): number => some.reduce((all, one) => all + one.seconds, 0);
+  return [sum(wake.filter((one) => one.from < half)), sum(wake.filter((one) => one.from >= half))];
+}
+
+/** The longest stretch of sleep with no page awake in it, from a moment on, as its first second and its length in seconds. */
+function longestSleep(view: NightView, from = 0): { from: number; seconds: number } | null {
+  const { stages } = view.timeline();
+  let [best, start] = [null as { from: number; seconds: number } | null, -1];
+  stages.forEach((stage, index) => {
+    if (index * EPOCH < from) return;
+    if (stage !== 'W' && start < 0) start = index;
+    if ((stage === 'W' || index === stages.length - 1) && start >= 0) {
+      const last = stage === 'W' ? index : index + 1;
+      if (!best || (last - start) * EPOCH > best.seconds) best = { from: start * EPOCH, seconds: (last - start) * EPOCH };
+      start = -1;
+    }
+  });
+  return best;
+}
+
+/** REM sleep as a share of a night's sleep, in hundredths. */
+function remShare(view: NightView): number {
+  const { stages } = view.timeline();
+  return share(stages.filter((stage) => stage === 'R').length, stages.filter((stage) => stage !== 'W').length);
+}
+
+/** From the first epoch of sleep to the first epoch of REM sleep, in seconds: -1 in a night without both. */
+function remLatency(view: NightView): number {
+  const { asleep, epoch } = searching(view);
+  const rem = epoch('R');
+  return asleep >= 0 && rem >= 0 ? (rem - asleep) * EPOCH : -1;
+}
+
+/** Hours on the clock from one time of day to the next time the clock reads another. */
+function hoursFrom(from: string, to: string): number {
+  const hours = (clock: string): number => {
+    const [h, m] = clock.split(':').map(Number);
+    return (h ?? 0) + (m ?? 0) / 60;
+  };
+  return (((hours(to) - hours(from)) % 24) + 24) % 24;
+}
+
+/** The leg movements of a night that come in series: four or more, each 5 to 90 seconds after the one before, as a scorer counts them. */
+function legSeries(view: NightView): SleepEvent[][] {
+  const series: SleepEvent[][] = [];
+  let run: SleepEvent[] = [];
+  for (const leg of searching(view).events('limb-movement')) {
+    const last = run.at(-1);
+    const gap = last ? leg.start - last.start : 0;
+    if (last && gap >= 5 && gap <= 90) run.push(leg);
+    else {
+      if (run.length >= 4) series.push(run);
+      run = [leg];
+    }
+  }
+  if (run.length >= 4) series.push(run);
+  return series;
+}
+
+/**
+ * The first moment of REM sleep at which the chin holds twice its slack level or more for three
+ * seconds, and that level: slack is what it gives most of the time in REM sleep, the lowest fifth.
+ * Nothing, in a night with no such moment.
+ */
+function heldTone(view: NightView): { at: number; slack: number } | null {
+  const { stageAt, end } = searching(view);
+  const tone = view.timeline().drivers.tone!;
+  const last = Math.min(end, tone.length);
+  const rem: number[] = [];
+  for (let second = 0; second < last; second += 1) if (stageAt(second) === 'R') rem.push(tone[second]!);
+  if (rem.length === 0) return null;
+  const slack = [...rem].sort((a, b) => a - b)[Math.floor(rem.length / 5)]!;
+  for (let second = 0; second + 3 <= last; second += 1) {
+    let held = true;
+    for (let at = second; held && at < second + 3; at += 1) held = stageAt(at) === 'R' && tone[at]! >= 2 * slack;
+    if (held) return { at: second, slack };
+  }
+  return null;
+}
+
+/** The awakenings of a night that come straight out of REM sleep: the page before each is REM. */
+function outOfRem(view: NightView): SleepEvent[] {
+  const { events, stageAt } = searching(view);
+  return events('awakening').filter((event) => event.start >= EPOCH && stageAt(event.start - EPOCH) === 'R');
+}
+
+/** In words, how a step of a lesson in a night given something should be looked at again with nothing given. */
+const SIDE_BY_SIDE = 'then open Side by side from its More: the same night with nothing given, beside it';
+
+const BREATHING: Lesson = {
+  id: 'breathing',
+  number: 20,
+  part: 'given',
+  title: 'Breathing',
+  can: [
+    'Read the air, the effort and the oxygen in the laboratory’s rows.',
+    'Follow an obstructive apnoea from its first breath to the breath that ends it.'
+  ],
+  steps: (view) => {
+    const { events, stageAt, asleep } = searching(view);
+    const from = Math.max(0, asleep) * EPOCH;
+    const steps: LessonStep[] = [withIt(view)];
+    const stopped = [...events('apnea'), ...events('hypopnea')];
+    const quiet = (second: number): boolean =>
+      stopped.every((event) => event.start > second + 60 || event.start + event.duration < second - 60);
+    const breath = events('breath', from).find((one) => stageAt(one.start) === 'N2' && quiet(one.start));
+    if (breath)
+      steps.push({
+        id: 'breath',
+        time: before(breath.start),
+        title: 'Breathing in sleep',
+        text: 'The laboratory’s rows for breathing: the air at the nose and mouth, two belts round the chest and the abdomen, and the oxygen in the blood, read at a fingertip. Between the events of the night the air and the belts rise and fall together, a breath every few seconds.',
+        detail: says(breath),
+        view: 'bed',
+        with: { device: LAB },
+        asks: ['channel:psg:Airflow', 'What is the airflow row?']
+      });
+    const apnea = events('apnea', from).find((event) => event.values.kind === APNEA.obstructive && event.values.aroused === 1);
+    if (apnea) {
+      steps.push({
+        id: 'apnea',
+        time: before(apnea.start),
+        title: 'The throat closes',
+        text: 'An obstructive apnoea. The throat closes and the air stops: the airflow row goes flat. The belts go on, the chest and the abdomen pulling against the closed throat, often the opposite way from each other.',
+        detail: says(apnea),
+        view: 'bed',
+        with: { device: LAB },
+        asks: ['event:apnea', 'What is an apnoea?']
+      });
+      steps.push({
+        id: 'gasp',
+        time: before(apnea.start + apnea.duration, 10),
+        title: 'The breath that ends it',
+        text: 'An arousal opens the throat: a deep breath, and sleep goes on. The oxygen is lowest some seconds later, the time blood takes from the lungs to the fingertip.',
+        detail: (apnea.values.fall ?? 0) >= 1 ? `The oxygen fell by ${Math.round(apnea.values.fall ?? 0)} %.` : 'An arousal ended it.',
+        view: 'face',
+        with: { device: LAB, pageSeconds: 10 },
+        asks: ['channel:psg:SpO2', 'What is the oxygen row?']
+      });
+    }
+    const hypopnea = events('hypopnea', apnea ? apnea.start + apnea.duration : from)[0];
+    if (hypopnea)
+      steps.push({
+        id: 'hypopnea',
+        time: before(hypopnea.start),
+        title: 'Less air',
+        text: 'A hypopnoea: the throat narrows and the air falls by a third or more, for ten seconds or longer, and the oxygen falls or an arousal comes. A scorer counts it with the apnoeas.',
+        detail: says(hypopnea),
+        view: 'bed',
+        with: { device: LAB },
+        asks: ['event:hypopnea', 'What is a hypopnoea?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['breath', 'apnea', 'gasp'],
+  try: 'Back in your own night, with the sleep laboratory as the band, choose “A breath that stops” from the plus of the transport: the airflow row goes flat, and the belts go on.',
+  words: ['event:apnea', 'event:hypopnea', 'channel:psg:SpO2', 'channel:psg:Chest'],
+  check: (view) => {
+    const index = perHourOfSleep(view, ['apnea', 'hypopnea']);
+    return [
+      {
+        text: 'In an obstructive apnoea, what do the chest and the abdomen do?',
+        choices: ['They go on trying, against a closed throat', 'They stop, with the air'],
+        right: 0,
+        because: 'They go on trying: the throat is closed, not the will to breathe. Where they stop with the air, the apnoea is central.'
+      },
+      {
+        text: 'How many apnoeas and hypopnoeas came in an hour of this night’s sleep?',
+        ...around(index),
+        because: `${Math.round(index)} an hour, the apnoea–hypopnoea index. From 5 an hour sleep apnea is called mild, from 15 moderate, from 30 severe.`
+      }
+    ];
+  },
+  night: withCondition('obstructive-apnea', 2 / 3)
+};
+
+const CENTRAL: Lesson = {
+  id: 'central-apnea',
+  number: 21,
+  part: 'given',
+  title: 'Central sleep apnea',
+  can: ['Tell a central apnoea from an obstructive one.'],
+  steps: (view) => {
+    const { events, asleep, stageAt } = searching(view);
+    const steps: LessonStep[] = [withIt(view)];
+    const [first, second] = events('apnea', Math.max(0, asleep) * EPOCH).filter(
+      (event) => event.values.kind === APNEA.central && stageAt(event.start) !== 'W'
+    );
+    if (first)
+      steps.push({
+        id: 'central',
+        time: before(first.start),
+        title: 'The belts lie still',
+        text: 'A central apnoea. The air stops, and so do the belts round the chest and the abdomen: there is no effort to breathe at all. The throat is open; for a while the brain does not ask for a breath.',
+        detail: says(first),
+        view: 'bed',
+        with: { device: LAB },
+        asks: ['event:apnea', 'What is an apnoea?']
+      });
+    if (first && second)
+      steps.push({
+        id: 'again',
+        time: before(second.start),
+        title: 'And again',
+        text: 'And again: breathing starts by itself, and in time stops once more. Each time the belts lie still with the air.',
+        detail: `${minutes(second.start - first.start)} after the one before. ${says(second)}`,
+        view: 'bed',
+        with: { device: LAB },
+        asks: ['channel:psg:Chest', 'What is the chest row?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['central', 'again'],
+  try: 'Take the lesson on breathing, and look at the belts in an apnoea there: in an obstructive apnoea they go on, and in a central one they stop with the air.',
+  words: ['event:apnea', 'channel:psg:Chest', 'channel:psg:Abdomen'],
+  check: (view) => {
+    const index = perHourOfSleep(view, ['apnea', 'hypopnea']);
+    return [
+      {
+        text: 'In a central apnoea, what do the belts round the chest and the abdomen do?',
+        choices: ['They lie still: there is no effort to breathe', 'They pull against a closed throat'],
+        right: 0,
+        because:
+          'They lie still. The throat is open, and the brain has stopped asking for a breath. Where they pull against a closed throat, the apnoea is obstructive.'
+      },
+      {
+        text: 'How many apnoeas and hypopnoeas came in an hour of this night’s sleep?',
+        ...around(index),
+        because: `${Math.round(index)} an hour. As for the obstructive kind, from 5 an hour it is called mild, from 15 moderate, from 30 severe.`
+      }
+    ];
+  },
+  night: withCondition('central-apnea', 2 / 3)
+};
+
+const INSOMNIA: Lesson = {
+  id: 'insomnia',
+  number: 21,
+  part: 'given',
+  title: 'Insomnia',
+  can: ['Read how long sleep took to come, and how much of the night was spent awake.'],
+  steps: (view) => {
+    const { asleep } = searching(view);
+    const steps: LessonStep[] = [withIt(view)];
+    if (asleep > 0)
+      steps.push({
+        id: 'onset',
+        time: asleep * EPOCH + 2,
+        title: 'Sleep, at last',
+        text: 'Sleep comes at last, on this page. Until here the sleeper lay awake.',
+        detail: `${minutes(asleep * EPOCH)} after lights out.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:N1', 'What is falling asleep?']
+      });
+    const [longest] = wakeAfterOnset(view);
+    if (longest)
+      steps.push({
+        id: 'awake',
+        time: longest.from + 2,
+        title: 'Awake in the night',
+        text: 'Awake again, in the night, and for long. Sleep that does not hold is the other half of insomnia.',
+        detail: `${minutes(longest.seconds)} awake.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['event:awakening', 'What is an awakening?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['onset', 'awake'],
+  try: `Back in your own night, give the sleeper severe insomnia in the Night sheet, ${SIDE_BY_SIDE}.`,
+  words: ['stage:W', 'stage:N1', 'event:awakening'],
+  check: (view) => {
+    const { asleep } = searching(view);
+    const wake = wakeAfterOnset(view);
+    const awake = wake.reduce((sum, one) => sum + one.seconds, 0);
+    return [
+      {
+        text: 'How long did sleep take to come in this night?',
+        ...about(Math.max(60, asleep * EPOCH)),
+        because: `${minutes(asleep * EPOCH)}. In severe insomnia it takes half an hour or more, on average; a good sleeper takes ten minutes or so.`
+      },
+      {
+        text: 'How much of the night after sleep began was spent awake?',
+        ...about(Math.max(60, awake)),
+        because: `${minutes(awake)}, in ${wake.length} stretches of a page or more: sleep that does not hold.`
+      }
+    ];
+  },
+  night: withCondition('insomnia', 1)
+};
+
+const NARCOLEPSY: Lesson = {
+  id: 'narcolepsy',
+  number: 21,
+  part: 'given',
+  title: 'Narcolepsy',
+  can: ['Find REM sleep that comes within minutes of falling asleep.', 'Say how broken a night of narcolepsy is.'],
+  steps: (view) => {
+    const { asleep, epoch, events } = searching(view);
+    const steps: LessonStep[] = [withIt(view)];
+    const latency = remLatency(view);
+    if (latency >= 0 && latency <= 15 * 60)
+      steps.push({
+        id: 'early-rem',
+        time: epoch('R') * EPOCH + 2,
+        title: 'REM sleep at once',
+        text: 'REM sleep, minutes after falling asleep: the chin slack, the eyes darting. Most sleepers reach it after an hour or more; within a quarter of an hour, it is a sign a laboratory looks for.',
+        detail: `${minutes(latency)} after sleep began.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:R', 'What is REM sleep?']
+      });
+    const awakenings = events('awakening', Math.max(0, asleep) * EPOCH);
+    const middle = awakenings[Math.floor(awakenings.length / 2)];
+    if (middle)
+      steps.push({
+        id: 'broken',
+        time: before(middle.start),
+        title: 'Broken',
+        text: 'Awake again. The night is broken all through: sleep comes easily, and does not hold.',
+        detail: `One of ${awakenings.length} awakenings in this night.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['event:awakening', 'What is an awakening?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['early-rem', 'broken'],
+  try: 'Back in your own night, give the sleeper severe narcolepsy in the Night sheet and press “Next REM” at once. Press the night’s number for another, and again: on about half of them REM sleep comes within minutes.',
+  words: ['stage:R', 'event:awakening', 'control:next-rem'],
+  check: (view) => {
+    const latency = Math.max(60, remLatency(view));
+    return [
+      {
+        text: 'How long after falling asleep did REM sleep first come in this night?',
+        ...about(latency),
+        because: `${minutes(latency)}. Within a quarter of an hour is a sign of narcolepsy: it comes on about half of its nights.`
+      },
+      {
+        text: 'Without narcolepsy, how often does REM sleep come within a quarter of an hour of falling asleep?',
+        choices: ['On hardly any: under one night in sixty', 'On about one night in two'],
+        right: 0,
+        because:
+          'On under one night in sixty. With narcolepsy, on about one night in two: a night that has it is a strong sign, and a night that does not proves nothing.'
+      }
+    ];
+  },
+  night: withCondition('narcolepsy', 1)
+};
+
+const RBD: Lesson = {
+  id: 'rem-behaviour-disorder',
+  number: 21,
+  part: 'given',
+  title: 'REM sleep behaviour disorder',
+  can: ['Find REM sleep in which the muscles keep their tone.', 'Say what is acted out, and how it shows.'],
+  steps: (view) => {
+    const { events, stageAt } = searching(view);
+    const steps: LessonStep[] = [withIt(view)];
+    const held = heldTone(view);
+    if (held)
+      steps.push({
+        id: 'tone',
+        time: before(held.at, 10),
+        title: 'Tone where there should be none',
+        text: 'REM sleep, and the chin is not slack: it holds its tone for seconds at a time. In REM sleep the muscles are held still; here the hold slips.',
+        detail: `${microvolts(toneOver(view, held.at, held.at + 3))} of tone here, against ${microvolts(held.slack)} when slack.`,
+        view: 'face',
+        with: { compare: true, pageSeconds: 10 },
+        asks: ['channel:psg:Chin', 'What is the chin row?']
+      });
+    const jerk = events('limb-movement').find((event) => stageAt(event.start) === 'R');
+    if (jerk)
+      steps.push({
+        id: 'jerk',
+        time: before(jerk.start, 10),
+        title: 'Acted out',
+        text: 'A limb jerks in REM sleep: the dream is acted out. It need not wake the sleeper, and the page can stay REM sleep.',
+        detail: says(jerk),
+        view: 'bed',
+        with: { device: LAB, pageSeconds: 10 },
+        asks: ['event:limb-movement', 'What is a leg movement?']
+      });
+    const talk = events('sleep-talking').find((event) => stageAt(event.start) === 'R');
+    if (talk)
+      steps.push({
+        id: 'talk',
+        time: before(talk.start),
+        title: 'Words',
+        text: 'The sleeper talks out of REM sleep: words of the dream, said aloud. With the room’s sound on, they can be heard.',
+        detail: says(talk),
+        view: 'face',
+        with: { compare: true },
+        asks: ['event:sleep-talking', 'What is sleep talking?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['tone', 'jerk'],
+  try: 'Turn on the room’s sound from the transport and play REM sleep in this night: the words of a dream can be heard. Then take the lesson on REM sleep in your own night, and compare the chin.',
+  words: ['channel:psg:Chin', 'stage:R', 'event:limb-movement', 'event:sleep-talking'],
+  check: (view) => {
+    const { events, stageAt, stages } = searching(view);
+    const remHours = (stages.filter((stage) => stage === 'R').length * EPOCH) / 3600;
+    const acts = [...events('limb-movement'), ...events('sleep-talking')].filter((event) => stageAt(event.start) === 'R').length;
+    const rate = remHours > 0 ? acts / remHours : 0;
+    return [
+      {
+        text: 'What goes wrong in REM sleep in this disorder?',
+        choices: ['The muscles keep their tone', 'The eyes stop moving', 'The brain wakes'],
+        right: 0,
+        because:
+          'The muscles keep their tone: the hold that keeps the body still in REM sleep slips, and the dream is acted out. The brain sleeps on.'
+      },
+      {
+        text: 'How many movements and words came in an hour of this night’s REM sleep?',
+        ...around(rate),
+        because: `${Math.round(rate)} an hour: ${acts} in ${minutes(remHours * 3600)} of REM sleep. A sleeper without the disorder has next to none.`
+      }
+    ];
+  },
+  night: withCondition('rem-behaviour-disorder', 1)
+};
+
+const LEGS: Lesson = {
+  id: 'periodic-limb-movements',
+  number: 21,
+  part: 'given',
+  title: 'Periodic limb movements',
+  can: ['Find leg movements in series in the laboratory’s leg rows.', 'Say how far apart they come.'],
+  steps: (view) => {
+    const steps: LessonStep[] = [withIt(view)];
+    const series = legSeries(view);
+    const first = series[0];
+    if (first)
+      steps.push({
+        id: 'series',
+        time: before(first[0]!.start),
+        title: 'A series',
+        text: 'A leg moves, and again some twenty seconds later, and again: the laboratory’s leg rows burst in turn, as regular as a clock. The sleeper knows nothing of it.',
+        detail: `${first.length} movements in this series.`,
+        view: 'bed',
+        with: { device: LAB },
+        asks: ['event:limb-movement', 'What is a leg movement?']
+      });
+    const aroused = series.flat().find((leg) => leg.values.aroused === 1);
+    if (aroused)
+      steps.push({
+        id: 'aroused',
+        time: before(aroused.start, 10),
+        title: 'With an arousal',
+        text: 'This one comes with an arousal: the brain stirs, and sleep goes on, lighter. Enough of them break a night without the sleeper knowing why.',
+        detail: says(aroused),
+        view: 'bed',
+        with: { device: LAB, pageSeconds: 10 },
+        asks: ['event:arousal', 'What is an arousal?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['series', 'aroused'],
+  try: 'Back in your own night, with the sleep laboratory as the band, choose “A leg kick” from the plus of the transport: one burst in a leg row, with no series behind it.',
+  words: ['event:limb-movement', 'channel:psg:Leg L', 'event:arousal'],
+  check: (view) => {
+    const series = legSeries(view);
+    const gaps = series.flatMap((run) => run.slice(1).map((leg, index) => leg.start - run[index]!.start)).sort((a, b) => a - b);
+    const middle = gaps.length > 0 ? gaps[Math.floor(gaps.length / 2)]! : 0;
+    const slept = view.timeline().stages.filter((stage) => stage !== 'W').length * EPOCH;
+    const index = slept > 0 ? series.flat().length / (slept / 3600) : 0;
+    return [
+      {
+        text: 'How far apart do the movements of a series come?',
+        choices: ['About 2 seconds', 'About 20 seconds', 'About 2 minutes'],
+        right: 1,
+        because: `About twenty seconds: in this night, ${Math.round(middle)} s from one to the next, at the middle.`
+      },
+      {
+        text: 'How many leg movements in series came in an hour of this night’s sleep?',
+        ...around(index),
+        because: `${Math.round(index)} an hour. In an adult, more than 15 an hour of sleep is the level taken as significant.`
+      }
+    ];
+  },
+  night: withCondition('periodic-limb-movements', 1)
+};
+
+const GRINDING: Lesson = {
+  id: 'bruxism',
+  number: 21,
+  part: 'given',
+  title: 'Teeth grinding',
+  can: ['Find an episode of grinding, and the arousal it comes with.'],
+  steps: (view) => {
+    const { events } = searching(view);
+    const steps: LessonStep[] = [withIt(view)];
+    const grind = events('teeth-grinding').find((event) => event.values.aroused === 1) ?? events('teeth-grinding')[0];
+    if (grind) {
+      steps.push({
+        id: 'grind',
+        time: before(grind.start, 10),
+        title: 'The jaw grinds',
+        text: 'The jaw closes again and again, about once a second, as in chewing: the chin row bursts with each closing. It comes with an arousal, the brain stirring first.',
+        detail: says(grind),
+        view: 'face',
+        with: { compare: true, pageSeconds: 10 },
+        asks: ['event:teeth-grinding', 'What is teeth grinding?']
+      });
+      steps.push({
+        id: 'band',
+        time: before(grind.start, 10),
+        title: 'Through a band',
+        text: 'The same moment through the forehead band. The jaw muscles lie under its electrodes behind the ears, and swamp them: what is not the brain can fill a band’s rows.',
+        view: 'face',
+        with: { device: BAND, pageSeconds: 10 },
+        asks: [`device:${BAND}`, 'What does this band cover?']
+      });
+    }
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['grind', 'band'],
+  try: 'Back in your own night, choose “Teeth grinding” from the plus of the transport, and look at the band’s rows behind the ears.',
+  words: ['event:teeth-grinding', 'channel:psg:Chin', 'event:arousal'],
+  check: (view) => {
+    const index = perHourOfSleep(view, ['teeth-grinding']);
+    return [
+      {
+        text: 'In an episode of grinding, what comes first?',
+        choices: ['An arousal: the brain stirs, then the jaw', 'The jaw, which then wakes the brain'],
+        right: 0,
+        because: 'The arousal comes first, then the jaw. The grinding is part of the arousal, not its cause.'
+      },
+      {
+        text: 'How many episodes came in an hour of this night’s sleep?',
+        ...around(index),
+        because: `${Math.round(index)} an hour, set to severe. People who do not grind their teeth do it about twice an hour; more than four an hour is the mark of those who do.`
+      }
+    ];
+  },
+  night: withCondition('bruxism', 1)
+};
+
+const SLEEPWALKING: Lesson = {
+  id: 'sleepwalking',
+  number: 21,
+  part: 'given',
+  title: 'Sleepwalking and sleep terrors',
+  can: ['Find the body roused out of deep sleep while the brain sleeps on.'],
+  steps: (view) => {
+    const { events, heartRate } = searching(view);
+    const steps: LessonStep[] = [withIt(view)];
+    const episode = events('partial-arousal')[0];
+    if (episode) {
+      steps.push({
+        id: 'episode',
+        time: before(episode.start),
+        title: 'The body rouses',
+        text: 'Out of deep sleep the body rouses: the chin tenses and the sleeper moves, sits up, may cry out. The rows from the head go on in slow waves: the brain sleeps on, and none of it will be remembered.',
+        detail: says(episode),
+        view: 'bed',
+        with: { compare: true },
+        asks: ['event:partial-arousal', 'What is an arousal out of deep sleep?']
+      });
+      const [ahead, during] = [
+        heartRate(episode.start - 60, episode.start),
+        heartRate(episode.start, episode.start + Math.max(20, episode.duration))
+      ];
+      steps.push({
+        id: 'heart',
+        time: before(episode.start),
+        title: 'The heart races',
+        text: 'The same moment with the laboratory’s whole set: the heart races and the legs move, under a page a scorer may still call deep sleep.',
+        detail: ahead !== null && during !== null ? `${ahead} beats a minute before it; ${during} in it.` : says(episode),
+        view: 'bed',
+        with: { device: LAB },
+        asks: ['channel:psg:ECG', 'What is the ECG?']
+      });
+    }
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['episode', 'heart'],
+  try: `Back in your own night, give the sleeper this condition in the Night sheet and press the night’s number for others: an episode comes early in some nights, and in others not at all.`,
+  words: ['event:partial-arousal', 'stage:N3', 'channel:psg:ECG'],
+  check: (view) => {
+    const episode = searching(view).events('partial-arousal')[0];
+    return [
+      {
+        text: 'In an episode, what do the rows from the head show?',
+        choices: ['Slow waves still: the brain sleeps on', 'The rhythms of waking'],
+        right: 0,
+        because: 'Slow waves still. The body rouses and the cortex does not, and nothing of it is remembered.'
+      },
+      {
+        text: 'When in a night do such episodes come?',
+        choices: ['Early, out of deep sleep', 'Late, out of REM sleep'],
+        right: 0,
+        because: `Early, out of deep sleep, which is early in the night.${episode ? ` In this night, ${minutes(episode.start)} after lights out.` : ''} A dream acted out late in the night is another disorder, of REM sleep.`
+      }
+    ];
+  },
+  night: withCondition('sleepwalking', 1)
+};
+
+const NIGHTMARES: Lesson = {
+  id: 'nightmares',
+  number: 21,
+  part: 'given',
+  title: 'Nightmares',
+  can: ['Find an awakening out of REM sleep, with the heart racing.'],
+  steps: (view) => {
+    const { heartRate } = searching(view);
+    const steps: LessonStep[] = [withIt(view)];
+    const racing = outOfRem(view)
+      .map((event) => ({ event, ahead: heartRate(event.start - 60, event.start), after: heartRate(event.start, event.start + 20) }))
+      .filter((one): one is { event: SleepEvent; ahead: number; after: number } => one.ahead !== null && one.after !== null)
+      .sort((a, b) => b.after - b.ahead - (a.after - a.ahead))[0];
+    if (racing) {
+      steps.push({
+        id: 'woken',
+        time: before(racing.event.start),
+        title: 'Out of REM sleep',
+        text: 'Awake, straight out of REM sleep: a dream bad enough to wake the dreamer, who will remember it. The low, busy rows of REM sleep give way to those of waking.',
+        detail: says(racing.event),
+        view: 'face',
+        with: { compare: true },
+        asks: ['event:awakening', 'What is an awakening?']
+      });
+      steps.push({
+        id: 'heart',
+        time: before(racing.event.start),
+        title: 'The heart races',
+        text: 'The same moment with the laboratory’s whole set: the heart is racing as the sleeper wakes.',
+        detail: `${racing.ahead} beats a minute before; ${racing.after} on waking.`,
+        view: 'bed',
+        with: { device: LAB },
+        asks: ['channel:psg:ECG', 'What is the ECG?']
+      });
+    }
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['woken', 'heart'],
+  try: 'Open Dreams from the dock and press Wake and ask in REM sleep, in your own night: woken out of REM sleep, most sleepers tell a dream.',
+  words: ['stage:R', 'event:awakening', 'channel:psg:ECG'],
+  check: (view) => [
+    {
+      text: 'Out of which sleep do nightmares wake the sleeper?',
+      choices: ['REM sleep', 'Deep sleep'],
+      right: 0,
+      because: `REM sleep, where the most vivid dreams are: ${outOfRem(view).length} awakenings came out of it in this night. Waking in terror out of deep sleep, with nothing remembered, is a sleep terror.`
+    },
+    {
+      text: 'What does the heart do as a nightmare wakes the sleeper?',
+      choices: ['It races', 'It slows'],
+      right: 0,
+      because: 'It races, more than at an ordinary awakening out of REM sleep.'
+    }
+  ],
+  night: withCondition('nightmares', 1)
+};
+
+const DEPRESSION: Lesson = {
+  id: 'depression',
+  number: 21,
+  part: 'given',
+  title: 'Depression',
+  can: ['Find REM sleep that comes early, and waking that comes too early.'],
+  steps: (view) => {
+    const { epoch, end } = searching(view);
+    const steps: LessonStep[] = [withIt(view)];
+    const latency = remLatency(view);
+    if (latency >= 0 && latency < 75 * 60)
+      steps.push({
+        id: 'early-rem',
+        time: epoch('R') * EPOCH + 2,
+        title: 'REM sleep comes early',
+        text: 'The first REM sleep of the night comes early, and the deep sleep before it is cut short.',
+        detail: `${minutes(latency)} after sleep began; about ninety minutes is usual.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:R', 'What is REM sleep?']
+      });
+    const late = wakeAfterOnset(view)
+      .filter((one) => one.from >= end - 2 * 3600)
+      .sort((a, b) => a.from - b.from);
+    if (late.length > 0)
+      steps.push({
+        id: 'early-waking',
+        time: late[0]!.from + 2,
+        title: 'Awake too early',
+        text: 'Awake in the last hours of the night, before the alarm, and again and again: waking too early is a sign of depression that sleepers know well.',
+        detail: `${minutes(late.reduce((sum, one) => sum + one.seconds, 0))} awake in the last two hours of the night, in ${late.length} stretches.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['event:awakening', 'What is an awakening?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['early-rem', 'early-waking'],
+  try: `Back in your own night, give the sleeper severe depression in the Night sheet, ${SIDE_BY_SIDE}: where REM sleep first comes, in each.`,
+  words: ['stage:R', 'stage:N3', 'event:awakening'],
+  check: (view) => {
+    const latency = Math.max(60, remLatency(view));
+    return [
+      {
+        text: 'How long after falling asleep did REM sleep first come in this night?',
+        ...about(latency),
+        because: `${minutes(latency)}. About ninety minutes is usual; in depression it comes sooner.`
+      },
+      {
+        text: 'In which part of the night does depression add the most waking?',
+        choices: ['The last hours', 'The first hour'],
+        right: 0,
+        because: 'The last hours: the sleeper wakes too early, and lies awake.'
+      }
+    ];
+  },
+  night: withCondition('depression', 1)
+};
+
+const JET_LAG: Lesson = {
+  id: 'jet-lag',
+  number: 21,
+  part: 'given',
+  title: 'Jet lag',
+  can: ['Say what a body clock that runs behind does to a night.'],
+  steps: (view) => {
+    const { end, epoch } = searching(view);
+    const steps: LessonStep[] = [withIt(view)];
+    const first = wakeAfterOnset(view).find((one) => one.from < end / 2);
+    if (first)
+      steps.push({
+        id: 'awake',
+        time: first.from + 2,
+        title: 'Awake in the body’s evening',
+        text: 'Awake, in the first half of the night. After a journey east the body clock is hours behind the clock on the wall: for the body it is still evening, and the clock pushes for waking.',
+        detail: `${minutes(first.seconds)} awake.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['event:awakening', 'What is an awakening?']
+      });
+    const latency = remLatency(view);
+    if (latency >= 0)
+      steps.push({
+        id: 'rem',
+        time: epoch('R') * EPOCH + 2,
+        title: 'Little REM sleep',
+        text: 'REM sleep. The body clock gives most of it in the body’s early morning, and after a journey east that falls after the alarm: the night has little of it.',
+        detail: `${minutes(latency)} after sleep began; ${remShare(view)} % of the night’s sleep is REM sleep, where a fifth to a quarter is usual.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:R', 'What is REM sleep?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['awake', 'rem'],
+  try: `Back in your own night, give the sleeper jet lag in the Night sheet, ${SIDE_BY_SIDE}: the REM sleep of each.`,
+  words: ['stage:R', 'event:awakening', 'stage:W'],
+  check: (view) => [
+    {
+      text: 'After a journey east, why does the night hold little REM sleep?',
+      choices: ['The body’s early morning, when most of it comes, falls after the alarm', 'The journey tired the sleeper'],
+      right: 0,
+      because: `The body clock gives most REM sleep in its early morning, and after a journey east that falls after the alarm. In this night, ${remShare(view)} % of sleep was REM sleep.`
+    },
+    {
+      text: 'What runs behind after a journey east?',
+      choices: ['The body clock', 'The sleep owed'],
+      right: 0,
+      because: 'The body clock, by as many hours as the journey crossed: it catches up by about an hour a day.'
+    }
+  ],
+  night: withCondition('jet-lag', 1)
+};
+
+const COFFEE: Lesson = {
+  id: 'coffee',
+  number: 22,
+  part: 'given',
+  title: 'Coffee',
+  can: ['Say why coffee in the evening keeps sleep away.', 'Find what it does to a night: sleep slow to come, and lighter.'],
+  steps: (view) => {
+    const { asleep, epoch } = searching(view);
+    const steps: LessonStep[] = [afterIt(view, 'This lesson’s night is the first sleeper’s, after coffee in the evening.')];
+    if (asleep > 0)
+      steps.push({
+        id: 'onset',
+        time: asleep * EPOCH + 2,
+        title: 'Slow to come',
+        text: 'Sleep at last. Caffeine takes the place of adenosine, which builds up through the hours awake and pulls toward sleep: while the caffeine lasts, the pull is weaker.',
+        detail: `${minutes(asleep * EPOCH)} after lights out.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:N1', 'What is falling asleep?']
+      });
+    const deep = epoch('N3');
+    if (deep >= 0)
+      steps.push({
+        id: 'deep',
+        time: deep * EPOCH + 2,
+        title: 'Lighter',
+        text: 'Deep sleep comes, and the caffeine takes from it: some of the depth the hours awake would give sleep is lost while it lasts.',
+        detail: `${minutes(searching(view).stages.filter((stage) => stage === 'N3').length * EPOCH)} of deep sleep in this night.`,
+        view: 'shoulder',
+        with: { compare: true },
+        asks: ['stage:N3', 'What is deep sleep?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['onset', 'deep'],
+  try: `Back in your own night, give the sleeper two cups of coffee in the Night sheet, ${SIDE_BY_SIDE}. Then move the cups to the morning.`,
+  words: ['stage:N1', 'stage:N3', 'control:beside'],
+  check: (view) => {
+    const { asleep } = searching(view);
+    return [
+      {
+        text: 'What does caffeine take the place of?',
+        choices: ['Adenosine, which pulls toward sleep', 'Melatonin, the signal of the dark'],
+        right: 0,
+        because:
+          'Adenosine. It builds up through the hours awake and pulls toward sleep; caffeine takes its place, for as long as it lasts. Half of it is gone in about six hours.'
+      },
+      {
+        text: 'How long did sleep take to come in this night?',
+        ...about(Math.max(60, asleep * EPOCH)),
+        because: `${minutes(asleep * EPOCH)} after lights out. Side by side puts it beside the same night without the coffee.`
+      }
+    ];
+  },
+  night: withTaken('caffeine', 2)
+};
+
+/** How many seconds after lights out the body has cleared the drinks of a night: -1 in a night with none. */
+function clearedAt(view: NightView): number {
+  const taken = view.config.substances.find((one) => one.id === 'alcohol');
+  if (!taken) return -1;
+  const perHour = PER_HOUR_CLEARED.value as number;
+  const sinceTaken = hoursFrom(taken.takenAt, view.config.night.bedtime);
+  return Math.max(0, (taken.dose / perHour - sinceTaken) * 3600);
+}
+/** How fast the body clears alcohol, at the same rate whatever is left. */
+const PER_HOUR_CLEARED = parameters.find((one) => one.id === 'substance.alcohol.cleared_per_hour')!;
+
+const ALCOHOL: Lesson = {
+  id: 'alcohol',
+  number: 22,
+  part: 'given',
+  title: 'Alcohol',
+  can: ['Say what alcohol does to the first half of a night, and to the second.'],
+  steps: (view) => {
+    const { asleep, events } = searching(view);
+    const steps: LessonStep[] = [afterIt(view, 'This lesson’s night is the first sleeper’s, after drinks in the evening.')];
+    if (asleep >= 0)
+      steps.push({
+        id: 'onset',
+        time: asleep * EPOCH + 2,
+        title: 'Fast and deep',
+        text: 'Sleep comes quickly. While the drinks are in the blood, sleep is deep and holds, and REM sleep is held off.',
+        detail: `${minutes(asleep * EPOCH)} after lights out.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:N3', 'What is deep sleep?']
+      });
+    const cleared = clearedAt(view);
+    const restless = cleared >= 0 ? (events('awakening', cleared)[0] ?? events('arousal', cleared)[0]) : undefined;
+    if (restless)
+      steps.push({
+        id: 'cleared',
+        time: before(restless.start),
+        title: 'Cleared, and restless',
+        text: 'Once the body has cleared the drinks, sleep turns restless: more arousals, more awakenings, and REM sleep coming back strong.',
+        detail: `The drinks were cleared ${minutes(cleared)} after lights out. ${says(restless)}`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['event:awakening', 'What is an awakening?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['onset', 'cleared'],
+  try: `Back in your own night, give the sleeper three drinks in the Night sheet, ${SIDE_BY_SIDE}: the first half of the night, then the second.`,
+  words: ['stage:N3', 'stage:R', 'event:awakening'],
+  check: (view) => {
+    const [first, second] = halves(view);
+    return [
+      {
+        text: 'Which half of the night does alcohol in the evening break?',
+        choices: ['The second, once it is cleared', 'The first, while it is in the blood'],
+        right: 0,
+        because: `The second. While it is in the blood, sleep is deep and holds; once it is cleared, sleep is restless. In this night, ${minutes(first)} awake in the first half and ${minutes(second)} in the second.`
+      },
+      {
+        text: 'What does alcohol do to REM sleep while it is in the blood?',
+        choices: ['It holds it off', 'It brings it sooner'],
+        right: 0,
+        because: 'It holds it off: the first REM sleep comes later, and there is less of it, until the drinks are cleared.'
+      }
+    ];
+  },
+  night: withTaken('alcohol', 3)
+};
+
+const CANNABIS: Lesson = {
+  id: 'cannabis',
+  number: 22,
+  part: 'given',
+  title: 'Cannabis',
+  can: ['Say what cannabis is taken for, and why one night cannot show it.'],
+  steps: (view) => {
+    const { asleep, epoch } = searching(view);
+    const steps: LessonStep[] = [afterIt(view, 'This lesson’s night is the first sleeper’s, after cannabis in the evening.')];
+    if (asleep > 0)
+      steps.push({
+        id: 'onset',
+        time: asleep * EPOCH + 2,
+        title: 'Sleep comes',
+        text: 'Sleep comes. Cannabis is taken to bring it sooner, and on average it does, by a little: by less than one night differs from the next.',
+        detail: `${minutes(asleep * EPOCH)} after lights out.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:N1', 'What is falling asleep?']
+      });
+    const rem = epoch('R');
+    if (rem >= 0)
+      steps.push({
+        id: 'rem',
+        time: rem * EPOCH + 2,
+        title: 'REM sleep',
+        text: 'REM sleep. On average there is a little less of it after cannabis; how much a single night has depends more on the night than on the cannabis.',
+        detail: `${remShare(view)} % of this night’s sleep is REM sleep.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:R', 'What is REM sleep?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['onset', 'rem'],
+  try: `Back in your own night, give the sleeper a dose of cannabis in the Night sheet, ${SIDE_BY_SIDE}. Press the night’s number for others, and count the nights with less REM sleep.`,
+  words: ['stage:N1', 'stage:R', 'control:beside'],
+  check: (view) => {
+    const rem = remShare(view);
+    return [
+      {
+        text: 'Can one night show what cannabis does to sleep?',
+        choices: ['No: what it does is smaller than one night differs from the next', 'Yes: every night with it is changed the same way'],
+        right: 0,
+        because:
+          'No. On average sleep comes a little sooner and there is a little less REM sleep, but one night differs from the next by more: it takes many nights, each beside one without, to see it.'
+      },
+      {
+        text: 'What share of this night’s sleep was REM sleep?',
+        choices: [`${Math.max(1, Math.round(rem / 2))} %`, `${rem} %`, `${Math.min(99, rem * 2)} %`],
+        right: 1,
+        because: `${rem} %. A fifth to a quarter is usual: this night alone says little about the cannabis.`
+      }
+    ];
+  },
+  night: withTaken('cannabis', 1)
+};
+
+const SLEEPING_PILL: Lesson = {
+  id: 'sleeping-pill',
+  number: 22,
+  part: 'given',
+  title: 'A sleeping pill',
+  can: ['Find what a sleeping pill adds to sleep, and what it takes.'],
+  steps: (view) => {
+    const { stages, events } = searching(view);
+    const steps: LessonStep[] = [
+      afterIt(view, 'This lesson’s night is the first sleeper’s, who has insomnia and takes a sleeping pill at bedtime.')
+    ];
+    // The page of settled sleep with the most spindles, in the first four hours.
+    let [busiest, most] = [-1, 0];
+    stages.forEach((stage, index) => {
+      if (stage !== 'N2' || index * EPOCH > 4 * 3600) return;
+      const count = events('spindle', index * EPOCH, (index + 1) * EPOCH).length;
+      if (count > most) [busiest, most] = [index, count];
+    });
+    if (busiest >= 0)
+      steps.push({
+        id: 'spindles',
+        time: busiest * EPOCH,
+        title: 'Spindles',
+        text: 'Spindles crowd settled sleep: a pill of this kind strengthens the brain’s own brake, the same that shapes spindles, and adds to them.',
+        detail: `${most} spindles on this page.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['event:spindle', 'What is a spindle?']
+      });
+    const held = longestSleep(view);
+    if (held)
+      steps.push({
+        id: 'holds',
+        time: held.from + 2,
+        title: 'Sleep holds',
+        text: 'From here, sleep holds: a pill of this kind makes awakenings fewer, while the slow waves of deep sleep are smaller and REM sleep a little less.',
+        detail: `${minutes(held.seconds)} asleep without waking, from here.`,
+        view: 'bed',
+        with: { compare: true },
+        asks: ['stage:N2', 'What is settled sleep?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['spindles', 'holds'],
+  try: `Back in your own night, give the sleeper moderate insomnia and a sleeping pill in the Night sheet, ${SIDE_BY_SIDE}.`,
+  words: ['event:spindle', 'stage:N2', 'event:awakening'],
+  check: (view) => {
+    const asleep = view.timeline().stages.filter((stage) => stage !== 'W').length * EPOCH;
+    return [
+      {
+        text: 'What does a sleeping pill of this kind add to settled sleep?',
+        choices: ['Spindles', 'Slow waves', 'REM sleep'],
+        right: 0,
+        because:
+          'Spindles. The slow waves of deep sleep are smaller, and REM sleep a little less: sleep that holds is not quite ordinary sleep.'
+      },
+      {
+        text: 'How long did the sleeper sleep in this night?',
+        ...about(Math.max(60, asleep)),
+        because: `${minutes(asleep)}. In insomnia, a pill of this kind gives about an hour more sleep, on average.`
+      }
+    ];
+  },
+  night: withTaken('sleeping-pill', 1, { id: 'insomnia', severity: 2 / 3 })
+};
+
+const ANTIDEPRESSANT: Lesson = {
+  id: 'antidepressant',
+  number: 22,
+  part: 'given',
+  title: 'An antidepressant',
+  can: ['Find what an antidepressant moves where it should not: the eyes, the legs.', 'Find REM sleep that comes late.'],
+  steps: (view) => {
+    const { events, stageAt, epoch } = searching(view);
+    const steps: LessonStep[] = [afterIt(view, 'This lesson’s night is the first sleeper’s, on an antidepressant.')];
+    const dart = events('eye-movement').find((event) => event.values.kind === EYES.dart && stageAt(event.start) === 'N2');
+    if (dart)
+      steps.push({
+        id: 'eyes',
+        time: before(dart.start, 10),
+        title: 'Darting eyes, out of place',
+        text: 'Quick darts of the eyes in settled sleep, where they belong to REM sleep alone. Some antidepressants bring them, and a scorer must not take them for REM sleep.',
+        detail: says(dart),
+        view: 'face',
+        with: { compare: true, pageSeconds: 10 },
+        asks: ['event:eye-movement', 'Why do the eyes show in the traces?']
+      });
+    const leg = legSeries(view)[0]?.[0];
+    if (leg)
+      steps.push({
+        id: 'legs',
+        time: before(leg.start),
+        title: 'Legs in series',
+        text: 'A leg moves, and again some twenty seconds later: some antidepressants bring on leg movements in series.',
+        detail: says(leg),
+        view: 'bed',
+        with: { device: LAB },
+        asks: ['event:limb-movement', 'What is a leg movement?']
+      });
+    const latency = remLatency(view);
+    if (latency >= 0)
+      steps.push({
+        id: 'late-rem',
+        time: epoch('R') * EPOCH + 2,
+        title: 'REM sleep, late',
+        text: 'REM sleep comes at last. Most antidepressants push it later in the night, and make it shorter.',
+        detail: `${minutes(latency)} after sleep began; about ninety minutes is usual.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:R', 'What is REM sleep?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['eyes', 'legs', 'late-rem'],
+  try: `Back in your own night, give the sleeper an antidepressant in the Night sheet, ${SIDE_BY_SIDE}: where REM sleep first comes, in each.`,
+  words: ['event:eye-movement', 'event:limb-movement', 'stage:R'],
+  check: (view) => {
+    const latency = Math.max(60, remLatency(view));
+    return [
+      {
+        text: 'Quick darts of the eyes in settled sleep, on an antidepressant: what are they?',
+        choices: ['Out of place: they belong to REM sleep', 'A sign that REM sleep has begun'],
+        right: 0,
+        because: 'Out of place. The page is still settled sleep: a scorer reads the brain’s rows and the chin as well as the eyes.'
+      },
+      {
+        text: 'How long after falling asleep did REM sleep first come in this night?',
+        ...about(latency),
+        because: `${minutes(latency)}. About ninety minutes is usual; most antidepressants make it later.`
+      }
+    ];
+  },
+  night: withTaken('antidepressant', 1)
+};
+
+const MELATONIN: Lesson = {
+  id: 'melatonin',
+  number: 22,
+  part: 'given',
+  title: 'Melatonin',
+  can: ['Say what melatonin does to a night, and how little.'],
+  steps: (view) => {
+    const { asleep } = searching(view);
+    const steps: LessonStep[] = [
+      afterIt(view, 'This lesson’s night is the first sleeper’s, who has insomnia and takes melatonin each evening.')
+    ];
+    if (asleep > 0)
+      steps.push({
+        id: 'onset',
+        time: asleep * EPOCH + 2,
+        title: 'A little sooner',
+        text: 'Sleep comes. Melatonin is the body’s own signal of the dark: taken in the evening, it sets the body clock earlier, and sleep comes a few minutes sooner.',
+        detail: `${minutes(asleep * EPOCH)} after lights out.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:N1', 'What is falling asleep?']
+      });
+    const [longest] = wakeAfterOnset(view);
+    if (longest)
+      steps.push({
+        id: 'awake',
+        time: longest.from + 2,
+        title: 'Awake all the same',
+        text: 'Awake in the night all the same: melatonin does little for sleep that does not hold.',
+        detail: `${minutes(longest.seconds)} awake.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['event:awakening', 'What is an awakening?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['onset', 'awake'],
+  try: `Back in your own night, give the sleeper moderate insomnia and melatonin in the Night sheet, ${SIDE_BY_SIDE}.`,
+  words: ['stage:N1', 'event:awakening', 'control:beside'],
+  check: (view) => {
+    const { asleep } = searching(view);
+    return [
+      {
+        text: 'What is melatonin, in the body?',
+        choices: ['The signal of the dark, for the body clock', 'A brake on the brain, like a sleeping pill'],
+        right: 0,
+        because:
+          'The signal of the dark: it tells the body clock that night has come. In insomnia it brings sleep some minutes sooner, on average, and adds a few minutes of sleep.'
+      },
+      {
+        text: 'How long did sleep take to come in this night?',
+        ...about(Math.max(60, asleep * EPOCH)),
+        because: `${minutes(asleep * EPOCH)} after lights out. In insomnia, melatonin brings sleep a few minutes sooner, on average.`
+      }
+    ];
+  },
+  night: withTaken('melatonin', 1, { id: 'insomnia', severity: 2 / 3 })
+};
+
+const STOPPING: Lesson = {
+  id: 'stopping',
+  number: 22,
+  part: 'given',
+  title: 'Stopping a habit',
+  can: ['Find REM sleep coming back early, in the nights after a habit that held it down is stopped.'],
+  steps: (view) => {
+    const { asleep, epoch } = searching(view);
+    const steps: LessonStep[] = [
+      afterIt(
+        view,
+        'This lesson’s night is the first sleeper’s, who has just stopped a habit: drinking every evening, say, or a drug of that kind.'
+      )
+    ];
+    if (asleep > 0)
+      steps.push({
+        id: 'onset',
+        time: asleep * EPOCH + 2,
+        title: 'Hard to find',
+        text: 'Sleep comes at last: in the nights after stopping, it is hard to find.',
+        detail: `${minutes(asleep * EPOCH)} after lights out.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:N1', 'What is falling asleep?']
+      });
+    const latency = remLatency(view);
+    if (latency >= 0 && latency < 75 * 60)
+      steps.push({
+        id: 'early-rem',
+        time: epoch('R') * EPOCH + 2,
+        title: 'REM sleep, early',
+        text: 'REM sleep comes early: held down for so long, it comes back first, and strong.',
+        detail: `${minutes(latency)} after sleep began; about ninety minutes is usual.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:R', 'What is REM sleep?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['onset', 'early-rem'],
+  try: `Back in your own night, choose “Stopping a habit” in the Night sheet, ${SIDE_BY_SIDE}: where REM sleep first comes, in each.`,
+  words: ['stage:R', 'stage:N1', 'control:beside'],
+  check: (view) => {
+    const latency = Math.max(60, remLatency(view));
+    return [
+      {
+        text: 'In the nights after stopping, what does REM sleep do?',
+        choices: ['It comes back early, and strong', 'It stays away'],
+        right: 0,
+        because: 'It comes back early and strong, for some nights: held down for so long, it is made up.'
+      },
+      {
+        text: 'How long after falling asleep did REM sleep first come in this night?',
+        ...about(latency),
+        because: `${minutes(latency)}. About ninety minutes is usual.`
+      }
+    ];
+  },
+  night: withTaken('withdrawal', 1)
+};
+
 // ---------------------------------------------------------------- dreams
 
 /** Seconds between the moments a night is searched at for what is lived: the engine draws it in slots of ten, from the start of the night. */
@@ -2061,6 +3357,24 @@ export const LESSONS: readonly Lesson[] = [
   CONTACT,
   NOT_BRAIN,
   STAGING,
+  BREATHING,
+  CENTRAL,
+  INSOMNIA,
+  NARCOLEPSY,
+  RBD,
+  LEGS,
+  GRINDING,
+  SLEEPWALKING,
+  NIGHTMARES,
+  DEPRESSION,
+  JET_LAG,
+  COFFEE,
+  ALCOHOL,
+  CANNABIS,
+  SLEEPING_PILL,
+  ANTIDEPRESSANT,
+  MELATONIN,
+  STOPPING,
   DREAMS_WHERE,
   SIGNAL,
   CUE
