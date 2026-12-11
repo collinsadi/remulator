@@ -3963,3 +3963,36 @@ sleeper's night with that and nothing else (insomnia under what is taken for it)
 all it shows; its first step is lights out, and says it is no diagnosis wherever a condition is named. The
 end-to-end run lists the part with its eighteen lessons and opens each at its first step, with nothing
 lacking.
+
+## Five lessons on how sleep is switched
+
+11 December 2026
+
+**Decided.** The lessons have a part on the five groups of the Neurons board, How sleep is switched, one
+lesson for each group, each in a night of its own: the first sleeper's ordinary night with that group turned
+down or up and nothing else. Its first step says where the group stands and that the board is a teaching
+model, in the board's own words.
+
+- **Orexin, none of it:** REM sleep within minutes of sleep, and a night broken all through. The switch
+  between wake, sleep and REM sleep is loose; most people with narcolepsy have lost the cells that make it.
+- **Wake tone, twice as much:** sleep slow to come, a quicker heart in deep sleep, a broken night. The groups
+  of wake tone and the preoptic group quiet each other, so that the switch tips one way and stays.
+- **The preoptic group, none of it:** sleep still comes, and does not hold; about half of it is lost, as in
+  animals whose preoptic group was lost.
+- **Adenosine, twice as much:** sleep at once, and deep sleep in plenty, as after a day twice as long.
+- **The clock, its swing twice as wide:** still awake halfway to sleep, and sleep when the pressure of the
+  hours awake outweighs the push of the clock: the two-process model.
+
+Each was set where its sign shows plainly in the first sleeper's night. The clock is turned up, not off: a
+night without it differs from an ordinary one by little more than one night differs from the next, and what
+it shows best, a journey that costs nothing, is the thing to try. The clock also lengthens REM sleep toward
+morning here, and its lesson does not land on that: in the first sleeper's night the longest stretch of REM
+sleep toward morning was longer with no clock than with the clock doubled, so one night cannot show it.
+
+**Also considered.** The presets of the Neurons board as they are: coffee is already a lesson of its own, and
+a night without the clock shows little in one night. Saying how the groups are made of cells: the lessons
+speak of groups and what they do, as the board does, and name no single cell.
+
+**How it is held.** Tests: every group has its lesson, in the first sleeper's night with that group alone
+turned down or up; each lesson's night holds all it shows; its first step names the group, where it stands,
+and the teaching model. The end-to-end run lists the part and opens each lesson at its first step.
