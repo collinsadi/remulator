@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CAST,
   CONDITION_IDS,
+  GROUP_IDS,
   SUBSTANCE_IDS,
   createNight,
   deviceById,
@@ -308,5 +309,23 @@ describe('the lessons on breathing, conditions and substances', () => {
       expect(first!.time, lesson.id).toBeLessThan(30);
       if (view.config.conditions.length > 0) expect(first!.detail, lesson.id).toContain(NOT_A_DIAGNOSIS);
     }
+  });
+});
+
+describe('the lessons on how sleep is switched', () => {
+  it('give every group a lesson, in the first sleeper’s night with that group turned down or up and nothing else', () => {
+    const turned: string[] = [];
+    for (const lesson of LESSONS.filter((one) => one.part === 'switch')) {
+      const night = ownNightOf(lesson, firstSetup());
+      const groups = Object.entries(night.groups);
+      expect(groups, lesson.id).toHaveLength(1);
+      expect(groups[0]![1], lesson.id).not.toBe(1);
+      turned.push(groups[0]![0]);
+      expect({ ...night, groups: {} }, lesson.id).toEqual(firstSetup());
+      // Its first step says where the group stands, and that the board is a teaching model.
+      const { view, lens } = ownNight(lesson);
+      expect(lesson.steps(view, lens)[0]!.detail, lesson.id).toMatch(/^[A-Z][^:]+: [a-z].*\. A teaching model\./);
+    }
+    expect(turned.sort()).toEqual([...GROUP_IDS].sort());
   });
 });

@@ -10,14 +10,17 @@
 import {
   APNEA,
   CATALOGUE,
+  GROUPS,
   HEARD,
   REASONS,
+  TEACHING_MODEL,
   parameters,
   sizeFor,
   type Condition,
   type ConditionId,
   type BodyPosition,
   type Experience,
+  type GroupId,
   type Lens,
   type NightView,
   type SleepEvent,
@@ -28,8 +31,9 @@ import {
 import { EVENT_NOTES, type MadeKind } from '../explain/notes';
 import { plainReason, stageInWords } from '../explain/plain';
 import { guidedMoments, type Moment } from '../explain/tour';
-import { WORN_AS, firstSetup, hoursInBed, type Setup, type WornAs } from '../session/setup';
+import { WORN_AS, firstSetup, hoursInBed, withGroup, type Setup, type WornAs } from '../session/setup';
 import { CONDITION_WORDS, NOT_A_DIAGNOSIS, SUBSTANCE_WORDS, doseWords, severityWord } from '../sheets/given';
+import { STOPS } from '../sheets/neurons';
 import type { View } from '../stage/framing';
 import { resistance } from './askable';
 
@@ -104,7 +108,8 @@ export const PARTS = {
   signals: 'The signals',
   lens: 'A band is a lens',
   given: 'Breathing, conditions and substances',
-  dreams: 'Dreams'
+  dreams: 'Dreams',
+  switch: 'How sleep is switched'
 } as const;
 export type PartId = keyof typeof PARTS;
 
@@ -3326,6 +3331,354 @@ function tookIn(view: NightView, cue: SleepEvent): boolean {
   return view.dream(cue.start).cued && !view.dream(cue.start - 1).cued;
 }
 
+// ---------------------------------------------------------------- how sleep is switched
+
+/** The first sleeper's ordinary night with one group turned down or up, from none of it (0) to twice as much (2). */
+const withLevel =
+  (id: GroupId, level: number) =>
+  (setup: Setup): Setup =>
+    withGroup(setup, id, level);
+
+/** The first step of a lesson in a night with a group turned down or up: lights out, the group, where it stands, and that the board is a teaching model. */
+function levelStep(view: NightView, text: string): LessonStep {
+  const [[id, level] = ['orexin', 1]] = Object.entries(view.config.levels ?? {}) as [GroupId, number][];
+  const group = GROUPS.find((one) => one.id === id)!;
+  const stop = STOPS.find((one) => one.level === level);
+  return {
+    id: 'lights-out',
+    time: 2,
+    title: 'Lights out',
+    text,
+    detail: `${group.name}: ${stop ? inSentence(stop['aria-label']) : `${Math.round(level * 100)} %`}. ${TEACHING_MODEL}`,
+    view: 'bed'
+  };
+}
+
+const OREXIN: Lesson = {
+  id: 'orexin',
+  number: 27,
+  part: 'switch',
+  title: 'Orexin',
+  can: ['Say what orexin holds steady, and what a night is like without it.'],
+  steps: (view) => {
+    const { asleep, epoch, events } = searching(view);
+    const steps: LessonStep[] = [
+      levelStep(
+        view,
+        'This lesson’s night is the first sleeper’s, with no orexin. Orexin, made in the hypothalamus, reaches the groups that keep a sleeper awake and holds wakefulness steady.'
+      )
+    ];
+    const latency = remLatency(view);
+    if (latency >= 0 && latency <= 15 * 60)
+      steps.push({
+        id: 'early-rem',
+        time: epoch('R') * EPOCH + 2,
+        title: 'REM sleep at once',
+        text: 'Without orexin the switch between wake, sleep and REM sleep is loose: REM sleep comes minutes after sleep, where it would come after an hour or more.',
+        detail: `${minutes(latency)} after sleep began.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:R', 'What is REM sleep?']
+      });
+    const awakenings = events('awakening', Math.max(0, asleep) * EPOCH);
+    const middle = awakenings[Math.floor(awakenings.length / 2)];
+    if (middle)
+      steps.push({
+        id: 'broken',
+        time: before(middle.start),
+        title: 'A switch that does not hold',
+        text: 'Awake again. Nor does the switch hold the other way: sleep comes easily, and wake breaks into it all night.',
+        detail: `One of ${awakenings.length} awakenings in this night.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['event:awakening', 'What is an awakening?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['early-rem', 'broken'],
+  try: 'Back in your own night, open Neurons from the dock and choose “No orexin”, then press the night’s number for others: on about every other night REM sleep comes at once.',
+  words: ['stage:R', 'event:awakening', 'control:neurons'],
+  check: (view) => {
+    const awakenings = searching(view).events('awakening').length;
+    return [
+      {
+        text: 'What does orexin do?',
+        choices: ['It holds wake, and sleep, steady', 'It makes REM sleep'],
+        right: 0,
+        because:
+          'It holds the switch steady: without it wake, sleep and REM sleep tip into one another. People with narcolepsy of the first type have lost most of the cells that make it.'
+      },
+      {
+        text: 'How many awakenings broke this night?',
+        ...around(awakenings),
+        because: `${awakenings}: the switch does not hold, and wake breaks into sleep all night.`
+      }
+    ];
+  },
+  night: withLevel('orexin', 0)
+};
+
+const WAKE_TONE: Lesson = {
+  id: 'wake-tone',
+  number: 27,
+  part: 'switch',
+  title: 'Wake tone',
+  can: ['Say what the groups that hold sleep off do to a night when there is more of them.'],
+  steps: (view) => {
+    const { asleep, events, runs, heartRate } = searching(view);
+    const steps: LessonStep[] = [
+      levelStep(
+        view,
+        'This lesson’s night is the first sleeper’s, with twice the wake tone: noradrenaline, serotonin and histamine, from three groups in the brainstem and the hypothalamus that hold sleep off.'
+      )
+    ];
+    if (asleep > 0)
+      steps.push({
+        id: 'onset',
+        time: asleep * EPOCH + 2,
+        title: 'Slow to come',
+        text: 'Sleep at last. The groups of wake tone quiet the preoptic group, the sleep side of the switch: with twice as much of them, the switch is slow to tip toward sleep.',
+        detail: `${minutes(asleep * EPOCH)} after lights out.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:N1', 'What is the lightest sleep?']
+      });
+    // The first stretch of deep sleep long enough for its heart to be read in it.
+    const deep = runs('N3').find((run) => run.epochs >= 6) ?? runs('N3')[0];
+    const rate = deep ? heartRate(deep.from * EPOCH + 60, deep.from * EPOCH + 180) : null;
+    if (deep && rate !== null)
+      steps.push({
+        id: 'heart',
+        time: deep.from * EPOCH + 60,
+        title: 'A quicker heart',
+        text: 'Deep sleep, and still the heart beats faster than in an ordinary night’s deep sleep: with more wake tone, the body is held nearer to wake.',
+        detail: `${rate} beats a minute here.`,
+        view: 'bed',
+        with: { device: LAB },
+        asks: ['channel:psg:ECG', 'What is the ECG?']
+      });
+    const awakenings = events('awakening', Math.max(0, asleep) * EPOCH);
+    const middle = awakenings[Math.floor(awakenings.length / 2)];
+    if (middle)
+      steps.push({
+        id: 'broken',
+        time: before(middle.start),
+        title: 'Broken',
+        text: 'Awake again: the switch tips back toward wake easily, and the night is light and broken.',
+        detail: `One of ${awakenings.length} awakenings in this night.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['event:awakening', 'What is an awakening?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['onset', 'broken'],
+  try: 'Back in your own night, open Neurons from the dock and turn wake tone down to none: sleep comes fast and holds, and REM sleep comes early and long.',
+  words: ['stage:N1', 'event:awakening', 'control:neurons'],
+  check: (view) => {
+    const { asleep } = searching(view);
+    return [
+      {
+        text: 'What do the groups of wake tone and the preoptic group do to each other?',
+        choices: ['Each quiets the other', 'Each wakes the other'],
+        right: 0,
+        because:
+          'Each quiets the other, so the switch tips one way and stays there: wake or sleep, with little between. More wake tone holds it toward wake.'
+      },
+      {
+        text: 'How long did sleep take to come in this night?',
+        ...about(Math.max(60, asleep * EPOCH)),
+        because: `${minutes(asleep * EPOCH)} after lights out: with twice the wake tone, the switch is slow to tip toward sleep.`
+      }
+    ];
+  },
+  night: withLevel('wake-tone', 2)
+};
+
+const PREOPTIC: Lesson = {
+  id: 'preoptic',
+  number: 27,
+  part: 'switch',
+  title: 'The preoptic group',
+  can: ['Say what is left of sleep without the sleep side of the switch.'],
+  steps: (view) => {
+    const { asleep } = searching(view);
+    const steps: LessonStep[] = [
+      levelStep(
+        view,
+        'This lesson’s night is the first sleeper’s, with no preoptic group. At the front of the hypothalamus, it is more active in sleep than in wake, and quiets the groups that hold sleep off: the sleep side of the switch.'
+      )
+    ];
+    if (asleep > 0)
+      steps.push({
+        id: 'onset',
+        time: asleep * EPOCH + 2,
+        title: 'Sleep still comes',
+        text: 'Sleep still comes: the pressure of the hours awake brings it by other ways.',
+        detail: `${minutes(asleep * EPOCH)} after lights out.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:N1', 'What is the lightest sleep?']
+      });
+    const [longest] = wakeAfterOnset(view);
+    if (longest)
+      steps.push({
+        id: 'awake',
+        time: longest.from + 2,
+        title: 'And does not hold',
+        text: 'Awake, and for long. With nothing to hold the other side quiet, wake comes back again and again: what is left of sleep is in pieces.',
+        detail: `${minutes(longest.seconds)} awake.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:W', 'What is wake?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['onset', 'awake'],
+  try: 'Back in your own night, open Neurons from the dock and choose “Sleep that will not hold”, then compare its ribbon with the one under it: the same night with every group as it is.',
+  words: ['stage:W', 'event:awakening', 'control:neurons'],
+  check: (view) => {
+    const slept = view.timeline().stages.filter((stage) => stage !== 'W').length * EPOCH;
+    return [
+      {
+        text: 'Without the preoptic group, how much of sleep is lost?',
+        choices: ['About half', 'All of it', 'None of it'],
+        right: 0,
+        because: 'About half, as in animals whose preoptic group was lost: sleep still comes, by other ways, and does not hold.'
+      },
+      {
+        text: 'How long did the sleeper sleep in this night?',
+        ...about(Math.max(60, slept)),
+        because: `${minutes(slept)}. Without the preoptic group, about half of a night’s sleep is lost, on average.`
+      }
+    ];
+  },
+  night: withLevel('preoptic', 0)
+};
+
+const ADENOSINE: Lesson = {
+  id: 'adenosine',
+  number: 27,
+  part: 'switch',
+  title: 'Adenosine',
+  can: ['Say what the pressure of the hours awake does to a night.'],
+  steps: (view) => {
+    const { asleep, epoch, stages } = searching(view);
+    const steps: LessonStep[] = [
+      levelStep(
+        view,
+        'This lesson’s night is the first sleeper’s, with twice the adenosine: as after a day twice as long. Adenosine builds up through the hours awake and is cleared in sleep: here it stands for sleep pressure.'
+      )
+    ];
+    if (asleep > 0)
+      steps.push({
+        id: 'onset',
+        time: asleep * EPOCH + 2,
+        title: 'At once',
+        text: 'Sleep comes at once: the pressure of the hours awake pulls hard toward it.',
+        detail: `${minutes(asleep * EPOCH)} after lights out.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:N1', 'What is the lightest sleep?']
+      });
+    const deep = epoch('N3');
+    if (deep >= 0)
+      steps.push({
+        id: 'deep',
+        time: deep * EPOCH + 2,
+        title: 'Deep, and long',
+        text: 'Deep sleep, and plenty of it: the pressure is paid back in deep sleep first, and its slow waves are largest while the pressure is high.',
+        detail: `${minutes(stages.filter((stage) => stage === 'N3').length * EPOCH)} of deep sleep in this night.`,
+        view: 'shoulder',
+        with: { compare: true },
+        asks: ['stage:N3', 'What is deep sleep?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['onset', 'deep'],
+  try: 'Back in your own night, open Neurons from the dock and choose “Coffee at ten”: caffeine blocks adenosine’s signal, and sleep is slow to come and lighter.',
+  words: ['stage:N3', 'stage:N1', 'control:neurons'],
+  check: (view) => {
+    const deep = view.timeline().stages.filter((stage) => stage === 'N3').length * EPOCH;
+    return [
+      {
+        text: 'What does adenosine stand for in this engine?',
+        choices: ['Sleep pressure: the hours awake', 'The time of day'],
+        right: 0,
+        because:
+          'Sleep pressure. It builds up through the hours awake and is cleared in sleep, deep sleep first; coffee blocks its signal. The time of day is the clock’s.'
+      },
+      {
+        text: 'How much deep sleep did this night hold?',
+        ...about(Math.max(60, deep)),
+        because: `${minutes(deep)}: the pressure of a long day is paid back in deep sleep first.`
+      }
+    ];
+  },
+  night: withLevel('adenosine', 2)
+};
+
+const CLOCK: Lesson = {
+  id: 'the-clock',
+  number: 27,
+  part: 'switch',
+  title: 'The clock',
+  can: ['Say what decides when sleep comes: the pressure of the day against the push of the clock.'],
+  steps: (view) => {
+    const { asleep } = searching(view);
+    const steps: LessonStep[] = [
+      levelStep(
+        view,
+        'This lesson’s night is the first sleeper’s, with the clock’s swing twice as wide. The clock, a small group above the crossing of the optic nerves, swings once a day, set by light, and pushes toward wake through the day, hardest in the evening.'
+      )
+    ];
+    if (asleep >= 4)
+      steps.push({
+        id: 'evening',
+        time: Math.floor(asleep / 2) * EPOCH + 2,
+        title: 'Still awake',
+        text: 'Still awake, in bed: through the evening the clock pushes toward wake, and here it pushes twice as hard.',
+        detail: `${minutes(Math.floor(asleep / 2) * EPOCH)} after lights out.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:W', 'What is wake?']
+      });
+    if (asleep > 0)
+      steps.push({
+        id: 'onset',
+        time: asleep * EPOCH + 2,
+        title: 'Sleep at last',
+        text: 'Sleep comes when the pressure of the hours awake outweighs the push of the clock.',
+        detail: `${minutes(asleep * EPOCH)} after lights out.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:N1', 'What is the lightest sleep?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['evening', 'onset'],
+  try: 'Back in your own night, give the sleeper jet lag in the Night sheet, then open Neurons from the dock and choose “A night without the clock”: a clock left behind costs nothing.',
+  words: ['stage:W', 'stage:N1', 'control:neurons'],
+  check: (view) => {
+    const { asleep } = searching(view);
+    return [
+      {
+        text: 'What decides when sleep comes?',
+        choices: ['The pressure of the hours awake, against the push of the clock', 'The clock alone'],
+        right: 0,
+        because:
+          'Both: the pressure builds through the day, and the clock pushes toward wake, hardest in the evening. Sleep comes when the pressure outweighs the push: the two-process model of sleep.'
+      },
+      {
+        text: 'How long did sleep take to come in this night?',
+        ...about(Math.max(60, asleep * EPOCH)),
+        because: `${minutes(asleep * EPOCH)} after lights out: here the clock pushes twice as hard toward wake through the evening.`
+      }
+    ];
+  },
+  night: withLevel('clock', 2)
+};
+
 /**
  * The night a lesson is taken in where the visitor's own does not serve: the first sleeper's ordinary
  * night, which a test holds to have all that every lesson shows, as the lesson changes it. The band
@@ -3377,7 +3730,12 @@ export const LESSONS: readonly Lesson[] = [
   STOPPING,
   DREAMS_WHERE,
   SIGNAL,
-  CUE
+  CUE,
+  OREXIN,
+  WAKE_TONE,
+  PREOPTIC,
+  ADENOSINE,
+  CLOCK
 ];
 
 export function lessonById(id: string): Lesson | undefined {
