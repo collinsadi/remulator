@@ -3739,6 +3739,22 @@ try {
       if (shots) await phone.screenshot({ path: `${shots}/neurons-phone.png` });
       await phone.keyboard.press('Escape');
       await small.waitFor({ state: 'detached' });
+      // Score is not in a phone's dock either: the Night sheet opens it.
+      assert.equal(await phone.locator('[data-dock] [data-action="score"]').isVisible(), false);
+      await phone.getByRole('button', { name: 'Night', exact: true }).click();
+      await night.waitFor();
+      if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+      await night.locator('[data-open-score]').click();
+      await phone.getByRole('dialog', { name: 'Score' }).waitFor();
+      await phone.keyboard.press('Escape');
+      await phone.getByRole('dialog', { name: 'Score' }).waitFor({ state: 'detached' });
+      // From a phone's width up to a tablet held upright, all seven have room, with less about each.
+      for (const width of [640, 700, 767, 768]) {
+        await phone.setViewportSize({ width, height: 900 });
+        await phone.locator('[data-dock] [data-action="score"]').waitFor();
+        const dock = await phone.locator('[data-dock]').boundingBox();
+        assert.ok(dock.x >= 0 && dock.x + dock.width <= width, `at ${width} the dock runs from ${dock.x} to ${dock.x + dock.width}`);
+      }
       await phone.close();
 
       assert.deepEqual(said, [], `the page said: ${said.join(' | ')}`);
