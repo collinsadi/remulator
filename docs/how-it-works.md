@@ -99,12 +99,13 @@ The engine makes whole nights, five devices record them, six sleepers are drawn 
   the page where an expert is given the scoring rule, two of the four tools over the traces, four of the seven buttons along
   the top, a band's fit as three choices in words, and single keys that are off. Nothing is locked: whatever an expert is shown
   first is one press further for a beginner, behind a "More" or in the search, and the plain words are a press away for an expert.
-- **Learn.** Fourteen short lessons, reached from the dock or by an address of their own. A lesson does not describe a thing: it
+- **Learn.** Forty-six short lessons, reached from the dock or by an address of their own. A lesson does not describe a thing: it
   finds it, by rule, in the night on show, goes there, and says what to look at, with that moment's own numbers under the caption.
-  A step may change the band, how it is worn, or the length of a page for as long as it is on show. After the last step come one
-  thing to try, the words to know and two questions answered from the night. Eight lessons are on a night (falling asleep, settled
-  sleep, deep sleep, REM sleep, how a page is scored) and six on the band as a lens (what each covers, what a forehead band sees
-  and misses, contact, what is not the brain).
+  A lesson whose thing no ordinary night holds is taken in a night of its own: a condition, something taken, a cue. A step may
+  change the band, how it is worn, or the length of a page for as long as it is on show. After the last step come one thing to
+  try, the words to know and two questions answered from the night. They come in seven parts: a night (eight), the signals
+  (five), a band as a lens (six), breathing, conditions and substances (eighteen), dreams (three), scoring a stretch of night
+  (one, which ends by scoring it), and how sleep is switched (five).
 - **Asked about where it stands.** A mark over the traces, a channel's label, the stage beside the clock and the number of the
   scale each say what they are when they are pressed: in fixed words, and for this one in the engine's own numbers, with another
   of its kind a press away. A control says what it is for at a press that is held, or at a question mark.
