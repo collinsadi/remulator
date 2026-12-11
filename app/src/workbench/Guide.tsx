@@ -23,6 +23,8 @@ interface GuideProps {
   onEnding(ending: boolean): void;
   /** The lesson's questions, answered from the night on show. */
   questions: readonly Question[];
+  /** For a lesson that ends by scoring pages of the night: how many, and how to begin. */
+  scoring?: { pages: number; onScore(): void } | undefined;
   /** Takes the lesson to a night that holds all it shows. There where the night on show lacks some of it. */
   onOwnNight?: (() => void) | undefined;
 }
@@ -31,7 +33,7 @@ const BUTTON = 'h-11 rounded-full px-4 text-small font-medium';
 const PANEL =
   'w-[min(520px,100%)] self-start rounded-[26px] border border-line bg-frost p-4 text-fg shadow-[0_18px_44px_rgb(0_0_0/0.45)] backdrop-blur-frost';
 
-export function Guide({ lesson, steps, index, onGo, onEnd, ending, onEnding, questions, onOwnNight }: GuideProps) {
+export function Guide({ lesson, steps, index, onGo, onEnd, ending, onEnding, questions, onOwnNight, scoring }: GuideProps) {
   const step = steps[index];
   // The first of the lessons is the guide of a first night, and is left as a guide is.
   const leave = lesson.id === 'a-night' ? 'Skip the guide' : 'Leave the lesson';
@@ -117,7 +119,9 @@ export function Guide({ lesson, steps, index, onGo, onEnd, ending, onEnding, que
           {leave}
         </button>
       </div>
-      {ending && <Ending lesson={lesson} questions={questions} onBack={() => onEnding(false)} onEnd={() => onEnd(true)} />}
+      {ending && (
+        <Ending lesson={lesson} questions={questions} onBack={() => onEnding(false)} onEnd={() => onEnd(true)} scoring={scoring} />
+      )}
     </section>
   );
 }
@@ -127,6 +131,7 @@ interface EndingProps {
   questions: readonly Question[];
   onBack(): void;
   onEnd(): void;
+  scoring?: { pages: number; onScore(): void } | undefined;
 }
 
 /**
@@ -134,7 +139,7 @@ interface EndingProps {
  * and two questions answered from the night. It is a sheet, so that it has room in any window;
  * closing it goes back to the last step.
  */
-function Ending({ lesson, questions, onBack, onEnd }: EndingProps) {
+function Ending({ lesson, questions, onBack, onEnd, scoring }: EndingProps) {
   // The choice made for each question, once one has been. Nothing is marked or kept: the answer is given, with its reason.
   const [chosen, setChosen] = useState<readonly (number | null)[]>(() => questions.map(() => null));
   return (
@@ -214,9 +219,20 @@ function Ending({ lesson, questions, onBack, onEnd }: EndingProps) {
           <button type="button" onClick={onBack} className={`${BUTTON} bg-track text-fg hover:bg-track-raised`}>
             Back to the night
           </button>
-          <button type="button" data-lesson-finish="" onClick={onEnd} className={`${BUTTON} bg-accent text-on-accent`}>
+          {/* A lesson that ends by scoring has that as what is left to do: finishing without it is the other way out. */}
+          <button
+            type="button"
+            data-lesson-finish=""
+            onClick={onEnd}
+            className={`${BUTTON} ${scoring ? 'bg-track text-fg hover:bg-track-raised' : 'bg-accent text-on-accent'}`}
+          >
             Finish
           </button>
+          {scoring && (
+            <button type="button" data-lesson-score="" onClick={scoring.onScore} className={`${BUTTON} bg-accent text-on-accent`}>
+              Score these {scoring.pages} pages
+            </button>
+          )}
         </div>
       </div>
     </Sheet>
