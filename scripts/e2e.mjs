@@ -1631,6 +1631,176 @@ try {
     await long.close();
   });
 
+  await step('A night is scored by hand: an hour with the keyboard alone, with no stage and no mark on the page, then graded', async () => {
+    // Sam's seventh night, three hours in, through a forehead band.
+    const packed = { m: 0, s: 'sam', k: 7, d: 'forehead-4', t: 3 * 3600 };
+    const theirs = await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    const scorer = await theirs.newPage();
+    scorer.on(
+      'console',
+      (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+    );
+    scorer.on('pageerror', (error) => problems.push(String(error)));
+    await scorer.goto(`${studio}#night=1.${Buffer.from(JSON.stringify(packed)).toString('base64url')}`);
+    await scorer.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    const bar = scorer.locator('[data-score-bar]');
+    const line = scorer.locator('[data-score-line]');
+    const scored = () => bar.getAttribute('data-scored').then(Number);
+    const atPage = () => bar.locator('[role="slider"]').getAttribute('aria-valuenow').then(Number);
+    const onPage = (wanted) =>
+      scorer.waitForFunction(
+        (page) => Number(document.querySelector('[data-score-bar] [role="slider"]')?.getAttribute('aria-valuenow')) === page,
+        wanted
+      );
+
+    // The Score sheet is reached from the search, and a stretch begun from it, with the keyboard alone.
+    await scorer.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+    await scorer.keyboard.press('ControlOrMeta+k');
+    await scorer.locator('[data-palette]').waitFor();
+    await scorer.keyboard.type('score the night');
+    await scorer.keyboard.press('Enter');
+    const sheet = scorer.getByRole('dialog', { name: 'Score' });
+    await sheet.waitFor();
+    const start = sheet.locator('[data-score="start"]');
+    for (let tabs = 0; tabs < 12 && !(await start.evaluate((button) => button === document.activeElement)); tabs += 1)
+      await scorer.keyboard.press('Tab');
+    await scorer.keyboard.press('Enter');
+    await sheet.waitFor({ state: 'detached' });
+    await bar.waitFor();
+    // The focus is on the bar, where the keys that say a stage are its own.
+    await scorer.waitForFunction(() => document.querySelector('[data-score-bar]')?.contains(document.activeElement));
+    if (shots) {
+      await scorer.waitForTimeout(600);
+      await scorer.screenshot({ path: `${shots}/score.png` });
+    }
+
+    // Nothing on the page says what the engine scored: the transport, its stage and the rule over the traces are gone, no
+    // mark is drawn, and the dock's setup is held. The laboratory's rows are on show under the band's.
+    assert.equal(await scorer.locator('[data-transport]').count(), 0);
+    assert.equal(await scorer.locator('[data-epoch-rule]').count(), 0);
+    assert.equal(await scorer.locator('button[data-action="marks"]').isVisible(), false);
+    assert.doesNotMatch(
+      await scorer.locator('[data-deck]').innerText(),
+      /\b(N1|N2|N3)\b|REM sleep|Settled sleep|Deep sleep|Light sleep|Awake/
+    );
+    const summary = await scorer.locator('[data-trace-deck] canvas').getAttribute('aria-label');
+    assert.doesNotMatch(summary, /\b(N1|N2|N3|REM)\b|stage|asleep|awake|spindle|K-complex/i);
+    assert.match(summary, /for comparison/);
+    assert.deepEqual(
+      await scorer
+        .locator('[data-dock] button')
+        .evaluateAll((buttons) => buttons.map((button) => `${button.dataset.action}${button.disabled ? ' held' : ''}`)),
+      ['sleeper held', 'band held', 'night held', 'neurons held', 'dreams held', 'learn held', 'score']
+    );
+    // The stretch is the hour from the page that was on show.
+    const first = Number(await line.getAttribute('data-epoch'));
+    assert.equal(first, 360);
+    assert.equal(await atPage(), 1);
+    assert.equal(await bar.locator('[role="slider"]').getAttribute('aria-valuemax'), '120');
+
+    // A hint comes a step at a time, three of them, and names no stage.
+    for (let steps = 0; steps < 3; steps += 1) await scorer.keyboard.press('h');
+    const hinted = await line.innerText();
+    assert.match(hinted, /\?.+Look .+\./);
+    assert.doesNotMatch(hinted, /\b(W|N1|N2|N3|R|REM)\b|awake|wake/i);
+    assert.equal(await bar.locator('button[data-action="hint"]').isDisabled(), true);
+
+    // A stage said goes on to the next page; Z takes it back and goes back to it.
+    await scorer.keyboard.press('2');
+    await onPage(2);
+    assert.equal(await scored(), 1);
+    await scorer.keyboard.press('z');
+    await onPage(1);
+    assert.equal(await scored(), 0);
+
+    // Half an hour, a key a page: what is scored is kept, and the page loaded again offers to go on with it.
+    const keys = ['w', '1', '2', '2', '3', 'r'];
+    for (let page = 0; page < 60; page += 1) await scorer.keyboard.press(keys[page % keys.length]);
+    assert.equal(await scored(), 60);
+    await scorer.reload();
+    await scorer.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await scorer.getByRole('button', { name: 'Score', exact: true }).click();
+    const again = scorer.getByRole('dialog', { name: 'Score' });
+    await again.locator('[data-score="go-on"]').click();
+    await again.waitFor({ state: 'detached' });
+    await bar.waitFor();
+    await scorer.waitForFunction(() => document.querySelector('[data-score-bar]')?.contains(document.activeElement));
+    assert.equal(await scored(), 60);
+    assert.equal(await atPage(), 61);
+    for (let page = 60; page < 120; page += 1) await scorer.keyboard.press(keys[page % keys.length]);
+    assert.equal(await scored(), 120);
+
+    // G grades: the share that agrees, kappa, a table of what was said for what, and the pages scored otherwise with their rules.
+    await scorer.keyboard.press('g');
+    const graded = scorer.getByRole('dialog', { name: 'Graded' });
+    await graded.waitFor();
+    assert.equal(await graded.locator('[data-graded]').getAttribute('data-pages'), '120');
+    assert.match(
+      await graded.locator('[data-graded-sum]').innerText(),
+      /^120 pages scored\. \d+ % agree with the engine: Cohen’s kappa -?\d\.\d\d, /
+    );
+    const table = await graded
+      .locator('[data-confusion] tbody tr')
+      .evaluateAll((rows) => rows.map((row) => [...row.querySelectorAll('td')].slice(0, 5).map((cell) => Number(cell.textContent))));
+    assert.equal(
+      table.flat().reduce((sum, one) => sum + one, 0),
+      120
+    );
+    const agreed = table.reduce((sum, row, at) => sum + row[at], 0);
+    assert.equal(await graded.locator('[data-miss]').count(), 120 - agreed);
+    assert.match(
+      await graded.locator('[data-miss]').first().innerText(),
+      /^Epoch \d+ · \d\d:\d\d(:\d\d)? · You said (W|N1|N2|N3|R)\. The engine scored it (W|N1|N2|N3|R): [a-z]/
+    );
+    if (shots) {
+      await scorer.waitForTimeout(600);
+      await scorer.screenshot({ path: `${shots}/graded.png` });
+    }
+    // The engine's stage of every page, read off the grade: those scored otherwise are listed, the rest were as said.
+    const truth = Array.from({ length: 120 }, (_, at) => ['W', 'N1', 'N2', 'N2', 'N3', 'R'][at % 6]);
+    for (const [epoch, stage] of await graded
+      .locator('[data-miss]')
+      .evaluateAll((items) => items.map((item) => [Number(item.dataset.miss), item.dataset.truth])))
+      truth[epoch - first] = stage;
+
+    // A page scored otherwise is gone back to: it says what it was given and why, and its marks can be shown again.
+    const missed = graded.locator('[data-miss]').first();
+    const where = Number(await missed.getAttribute('data-miss'));
+    await missed.getByRole('button', { name: 'Go to it' }).click();
+    await graded.waitFor({ state: 'detached' });
+    await onPage(where - first + 1);
+    assert.match(await line.innerText(), /You said (W|N1|N2|N3|R)\. The engine scored it (W|N1|N2|N3|R): /);
+    assert.equal(await scorer.locator('button[data-action="marks"]').isVisible(), true);
+
+    // Scored again as the engine scored it, page by page with the keyboard, the stretch agrees on every page: a kappa of 1.
+    await bar.locator('[role="slider"]').focus();
+    await scorer.keyboard.press('Home');
+    await onPage(1);
+    const key = { W: 'w', N1: '1', N2: '2', N3: '3', R: 'r' };
+    for (const stage of truth) await scorer.keyboard.press(key[stage]);
+    await scorer.keyboard.press('g');
+    await graded.waitFor();
+    assert.equal(await graded.locator('[data-graded]').getAttribute('data-kappa'), '1.00');
+    assert.equal(await graded.locator('[data-miss]').count(), 0);
+    await scorer.keyboard.press('Escape');
+    await graded.waitFor({ state: 'detached' });
+
+    // Stopping gives the night back: the transport and its stage, and the dock.
+    await bar.getByRole('button', { name: 'Stop scoring' }).click();
+    await scorer.locator('[data-transport]').waitFor();
+    assert.equal(await scorer.locator('[data-dock] button:disabled').count(), 0);
+    // The grades are listed under the sheet's More, in this browser.
+    await scorer.getByRole('button', { name: 'Score', exact: true }).click();
+    const listed = scorer.getByRole('dialog', { name: 'Score' });
+    await listed.waitFor();
+    const more = listed.getByRole('button', { name: 'More' });
+    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+    assert.ok((await listed.locator('[data-past-grades] li').count()) >= 2);
+    await scorer.keyboard.press('Escape');
+    await listed.waitFor({ state: 'detached' });
+    await theirs.close();
+  });
+
   await step('The built site holds each sleeper’s files, as the pack lists them', async () => {
     const folder = 'app/dist/pack/sleepers/sam';
     const { files } = JSON.parse(readFileSync(`${folder}/contents.json`, 'utf8'));
@@ -2288,7 +2458,7 @@ try {
     };
     await level('Beginner');
     await page.setViewportSize({ width: 1280, height: 720 });
-    for (const name of ['Sleeper', 'Band', 'Night', 'Neurons', 'Dreams', 'Settings']) {
+    for (const name of ['Sleeper', 'Band', 'Night', 'Neurons', 'Dreams', 'Score', 'Settings']) {
       await page.getByRole('button', { name, exact: true }).click();
       const sheet = page.getByRole('dialog', { name });
       await sheet.waitFor();
@@ -2730,12 +2900,12 @@ try {
       await learner.waitForFunction(() =>
         /for comparison/.test(document.querySelector('[data-trace-deck] canvas')?.getAttribute('aria-label') ?? '')
       );
-      // While a lesson is taken, who sleeps, what with and when are held; Learn is not.
+      // While a lesson is taken, who sleeps, what with and when are held, and so is scoring the night; Learn is not.
       assert.deepEqual(
         await learner
           .locator('[data-dock] button')
           .evaluateAll((buttons) => buttons.map((button) => `${button.dataset.action}${button.disabled ? ' held' : ''}`)),
-        ['sleeper held', 'band held', 'night held', 'neurons held', 'dreams held', 'learn']
+        ['sleeper held', 'band held', 'night held', 'neurons held', 'dreams held', 'learn', 'score held']
       );
       if (shots) {
         await learner.waitForTimeout(1500);
