@@ -27,7 +27,7 @@ export function Dock<Id extends string>({ items, open, onOpen, held = [], why }:
   return (
     <SceneGlass
       tint={GLASS_TINT.words}
-      className="flex items-center gap-1 rounded-full p-1.5"
+      className="flex items-center gap-1 rounded-full p-1.5 sm:max-md:gap-0.5"
       role="group"
       aria-label="The night's setup"
       data-dock=""
@@ -43,8 +43,8 @@ export function Dock<Id extends string>({ items, open, onOpen, held = [], why }:
           disabled={held.includes(item.id)}
           title={held.includes(item.id) ? why : undefined}
           onClick={() => onOpen(item.id)}
-          // In a window as narrow as a phone four of them have room only with less about each.
-          className={`flex h-12 items-center gap-2 rounded-full px-4 text-small font-medium text-fg hover:bg-track disabled:opacity-40 disabled:hover:bg-transparent aria-expanded:bg-track-raised max-sm:gap-1.5 max-sm:px-2.5 ${item.wide ? 'max-sm:hidden' : ''}`}
+          // In a window narrower than a tablet held upright they have room only with less about each, and in one as narrow as a phone only four do.
+          className={`flex h-12 items-center gap-2 rounded-full px-4 text-small font-medium text-fg hover:bg-track disabled:opacity-40 disabled:hover:bg-transparent aria-expanded:bg-track-raised max-md:gap-1.5 max-md:px-2.5 ${item.wide ? 'max-sm:hidden' : ''}`}
         >
           <Icon as={item.icon} />
           {item.label}
