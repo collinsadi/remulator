@@ -3241,7 +3241,7 @@ try {
   );
 
   await step(
-    'Dreams: what is lived now, in truth and as the band can read it; a sleeper woken and asked; a question to a lucid dreamer',
+    'Dreams: what is lived now, in truth and as the band can read it; a sleeper woken and asked; a question to a lucid dreamer; a light on the closed eyes',
     async () => {
       const page = await (await visitor({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }, 'expert')).newPage();
       const said = [];
@@ -3318,6 +3318,30 @@ try {
         /· asked for 3: (answered \d, (rightly|wrongly)|moved the eyes, but the answer cannot be read|no answer)$/
       );
       await page.keyboard.press('Escape');
+
+      // A band that has a light shines it on the closed eyes for a cue: the frontal band, the same moment.
+      await page.goto('about:blank');
+      await page.goto(`${studio}${linkOf({ ...setup, deviceId: 'frontal-2' }, { time: moment })}`);
+      await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 60_000 });
+      const lit = () => page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.light);
+      assert.equal(await lit(), 0, 'no light shines before a cue');
+      await page.getByRole('button', { name: 'Dreams', exact: true }).click();
+      await sheet.waitFor();
+      await sheet.locator('[data-fold="Lucid dreams and cues"] > button').click();
+      const light = sheet.locator('[data-cue="light"]');
+      assert.equal(await light.isDisabled(), false, 'the frontal band can give a light');
+      await light.click();
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+      // The light comes on as the night goes on from the moment it was given, and goes out a few seconds later.
+      await page.getByRole('button', { name: 'Play' }).click();
+      await page.waitForFunction(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.light > 0.5, null, {
+        timeout: 10_000
+      });
+      await page.waitForFunction(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.light === 0, null, {
+        timeout: 20_000
+      });
+      await page.getByRole('button', { name: 'Pause' }).click();
       assert.deepEqual(said, []);
       await page.context().close();
     }
