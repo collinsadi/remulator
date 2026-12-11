@@ -3833,3 +3833,48 @@ nothing else.
 **Also considered.** One beam from the middle of the box: to reach both eyes it had to spread so wide
 that it lit the cheeks, the chin and the neck. A tint on the lids alone: it reads as a glow, which the
 scene does not use for light.
+
+## Three lessons on dreams, two of them in a night of their own
+
+11 December 2026
+
+**Decided.** The lessons have a third part, Dreams:
+
+- **Where dreams are.** A dream that could be told, in REM sleep, and the same moment through the forehead
+  band, which cannot tell; one in settled sleep; and a moment with nothing at all, in deep sleep where the
+  night has a long enough one, else in settled sleep. Each is found where the engine put it, as every step is.
+- **A lucid signal.** The second a dream turns lucid, the signal of the eyes a few seconds later, the same
+  signal through the forehead band, and the darting of REM sleep that goes on after it, which a signal is
+  told from.
+- **A cue in the night.** The same soft sound every eight minutes, at 40 dB as a cue of sound from the Dreams
+  sheet is: one in deep sleep that stirs nothing, one answered with a K-complex, one that rouses, and one in
+  REM sleep that the dream takes in, which nothing in the traces shows.
+
+What follows from it:
+
+- **A lesson whose thing no ordinary night holds is taken in a night of its own, at once.** No ordinary night
+  has a lucid signal, since no one asked the sleeper for one, or a sound every few minutes. The lesson on the
+  signal is taken in the first sleeper's ordinary night with the sleeper asked to signal and readier to dream
+  lucidly (0.3: a lucid dream on about one night in three, near the quarter of sessions of the study the
+  signal is held to); the lesson on a cue, in the same night with the sounds. It is so from the list as from a
+  link: the visitor's own night is not offered first, because it cannot hold what the lesson shows.
+- **A lesson's own night takes nothing of the visitor's but the band and how it is worn.** Before, a schedule
+  of calls, a lucid signal or clicks set on the visitor's night came into it.
+- **The night says whether a dream holds a cue,** at each moment, as it says whether it is lucid, so that a
+  lesson can find the one a sound came into.
+- **The sounds and the readiness were chosen so that the night holds every step with room to spare:** five
+  K-complexes, a dozen sounds in deep sleep that stir nothing, and four taken into dreams of REM sleep. A test
+  holds each lesson's own night to have all it shows, so a change to the engine that takes a step away is
+  caught there.
+
+**Also considered.** Sending the visitor to ask for the signal, or to give cues, and come back: the lesson
+would wait on an hour of the night. Sounds in REM sleep only, as the lesson's subject is: the same sound met
+differently by each stage is the half of the lesson that the traces can show. A sleeper of the cast who
+dreams lucidly: none does more than now and then, and one sleeper for the lessons keeps their nights alike.
+
+**How it is held.** Tests: every lesson taken over the visitor's night lands as before, the one on where
+dreams are among them; each of the two with a night of their own lands on it, and an ordinary night has no
+signal; the lessons' own nights hold nothing of the visitor's but the band; the dream steps are at moments
+the engine put a dream in, or none; the signal's step opens on the signal; the sound the dream took in is in
+REM sleep and marked so by the night. The end-to-end run lists three parts and seventeen lessons, and opens
+each, the two in nights of their own, at its first step with nothing lacking.
