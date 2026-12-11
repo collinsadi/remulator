@@ -4041,3 +4041,20 @@ names a stage; what is kept reads back as it was, and nothing else. End to end, 
 the keyboard alone, with no stage and no mark on the page, half of it before the page is loaded again; it is
 graded, a page missed is gone back to, and the stretch scored again as the engine scored it agrees on every page.
 The accessibility checker reads the Score sheet, a night being scored with a hint, and the grade.
+
+## A lesson that ends in scoring
+
+11 December 2026.
+
+**Decided.** Lesson 26, the one lesson in a seventh part, "Score it yourself", is taken over the night on show. It shows twelve pages, six minutes, from four pages before sleep begins: some wake, its end and some sleep. It points at where a scorer looks, and its end offers "Score these 12 pages" as the main action, with Finish as the other way out. Scoring them leaves the lesson, which counts as taken, and begins scoring those twelve pages, as the Score sheet does. The grade that follows shows each page scored otherwise, with the rule that scored it and the way back to it: the learn notes' "the pages that were missed shown again".
+
+**Why these twelve pages.** Sleep onset is where a first scorer is most often wrong: the page where alpha gives way to slower waves, a slow roll of the eyes, and soon a vertex wave or a first spindle. Four pages before the first page of sleep put that change in the middle of what is scored. Where a night begins with sleep, or ends too soon, the pages are moved to fit inside it.
+
+**The lesson's questions.** They ask about what holds on any night, not about the twelve pages: a page that is 18 seconds of alpha is wake, and what kappa says that the share agreeing does not. Asking about the pages themselves would give their stages away before they are scored.
+
+**Also considered.**
+
+- A lesson with a night of its own. Any night has a sleep onset, and scoring the visitor's own night keeps what is scored theirs.
+- Grading inside the lesson. Score already grades, keeps a stretch half done, and lists past grades; a second way of doing it would differ in small ways.
+
+**How it is held.** A unit test finds the twelve pages on two nights and checks that wake and sleep are both among them. The end-to-end run takes the lesson, scores the twelve pages as wake, grades them, and goes to a page scored otherwise.
