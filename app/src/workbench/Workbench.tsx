@@ -555,6 +555,13 @@ export default function Workbench() {
     while (epoch < kept.to - 1 && kept.said[epoch] !== undefined) epoch += 1;
     beginScoring(kept, epoch);
   };
+  // A lesson that ends by scoring its pages leaves the night on show to be scored. Where that was the lesson's own
+  // night, it becomes the visitor's: the pages are of the night they were shown in.
+  const scoreLesson = (stretch: { from: number; to: number }): void => {
+    if (lessonNight) change(setup);
+    leave(true);
+    beginScoring({ ...stretch, said: {} }, stretch.from);
+  };
   const stopScoring = (): void => {
     setSheet(null);
     setScored(null);
@@ -755,6 +762,7 @@ export default function Workbench() {
             onLessonEnd={leave}
             onStep={applyStep}
             onOwnNight={lessonNight ? undefined : () => setLessonNight(true)}
+            onScoreLesson={scoreLesson}
             onLook={setPlace}
             inside={lookedInside}
             score={
@@ -968,6 +976,8 @@ interface NightDeckProps {
   onStep(setting: StepSetting | null): void;
   /** Takes the lesson to a night that has all it shows. Left out where the night on show is that night. */
   onOwnNight?: (() => void) | undefined;
+  /** Leaves a lesson that ends by scoring pages of the night, and begins scoring them. */
+  onScoreLesson(stretch: { from: number; to: number }): void;
   /** Asks for the camera to stand at one of its places in the bedroom: the guide puts it where each moment is best seen. */
   onLook(view: View): void;
   /** True while the head is looked into: the cortex is told what it is making at each moment. */
@@ -1004,6 +1014,7 @@ function NightDeck({
   onLessonEnd,
   onStep,
   onOwnNight,
+  onScoreLesson,
   onLook,
   inside,
   score,
@@ -1147,6 +1158,8 @@ function NightDeck({
     onStep(JSON.parse(setting) as StepSetting | null);
   }, [setting, onStep]);
   useEffect(() => () => onStep(null), [onStep]);
+  // The pages a lesson ends by asking to be scored, in the night it is taken over.
+  const toScore = useMemo(() => lesson?.score?.(view) ?? null, [lesson, view]);
   // The lesson's questions are answered from the night as it is when the last step is left.
   const questions = useMemo(() => (lesson && ending ? lesson.check(view, lens) : []), [lesson, ending, view, lens]);
   // At each moment the camera stands where what the caption speaks of can be seen, and the guide
@@ -1477,6 +1490,18 @@ function NightDeck({
           }}
           questions={questions}
           onOwnNight={onOwnNight && lacking(lesson, steps).length > 0 ? onOwnNight : undefined}
+          scoring={
+            toScore
+              ? {
+                  pages: toScore.to - toScore.from,
+                  onScore: () => {
+                    settle();
+                    setEnding(false);
+                    onScoreLesson(toScore);
+                  }
+                }
+              : undefined
+          }
         />
       )}
       {/* What the page is, in words, and the page itself: both on the deck's own opaque ground. */}
