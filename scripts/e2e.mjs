@@ -3291,6 +3291,9 @@ try {
       await sheet.waitFor({ state: 'detached' });
 
       // With the laboratory's montage the band line reads the back of the head: the same night, opened afresh by its link.
+      // Woken on a schedule as well: the night is made again with the calls in it, hours of them before this moment.
+      await sheet.getByRole('radio', { name: 'Every 20 min' }).click();
+      await page.waitForFunction(() => document.querySelectorAll('[data-dream-reports] li').length >= 3, null, { timeout: 30_000 });
       await page.goto('about:blank');
       await page.goto(`${studio}${linkOf({ ...setup, deviceId: 'psg' }, { time: moment })}`);
       await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 60_000 });

@@ -232,7 +232,7 @@ export default function Workbench() {
   // The moment the fitting room is at: its clock is its own.
   const sat = useRef(0);
   // The night's configuration stays the same object until the night itself changes: a device only listens.
-  const { profile, night, seed, conditions, substances, mask, groups, events } = setup;
+  const { profile, night, seed, conditions, substances, mask, groups, events, signal, loop, wakeEvery } = setup;
   // While a lesson's step asks for a band, or for it to be worn some way, that is what the night is listened to
   // with. The visitor's own band, and how they wear it, are as they left them.
   const deviceId = lessonWith?.device ?? setup.deviceId;
@@ -248,8 +248,8 @@ export default function Workbench() {
       // What the sleeper has and took is of the night: awake in the chair, none of it shows.
       fitting
         ? configOf({ profile, night: { ...night, awake: true }, seed, events: asked })
-        : configOf({ profile, night, seed, conditions, substances, mask, groups, events }),
-    [fitting, asked, profile, night, seed, conditions, substances, mask, groups, events]
+        : configOf({ profile, night, seed, conditions, substances, mask, groups, events, signal, loop, wakeEvery }),
+    [fitting, asked, profile, night, seed, conditions, substances, mask, groups, events, signal, loop, wakeEvery]
   );
   const state = useNight(config);
   const lens = useMemo<Lens>(() => ({ device: deviceId, fit, room: night.room }), [deviceId, fit, night.room]);
