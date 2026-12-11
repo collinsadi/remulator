@@ -159,22 +159,27 @@ export function TraceDeck({
   }, []);
 
   // The page's signals, asked of the engine whenever the page changes. An answer that comes after
-  // the page has moved on is dropped.
+  // the page has moved on is dropped. One page is asked for at a time: pages turned past while an
+  // answer is on its way are never asked for, so that turning many at once leaves the engine one
+  // page behind, not many.
   // Every row of the page: the device's own channels, then the reference's.
   const rows = useMemo(() => (reference ? [...channels, ...reference.channels] : channels), [channels, reference]);
+  const asking = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     let stale = false;
     const range = { from, to: from + seconds };
-    Promise.all([client.signals(lens, range), reference ? client.signals(reference.lens, range) : null]).then(
-      ([own, other]) => {
-        if (stale) return;
-        setPage({ from, seconds, data: [...inOrder(own, channels), ...(other && reference ? inOrder(other, reference.channels) : [])] });
-      },
-      () => {
-        if (!stale) setPage({ from, seconds, data: rows.map(() => null) });
-      }
-    );
+    const ask = (): Promise<void> =>
+      Promise.all([client.signals(lens, range), reference ? client.signals(reference.lens, range) : null]).then(
+        ([own, other]) => {
+          if (stale) return;
+          setPage({ from, seconds, data: [...inOrder(own, channels), ...(other && reference ? inOrder(other, reference.channels) : [])] });
+        },
+        () => {
+          if (!stale) setPage({ from, seconds, data: rows.map(() => null) });
+        }
+      );
+    asking.current = asking.current.then(() => (stale ? undefined : ask()));
     return () => {
       stale = true;
     };
