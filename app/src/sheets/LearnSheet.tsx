@@ -1,5 +1,5 @@
 // The Learn sheet: short lessons, each taken over a night. A lesson does not describe a thing: it
-// goes to it, in the night on show, and says what to look at.
+// goes to it, in the night on show or in a night of its own, and says what to look at.
 import { Check } from 'lucide-react';
 import { Icon } from '@/components/Icon';
 import { LESSONS, PARTS, type Lesson, type PartId } from '@/learn/lessons';
@@ -23,7 +23,7 @@ export function LearnSheet({ open, onClose, onTake, taking }: LearnSheetProps) {
       open={open}
       onClose={onClose}
       title="Learn"
-      about="Short lessons. Each goes to the thing in the night on show, and says what to look at."
+      about="Short lessons. Each goes to the thing in a night, the one on show or one of its own, and says what to look at."
     >
       {(Object.keys(PARTS) as PartId[]).map((part) => (
         <section key={part} className="mt-3 first:mt-0" data-part={part}>

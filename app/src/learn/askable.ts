@@ -289,7 +289,8 @@ const WHY: Readonly<Record<ActionId, string>> = {
     'The same sleeper and the same settings on a different night. No two nights are alike: the number that makes the night is all that changes.',
   beside:
     'This night beside another that differs in one thing: before the last thing you did, with or without the mask, with nothing given, or the night after. Each is a whole night made by the same engine.',
-  learn: 'Short lessons, each taken over a night: a lesson goes to the thing, in the night on show, and says what to look at.',
+  learn:
+    'Short lessons, each taken over a night: a lesson goes to the thing, in the night on show or in a night of its own, and says what to look at.',
   'fitting-room':
     'The sleeper sits up, awake, with the band on, and does what a laboratory asks before every study. It is where a band is seen on the head, and where closing the eyes shows at the back of the head.',
   play: 'The night runs like a recording: the sleeper, the traces and the clock move together.',
