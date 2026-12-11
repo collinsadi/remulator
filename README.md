@@ -26,7 +26,7 @@ tool, and it gives no medical advice.
   headbands, each with its own electrodes, contact and hardware. Worn loose or high, a band records less well, and the
   laboratory's channels can be set beside the band's to see what it misses.
 - **Ask what anything is.** A mark over the traces, a channel, a stage, a number: each says what it is, in that night's own
-  numbers. Forty-five short lessons, in six parts, find what they teach in the night on show, or in a night of their own.
+  numbers. Forty-six short lessons, in seven parts, find what they teach in the night on show, or in a night of their own.
 - **Score it yourself.** An hour of the night, a page of thirty seconds at a time, with the stages out of sight and a hint
   that asks rather than tells. It is graded against the stages the engine's own rules gave: the share that agrees,
   Cohen's kappa, and each page scored otherwise, with the rule that decided it.
