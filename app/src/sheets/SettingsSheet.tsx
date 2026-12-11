@@ -102,7 +102,7 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel }: 
       )}
       <SwitchRow
         label="Single keys"
-        does="A letter or a sign pressed anywhere on the page does something: S, R, N, P, M, U, C, + and −. Space, the arrows and Cmd-K work either way."
+        does="A letter, a number or a sign pressed anywhere on the page does something: S, R, N, P, M, U, C, + and −, and while a night is scored W, 1, 2, 3, R, H, Z and G. Space, the arrows and Cmd-K work either way."
         checked={keys}
         onChange={(next) => {
           setSingleKeys(next);
