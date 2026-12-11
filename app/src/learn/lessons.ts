@@ -12,6 +12,7 @@ import {
   HEARD,
   REASONS,
   sizeFor,
+  type BodyPosition,
   type Experience,
   type Lens,
   type NightView,
@@ -94,6 +95,7 @@ export interface Lesson {
 
 export const PARTS = {
   night: 'A night',
+  signals: 'The signals',
   lens: 'A band is a lens',
   dreams: 'Dreams'
 } as const;
@@ -145,6 +147,9 @@ function searching(view: NightView) {
   };
   return { stages, rules, end, epoch, events, stageAt, asleep, runs, heartRate };
 }
+
+/** The kinds of eye movement, as the engine numbers them: a dart of REM sleep, a slow roll as sleep comes, and a turn made awake. */
+const EYES = { dart: 0, roll: 1, glance: 3 } as const;
 
 /** The forehead band the lessons on the lens are given with: every sleeper wears the same, so that what is said of it holds. */
 const BAND = 'forehead-4';
@@ -759,6 +764,468 @@ const SCORING: Lesson = {
   }
 };
 
+// ---------------------------------------------------------------- the signals
+
+/** The laboratory, set for the steps that show a row only it has: the heart, the legs, how the sleeper lies. */
+const LAB = 'psg';
+/** How a sleeper lies, in words. */
+const LYING: Readonly<Record<BodyPosition, string>> = {
+  back: 'On the back',
+  left: 'On the left side',
+  right: 'On the right side',
+  front: 'Face down',
+  upright: 'Sitting up'
+};
+
+/** The chin's tone over a stretch, as the height of its trace in microvolts: what the engine holds of it, second by second. */
+function toneOver(view: NightView, from: number, to: number): number {
+  const tone = view.timeline().drivers.tone!;
+  let [sum, n] = [0, 0];
+  for (let second = Math.max(0, Math.floor(from)); second < Math.min(tone.length, to); second += 1) {
+    sum += tone[second]!;
+    n += 1;
+  }
+  return n > 0 ? sum / n : 0;
+}
+const microvolts = (value: number): string => `${value.toFixed(1)} µV`;
+
+/** The quickest and the slowest the heart beats over a stretch, in beats a minute: null where it holds too few beats. */
+function heartSpan(view: NightView, from: number, to: number): [number, number] | null {
+  const beats = view.events({ from, to }, ['heartbeat']);
+  if (beats.length < 4) return null;
+  const rates = beats.map((beat) => 60 / Math.max(beat.values.rr ?? 1, 0.3));
+  return [Math.round(Math.min(...rates)), Math.round(Math.max(...rates))];
+}
+
+const CHANNEL: Lesson = {
+  id: 'a-channel',
+  number: 9,
+  part: 'signals',
+  title: 'What a channel is',
+  can: ['Say what one row of a recording is.', 'Read a wave’s size in microvolts, and which way is up.'],
+  steps: (view) => {
+    const { events, stageAt, asleep, runs } = searching(view);
+    const from = Math.max(0, asleep) * EPOCH;
+    const steps: LessonStep[] = [];
+    const spindle = events('spindle', from).find((one) => one.values.fast === 1 && stageAt(one.start) === 'N2');
+    if (spindle)
+      steps.push({
+        id: 'channel',
+        time: before(spindle.start, 10),
+        title: 'Two electrodes',
+        text: 'Each row is one channel: the difference in voltage between two electrodes. C4-M1 is C4, over the centre of the head, against M1, on the bone behind the left ear. What both pick up alike cancels out, and what is left is drawn: here, a spindle.',
+        detail: says(spindle),
+        view: 'face',
+        with: { compare: true, pageSeconds: 10 },
+        asks: ['channel:psg:C4-M1', 'What is C4-M1?']
+      });
+    const deep = runs('N3')[0];
+    const waves = deep ? events('slow-oscillation', deep.from * EPOCH, (deep.from + deep.epochs) * EPOCH) : [];
+    const largest = waves.reduce<SleepEvent | null>(
+      (best, wave) => ((wave.values.amplitude ?? 0) > (best?.values.amplitude ?? 0) ? wave : best),
+      null
+    );
+    if (largest)
+      steps.push({
+        id: 'microvolts',
+        time: before(largest.start, 10),
+        title: 'Microvolts',
+        text: 'The rows are drawn in microvolts, millionths of a volt. The slow waves of deep sleep are the largest thing the brain draws: this one, from its trough to its peak.',
+        detail: says(largest),
+        view: 'shoulder',
+        with: { compare: true, pageSeconds: 10 },
+        asks: ['unit:uV', 'What is a microvolt?']
+      });
+    const k = events('k-complex', from).find((one) => stageAt(one.start) === 'N2' && !one.values.evoked);
+    if (k)
+      steps.push({
+        id: 'negative-up',
+        time: before(k.start, 10),
+        title: 'Negative is up',
+        text: 'By a custom older than computers, a sleep recording draws negative up. A K-complex begins with a sharp negative swing, so it rises first and then falls. A tool over the traces turns every row the other way up.',
+        detail: says(k),
+        view: 'shoulder',
+        with: { compare: true, pageSeconds: 10 },
+        asks: ['control:polarity', 'Which way is up?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['channel', 'microvolts', 'negative-up'],
+  try: 'Press the tool over the traces that turns them the other way up, and watch a K-complex fall first. Then draw the traces larger: the waves grow on the page, and their microvolts stay what they were.',
+  words: ['channel:psg:C4-M1', 'unit:uV', 'control:polarity', 'event:k-complex'],
+  check: (view) => {
+    const { runs, events } = searching(view);
+    const deep = runs('N3')[0];
+    const waves = deep ? events('slow-oscillation', deep.from * EPOCH, (deep.from + deep.epochs) * EPOCH) : [];
+    const largest = Math.round(Math.max(0, ...waves.map((wave) => wave.values.amplitude ?? 0)));
+    return [
+      {
+        text: 'What is one row of a recording?',
+        choices: ['What one electrode picks up', 'The difference between two electrodes', 'All the electrodes, added up'],
+        right: 1,
+        because:
+          'The difference between two electrodes, in microvolts: what both pick up alike cancels out. C4-M1 is C4, over the centre of the head, against M1, behind the left ear.'
+      },
+      {
+        text: 'On a sleep recording, which way is a negative swing drawn?',
+        choices: ['Up', 'Down'],
+        right: 0,
+        because: `Up, by an old custom: a K-complex, which begins negative, rises first. The largest slow wave of this night’s first deep sleep was ${largest} µV from trough to peak.`
+      }
+    ];
+  }
+};
+
+const THE_EYES: Lesson = {
+  id: 'the-eyes',
+  number: 10,
+  part: 'signals',
+  title: 'The eyes',
+  can: ['Tell the eyes from the brain in a recording.', 'Name the eyes’ movements of wake, of falling asleep and of REM sleep.'],
+  steps: (view) => {
+    const { events, stageAt, asleep, epoch } = searching(view);
+    const steps: LessonStep[] = [];
+    const glance = events('eye-movement', 40).find((event) => event.values.kind === EYES.glance && stageAt(event.start) === 'W');
+    if (glance)
+      steps.push({
+        id: 'glance',
+        time: before(glance.start, 10),
+        title: 'Two rows, opposite ways',
+        text: 'The front of each eye is charged against its back. E1 sits beside the left eye, a little below it, and E2 beside the right, a little above: as the eyes turn, the charge comes nearer one and goes from the other, and the two rows swing opposite ways. A wave of the brain reaches both alike.',
+        detail: says(glance),
+        view: 'face',
+        with: { compare: true, pageSeconds: 10 },
+        asks: ['channel:psg:E1-M2', 'What is E1-M2?']
+      });
+    const blink = events('blink', 40).find((event) => stageAt(event.start) === 'W');
+    if (blink)
+      steps.push({
+        id: 'blink',
+        time: before(blink.start, 10),
+        title: 'A blink',
+        text: 'A blink: the lid slides down and the eye turns up under it. It is a large wave at the front of the head and in the rows by the eyes, and it is not the brain.',
+        detail: says(blink),
+        view: 'face',
+        with: { compare: true, pageSeconds: 10 },
+        asks: ['event:blink', 'What is a blink in the traces?']
+      });
+    const roll =
+      asleep >= 0
+        ? events('eye-movement', Math.max(0, (asleep - 1) * EPOCH + 6)).find((event) => event.values.kind === EYES.roll)
+        : undefined;
+    if (roll)
+      steps.push({
+        id: 'roll',
+        time: before(roll.start),
+        title: 'Slow rolling',
+        text: 'As sleep comes, the eyes drift from side to side, each swing taking a second or more. The rows by the eyes rise and fall slowly against each other: wake is giving way.',
+        detail: says(roll),
+        view: 'face',
+        with: { compare: true },
+        asks: ['event:eye-movement', 'Why do the eyes show in the traces?']
+      });
+    const rem = epoch('R');
+    const dart = rem >= 0 ? events('eye-movement', rem * EPOCH).find((event) => event.values.kind === EYES.dart) : undefined;
+    if (dart)
+      steps.push({
+        id: 'dart',
+        time: before(dart.start, 10),
+        title: 'Darting',
+        text: 'In REM sleep the eyes dart under the lids, quick and in no order: sharp swings, opposite ways in the two rows. They are one of the three signs of REM sleep.',
+        detail: says(dart),
+        view: 'face',
+        with: { compare: true, pageSeconds: 10 },
+        asks: ['stage:R', 'What is REM sleep?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['glance', 'roll', 'dart'],
+  try: 'Go to the fitting room and ask the sitter to look left, then right: the two rows by the eyes swing opposite ways each time, and the rows over the back of the head hardly at all.',
+  words: ['channel:psg:E1-M2', 'channel:psg:E2-M2', 'event:eye-movement', 'event:blink'],
+  check: (view) => {
+    const { events, stageAt } = searching(view);
+    const darts = events('eye-movement').filter((event) => event.values.kind === EYES.dart && stageAt(event.start) === 'R').length;
+    return [
+      {
+        text: 'When the eyes turn, why do the two rows by the eyes swing opposite ways?',
+        choices: ['Each eye’s charge comes nearer one electrode and goes from the other', 'The brain sends each eye the opposite signal'],
+        right: 0,
+        because:
+          'The front of the eye is charged against its back, and the two electrodes sit on either side of the eyes, one a little below and one a little above. A wave of the brain reaches both alike, and swings them the same way.'
+      },
+      {
+        text: 'Which movements of the eyes belong to REM sleep?',
+        choices: ['Slow rolls', 'Quick darts', 'Glances'],
+        right: 1,
+        because: `Quick darts, in no order. Slow rolls come as sleep begins, and glances are made awake. In this night the eyes darted ${darts} times in REM sleep.`
+      }
+    ];
+  }
+};
+
+const THE_CHIN: Lesson = {
+  id: 'the-chin',
+  number: 11,
+  part: 'signals',
+  title: 'The chin',
+  can: ['Read how tense the muscles are from the chin row.', 'Say why a slack chin marks REM sleep.'],
+  steps: (view) => {
+    const { epoch, events, stageAt, runs } = searching(view);
+    const steps: LessonStep[] = [];
+    const page = (index: number): number => index * EPOCH;
+    const awake = epoch('W');
+    if (awake >= 0)
+      steps.push({
+        id: 'awake',
+        time: page(awake) + 2,
+        title: 'Awake',
+        text: 'The chin row listens to the muscles under the chin. Awake and at ease they are never quite still: the row is a fine, even fuzz.',
+        detail: `${microvolts(toneOver(view, page(awake), page(awake + 1)))} of tone.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['channel:psg:Chin', 'What is the chin row?']
+      });
+    const settled = epoch('N2', Math.max(0, epoch('N2')) + 4);
+    if (settled >= 0)
+      steps.push({
+        id: 'settled',
+        time: page(settled) + 2,
+        title: 'Settled sleep',
+        text: 'In settled sleep the muscles ease: the fuzz thins, and the chin row is quieter than awake.',
+        detail: `${microvolts(toneOver(view, page(settled), page(settled + 1)))} of tone.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:N2', 'What is settled sleep?']
+      });
+    const rem = runs('R').find((run) => run.epochs >= 3)?.from ?? -1;
+    if (rem >= 0)
+      steps.push({
+        id: 'rem',
+        time: page(rem + 1) + 2,
+        title: 'Slack',
+        text: 'In REM sleep the chin goes slack, the lowest of the night: the body is held still while the brain is busy and the eyes dart. A slack chin is one of the three signs of REM sleep.',
+        detail: `${microvolts(toneOver(view, page(rem + 1), page(rem + 2)))} of tone.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:R', 'What is REM sleep?']
+      });
+    const arousal =
+      events('arousal', Math.max(0, rem) * EPOCH).find((event) => stageAt(event.start) === 'R') ??
+      events('arousal').find((event) => stageAt(event.start) !== 'W');
+    if (arousal)
+      steps.push({
+        id: 'arousal',
+        time: before(arousal.start, 10),
+        title: 'An arousal',
+        text: 'An arousal: for a few seconds the brain comes close to waking, and the chin tenses with it. In REM sleep, the chin is how a scorer tells one.',
+        detail: says(arousal),
+        view: 'face',
+        with: { compare: true, pageSeconds: 10 },
+        asks: ['event:arousal', 'What is an arousal?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['awake', 'rem', 'arousal'],
+  try: 'In settled sleep, open the plus of the transport and choose “Teeth grinding”: the chin row fills with a burst about once a second.',
+  words: ['channel:psg:Chin', 'stage:R', 'event:arousal'],
+  check: (view) => {
+    const { epoch, runs } = searching(view);
+    const [awake, rem] = [epoch('W'), runs('R').find((run) => run.epochs >= 3)?.from ?? -1];
+    const [tense, slack] = [
+      awake >= 0 ? toneOver(view, awake * EPOCH, (awake + 1) * EPOCH) : 0,
+      rem >= 0 ? toneOver(view, (rem + 1) * EPOCH, (rem + 2) * EPOCH) : 0
+    ];
+    return [
+      {
+        text: 'When is the chin most slack?',
+        choices: ['In deep sleep', 'In REM sleep', 'Awake'],
+        right: 1,
+        because: `In REM sleep, when the body is held still. In this night: ${microvolts(slack)} of tone in REM sleep, against ${microvolts(tense)} awake.`
+      },
+      {
+        text: 'What does the chin do in an arousal?',
+        choices: ['It tenses', 'It goes slack'],
+        right: 0,
+        because:
+          'It tenses for a few seconds, with the brain. In REM sleep, where the brain’s own trace is already busy, that is how a scorer tells an arousal.'
+      }
+    ];
+  }
+};
+
+const THE_HEART: Lesson = {
+  id: 'the-heart',
+  number: 12,
+  part: 'signals',
+  title: 'The heart',
+  can: ['Find the beats in the ECG.', 'Say how the heart’s rate changes through a night.'],
+  steps: (view) => {
+    const { epoch, events, heartRate, runs } = searching(view);
+    const steps: LessonStep[] = [];
+    const beat = events('heartbeat', 60)[0];
+    const waking = heartRate(0, 180);
+    if (beat)
+      steps.push({
+        id: 'beat',
+        time: before(beat.start, 10),
+        title: 'A beat',
+        text: 'The ECG row, from two electrodes on the chest: each tall spike is a beat, as the heart’s main chambers squeeze. The laboratory counts the time from one to the next.',
+        detail: says(beat),
+        view: 'bed',
+        with: { device: LAB, pageSeconds: 10 },
+        asks: ['channel:psg:ECG', 'What is the ECG?']
+      });
+    const deep = runs('N3')[0];
+    const quiet = deep ? heartRate(deep.from * EPOCH + 60, deep.from * EPOCH + 180) : null;
+    if (deep && quiet !== null)
+      steps.push({
+        id: 'deep',
+        time: deep.from * EPOCH + 60,
+        title: 'Slowest in deep sleep',
+        text: 'In deep sleep the heart is at its slowest of the night, and beats evenly.',
+        detail: `${quiet} beats a minute here${waking !== null ? `; ${waking} at lights out` : ''}.`,
+        view: 'bed',
+        with: { device: LAB },
+        asks: ['event:heartbeat', 'What does the heart do in sleep?']
+      });
+    const rem = runs('R').find((run) => run.epochs >= 4);
+    const span = rem ? heartSpan(view, (rem.from + 1) * EPOCH, (rem.from + 3) * EPOCH) : null;
+    if (rem && span)
+      steps.push({
+        id: 'rem',
+        time: (rem.from + 1) * EPOCH + 2,
+        title: 'Uneven in REM sleep',
+        text: 'In REM sleep the heart quickens and wanders from beat to beat, as the brain is busy.',
+        detail: `From ${span[0]} to ${span[1]} beats a minute over this minute.`,
+        view: 'bed',
+        with: { device: LAB },
+        asks: ['stage:R', 'What is REM sleep?']
+      });
+    const asleep = epoch('N2');
+    const arousal = events('arousal', Math.max(0, asleep) * EPOCH).find((event) => event.duration >= 5);
+    if (arousal) {
+      const [ahead, during] = [heartRate(arousal.start - 30, arousal.start), heartRate(arousal.start, arousal.start + 20)];
+      steps.push({
+        id: 'arousal',
+        time: before(arousal.start, 10),
+        title: 'An arousal quickens it',
+        text: 'With an arousal the heart quickens for a few beats, and settles again as sleep goes on.',
+        detail: ahead !== null && during !== null ? `${ahead} beats a minute before it; ${during} with it.` : says(arousal),
+        view: 'bed',
+        with: { device: LAB, pageSeconds: 10 },
+        asks: ['event:arousal', 'What is an arousal?']
+      });
+    }
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['beat', 'deep', 'rem'],
+  try: 'In the Band sheet choose the sleep laboratory, then in deep sleep choose “Wake the sleeper” from the plus of the transport: in the ECG row, the heart quickens as they wake.',
+  words: ['channel:psg:ECG', 'event:heartbeat', 'stage:N3'],
+  check: (view) => {
+    const { heartRate, runs } = searching(view);
+    const deep = runs('N3')[0];
+    const [quiet, waking] = [deep ? heartRate(deep.from * EPOCH + 60, deep.from * EPOCH + 180) : null, heartRate(0, 180)];
+    return [
+      {
+        text: 'When in a night is the heart slowest?',
+        choices: ['In deep sleep', 'In REM sleep', 'Awake, at lights out'],
+        right: 0,
+        because: `In deep sleep, and evenly.${quiet !== null && waking !== null ? ` In this night, ${quiet} beats a minute in its first deep sleep, against ${waking} at lights out.` : ''}`
+      },
+      {
+        text: 'What does each tall spike of the ECG row mark?',
+        choices: ['A beat of the heart', 'A breath', 'A movement of the eyes'],
+        right: 0,
+        because: 'A beat: the main chambers of the heart squeeze. The time from one spike to the next gives the rate.'
+      }
+    ];
+  }
+};
+
+const THE_BODY: Lesson = {
+  id: 'the-body',
+  number: 13,
+  part: 'signals',
+  title: 'The body',
+  can: ['Tell a turn of the body from the brain in the traces.', 'Read how the sleeper lies from the laboratory’s rows.'],
+  steps: (view) => {
+    const { events, asleep } = searching(view);
+    const from = Math.max(0, asleep) * EPOCH;
+    const steps: LessonStep[] = [];
+    const turn = events('position-change', from)[0];
+    if (turn)
+      steps.push({
+        id: 'turn',
+        time: before(turn.start, 10),
+        title: 'Turning over',
+        text: 'The sleeper turns over. The laboratory’s Position row, from a sensor on the chest, steps to the new way of lying; every electrode on the head is knocked, and the rows swing for some seconds.',
+        detail: says(turn),
+        view: 'bed',
+        with: { device: LAB, pageSeconds: 10 },
+        asks: ['event:position-change', 'What is turning over?']
+      });
+    // How the sleeper lies, by the engine's numbers: 0 is on the back.
+    const lying = view.body(2).position;
+    steps.push({
+      id: 'lying',
+      time: 2,
+      title: 'How the sleeper lies',
+      text: 'Lights out, with the sleep laboratory. Its Position row, from a sensor on the chest, says how the sleeper lies: on the back, on either side, face down or sitting up. It holds while they lie still.',
+      detail: `${LYING[lying]}.`,
+      view: 'bed',
+      with: { device: LAB },
+      asks: ['channel:psg:Position', 'What is the position row?']
+    });
+    const onBack = events('position-change', from).find((event) => event.values.to === 0 && event.start !== turn?.start);
+    if (onBack)
+      steps.push({
+        id: 'back',
+        time: before(onBack.start, 10),
+        title: 'Onto the back',
+        text: 'A turn onto the back. Lying so, the tongue and the soft palate fall back, and the throat closes more easily: snoring is louder, and in sleep apnea the breath stops more often. A laboratory reads it off the Position row.',
+        detail: says(onBack),
+        view: 'bed',
+        with: { device: LAB, pageSeconds: 10 },
+        asks: ['event:position-change', 'What is turning over?']
+      });
+    const leg = events('limb-movement', from)[0];
+    if (leg)
+      steps.push({
+        id: 'leg',
+        time: before(leg.start, 10),
+        title: 'A leg',
+        text: 'A leg twitches. The laboratory’s two Leg rows listen to a muscle on each shin, and one of them bursts.',
+        detail: says(leg),
+        view: 'bed',
+        with: { device: LAB, pageSeconds: 10 },
+        asks: ['event:limb-movement', 'What is a leg movement?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['lying', 'turn'],
+  try: 'Choose “Roll over” from the plus of the transport: the rows on the head swing; with the sleep laboratory as the band, its Position row steps as well.',
+  words: ['event:position-change', 'channel:psg:Position', 'event:limb-movement'],
+  check: (view) => {
+    const turns = searching(view).events('position-change').length;
+    return [
+      {
+        text: 'What does turning over do to the rows on the head?',
+        choices: ['They swing for some seconds, as the electrodes are knocked', 'Nothing: the head does not move'],
+        right: 0,
+        because: 'Every electrode is knocked, and the rows swing for some seconds. It is the body, not the brain: a scorer reads past it.'
+      },
+      {
+        text: 'Which of the laboratory’s rows says how the sleeper lies?',
+        choices: ['Position', 'Chest', 'Snore'],
+        right: 0,
+        because: `Position, from a sensor on the chest: it steps at each turn. In this night the sleeper turned over ${turns} times.`
+      }
+    ];
+  }
+};
+
+// ---------------------------------------------------------------- a band is a lens
+
 const COVERS: Lesson = {
   id: 'what-a-band-covers',
   number: 14,
@@ -1194,8 +1661,6 @@ const STAGING: Lesson = {
 
 /** Seconds between the moments a night is searched at for what is lived: the engine draws it in slots of ten, from the start of the night. */
 const SLOT = 10;
-/** The kinds of eye movement the lessons on dreams look for, as the engine numbers them: a dart of REM sleep, and a turn made on purpose. */
-const EYES = { dart: 0, glance: 3 } as const;
 
 /** What a night is searched by for its dreams: what is lived at a moment, for how long, and where a dream turns lucid. */
 function dreamSearching(view: NightView) {
@@ -1575,7 +2040,7 @@ export function ownNightOf(lesson: Lesson | null, visitor: Setup): Setup {
   return lesson?.night ? lesson.night(first) : first;
 }
 
-/** The lessons, in their order. Those on the signals, on breathing and on scoring join them as what they are about is built. */
+/** The lessons, in their order. One on scoring a stretch of night joins them with the scoring it needs. */
 export const LESSONS: readonly Lesson[] = [
   NIGHT,
   AWAKE,
@@ -1585,6 +2050,11 @@ export const LESSONS: readonly Lesson[] = [
   REM,
   STIRRING,
   SCORING,
+  CHANNEL,
+  THE_EYES,
+  THE_CHIN,
+  THE_HEART,
+  THE_BODY,
   COVERS,
   SEES,
   MISSES,
