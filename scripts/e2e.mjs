@@ -1801,6 +1801,45 @@ try {
     await theirs.close();
   });
 
+  await step('The lesson on scoring ends in Score: its pages are scored, graded, and those scored otherwise shown again', async () => {
+    const theirs = await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    const learner = await theirs.newPage();
+    learner.on(
+      'console',
+      (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+    );
+    learner.on('pageerror', (error) => problems.push(String(error)));
+    await learner.goto(`${studio}#learn=score-a-stretch`);
+    const guide = learner.locator('[data-guide][data-lesson="score-a-stretch"]');
+    await guide.waitFor({ timeout: 30_000 });
+    for (let steps = 0; steps < 2; steps += 1) await guide.getByRole('button', { name: 'Next' }).click();
+    await guide.getByRole('button', { name: 'Done' }).click();
+    const end = learner.getByRole('dialog', { name: 'Score a stretch of night' });
+    await end.waitFor();
+    // Scoring is what is left to do: it is the tinted action, and finishing without it the other way out.
+    const score = end.locator('[data-lesson-score]');
+    assert.equal(await score.textContent(), 'Score these 12 pages');
+    await score.click();
+    await guide.waitFor({ state: 'detached' });
+    const bar = learner.locator('[data-score-bar]');
+    await bar.waitFor();
+    assert.equal(await bar.locator('[role="slider"]').getAttribute('aria-valuemax'), '12');
+    // The lesson is remembered as taken, and the address no longer names it.
+    assert.equal(await learner.evaluate(() => localStorage.getItem('remulator:learned')), '["score-a-stretch"]');
+    assert.equal(new URL(learner.url()).hash, '');
+    // Every page said to be wake: the first four are, and pages of sleep follow.
+    for (let page = 0; page < 12; page += 1) await bar.locator('[data-say="W"]').click();
+    await bar.locator('button[data-action="grade"]').click();
+    const graded = learner.getByRole('dialog', { name: 'Graded' });
+    await graded.waitFor();
+    assert.equal(await graded.locator('[data-graded]').getAttribute('data-pages'), '12');
+    assert.ok((await graded.locator('[data-miss]').count()) >= 1);
+    await graded.locator('[data-miss]').first().getByRole('button', { name: 'Go to it' }).click();
+    await graded.waitFor({ state: 'detached' });
+    assert.match(await learner.locator('[data-score-line]').innerText(), /You said W\. The engine scored it (N1|N2|N3|R): /);
+    await theirs.close();
+  });
+
   await step('The built site holds each sleeper’s files, as the pack lists them', async () => {
     const folder = 'app/dist/pack/sleepers/sam';
     const { files } = JSON.parse(readFileSync(`${folder}/contents.json`, 'utf8'));
@@ -2992,6 +3031,7 @@ try {
           'A band is a lens: 6',
           'Breathing, conditions and substances: 18',
           'Dreams: 3',
+          'Score it yourself: 1',
           'How sleep is switched: 5'
         ]
       );
@@ -3002,7 +3042,7 @@ try {
         await learner.screenshot({ path: `${shots}/learn-sheet.png` });
       }
       const lessons = await sheet.locator('button[data-lesson]').evaluateAll((buttons) => buttons.map((button) => button.dataset.lesson));
-      assert.equal(lessons.length, 45);
+      assert.equal(lessons.length, 46);
       await learner.keyboard.press('Escape');
       await sheet.waitFor({ state: 'detached' });
 
