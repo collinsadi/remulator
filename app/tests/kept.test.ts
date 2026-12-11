@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { keepGrade, keepStretch, keptStretch, nightName, pastGrades } from '../src/score/kept';
+import {
+  keepGrade,
+  keepMystery,
+  keepNamed,
+  keepStretch,
+  keptMystery,
+  keptStretch,
+  namedMysteries,
+  nightName,
+  pastGrades
+} from '../src/score/kept';
 import { forgetEverything } from '../src/lib/visited';
 
 /** What a browser keeps for a page, as the page sees it: each thing kept is a property of it. */
@@ -72,5 +82,26 @@ describe('what a scorer has done, kept in the browser', () => {
     expect(keptStretch('x')).toBeNull();
     expect(() => keepGrade({ at: 1, night: 'Sam', pages: 1, agreement: 1, kappa: 1 })).not.toThrow();
     expect(pastGrades()).toEqual([]);
+  });
+
+  it('keeps the mystery being met until it is named, and each named once, the latest first', () => {
+    expect(keptMystery()).toBeNull();
+    keepMystery('narcolepsy.leo.50');
+    expect(keptMystery()).toBe('narcolepsy.leo.50');
+    keepMystery(null);
+    expect(keptMystery()).toBeNull();
+    expect(namedMysteries()).toEqual([]);
+    keepNamed({ at: 1, id: 'narcolepsy.leo.50', said: 'depression' });
+    keepNamed({ at: 2, id: 'bruxism.sam.91', said: 'bruxism' });
+    keepNamed({ at: 3, id: 'narcolepsy.leo.50', said: 'narcolepsy' });
+    expect(namedMysteries()).toEqual([
+      { at: 3, id: 'narcolepsy.leo.50', said: 'narcolepsy' },
+      { at: 2, id: 'bruxism.sam.91', said: 'bruxism' }
+    ]);
+    // What is not a mystery named is not read as one.
+    localStorage.setItem('remulator:mysteries', JSON.stringify([{ at: 'x' }, 7, { at: 4, id: 'jet-lag.ada.140', said: 'jet-lag' }]));
+    expect(namedMysteries()).toEqual([{ at: 4, id: 'jet-lag.ada.140', said: 'jet-lag' }]);
+    localStorage.setItem('remulator:mysteries', '{');
+    expect(namedMysteries()).toEqual([]);
   });
 });

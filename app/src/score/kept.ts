@@ -1,11 +1,14 @@
 // What a scorer has done, kept in the browser: the pages of a night scored so far, so that a stretch
-// left half done is there to go on with, and the grades of the stretches finished. Nothing of it
-// leaves the browser, and clearing the saved data in Settings clears it.
+// left half done is there to go on with, the grades of the stretches finished, the mystery sleeper
+// being met and those named. Nothing of it leaves the browser, and clearing the saved data in
+// Settings clears it.
 
 import type { Stage } from '@remulator/engine';
 
 const PAGES_KEY = 'remulator:score:';
 const GRADES_KEY = 'remulator:grades';
+const MYSTERY_KEY = 'remulator:mystery';
+const NAMED_KEY = 'remulator:mysteries';
 /** How many past grades are kept: the most recent. */
 const KEPT_GRADES = 20;
 const STAGES: readonly Stage[] = ['W', 'N1', 'N2', 'N3', 'R'];
@@ -100,6 +103,62 @@ export function pastGrades(): PastGrade[] {
 export function keepGrade(grade: PastGrade): void {
   try {
     localStorage.setItem(GRADES_KEY, JSON.stringify([grade, ...pastGrades()].slice(0, KEPT_GRADES)));
+  } catch {
+    // Nothing to keep it in.
+  }
+}
+
+/** A mystery sleeper who was named: which case, what they were said to have, and when. */
+export interface Named {
+  at: number;
+  /** The case's own name. */
+  id: string;
+  /** The condition they were said to have. */
+  said: string;
+}
+
+/** The case of the mystery sleeper being met and not yet named, where there is one: its name. */
+export function keptMystery(): string | null {
+  try {
+    return localStorage.getItem(MYSTERY_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps the case of the mystery sleeper being met, or forgets it once they are named. */
+export function keepMystery(id: string | null): void {
+  try {
+    if (id) localStorage.setItem(MYSTERY_KEY, id);
+    else localStorage.removeItem(MYSTERY_KEY);
+  } catch {
+    // Nothing to keep it in: the mystery lasts as long as the page.
+  }
+}
+
+/** The mystery sleepers named, the most recent first. */
+export function namedMysteries(): Named[] {
+  try {
+    const kept = JSON.parse(localStorage.getItem(NAMED_KEY) ?? '[]') as unknown;
+    if (!Array.isArray(kept)) return [];
+    return kept.filter(
+      (one): one is Named =>
+        typeof one === 'object' &&
+        one !== null &&
+        typeof (one as Named).at === 'number' &&
+        typeof (one as Named).id === 'string' &&
+        typeof (one as Named).said === 'string'
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Adds a mystery named to the list. Each case is listed once, as it was named last. */
+export function keepNamed(named: Named): void {
+  try {
+    const others = namedMysteries().filter((one) => one.id !== named.id);
+    localStorage.setItem(NAMED_KEY, JSON.stringify([named, ...others]));
   } catch {
     // Nothing to keep it in.
   }
