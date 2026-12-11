@@ -3878,3 +3878,37 @@ signal; the lessons' own nights hold nothing of the visitor's but the band; the 
 the engine put a dream in, or none; the signal's step opens on the signal; the sound the dream took in is in
 REM sleep and marked so by the night. The end-to-end run lists three parts and seventeen lessons, and opens
 each, the two in nights of their own, at its first step with nothing lacking.
+
+## Five lessons on the signals
+
+11 December 2026
+
+**Decided.** The lessons have a part between the night and the lens, The signals, each over the visitor's own
+night, with the sleep laboratory's rows beside the band's:
+
+- **What a channel is.** A fast spindle in C4-M1, for the two electrodes a row is the difference between; the
+  largest slow wave of the first deep sleep, in microvolts from trough to peak; a K-complex that came by itself,
+  for negative drawn up.
+- **The eyes.** A glance made awake, the two eye rows swinging opposite ways; a blink; the slow roll of the
+  eyes as sleep comes; a dart of REM sleep.
+- **The chin.** Its tone awake, in settled sleep, and in REM sleep three pages long or more, read from the
+  night's own account of the chin second by second; and an arousal, in REM sleep where the night has one.
+- **The heart.** A beat, on a page of ten seconds; the rate in the first deep sleep against lights out; the
+  quickest and slowest beat of a minute of REM sleep; the rate before and with an arousal. The laboratory is
+  set for its steps, as no band has an ECG.
+- **The body.** How the sleeper lies at lights out, from the laboratory's Position row; a turn, the rows on
+  the head swinging as the electrodes are knocked; a later turn onto the back, where the throat closes more
+  easily, where the night has one; a leg, where the night has one. An ordinary night has no shift of the body
+  that is not a turn: the engine's sleepers turn when they move.
+
+What follows from it: the kinds of eye movement the lessons look for are named once, with the helpers that
+find moments, and the roll of sleep onset is among them.
+
+**Also considered.** A lesson on each of the laboratory's rows: the breathing rows belong with breathing, in
+the part on conditions, where an apnoea shows what they are for. Numbers of an average night in the captions:
+a caption holds no number, and the numbers under it are this night's.
+
+**How it is held.** The tests that hold every lesson over the visitor's night hold these: each lands on all
+eight of the first sleeper's test nights and on every sleeper's, with three to eight steps in the order they
+come, captions without a number, and two questions answered from the night. The end-to-end run lists the part
+and opens each lesson at its first step.
