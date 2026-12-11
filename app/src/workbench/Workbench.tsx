@@ -6,11 +6,13 @@ import {
   deviceById,
   emptyBrain,
   landings,
+  MODEL_VERSION,
   scalpRadiusOf,
   sizeFor,
   type ContactState,
   type Lens,
   type Place,
+  type Stage,
   type UserEvent,
   type UserEventKind
 } from '@remulator/engine';
@@ -24,6 +26,7 @@ import {
   Headphones,
   Layers2,
   Link2,
+  ListChecks,
   Minus,
   Moon,
   Plus,
@@ -59,6 +62,11 @@ import {
   markVisited,
   singleKeysOn
 } from '@/lib/visited';
+import { grade, ruleWords, type Grade } from '@/score/grade';
+import { GradedSheet } from '@/score/GradedSheet';
+import { hintFor } from '@/score/hints';
+import { keepGrade, keepStretch, keptStretch, nightName, pastGrades, type Stretch } from '@/score/kept';
+import { ScoreBar } from '@/score/ScoreBar';
 import { createRoomSound, type RoomSound } from '@/sound/room';
 import { createClock } from '@/session/clock';
 import { keptLevel, setLevel, useFirst, type Level } from '@/session/levels';
@@ -72,6 +80,7 @@ import { DreamsSheet } from '@/sheets/DreamsSheet';
 import { LearnSheet } from '@/sheets/LearnSheet';
 import { NeuronsSheet } from '@/sheets/NeuronsSheet';
 import { NightSheet } from '@/sheets/NightSheet';
+import { AN_HOUR, ScoreSheet } from '@/sheets/ScoreSheet';
 import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
 import { clockSeconds, clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
@@ -112,7 +121,7 @@ const PAGES = [30, 10] as const;
 /** How many times taller than usual the head's channels can be drawn. */
 const GAINS = [0.5, 1, 2, 4] as const;
 
-type SheetId = 'sleeper' | 'band' | 'night' | 'neurons' | 'dreams' | 'learn' | 'settings' | 'beside';
+type SheetId = 'sleeper' | 'band' | 'night' | 'neurons' | 'dreams' | 'learn' | 'score' | 'settings' | 'beside';
 /** What the button that moves the camera says it will do, by where the camera will then stand. */
 const LOOKS: Record<View, string> = {
   seated: 'Look at the head and shoulders',
@@ -128,9 +137,24 @@ const DOCK: readonly DockItem<SheetId>[] = [
   { id: 'night', label: 'Night', icon: Moon },
   { id: 'neurons', label: 'Neurons', icon: Waypoints, wide: true },
   { id: 'dreams', label: 'Dreams', icon: CloudMoon, wide: true },
-  { id: 'learn', label: 'Learn', icon: GraduationCap }
+  { id: 'learn', label: 'Learn', icon: GraduationCap },
+  { id: 'score', label: 'Score', icon: ListChecks, wide: true }
 ];
 const NONE: readonly SheetId[] = [];
+/** While a lesson is taken the night is the lesson's: who sleeps, what with and when, and scoring it, wait until it is left. */
+const HELD_IN_A_LESSON: readonly SheetId[] = ['sleeper', 'band', 'night', 'neurons', 'dreams', 'score'];
+/** While the night is scored it is not changed, and a lesson waits. */
+const HELD_WHILE_SCORING: readonly SheetId[] = ['sleeper', 'band', 'night', 'neurons', 'dreams', 'learn'];
+
+/** A stretch being scored by hand, under the name of the night it is of, with what was said in the order it was said. */
+interface Scored {
+  name: string;
+  stretch: Stretch;
+  /** Each stage said, with what its page had been given before: the way back. */
+  taken: readonly { epoch: number; before: Stage | undefined }[];
+  /** The page the deck goes to as scoring begins: a new one each time it does. */
+  start: { epoch: number };
+}
 /** The lesson that is the guide of a first night. */
 const GUIDE = 'a-night';
 
@@ -211,6 +235,13 @@ export default function Workbench() {
   const guided = lesson !== null;
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [palette, setPalette] = useState(false);
+  // A stretch of the visitor's own night, while it is scored by hand. It is kept in this browser under the name of the
+  // night it is of, to be gone on with.
+  const [scored, setScored] = useState<Scored | null>(null);
+  const scoring = scored !== null;
+  useEffect(() => {
+    if (scored) keepStretch(scored.name, scored.stretch);
+  }, [scored]);
   // The moment the night was at when a sheet was opened: the Band sheet tells how the band touched the head then.
   const [sheetAt, setSheetAt] = useState(0);
   // The share of the window's height a hand has given the traces. Until one has, they open as tall as their rows need.
@@ -274,7 +305,8 @@ export default function Workbench() {
   // Either can be said otherwise there, and what is said holds for the room.
   const besideInFitting = useFirst('beside');
   const [besideFit, setBesideFit] = useState<boolean | null>(null);
-  const beside = fitting ? (besideFit ?? (besideInFitting || compare)) : (lessonWith?.compare ?? compare);
+  // While a night is scored the laboratory's rows are on show, under any band's: they are what a scorer reads.
+  const beside = fitting ? (besideFit ?? (besideInFitting || compare)) : scoring || (lessonWith?.compare ?? compare);
   const setBeside = (on: boolean): void => (fitting ? setBesideFit(on) : setCompare(on));
   // The buttons along the top that the level shows first: the rest are a search away.
   const bar: readonly string[] = useFirst('bar');
@@ -341,7 +373,7 @@ export default function Workbench() {
   // asked what a laboratory asks before every study. The night waits where it was left.
   const [left, setLeft] = useState<number | null>(null);
   const fittingRoom =
-    atNight && state.status === 'ready' && !guided
+    atNight && state.status === 'ready' && !guided && !scoring
       ? () => {
           kept.current();
           setLeft(moment.current);
@@ -370,7 +402,7 @@ export default function Workbench() {
     setLessonWith(null);
     if (lessonLinked(location.hash)) history.replaceState(null, '', location.pathname + location.search);
   };
-  const guide = atNight && state.status === 'ready' && !guided ? () => take(lessonById(GUIDE)!, false) : undefined;
+  const guide = atNight && state.status === 'ready' && !guided && !scoring ? () => take(lessonById(GUIDE)!, false) : undefined;
   // Where the camera stands in each room, and where it goes next in the room on show when it is asked to move.
   const [places, setPlaces] = useState<Record<Room, View>>({ studio: VIEWS.studio[0], bedroom: VIEWS.bedroom[0] });
   const setPlace = useCallback((view: View): void => setPlaces((now) => ({ ...now, [roomOf(view)]: view })), []);
@@ -417,7 +449,11 @@ export default function Workbench() {
   useEffect(() => seeThrough(lookedThrough && chosen), [lookedThrough, chosen]);
   // Whether the head is looked into: the cortex is there, each of its patches tinted by what it is making.
   const [inside, setInside] = useState(false);
-  useEffect(() => seeInside(inside && chosen), [inside, chosen]);
+  // It shows what the cortex is making, which is what a scorer is to find: while a night is scored it is not looked into.
+  const lookedInside = inside && chosen && !scoring;
+  useEffect(() => seeInside(lookedInside), [lookedInside]);
+  // Whether the night can be set up now: not while a lesson has set it, nor while it is scored.
+  const setUp = atNight && !lesson && !scoring;
   // What can be done here, for the palette and the keyboard as for the buttons.
   useActions({
     sites: chosen
@@ -426,19 +462,21 @@ export default function Workbench() {
           call('sites');
         }
       : undefined,
-    inside: chosen ? () => setInside(!inside) : undefined,
+    inside: chosen && !scoring ? () => setInside(!inside) : undefined,
     // While a lesson is taken the night is the lesson's to set: who sleeps, what with and when are for before and after.
-    sleeper: atNight && !lesson ? () => openSheet('sleeper') : undefined,
+    // While it is scored it stays as it is.
+    sleeper: setUp ? () => openSheet('sleeper') : undefined,
     // In the fitting room the band can be changed too: it is where a band is tried on.
-    band: (atNight && !lesson) || phase === 'fitting' ? () => openSheet('band') : undefined,
-    night: atNight && !lesson ? () => openSheet('night') : undefined,
-    neurons: atNight && !lesson ? () => openSheet('neurons') : undefined,
-    dreams: atNight && !lesson ? () => openSheet('dreams') : undefined,
-    another: atNight && !lesson ? () => change(withSeed(own, freshSeed())) : undefined,
-    beside: atNight && !lesson ? () => openBeside() : undefined,
-    learn: atNight ? () => openSheet('learn') : undefined,
+    band: setUp || phase === 'fitting' ? () => openSheet('band') : undefined,
+    night: setUp ? () => openSheet('night') : undefined,
+    neurons: setUp ? () => openSheet('neurons') : undefined,
+    dreams: setUp ? () => openSheet('dreams') : undefined,
+    another: setUp ? () => change(withSeed(own, freshSeed())) : undefined,
+    beside: setUp ? () => openBeside() : undefined,
+    learn: atNight && !scoring ? () => openSheet('learn') : undefined,
+    score: atNight && !lesson ? () => openSheet('score') : undefined,
     compare:
-      (atNight || fitting) && comparable
+      (atNight || fitting) && comparable && !scoring
         ? () => {
             setBeside(!beside);
             call('compare');
@@ -475,8 +513,9 @@ export default function Workbench() {
       if (key.startsWith('Arrow') && target?.closest('[role="slider"], [role="radio"], [role="radiogroup"], [role="separator"]')) return;
       // A letter or a sign does something only while the visitor lets single keys do things.
       if (key.length === 1 && key !== ' ' && !singleKeysOn()) return;
-      const action = ACTIONS.find((one) => 'key' in one && one.key === (key === '=' ? '+' : key));
-      if (action && act(action.id)) event.preventDefault();
+      // Two actions share a key only where they are never offered together: whichever is offered does it.
+      const wanted = key === '=' ? '+' : key;
+      if (ACTIONS.some((one) => 'key' in one && one.key === wanted && act(one.id))) event.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -493,6 +532,64 @@ export default function Workbench() {
         : undefined,
     [made, own]
   );
+  // The night's name, under which what is scored of it is kept: the version of the model and all that makes the night.
+  const scoreName = useMemo(() => nightName(`${MODEL_VERSION} ${JSON.stringify(config)}`), [config]);
+  /** Scoring begins, on a stretch and at one of its pages: the night stands still there, and the sheets that set it up are held. */
+  const beginScoring = (stretch: Stretch, epoch: number): void => {
+    setSheet(null);
+    setScored({ name: scoreName, stretch, taken: [], start: { epoch } });
+  };
+  // A stretch of an hour from the page on show, or up to the end of the night where less than an hour is left.
+  const startScoring = made
+    ? (): void => {
+        const pages = made.view.timeline().stages.length;
+        const first = Math.min(Math.floor(moment.current / 30), Math.max(0, pages - AN_HOUR));
+        beginScoring({ from: first, to: Math.min(pages, first + AN_HOUR), said: {} }, first);
+      }
+    : undefined;
+  // A stretch of this night left half done is gone on with at its first page not yet scored.
+  const goOnScoring = (): void => {
+    const kept = keptStretch(scoreName);
+    if (!kept) return;
+    let epoch = kept.from;
+    while (epoch < kept.to - 1 && kept.said[epoch] !== undefined) epoch += 1;
+    beginScoring(kept, epoch);
+  };
+  const stopScoring = (): void => {
+    setSheet(null);
+    setScored(null);
+  };
+  const sayOf = (epoch: number, stage: Stage): void =>
+    setScored(
+      (now) =>
+        now && {
+          ...now,
+          stretch: { ...now.stretch, said: { ...now.stretch.said, [epoch]: stage } },
+          taken: [...now.taken, { epoch, before: now.stretch.said[epoch] }]
+        }
+    );
+  const takeBack = (): void =>
+    setScored((now) => {
+      const last = now?.taken.at(-1);
+      if (!now || !last) return now;
+      const said: Record<number, Stage> = Object.fromEntries(
+        Object.entries(now.stretch.said).filter(([page]) => Number(page) !== last.epoch)
+      );
+      if (last.before !== undefined) said[last.epoch] = last.before;
+      return { ...now, stretch: { ...now.stretch, said }, taken: now.taken.slice(0, -1) };
+    });
+  // Each grade is listed in the Score sheet, with who slept and which of their nights it was. The same stretch graded
+  // again with nothing changed is listed once.
+  const keepGraded = (graded: Grade): void => {
+    const words = `${castMember(own.sleeperId).name}, night ${own.seed}`;
+    const [latest] = pastGrades();
+    if (latest?.night === words && latest.pages === graded.scored && latest.agreement === graded.agreement && latest.kappa === graded.kappa)
+      return;
+    keepGrade({ at: Date.now(), night: words, pages: graded.scored, agreement: graded.agreement, kappa: graded.kappa });
+  };
+  // What the Score sheet offers: to stop the stretch being scored, or to go on with one of this night left half done.
+  const halfDone = sheet === 'score' && !scored ? keptStretch(scoreName) : null;
+  const going = scored ?? (halfDone ? { stretch: halfDone } : null);
   // What this night can be put beside, and which of them the sheet opens on where it was asked for by name.
   const others = useMemo(() => besideOf(own, after), [own, after]);
   const [besidePicked, setBesidePicked] = useState<BesideId | null>(null);
@@ -511,7 +608,7 @@ export default function Workbench() {
       >
         <Arriving />
         {/* In a window as narrow as a phone the note would lie over the head it is about: there it stands over the traces. */}
-        {inside && chosen && !narrow && <InsideNote />}
+        {lookedInside && !narrow && <InsideNote />}
         {/* On a narrow screen the word goes under the buttons, where it does not cover the name of the page. */}
         {word && (
           <p
@@ -531,7 +628,7 @@ export default function Workbench() {
             </button>
           </p>
         )}
-        {comparable && (atNight || fitting) && inBar('compare') && (
+        {comparable && (atNight || fitting) && inBar('compare') && !scoring && (
           <SceneGlassButton
             aria-label="Compare with the sleep laboratory"
             title="Compare with the sleep laboratory"
@@ -567,7 +664,7 @@ export default function Workbench() {
             <Icon as={ScanFace} />
           </SceneGlassButton>
         )}
-        {chosen && (
+        {chosen && !scoring && (
           <SceneGlassButton
             aria-label="See inside the head"
             title="See inside the head"
@@ -620,7 +717,7 @@ export default function Workbench() {
         <WaitingPlace />
         {/* A night that is made again after a change is on show, dimmed, until the new one is here. */}
         {state.status === 'ready' && !state.settled && chosen && phase !== 'band' && <WaitingFor id="night" what="Making the night" />}
-        {inside && chosen && narrow && <InsideNote className="self-start" />}
+        {lookedInside && narrow && <InsideNote className="self-start" />}
         {phase === 'level' ? (
           <HowComfortable onAnswer={answer} />
         ) : phase === 'sleeper' ? (
@@ -659,7 +756,20 @@ export default function Workbench() {
             onStep={applyStep}
             onOwnNight={lessonNight ? undefined : () => setLessonNight(true)}
             onLook={setPlace}
-            inside={inside}
+            inside={lookedInside}
+            score={
+              scored && atNight
+                ? {
+                    stretch: scored.stretch,
+                    start: scored.start,
+                    last: scored.taken.at(-1)?.epoch ?? null,
+                    onSay: sayOf,
+                    onUndo: takeBack,
+                    onGraded: keepGraded,
+                    onStop: stopScoring
+                  }
+                : null
+            }
             startAt={fitting ? 0 : startAt}
             onTime={(time) => {
               if (fitting) sat.current = time;
@@ -716,8 +826,10 @@ export default function Workbench() {
               items={DOCK}
               open={sheet === 'settings' || sheet === 'beside' ? null : sheet}
               onOpen={openSheet}
-              held={lesson ? ['sleeper', 'band', 'night', 'neurons', 'dreams'] : NONE}
-              why="Leave the lesson to set up the night"
+              held={lesson ? HELD_IN_A_LESSON : scoring ? HELD_WHILE_SCORING : NONE}
+              why={
+                lesson ? 'Leave the lesson to set up the night, or to score it' : 'Stop scoring to set up the night, or to take a lesson'
+              }
             />
           </div>
         )}
@@ -770,6 +882,20 @@ export default function Workbench() {
         onGo={change}
       />
       <LearnSheet open={sheet === 'learn'} onClose={() => setSheet(null)} onTake={take} taking={lesson?.id ?? null} />
+      <ScoreSheet
+        open={sheet === 'score'}
+        onClose={() => setSheet(null)}
+        going={
+          going && {
+            scored: Object.keys(going.stretch.said).length,
+            pages: going.stretch.to - going.stretch.from,
+            on: scoring
+          }
+        }
+        onStart={startScoring}
+        onGoOn={goOnScoring}
+        onStop={stopScoring}
+      />
       <SettingsSheet
         open={sheet === 'settings'}
         onClose={() => setSheet(null)}
@@ -793,6 +919,20 @@ function InsideNote({ className }: { className?: string }) {
       rhythm amber, a sharp wave sand, and at the back, clay, the mark a dream leaves. It is not a picture of single cells.
     </StandingNote>
   );
+}
+
+/** A stretch of the night being scored by hand, as the deck is told of it. */
+interface Scoring {
+  stretch: Stretch;
+  /** The page to go to as scoring begins: a new one each time it does. */
+  start: { epoch: number };
+  /** The page the last stage was said of, where there is one to take back. */
+  last: number | null;
+  onSay(epoch: number, stage: Stage): void;
+  onUndo(): void;
+  /** Told of each grade, to keep it. */
+  onGraded(graded: Grade): void;
+  onStop(): void;
 }
 
 interface NightDeckProps {
@@ -831,6 +971,8 @@ interface NightDeckProps {
   onLook(view: View): void;
   /** True while the head is looked into: the cortex is told what it is making at each moment. */
   inside: boolean;
+  /** While the night is scored by hand: the stretch and what has been said of it, and what the bar does. */
+  score: Scoring | null;
   /** In the fitting room: who sits there, what they were last asked, and how to ask and to say good night. */
   fitting: {
     name: string;
@@ -863,6 +1005,7 @@ function NightDeck({
   onOwnNight,
   onLook,
   inside,
+  score,
   fitting
 }: NightDeckProps) {
   const { view } = night;
@@ -1018,7 +1161,7 @@ function NightDeck({
   // Played fast, a page of thirty seconds would flick past: the page then holds minutes, drawn
   // close, and goes back to its own length as soon as the night is paused.
   // A step of a lesson may ask for a page of its own length: ten seconds, to see the shape of a wave.
-  const pageLength = shown?.with?.pageSeconds ?? pageSeconds;
+  const pageLength = score ? 30 : (shown?.with?.pageSeconds ?? pageSeconds);
   const shownSeconds = !playing || speed < 30 ? pageLength : speed < 120 ? 120 : speed < 600 ? 600 : 1800;
   const from = pageStart(Math.min(time, view.duration - 1e-3), shownSeconds);
   const device = deviceById(lens.device);
@@ -1124,6 +1267,91 @@ function NightDeck({
   }, [time, playing, speed, body, sounds]);
   useEffect(() => () => room.current?.dispose(), []);
 
+  // While the night is scored by hand it stands still, a page of thirty seconds at a time, inside the stretch. It goes
+  // to the page asked for as scoring begins. What it was graded on, and how much of a hint has been given, are its own.
+  const stretch = score?.stretch;
+  const start = score?.start;
+  const [graded, setGraded] = useState<Grade | null>(null);
+  const [grading, setGrading] = useState(false);
+  const [hint, setHint] = useState({ epoch: -1, steps: 0 });
+  useEffect(() => {
+    if (!start) return;
+    setCarry(null);
+    setCarried(null);
+    clock.current.pause();
+    clock.current.setSpeed(1);
+    clock.current.seek(start.epoch * 30);
+    setSpeed(1);
+    setPlaying(false);
+    setTime(clock.current.time);
+    setGraded(null);
+    setGrading(false);
+    setHint({ epoch: -1, steps: 0 });
+  }, [start]);
+  const pages = stretch ? stretch.to - stretch.from : 0;
+  const at = stretch ? Math.min(pages - 1, Math.max(0, epoch - stretch.from)) : 0;
+  const said = useMemo(
+    () => (stretch ? Array.from({ length: stretch.to - stretch.from }, (_, page) => stretch.said[stretch.from + page] ?? '') : []),
+    [stretch]
+  );
+  const scoredPages = said.filter(Boolean).length;
+  /** Goes to a page of the stretch, counted from its first. */
+  const toPage = (page: number): void => {
+    if (!stretch) return;
+    settle();
+    clock.current.pause();
+    clock.current.seek((stretch.from + Math.min(pages - 1, Math.max(0, page))) * 30);
+    setPlaying(false);
+    setTime(clock.current.time);
+  };
+  // A stage said of the page goes on to the next.
+  const sayStage = (stage: Stage): void => {
+    score?.onSay(epoch, stage);
+    if (at < pages - 1) toPage(at + 1);
+  };
+  const undo =
+    score && score.last !== null
+      ? (): void => {
+          const back = score.last!;
+          score.onUndo();
+          toPage(back - score.stretch.from);
+        }
+      : undefined;
+  const hinted = hint.epoch === epoch ? hint.steps : 0;
+  const hintMore = score && hinted < 3 ? (): void => setHint({ epoch, steps: hinted + 1 }) : undefined;
+  const gradeNow =
+    score && scoredPages > 0
+      ? (): void => {
+          const result = grade(
+            timeline.stages,
+            timeline.rules,
+            new Map(Object.entries(score.stretch.said).map(([page, stage]) => [Number(page), stage]))
+          );
+          setGraded(result);
+          setGrading(true);
+          score.onGraded(result);
+        }
+      : undefined;
+  // Until the stretch is graded nothing on the page says what the engine scored: not the stage, the rule or the marks.
+  const blind = score !== null && graded === null;
+  const scoreLine = useMemo(() => {
+    if (!stretch) return '';
+    const truth = timeline.stages[epoch] ?? 'W';
+    const rule = ruleWords(timeline.rules[epoch] ?? '');
+    const mine = said[at];
+    if (graded)
+      return !mine
+        ? `Not scored. The engine scored it ${truth}: ${rule}.`
+        : mine === truth
+          ? `You said ${mine}, as the engine did: ${rule}.`
+          : `You said ${mine}. The engine scored it ${truth}: ${rule}.`;
+    if (hinted > 0)
+      return hintFor(timeline.rules[epoch] ?? '')
+        .slice(0, hinted)
+        .join(' ');
+    return 'Which stage is this page? Say it on the bar below.';
+  }, [stretch, timeline, epoch, said, at, graded, hinted]);
+
   // Taking the night in hand ends the guide: it would only pull the playhead back.
   const seek = (to: number): void => {
     if (shown) leaveGuide();
@@ -1190,29 +1418,40 @@ function NightDeck({
   const tool = (name: string): boolean => allTools || tools.includes(name);
   const inPlainWords = (useFirst('line') === 'plain') !== otherWords;
   // What can be done to the night and to its traces, for the palette and the keyboard as for the buttons.
+  // While the night is scored it is not played, nothing is done to it, and nothing says what the engine scored.
+  const still = fitting !== null || score !== null;
   useActions({
-    play: fitting ? undefined : playing ? pause : play,
-    speed: fitting ? undefined : () => faster(SPEEDS[(SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]!),
-    'next-rem': fitting || nextRem === null ? undefined : () => seek(nextRem),
-    sound: fitting ? undefined : () => happen('sound'),
-    wake: fitting ? undefined : () => happen('wake'),
-    'stop-breath': fitting ? undefined : () => happen('stop-breath'),
-    kick: fitting ? undefined : () => happen('kick'),
-    grind: fitting ? undefined : () => happen('grind'),
-    talk: fitting ? undefined : () => happen('talk'),
-    roll: fitting ? undefined : () => happen('roll'),
-    mask: fitting ? undefined : () => happen('mask'),
-    listen: fitting ? undefined : listen,
-    back: fitting ? undefined : () => seek(Math.max(0, from - pageLength)),
-    forward: fitting ? undefined : () => seek(Math.min(view.duration - 1, from + pageLength)),
-    page: () => setPageSeconds(pageSeconds === 30 ? 10 : 30),
-    why: () => setOtherWords(!otherWords),
+    play: still ? undefined : playing ? pause : play,
+    speed: still ? undefined : () => faster(SPEEDS[(SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]!),
+    'next-rem': still || nextRem === null ? undefined : () => seek(nextRem),
+    sound: still ? undefined : () => happen('sound'),
+    wake: still ? undefined : () => happen('wake'),
+    'stop-breath': still ? undefined : () => happen('stop-breath'),
+    kick: still ? undefined : () => happen('kick'),
+    grind: still ? undefined : () => happen('grind'),
+    talk: still ? undefined : () => happen('talk'),
+    roll: still ? undefined : () => happen('roll'),
+    mask: still ? undefined : () => happen('mask'),
+    listen: still ? undefined : listen,
+    back: fitting ? undefined : score ? () => toPage(at - 1) : () => seek(Math.max(0, from - pageLength)),
+    forward: fitting ? undefined : score ? () => toPage(at + 1) : () => seek(Math.min(view.duration - 1, from + pageLength)),
+    page: score ? undefined : () => setPageSeconds(pageSeconds === 30 ? 10 : 30),
+    why: score ? undefined : () => setOtherWords(!otherWords),
     // Where the level shows every tool, there are no more to show.
     tools: tools.length < ALL_TOOLS ? () => setAllTools(!allTools) : undefined,
     larger: gainAt < GAINS.length - 1 ? () => setGain(GAINS[gainAt + 1]!) : undefined,
     smaller: gainAt > 0 ? () => setGain(GAINS[gainAt - 1]!) : undefined,
-    marks: () => setMarked(!marked),
-    polarity: () => setPositiveUp(!positiveUp)
+    marks: blind ? undefined : () => setMarked(!marked),
+    polarity: () => setPositiveUp(!positiveUp),
+    'say-w': score ? () => sayStage('W') : undefined,
+    'say-n1': score ? () => sayStage('N1') : undefined,
+    'say-n2': score ? () => sayStage('N2') : undefined,
+    'say-n3': score ? () => sayStage('N3') : undefined,
+    'say-r': score ? () => sayStage('R') : undefined,
+    hint: hintMore,
+    undo,
+    grade: gradeNow,
+    'stop-scoring': score?.onStop
   });
   // A recording ends when the device's battery does.
   const batteryEnds = device.batteryHours === undefined ? Infinity : device.batteryHours * 3600;
@@ -1272,62 +1511,76 @@ function NightDeck({
         </div>
         {/* What the last request or the last sound did, for a reader that does not see it land beside the rule. */}
         <p className="sr-only" role="status" data-answer="">
-          {fitting?.last ? `${fitting.name} ${CHECKS.find((check) => check.kind === fitting.last!.kind)?.done}.` : lastDone}
+          {fitting?.last ? `${fitting.name} ${CHECKS.find((check) => check.kind === fitting.last!.kind)?.done}.` : score ? '' : lastDone}
         </p>
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-subtle px-3 pb-1.5">
-          <p className="min-w-[240px] flex-1 text-label text-fg-2" data-epoch-rule="" data-said={inPlainWords ? 'plain' : 'rule'}>
-            {inPlainWords ? (
-              plainReason(timeline.rules[epoch] ?? '', timeline.epochSeconds)
-            ) : (
-              <>
-                <span className="font-medium text-fg tabular-nums">Epoch {epoch + 1}</span> · {timeline.rules[epoch]}
-              </>
-            )}{' '}
-            {/* The other way of saying it is a press away: the rule for whoever was told in plain words, and the plain words for whoever was given the rule. */}
-            <button
-              type="button"
-              data-action="why"
-              onClick={() => setOtherWords(!otherWords)}
-              className="inline-flex h-11 items-center rounded-full px-1.5 align-middle font-medium text-fg-soft underline decoration-line-strong underline-offset-4 hover:text-fg sm:h-10"
-            >
-              {inPlainWords ? 'Why this stage?' : 'In plain words'}
-            </button>
-            {fitting?.last && (
-              <span data-last-asked="">
-                {' '}
-                · Asked at {clockText(bedtime, fitting.last.at)}: {fitting.name}{' '}
-                {CHECKS.find((check) => check.kind === fitting.last!.kind)?.done}.
-              </span>
-            )}
-            {shownSeconds !== pageLength && (
-              <span data-page-note=""> · {shownSeconds / 60} minutes to a page while the night plays this fast.</span>
-            )}
-            {time >= batteryEnds && (
-              <span data-battery-note="">
-                {' '}
-                · The battery ran out at {clockText(bedtime, batteryEnds)}. Nothing was recorded after that.
-              </span>
-            )}
-            {last && lastDone && (
-              <span data-last-done={last.kind} {...(last.kind === 'sound' ? { 'data-last-sound': '' } : {})}>
-                {' '}
-                · {lastDone} {/* What it changed is a press away: the night with it, beside the night without. */}
-                {onBeside && (
-                  <button
-                    type="button"
-                    data-action="beside"
-                    onClick={onBeside}
-                    className="inline-flex h-11 items-center rounded-full px-1.5 align-middle font-medium text-fg-soft underline decoration-line-strong underline-offset-4 hover:text-fg sm:h-10"
-                  >
-                    Side by side
-                  </button>
-                )}
-              </span>
-            )}
-          </p>
+          {score ? (
+            // While the night is scored the line says the page, and what is asked of it: a hint, once one is asked for;
+            // once the stretch is graded, what was said of it and what the engine scored.
+            <p className="min-w-[240px] flex-1 py-2.5 text-label text-fg-2" data-score-line="" data-epoch={epoch} aria-live="polite">
+              <span className="font-medium text-fg tabular-nums">Epoch {epoch + 1}</span> · {scoreLine}
+              {time >= batteryEnds && (
+                <span data-battery-note="">
+                  {' '}
+                  · The battery ran out at {clockText(bedtime, batteryEnds)}. Nothing was recorded after that.
+                </span>
+              )}
+            </p>
+          ) : (
+            <p className="min-w-[240px] flex-1 text-label text-fg-2" data-epoch-rule="" data-said={inPlainWords ? 'plain' : 'rule'}>
+              {inPlainWords ? (
+                plainReason(timeline.rules[epoch] ?? '', timeline.epochSeconds)
+              ) : (
+                <>
+                  <span className="font-medium text-fg tabular-nums">Epoch {epoch + 1}</span> · {timeline.rules[epoch]}
+                </>
+              )}{' '}
+              {/* The other way of saying it is a press away: the rule for whoever was told in plain words, and the plain words for whoever was given the rule. */}
+              <button
+                type="button"
+                data-action="why"
+                onClick={() => setOtherWords(!otherWords)}
+                className="inline-flex h-11 items-center rounded-full px-1.5 align-middle font-medium text-fg-soft underline decoration-line-strong underline-offset-4 hover:text-fg sm:h-10"
+              >
+                {inPlainWords ? 'Why this stage?' : 'In plain words'}
+              </button>
+              {fitting?.last && (
+                <span data-last-asked="">
+                  {' '}
+                  · Asked at {clockText(bedtime, fitting.last.at)}: {fitting.name}{' '}
+                  {CHECKS.find((check) => check.kind === fitting.last!.kind)?.done}.
+                </span>
+              )}
+              {shownSeconds !== pageLength && (
+                <span data-page-note=""> · {shownSeconds / 60} minutes to a page while the night plays this fast.</span>
+              )}
+              {time >= batteryEnds && (
+                <span data-battery-note="">
+                  {' '}
+                  · The battery ran out at {clockText(bedtime, batteryEnds)}. Nothing was recorded after that.
+                </span>
+              )}
+              {last && lastDone && (
+                <span data-last-done={last.kind} {...(last.kind === 'sound' ? { 'data-last-sound': '' } : {})}>
+                  {' '}
+                  · {lastDone} {/* What it changed is a press away: the night with it, beside the night without. */}
+                  {onBeside && (
+                    <button
+                      type="button"
+                      data-action="beside"
+                      onClick={onBeside}
+                      className="inline-flex h-11 items-center rounded-full px-1.5 align-middle font-medium text-fg-soft underline decoration-line-strong underline-offset-4 hover:text-fg sm:h-10"
+                    >
+                      Side by side
+                    </button>
+                  )}
+                </span>
+              )}
+            </p>
+          )}
           <div className="flex shrink-0 items-center gap-1.5 text-label" data-deck-tools="">
             <div
-              hidden={!tool('page')}
+              hidden={!tool('page') || score !== null}
               role="radiogroup"
               aria-label="Length of a page"
               data-action="page"
@@ -1389,6 +1642,7 @@ function NightDeck({
             </div>
             <button
               type="button"
+              hidden={blind}
               aria-pressed={marked}
               data-action="marks"
               aria-label="Mark what happened: spindles, K-complexes, arousals, sounds, the breath and the body"
@@ -1438,16 +1692,41 @@ function NightDeck({
             clock={clockAt}
             positiveUp={positiveUp}
             night={night}
-            marks={marked ? marks : []}
+            marks={marked && !blind ? marks : []}
             live={fitting !== null}
             gain={gain}
-            summary={`Traces of the ${channels.length} channels of the device (${device.name}): ${drawn}${beside ? `. Under them for comparison, ${beside.channels.length} channels of a sleep laboratory: ${beside.channels.map((channel) => channel.label).join(', ')}` : ''}. From ${clockText(bedtime, from)} for ${shownSeconds} seconds, ${positiveUp ? 'positive' : 'negative'} up, the scale bar ${roundSize(HEAD_HALF_RANGE / gain)} microvolts. ${stagesInWords ? 'On this page' : `Epoch ${epoch + 1}`}: ${told}`}
+            summary={`Traces of the ${channels.length} channels of the device (${device.name}): ${drawn}${beside ? `. Under them for comparison, ${beside.channels.length} channels of a sleep laboratory: ${beside.channels.map((channel) => channel.label).join(', ')}` : ''}. From ${clockText(bedtime, from)} for ${shownSeconds} seconds, ${positiveUp ? 'positive' : 'negative'} up, the scale bar ${roundSize(HEAD_HALF_RANGE / gain)} microvolts. ${blind ? `Epoch ${epoch + 1}, to be scored.` : `${stagesInWords ? 'On this page' : `Epoch ${epoch + 1}`}: ${told}`}`}
           />
         </div>
       </div>
-      <AskLayer at={askedAt} another={fitting ? undefined : anotherOf} />
+      <AskLayer at={askedAt} another={still ? undefined : anotherOf} />
+      {score && (
+        <GradedSheet
+          open={grading}
+          onClose={() => setGrading(false)}
+          graded={graded}
+          clockOf={(page) => clockAt(page * 30)}
+          onGoTo={(page) => {
+            setGrading(false);
+            toPage(page - score.stretch.from);
+          }}
+        />
+      )}
       {fitting ? (
         <Checks name={fitting.name} onAsk={(kind) => fitting.onAsk(kind, time)} onGoodNight={fitting.onGoodNight} back={fitting.back} />
+      ) : score ? (
+        <ScoreBar
+          said={said}
+          at={at}
+          clock={clockAt(from)}
+          onSay={sayStage}
+          onGo={toPage}
+          onHint={hintMore}
+          hinted={hinted}
+          onUndo={undo}
+          onGrade={gradeNow}
+          onStop={score.onStop}
+        />
       ) : (
         <Transport
           stages={timeline.stages}
