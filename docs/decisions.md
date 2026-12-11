@@ -3810,3 +3810,26 @@ the moment the night is at.
 
 **Also considered.** A schedule at a stage, every REM period, say: a laboratory wakes at a moment it sees,
 by the scorer's stage, and that is the visitor's own Wake and ask.
+
+## A band's light on the closed eyes
+
+11 December 2026
+
+**Decided.** A cue of light from a band that has one shines on the closed eyes for five seconds, coming on
+and going out over a third of a second; a cue given while it is still on keeps it on. The engine holds this
+in the body's record of each moment, as it holds a mask, so the scene draws what the engine says and
+nothing else.
+
+- **In the scene** the frontal band's box has two small windows on its lower edge. While the light is on
+  they glow in the cue colour, and a beam from each lights the eye under it: the lid, the brow over it and
+  the side of the nose, falling off as a lamp a few centimetres away does. It is light, not a glow drawn on
+  the skin. The beams are in the bedroom from the start and out until a cue, so nothing is built in the
+  middle of a night.
+- **A band with no light shows none.** A light given while one band is worn stays in the night if the band
+  is changed, as every event does; the scene shows it only from a band that has the windows.
+- **How long the light shines is this project's own.** It is a setting of a real band, and a few seconds
+  is taken here.
+
+**Also considered.** One beam from the middle of the box: to reach both eyes it had to spread so wide
+that it lit the cheeks, the chin and the neck. A tint on the lids alone: it reads as a glow, which the
+scene does not use for light.
