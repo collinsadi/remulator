@@ -47,7 +47,7 @@ import { plainReason, stageInWords } from '@/explain/plain';
 import { lessonLink, lessonLinked } from '@/learn/address';
 import { AskLayer } from '@/learn/AskLayer';
 import type { Asked, AskedAt } from '@/learn/askable';
-import { lacking, lessonById, type Lesson, type StepSetting } from '@/learn/lessons';
+import { lacking, lessonById, ownNightOf, type Lesson, type StepSetting } from '@/learn/lessons';
 import {
   hasBeenGuided,
   hasVisited,
@@ -134,12 +134,6 @@ const NONE: readonly SheetId[] = [];
 /** The lesson that is the guide of a first night. */
 const GUIDE = 'a-night';
 
-/** A setup on the lesson's own night: the first sleeper's ordinary night, which a test holds to have all that every lesson shows. The band and how it is worn stay the visitor's. */
-function onLessonNight(own: Setup): Setup {
-  const { sleeperId, profile, night, seed, conditions, substances, mask, groups, events } = firstSetup();
-  return { ...own, sleeperId, profile, night, seed, conditions, substances, mask, groups, events };
-}
-
 /**
  * The laboratory's channels that a band is compared with: the front, the centre and the back of
  * the head, and the two eyes and the chin, which the rule that scores an epoch reads as well.
@@ -168,8 +162,8 @@ export default function Workbench() {
   const [opened] = useState(() => openLink(location.hash) ?? (hasVisited() ? openLink(lastNight() ?? '') : null));
   const [own, setSetup] = useState<Setup>(() => opened?.setup ?? firstSetup());
   // A lesson that is being taken. Its steps are found in the night on show or, where that night lacks what the
-  // lesson shows, in a night of the lesson's own. A link to a lesson opens it in that night. The visitor's own
-  // night is kept, and is back when the lesson is left.
+  // lesson shows, in a night of the lesson's own. A link to a lesson opens it in that night, as does a lesson
+  // whose thing no ordinary night holds. The visitor's own night is kept, and is back when the lesson is left.
   const [linked] = useState(() => lessonLinked(location.hash));
   const [lesson, setLesson] = useState<Lesson | null>(linked);
   const [lessonNight, setLessonNight] = useState(linked !== null);
@@ -180,7 +174,7 @@ export default function Workbench() {
     (setting: StepSetting | null): void => setLessonWith((now) => (JSON.stringify(now) === JSON.stringify(setting) ? now : setting)),
     []
   );
-  const setup = useMemo(() => (lessonNight ? onLessonNight(own) : own), [lessonNight, own]);
+  const setup = useMemo(() => (lessonNight ? ownNightOf(lesson, own) : own), [lessonNight, lesson, own]);
   // The stage is asked for whoever sleeps tonight, with their hair as it now is.
   const { type: hairType, style: hairStyle, density: hairDensity, lengthCm: hairLength } = setup.profile.hair;
   useEffect(() => {
@@ -356,11 +350,14 @@ export default function Workbench() {
           setPhase('fitting');
         }
       : undefined;
-  /** Begins a lesson over the night on show. One that is begun from the list has its address in the address bar, to be linked to. */
+  /**
+   * Begins a lesson over the night on show, or in its own night where no ordinary night holds what it shows. One
+   * that is begun from the list has its address in the address bar, to be linked to.
+   */
   const take = (next: Lesson, linkable = true): void => {
     setSheet(null);
     setLesson(next);
-    setLessonNight(false);
+    setLessonNight(next.night !== undefined);
     setLessonWith(null);
     if (linkable) history.replaceState(null, '', lessonLink(next));
   };

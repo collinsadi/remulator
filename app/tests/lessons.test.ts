@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CAST, createNight, deviceById, sizeFor, AS_DESIGNED, type Lens, type NightView } from '@remulator/engine';
 import { askedOf } from '../src/learn/askable.ts';
 import { lessonLink, lessonLinked } from '../src/learn/address.ts';
-import { LESSONS, PARTS, lacking, lessonById } from '../src/learn/lessons.ts';
-import { configOf, firstSetup, lensOf, withSeed, withSleeper } from '../src/session/setup.ts';
+import { LESSONS, PARTS, lacking, lessonById, ownNightOf } from '../src/learn/lessons.ts';
+import { configOf, firstSetup, lensOf, withSeed, withSleeper, type Setup } from '../src/session/setup.ts';
 
 /** The nights the lessons are tried on: the first sleeper's, with eight numbers; and every sleeper's, with the first number. */
 const nights = new Map<string, { view: NightView; lens: Lens }>();
@@ -146,6 +146,19 @@ describe('the lessons', () => {
         }
       }
     }
+  });
+
+  it('are taken, where the night on show will not do, in the first sleeper’s ordinary night, with nothing of the visitor’s but the band', () => {
+    const visitor: Setup = {
+      ...withSeed(withSleeper(firstSetup(), 'kai'), 3),
+      deviceId: 'frontal-2',
+      wakeEvery: 20,
+      signal: true,
+      loop: 'up'
+    };
+    const first = { ...firstSetup(), deviceId: 'frontal-2', fit: visitor.fit };
+    expect(ownNightOf(lessonById('rem-sleep')!, visitor)).toEqual(first);
+    expect(ownNightOf(null, visitor)).toEqual(first);
   });
 
   it('read a night’s answers off that night', () => {

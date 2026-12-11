@@ -11,7 +11,7 @@ import { CATALOGUE, REASONS, sizeFor, type Lens, type NightView, type SleepEvent
 import { EVENT_NOTES, type MadeKind } from '../explain/notes';
 import { plainReason, stageInWords } from '../explain/plain';
 import { guidedMoments, type Moment } from '../explain/tour';
-import { WORN_AS, type WornAs } from '../session/setup';
+import { WORN_AS, firstSetup, type Setup, type WornAs } from '../session/setup';
 import type { View } from '../stage/framing';
 import { resistance } from './askable';
 
@@ -73,6 +73,12 @@ export interface Lesson {
   /** Words to know: things that can be asked about. */
   words: readonly string[];
   check(view: NightView, lens: Lens): Question[];
+  /**
+   * The night of the lesson's own, for one whose thing an ordinary night does not have: the first
+   * sleeper's ordinary night, as this changes it. Without it, the lesson's night is that night as
+   * it is.
+   */
+  night?(setup: Setup): Setup;
 }
 
 export const PARTS = {
@@ -1171,6 +1177,16 @@ const STAGING: Lesson = {
     }
   ]
 };
+
+/**
+ * The night a lesson is taken in where the visitor's own does not serve: the first sleeper's ordinary
+ * night, which a test holds to have all that every lesson shows, as the lesson changes it. The band
+ * and how it is worn stay the visitor's; nothing else of their night comes in.
+ */
+export function ownNightOf(lesson: Lesson | null, visitor: Setup): Setup {
+  const first: Setup = { ...firstSetup(), deviceId: visitor.deviceId, fit: visitor.fit };
+  return lesson?.night ? lesson.night(first) : first;
+}
 
 /** The lessons, in their order. Those on the signals, on breathing, on dreams and on scoring join them as what they are about is built. */
 export const LESSONS: readonly Lesson[] = [
