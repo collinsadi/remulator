@@ -11,10 +11,12 @@ interface SheetProps {
   title: string;
   /** One line under the title: what the sheet is for. */
   about: string;
+  /** Where the focus goes as the sheet closes, where that is not back to what opened it. */
+  finalFocus?: (() => HTMLElement | null) | undefined;
   children: ReactNode;
 }
 
-export function Sheet({ open, onClose, title, about, children }: SheetProps) {
+export function Sheet({ open, onClose, title, about, finalFocus, children }: SheetProps) {
   // Whether the sheet holds more below than it shows: asked whenever it scrolls or changes size.
   const body = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
@@ -43,6 +45,7 @@ export function Sheet({ open, onClose, title, about, children }: SheetProps) {
         className="fixed inset-0 z-40 bg-night/40 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
       />
       <DialogContent
+        finalFocus={finalFocus ?? 'trigger'}
         data-sheet=""
         data-glass-skip=""
         className="fixed inset-x-0 bottom-3 z-50 mx-auto flex max-h-[min(700px,calc(100dvh-24px))] w-[min(620px,calc(100vw-24px))] flex-col overflow-hidden rounded-sheet border border-line bg-frost text-fg shadow-[0_24px_60px_rgb(0_0_0/0.5)] outline-none backdrop-blur-frost transition-[opacity,translate] duration-300 ease-out-soft data-[ending-style]:translate-y-4 data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[starting-style]:translate-y-4 data-[starting-style]:opacity-0"
