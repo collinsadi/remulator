@@ -3026,6 +3026,8 @@ try {
       assert.equal(await bench.getAttribute('data-device'), 'forehead-4');
       sheet = await open();
       await sheet.locator('button[data-lesson="what-a-band-covers"]').click();
+      // Until the sheet has left, the page under it takes no press: a Next pressed sooner would be lost.
+      await sheet.waitFor({ state: 'detached' });
       await learner.locator('[data-guide="device-psg"]').waitFor({ timeout: 15_000 });
       const heard = [];
       for (let steps = 0; steps < 5; steps += 1) {
@@ -3072,6 +3074,7 @@ try {
       assert.equal(await slider.getAttribute('aria-valuemax'), '2400');
       sheet = await open();
       await sheet.locator('button[data-lesson="rem-sleep"]').click();
+      await sheet.waitFor({ state: 'detached' });
       await learner.locator('[data-guide="none"]').waitFor({ timeout: 15_000 });
       assert.match(await guide.textContent(), /Not in this nightThis night holds nothing of what the lesson shows\./);
       await guide.getByRole('button', { name: 'Take it in a night that does' }).click();
