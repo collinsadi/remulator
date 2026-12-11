@@ -3996,3 +3996,48 @@ speak of groups and what they do, as the board does, and name no single cell.
 **How it is held.** Tests: every group has its lesson, in the first sleeper's night with that group alone
 turned down or up; each lesson's night holds all it shows; its first step names the group, where it stands,
 and the teaching model. The end-to-end run lists the part and opens each lesson at its first step.
+
+## Scoring a night by hand
+
+11 December 2026
+
+**Decided.** A night can be scored by hand from the Score sheet in the dock: an hour of it from the page on show
+(or the last hour, where less than an hour is left), one page of 30 seconds at a time, with the five buttons of
+the bar that takes the transport's place. Choosing a stage says it of the page and goes on to the next. The focus
+is put on the bar as scoring begins, and while it is there W, 1, 2, 3 and R say a stage, H gives a hint, Z takes
+back the last stage said and G grades; anywhere else on the page they do so where single keys are turned on.
+
+While a stretch is scored nothing on the page says what the engine scored: the line over the traces gives the
+page's number and asks for its stage, the marks of what happened are hidden, the bar's ribbon shows only what has
+been said, the look inside the head is held, and nothing can be done to the night. The laboratory's rows are on
+show beside any band, since the rules score a page on them. The sheets that set up the night, and the lessons,
+wait until scoring stops.
+
+Grading compares what was said with the stages the engine's own rules gave the same pages: the share that agrees,
+Cohen's kappa in the words it is commonly read in (Landis and Koch, 1977), a table of what was said for what, and
+each page scored otherwise, with the rule that scored it and a press that goes back to it. Once graded, each page
+says what it was given and what the engine scored, and the marks can be shown again.
+
+A hint comes a step at a time: a question to ask of the page, where to look, then part of the reason. Each of the
+engine's rules has its three, and none names a stage: the answer is given by the grade, never by a hint. What has
+been scored of a night is kept in the browser under a name made from the model's version and all that makes the
+night, so that a stretch left half done is there to go on with and is never graded against another night; so are
+the last twenty grades, listed in the Score sheet. Clearing the saved data in Settings clears both.
+
+The traces ask the engine for one page at a time, and pages turned past while an answer is on its way are never
+asked for: a scorer who presses keys quickly is not kept waiting behind pages already left.
+
+**Also considered.** Scoring the device's own channels: a forehead band has no chin and no back of the head, which
+the rules read, and the engine's stages come from the laboratory's view. Giving the answer as the last step of a
+hint: a learner who has the answer a press away stops looking. A group of stage buttons whose arrows choose:
+choosing a stage moves to the next page, so the arrows only move between the five, as they do wherever a choice
+moves the visitor on. Stopping the making of a page in the engine once it is no longer wanted: a page is made in
+one go, with no point at which to stop.
+
+**How it is held.** Unit tests: a scorer who agrees on every page gets a kappa of 1 and misses nothing; one who
+picks at random gets a kappa near 0; one who says the same stage of every page gets 0 however often it is right;
+every page missed carries the rule the engine applied to it; every rule has three hint steps and no step of any
+names a stage; what is kept reads back as it was, and nothing else. End to end, an hour of a night is scored with
+the keyboard alone, with no stage and no mark on the page, half of it before the page is loaded again; it is
+graded, a page missed is gone back to, and the stretch scored again as the engine scored it agrees on every page.
+The accessibility checker reads the Score sheet, a night being scored with a hint, and the grade.
