@@ -295,6 +295,35 @@ async function everyScreen(page, label) {
   await page.locator('[data-guide]').waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Pause' }).click();
 
+  // Score: the sheet, a stretch being scored with a hint given, and the grade. In a window as narrow as a phone the dock has
+  // no room for it: it is a search away.
+  if (await page.getByRole('button', { name: 'Score', exact: true }).isVisible()) sheet = await open('Score');
+  else {
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.locator('[data-palette]').waitFor();
+    await page.locator('[data-palette] [role="option"][data-action="score"]').click();
+    await page.locator('[data-palette]').waitFor({ state: 'detached' });
+    sheet = page.getByRole('dialog', { name: 'Score' });
+    await sheet.waitFor();
+    await page.waitForTimeout(600);
+  }
+  await check(page, at('the Score sheet'));
+  await sheet.locator('[data-score="start"]').click();
+  await page.waitForFunction(() => document.querySelector('[role="dialog"]') === null);
+  await page.locator('[data-score-bar]').waitFor();
+  await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+  await page.locator('[data-score-bar] button[data-action="hint"]').click();
+  await check(page, at('a night being scored, with a hint'));
+  for (const stage of ['N2', 'N2', 'N3']) await page.locator(`[data-score-bar] [data-say="${stage}"]`).click();
+  await page.locator('[data-score-bar] button[data-action="grade"]').click();
+  const graded = page.getByRole('dialog', { name: 'Graded' });
+  await graded.waitFor();
+  await page.waitForTimeout(600);
+  await check(page, at('a stretch graded'));
+  await shut();
+  await page.locator('[data-score-bar] button[data-action="stop-scoring"]').click();
+  await page.locator('[data-transport]').waitFor();
+
   // The head looked into: with its note, and with the note closed and a button in its place. The note is left open.
   await page.getByRole('button', { name: 'See inside the head' }).click();
   await page.locator('[data-inside-note]').waitFor();
