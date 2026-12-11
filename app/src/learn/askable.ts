@@ -291,6 +291,8 @@ const WHY: Readonly<Record<ActionId, string>> = {
     'This night beside another that differs in one thing: before the last thing you did, with or without the mask, with nothing given, or the night after. Each is a whole night made by the same engine.',
   learn:
     'Short lessons, each taken over a night: a lesson goes to the thing, in the night on show or in a night of its own, and says what to look at.',
+  score:
+    'Scoring is how a sleep record is read: each thirty seconds is given a stage by its waves, the eyes and the chin. Here an hour of the night is scored by hand, then graded against the stages the engine’s own rules gave it.',
   'fitting-room':
     'The sleeper sits up, awake, with the band on, and does what a laboratory asks before every study. It is where a band is seen on the head, and where closing the eyes shows at the back of the head.',
   play: 'The night runs like a recording: the sleeper, the traces and the clock move together.',
@@ -312,6 +314,22 @@ const WHY: Readonly<Record<ActionId, string>> = {
     'Plays what the sleeper’s room sounds like: the breath, a snore, the silence when a breath has stopped and the gasp after it, a door you shut. It is made here from what the body is doing, and is heard while the night plays at the speed of a clock. Nothing sounds until this is pressed.',
   back: 'Turns back a page of traces.',
   forward: 'Turns to the next page of traces.',
+  'say-w':
+    'Scores the page on show as wake, W: more than half of it has the waves of 8 to 12 a second at the back of the head, or eyes that blink and look about. The next page follows.',
+  'say-n1':
+    'Scores the page on show as N1, light sleep: those waves have given way to slower, mixed ones of 4 to 7 a second, and the eyes may roll slowly. The next page follows.',
+  'say-n2':
+    'Scores the page on show as N2: a K-complex or a spindle, or the sleep that has gone on from one with nothing to break it. The next page follows.',
+  'say-n3':
+    'Scores the page on show as N3, deep sleep: waves of 2 a second or slower, more than 75 µV from trough to peak at the front, over a fifth of the page. The next page follows.',
+  'say-r':
+    'Scores the page on show as R, REM sleep: low waves of mixed speeds, the chin at its slackest, and quick darts of the eyes. The next page follows.',
+  hint: 'A hint for the page on show, a step at a time: a question to ask of it, then where to look, then what is there to see. It never names the stage.',
+  undo: 'Takes back the last stage said, and goes back to its page.',
+  grade:
+    'Grades the pages scored against the stages the engine’s own rules gave them: the share that agrees, Cohen’s kappa, which says how much of that is more than chance would give, and each page scored otherwise, with the rule that decided it.',
+  'stop-scoring':
+    'Gives the night back as it was, with its stages and its marks. What was scored is kept in this browser, to go on with later.',
   page: 'A sleep record is scored thirty seconds to a page. Ten seconds to a page spreads the waves out, to see the shape of a spindle or a K-complex.',
   larger: 'How tall a microvolt is drawn. The bar beside the first trace says what its height stands for.',
   smaller: 'How tall a microvolt is drawn. The bar beside the first trace says what its height stands for.',

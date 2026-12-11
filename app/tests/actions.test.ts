@@ -6,8 +6,12 @@ describe('the actions of the page', () => {
   it('each have a name of their own, and no two share a key', () => {
     const ids = ACTIONS.map((action) => action.id);
     expect(new Set(ids).size).toBe(ids.length);
-    const keys = ACTIONS.flatMap((action) => ('key' in action ? [action.key] : []));
-    expect(new Set(keys).size).toBe(keys.length);
+    // Two share a key only where one is done while a night is scored and the other never is.
+    for (const scoring of [false, true]) {
+      const keys = ACTIONS.flatMap((action) => ('key' in action && 'scoring' in action === scoring ? [action.key] : []));
+      expect(new Set(keys).size).toBe(keys.length);
+    }
+    expect(ACTIONS.filter((action) => 'key' in action && action.key === 'r').map((action) => action.id)).toEqual(['next-rem', 'say-r']);
     // What the dock opens and what the transport does are all in the list.
     for (const id of ['sleeper', 'band', 'night', 'play', 'speed', 'next-rem', 'sound']) expect(ids).toContain(id);
     // So is moving the camera, which has a key of its own.

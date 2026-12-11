@@ -13,6 +13,11 @@ export interface ActionInfo {
   key?: string;
   /** Where on the page the same thing is done at a press. */
   where: 'dock' | 'transport' | 'deck' | 'top' | 'settings';
+  /**
+   * True for one done only while a night is scored by hand. It may share its key with one that is
+   * never done then: whichever of the two is offered does it.
+   */
+  scoring?: true;
 }
 
 export const ACTIONS = [
@@ -40,6 +45,7 @@ export const ACTIONS = [
     where: 'dock'
   },
   { id: 'learn', title: 'Take a lesson', words: 'learn lessons teach course study explain', where: 'dock' },
+  { id: 'score', title: 'Score the night yourself', words: 'scoring stages epochs grade kappa practise hypnogram', where: 'dock' },
   {
     id: 'fitting-room',
     title: 'Go to the fitting room',
@@ -66,6 +72,15 @@ export const ACTIONS = [
   },
   { id: 'back', title: 'Go back a page', words: 'previous earlier', key: 'ArrowLeft', where: 'transport' },
   { id: 'forward', title: 'Go forward a page', words: 'next later on', key: 'ArrowRight', where: 'transport' },
+  { id: 'say-w', title: 'Score this page W, awake', words: 'stage wake', key: 'w', where: 'transport', scoring: true },
+  { id: 'say-n1', title: 'Score this page N1, light sleep', words: 'stage one', key: '1', where: 'transport', scoring: true },
+  { id: 'say-n2', title: 'Score this page N2, settled sleep', words: 'stage two', key: '2', where: 'transport', scoring: true },
+  { id: 'say-n3', title: 'Score this page N3, deep sleep', words: 'stage three slow wave', key: '3', where: 'transport', scoring: true },
+  { id: 'say-r', title: 'Score this page R, REM sleep', words: 'stage dream', key: 'r', where: 'transport', scoring: true },
+  { id: 'hint', title: 'A hint for this page', words: 'help clue score', key: 'h', where: 'transport', scoring: true },
+  { id: 'undo', title: 'Take back the last stage said', words: 'undo score mistake', key: 'z', where: 'transport', scoring: true },
+  { id: 'grade', title: 'Grade what is scored', words: 'score result kappa agreement', key: 'g', where: 'transport', scoring: true },
+  { id: 'stop-scoring', title: 'Stop scoring', words: 'score leave end', where: 'transport', scoring: true },
   { id: 'page', title: 'Page length: 30 s or 10 s', words: 'zoom thirty ten seconds epoch', key: 'p', where: 'deck' },
   { id: 'larger', title: 'Draw the traces larger', words: 'gain zoom amplitude taller', key: '+', where: 'deck' },
   { id: 'smaller', title: 'Draw the traces smaller', words: 'gain zoom amplitude', key: '-', where: 'deck' },
