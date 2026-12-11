@@ -2816,7 +2816,7 @@ try {
           .evaluateAll((parts) =>
             parts.map((part) => `${part.querySelector('h3').textContent}: ${part.querySelectorAll('button[data-lesson]').length}`)
           ),
-        ['A night: 8', 'A band is a lens: 6', 'Dreams: 3']
+        ['A night: 8', 'The signals: 5', 'A band is a lens: 6', 'Breathing, conditions and substances: 18', 'Dreams: 3']
       );
       assert.equal(await sheet.locator('[data-lesson-done]').count(), 1);
       assert.match(await sheet.locator('button[data-lesson="rem-sleep"]').textContent(), /Taken$/);
@@ -2825,7 +2825,7 @@ try {
         await learner.screenshot({ path: `${shots}/learn-sheet.png` });
       }
       const lessons = await sheet.locator('button[data-lesson]').evaluateAll((buttons) => buttons.map((button) => button.dataset.lesson));
-      assert.equal(lessons.length, 17);
+      assert.equal(lessons.length, 40);
       await learner.keyboard.press('Escape');
       await sheet.waitFor({ state: 'detached' });
 
