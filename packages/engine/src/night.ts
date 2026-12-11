@@ -206,6 +206,7 @@ function viewOf(score: Score, weights: () => EventWeights): NightView {
       return {
         experience: awake ? null : EXPERIENCES[score.dreams.lived[second]!]!,
         lucid: score.dreams.lucid[second] === 1,
+        cued: !awake && score.dreams.cued[second] === 1,
         trace: score.dreams.trace[second]!
       };
     },

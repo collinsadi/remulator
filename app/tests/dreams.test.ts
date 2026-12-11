@@ -7,10 +7,12 @@ import { answerWords, nowWords, ratioOf, readingOf, ruleWords, slowPower } from 
 describe('the Dreams sheet', () => {
   it('says what is lived now, and nothing of a dream while the sleeper is awake', () => {
     expect(nowWords(null)).toBe('Awake: there is no dream now.');
-    expect(nowWords({ experience: null, lucid: false, trace: 0 })).toBe('Awake: there is no dream now.');
-    expect(nowWords({ experience: 'none', lucid: false, trace: 0 })).toBe('Asleep, and not dreaming.');
-    expect(nowWords({ experience: 'recalled', lucid: false, trace: 1 })).toBe('Dreaming: a dream they could tell if woken now.');
-    expect(nowWords({ experience: 'recalled', lucid: true, trace: 1 })).toBe('Dreaming, lucidly: they know it is a dream.');
+    expect(nowWords({ experience: null, lucid: false, cued: false, trace: 0 })).toBe('Awake: there is no dream now.');
+    expect(nowWords({ experience: 'none', lucid: false, cued: false, trace: 0 })).toBe('Asleep, and not dreaming.');
+    expect(nowWords({ experience: 'recalled', lucid: false, cued: false, trace: 1 })).toBe(
+      'Dreaming: a dream they could tell if woken now.'
+    );
+    expect(nowWords({ experience: 'recalled', lucid: true, cued: false, trace: 1 })).toBe('Dreaming, lucidly: they know it is a dream.');
   });
 
   it('reads a dream only where a band has electrodes at the back of the head', () => {

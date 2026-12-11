@@ -306,6 +306,8 @@ export interface DreamState {
   experience: Experience | null;
   /** True while a dream is lucid: the sleeper knows that it is a dream. */
   lucid: boolean;
+  /** True while a dream holds a cue that was taken into it: woken then, the sleeper would tell of it. */
+  cued: boolean;
   /** How far the trace an experience leaves at the back of the head has come, from 0 to 1: it comes and goes over some seconds. */
   trace: number;
 }

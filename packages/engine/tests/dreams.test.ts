@@ -107,7 +107,7 @@ describe('what a sleeper is living through', () => {
 
   it('answers by the moment: nothing to say of one who is awake', () => {
     const night = createNight(config(15));
-    expect(night.dream(0)).toEqual({ experience: null, lucid: false, trace: 0 });
+    expect(night.dream(0)).toEqual({ experience: null, lucid: false, cued: false, trace: 0 });
     const asleep = night.score.drivers.hidden.findIndex((hidden, t) => hidden !== WAKE && night.score.dreams.lived[t] === LIVED.recalled);
     expect(night.dream(asleep).experience).toBe('recalled');
   });
@@ -228,6 +228,10 @@ describe('what a sleeper is living through', () => {
     // A light changes nothing of how the night is slept.
     expect(Array.from(lit.labels.stages)).toEqual(Array.from(plain.labels.stages));
     for (let t = 0; t < lit.drivers.seconds; t += 1) if (lit.dreams.cued[t]) expect(lit.dreams.lived[t]).not.toBe(LIVED.none);
+    // The night says so of each moment a dream holds one.
+    const night = createNight({ ...config(21), events: lights });
+    const held = lit.dreams.cued.indexOf(1);
+    expect([night.dream(held).cued, night.dream(lights[0]!.at - 1).cued]).toEqual([true, false]);
   });
 
   it('has the band’s light shine on the closed eyes for a few seconds after a cue of light, and at no other time', () => {
