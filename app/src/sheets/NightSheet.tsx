@@ -1,6 +1,6 @@
 // The Night sheet: when the sleeper goes to bed and gets up, in what state, with what, and in what
 // room. Presets come first; each is only a set of the same settings that can be changed below it.
-import { ArrowRight, Check, CloudMoon, Columns2, Dice5, Waypoints } from 'lucide-react';
+import { ArrowRight, Check, CloudMoon, Columns2, Dice5, ListChecks, Waypoints } from 'lucide-react';
 import { Icon } from '@/components/Icon';
 import {
   hoursInBed,
@@ -47,6 +47,8 @@ interface NightSheetProps {
   onNeurons(): void;
   /** Opens the sheet of what the sleeper lives through in sleep. */
   onDreams(): void;
+  /** Opens the sheet that scores the night by hand. */
+  onScore(): void;
 }
 
 const POSITIONS = [
@@ -61,7 +63,7 @@ const BUTTON = 'flex h-11 items-center gap-2 rounded-full bg-track px-4 text-sma
 /** The three words for a condition that is there. */
 const SEVERE = SEVERITIES.filter((one) => one.severity > 0);
 
-export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, onBeside, onNeurons, onDreams }: NightSheetProps) {
+export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, onBeside, onNeurons, onDreams, onScore }: NightSheetProps) {
   const { night } = setup;
   const hours = hoursInBed(night);
   // The number that makes the night: among the first rows for an expert, and under "More" for a beginner.
@@ -236,6 +238,15 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, o
           <Row label="Dreams" does="What the sleeper lives through in sleep: wake them and ask, or put a question to a lucid dreamer.">
             <button type="button" data-open-dreams="" onClick={onDreams} className={BUTTON}>
               <Icon as={CloudMoon} />
+              Open
+            </button>
+          </Row>
+          <Row
+            label="Score"
+            does="This night scored by hand, a page of thirty seconds at a time, then graded against the stages the engine gave it."
+          >
+            <button type="button" data-open-score="" onClick={onScore} className={BUTTON}>
+              <Icon as={ListChecks} />
               Open
             </button>
           </Row>

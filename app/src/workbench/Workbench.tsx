@@ -858,6 +858,7 @@ export default function Workbench() {
         onBeside={() => openBeside()}
         onNeurons={() => openSheet('neurons')}
         onDreams={() => openSheet('dreams')}
+        onScore={() => openSheet('score')}
       />
       <NeuronsSheet open={sheet === 'neurons'} onClose={() => setSheet(null)} setup={own} onChange={change} own={shown} />
       <DreamsSheet
