@@ -26,7 +26,7 @@ tool, and it gives no medical advice.
   headbands, each with its own electrodes, contact and hardware. Worn loose or high, a band records less well, and the
   laboratory's channels can be set beside the band's to see what it misses.
 - **Ask what anything is.** A mark over the traces, a channel, a stage, a number: each says what it is, in that night's own
-  numbers. Fourteen short lessons find what they teach in the night on show.
+  numbers. Forty-five short lessons, in six parts, find what they teach in the night on show, or in a night of their own.
 - **Change the night.** Eleven conditions, from sleep apnea to jet lag; coffee, alcohol and five more things taken; the
   room; a mask; a sound dropped in at any moment. Two nights are set side by side on one clock.
 - **Wake the sleeper and ask.** What a sleeper lives through in sleep is drawn at the rates of studies that woke
