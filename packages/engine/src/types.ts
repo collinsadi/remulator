@@ -266,6 +266,8 @@ export interface BodyState {
   skinFlush: number;
   /** True while the sleeper wears a mask that gives air under gentle pressure. */
   mask: boolean;
+  /** How brightly the band's own light shines on the closed eyes, from 0 (out) to 1: for a few seconds after each cue of light. */
+  cueLight: number;
   position: BodyPosition;
   /**
    * Head rotation in degrees, beyond how the head lies in that position: its turn to the sleeper's

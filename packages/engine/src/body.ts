@@ -5,6 +5,7 @@ import { clamp } from './core/maths.ts';
 import { maskSwitches, maskWornAt, type MaskSwitch } from './model/causes.ts';
 import { ACT, ASKED, POSITIONS, WAKE } from './score/drivers.ts';
 import { apnea as ap } from './params/breathing.ts';
+import { cueing } from './params/dreams.ts';
 import { eyes as ey, muscle as mu } from './params/events.ts';
 import { EPOCH, STAGE_NAMES } from './score/labels.ts';
 import type { Score } from './score/score.ts';
@@ -21,6 +22,24 @@ const scratch: [number, number, number] = [0, 0, 0];
 const GASP = { from: 1.45, nods: 5, opens: 0.4, brow: 0.7 };
 // When the mask goes on and comes off is found once for a night: the body is asked for on every frame.
 let masked: { of: Score; switches: MaskSwitch[] } | null = null;
+// So is when the band's light was shone, in order of time.
+let shone: { of: Score; at: number[] } | null = null;
+
+/**
+ * How brightly a band's light shines at a moment, from 0 to 1, given when each cue of light was
+ * given, in order of time: for a few seconds after each, coming on and going out over a moment.
+ * A cue given while the light is still on keeps it on, and it goes out once, after the last.
+ */
+export function lightAt(given: readonly number[], time: number): number {
+  const { seconds, ramp } = cueing.light;
+  let [on, out] = [0, 0];
+  for (const at of given) {
+    if (at > time) break;
+    if (at > out) on = at;
+    out = at + seconds;
+  }
+  return time >= out ? 0 : clamp(Math.min(time - on, out - time) / ramp, 0, 1);
+}
 
 export function bodyAt(score: Score, time: number): BodyState {
   const t = clamp(time, 0, score.seconds - 1e-6);
@@ -85,6 +104,14 @@ export function bodyAt(score: Score, time: number): BodyState {
 
   const awake = run.hidden[second] === WAKE;
   if (masked?.of !== score) masked = { of: score, switches: maskSwitches(score.config.events) };
+  if (shone?.of !== score)
+    shone = {
+      of: score,
+      at: score.config.events
+        .filter((event) => event.kind === 'light')
+        .map((event) => event.at)
+        .sort((a, b) => a - b)
+    };
 
   // The jaw, clenched on request.
   let clench = 0;
@@ -109,6 +136,7 @@ export function bodyAt(score: Score, time: number): BodyState {
     limbMovement: moving,
     skinFlush: 0,
     mask: maskWornAt(masked.switches, t),
+    cueLight: lightAt(shone.at, t),
     position: POSITIONS[run.position[second]!]!,
     // The head comes up a little with the breath that ends a struggle.
     head: [0, gasp > 0 ? -GASP.nods * gasp : 0, 0]

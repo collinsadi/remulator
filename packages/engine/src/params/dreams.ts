@@ -266,6 +266,11 @@ const TLR = unread(
   'Located on 6 December 2026, not read: cues of sound and light in REM sleep, learnt before sleep, made lucid dreams more likely in a morning nap. By how much is this project’s own'
 );
 
+const SHONE = unread(
+  'No source was opened for it. How long a band shines its light for one cue is a setting of the band, and a few seconds is taken here',
+  'A stand-in'
+);
+
 /** What a cue does to a dream: a sound, a light or a vibration, given while the sleeper sleeps. */
 export const cueing = {
   enters: [
@@ -286,7 +291,12 @@ export const cueing = {
     'How many times more likely a dream of REM sleep is to turn lucid for a while after a cue given in REM sleep.',
     TLR
   ),
-  lucidMinutes: p('dream.cue.lucid_minutes', 5, 'min', 'For how long after the cue.', TLR)
+  lucidMinutes: p('dream.cue.lucid_minutes', 5, 'min', 'For how long after the cue.', TLR),
+  /** How the band's own light shines on the closed eyes for one cue of light. */
+  light: {
+    seconds: p('dream.cue.light_seconds', 5, 's', 'How long the band’s light shines on the closed eyes for one cue of light.', SHONE),
+    ramp: p('dream.cue.light_ramp', 0.3, 's', 'How long it takes to come on, and to go out.', SHONE)
+  }
 };
 
 const LOOP = read(

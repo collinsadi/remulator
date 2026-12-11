@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNight } from '../src/night.ts';
-import { experience } from '../src/params/dreams.ts';
+import { cueing, experience } from '../src/params/dreams.ts';
 import { LIVED, N1, N2, N3, R, sharesOf } from '../src/score/dreams.ts';
 import { WAKE } from '../src/score/drivers.ts';
 import type { NightConfig } from '../src/types.ts';
@@ -228,6 +228,37 @@ describe('what a sleeper is living through', () => {
     // A light changes nothing of how the night is slept.
     expect(Array.from(lit.labels.stages)).toEqual(Array.from(plain.labels.stages));
     for (let t = 0; t < lit.drivers.seconds; t += 1) if (lit.dreams.cued[t]) expect(lit.dreams.lived[t]).not.toBe(LIVED.none);
+  });
+
+  it('has the band’s light shine on the closed eyes for a few seconds after a cue of light, and at no other time', () => {
+    const { seconds, ramp } = cueing.light;
+    const plain = createNight(config(21));
+    const at = 4 * 3600 + 0.5;
+    const lit = createNight({
+      ...config(21),
+      events: [
+        { kind: 'light', at },
+        { kind: 'sound', at: at + 60, loudnessDb: 40 }
+      ]
+    });
+    const shining = (t: number): number => lit.body(t).cueLight;
+    expect([shining(at - 1), shining(at), shining(at + 2 * ramp), shining(at + seconds / 2)]).toEqual([0, 0, 1, 1]);
+    expect(shining(at + ramp / 2)).toBeCloseTo(0.5);
+    expect(shining(at + seconds - ramp / 4)).toBeCloseTo(0.25);
+    expect([shining(at + seconds), shining(at + 60.5), shining(at + 61)]).toEqual([0, 0, 0]);
+    // A night with no light has none: a sound is no light.
+    for (let t = 0; t < plain.score.seconds; t += 97) expect(plain.body(t).cueLight).toBe(0);
+    // A second cue while the light is still on keeps it on, and it goes out once, after the second.
+    const twice = createNight({
+      ...config(21),
+      events: [
+        { kind: 'light', at },
+        { kind: 'light', at: at + seconds - ramp / 2 }
+      ]
+    });
+    expect(twice.body(at + seconds - ramp / 4).cueLight).toBe(1);
+    expect(twice.body(at + 2 * seconds).cueLight).toBe(0);
+    expect(twice.body(at + 2 * seconds - ramp).cueLight).toBeCloseTo(0.5);
   });
 
   it('makes a lucid dream more likely for a while after a cue in REM sleep', () => {
