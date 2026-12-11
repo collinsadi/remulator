@@ -7,9 +7,10 @@ export type NightState =
   /**
    * `settled` is false while a newer night is being made and this one is still shown. `made` counts
    * the nights the engine has made for this page, what-ifs among them: a change that only alters
-   * how the night is listened to leaves it as it was.
+   * how the night is listened to leaves it as it was. `config` is the configuration the night on
+   * show was made for: in the moment a newer one is asked for, before it is being made, not that one.
    */
-  | { status: 'ready'; night: OpenNight; client: EngineClient; settled: boolean; made: number }
+  | { status: 'ready'; night: OpenNight; client: EngineClient; settled: boolean; made: number; config: NightConfig }
   /** The engine stopped, or could not make the night. `restart` starts a new engine and asks again. */
   | { status: 'failed'; message: string; restart(): void };
 
@@ -52,7 +53,7 @@ export function useNight(config: NightConfig): NightState {
     making.then(
       (night) => {
         made.current += 1;
-        if (!left) setState({ status: 'ready', night, client: engine, settled: true, made: made.current });
+        if (!left) setState({ status: 'ready', night, client: engine, settled: true, made: made.current, config });
       },
       (error: unknown) => {
         if (left) return;

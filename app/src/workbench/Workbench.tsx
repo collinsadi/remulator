@@ -657,7 +657,7 @@ export default function Workbench() {
             onBeside={lesson ? undefined : () => openBeside('before')}
             autoplay={fitting ? 1 : first ? FIRST_SPEED : undefined}
             // A lesson waits for the night it is to go through: until then the one from before is still on show.
-            lesson={!fitting && state.settled ? lesson : null}
+            lesson={!fitting && state.settled && state.config === config ? lesson : null}
             onLessonEnd={leave}
             onStep={applyStep}
             onOwnNight={lessonNight ? undefined : () => setLessonNight(true)}
