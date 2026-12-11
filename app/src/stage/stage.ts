@@ -237,6 +237,8 @@ export interface Stage {
     hair: 'none' | 'crop' | 'long';
     /** True while a mask that gives air under pressure is on the sleeper, its pump on the bedside table. */
     mask: boolean;
+    /** How brightly the band's own light shone on the closed eyes in the last frame drawn, from 0 to 1: none from a band that has no light, or out of bed. */
+    light: number;
     band: {
       /** The kind of electrode it holds, which says how it is made. */
       kind: string | null;
@@ -769,8 +771,38 @@ export async function createStage({
     schedule();
   }
 
+  // The band's own light, for a cue: how brightly it shone in the last frame drawn, and each of its two beams.
+  let shone = 0;
+  const beams = [0, 1].map(() => [new THREE.Vector3(), new THREE.Vector3()] as const);
+  const none: readonly (readonly [THREE.Vector3, THREE.Vector3])[] = [];
+  const spare = new THREE.Vector3();
+  /** Shines the band's own light on the closed eyes, as brightly as the engine has it: from a band that has one, a beam from each of its windows onto the eye nearer it, in bed. */
+  function shine() {
+    const asked = room === 'bedroom' && bedroom && shown ? shown.light : 0;
+    const [left, right] = [sleeper?.joints.get('left_eye'), sleeper?.joints.get('right_eye')];
+    const [[one, toOne], [other, toOther]] = beams;
+    const from = asked > 0 && left && right && wearer ? wearer.with.worn.lamps(one, other) : false;
+    shone = from ? asked : 0;
+    wearer?.with.worn.shine(shone);
+    if (from) {
+      left!.getWorldPosition(toOne);
+      right!.getWorldPosition(toOther);
+      // Each window lights the eye under it.
+      if (
+        one.distanceToSquared(toOne) + other.distanceToSquared(toOther) >
+        one.distanceToSquared(toOther) + other.distanceToSquared(toOne)
+      ) {
+        spare.copy(toOne);
+        toOne.copy(toOther);
+        toOther.copy(spare);
+      }
+    }
+    bedroom?.setCue(shone, from ? beams : none);
+  }
+
   function draw(quick: boolean) {
     scene.updateMatrixWorld();
+    shine();
     sleeper?.beforeFrame();
     headBox?.beforeFrame();
     pump?.beforeFrame();
@@ -1197,6 +1229,7 @@ export async function createStage({
         inside: seeInside,
         hair: sleeper?.hair ?? 'none',
         mask: masked && room === 'bedroom',
+        light: shone,
         band: laid
           ? {
               kind: band?.kind ?? null,

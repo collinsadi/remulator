@@ -192,6 +192,7 @@ export function rehearsalAt(time: number): BodyState {
     limbMovement: moved,
     // A flush that comes over the face and clears, by itself: not with the apnoea, which shows nothing in the skin.
     skinFlush: 0.6 * rise(t, side[0], side[1] - 0.5),
+    cueLight: 0,
     mask: false,
     position: t < turn[0] + 1 ? 'back' : 'left',
     // The head comes up a little with the deep breath, and lies tilted once the sleeper is on a side.

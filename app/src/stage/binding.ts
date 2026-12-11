@@ -39,6 +39,8 @@ export interface Shown {
   limb: number;
   /** True while a mask that gives air under pressure is worn. */
   mask: boolean;
+  /** How brightly the band's own light shines on the closed eyes, from 0 (out) to 1: from a band that has one, in the cue colour. */
+  light: number;
   /** Where the eyes look, in degrees: to the sleeper's left, and up. */
   gaze: [left: number, up: number];
   /** How the head is turned on the neck, in degrees: to the sleeper's left, up, and tilted toward the left shoulder. */
@@ -56,6 +58,7 @@ export const AWAKE: Shown = {
   flush: 0,
   limb: 0,
   mask: false,
+  light: 0,
   gaze: [0, 0],
   turn: [0, 0, 0]
 };
@@ -85,6 +88,7 @@ export function shownFor(body: BodyState): Shown {
     flush: within(body.skinFlush),
     limb: within(body.limbMovement),
     mask: body.mask,
+    light: within(body.cueLight),
     gaze: [-right, up],
     // The engine has the head's turn to the sleeper's left, its nod downward, and its tilt toward the left shoulder.
     turn: [body.head[0], -body.head[1], body.head[2]]
@@ -100,6 +104,7 @@ export function sameShown(one: Shown, other: Shown): boolean {
     one.flush === other.flush &&
     one.limb === other.limb &&
     one.mask === other.mask &&
+    one.light === other.light &&
     one.gaze[0] === other.gaze[0] &&
     one.gaze[1] === other.gaze[1] &&
     one.turn[0] === other.turn[0] &&

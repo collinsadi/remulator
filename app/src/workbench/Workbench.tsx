@@ -267,8 +267,12 @@ export default function Workbench() {
     // A device that listens to the breath at the nose has a cannula there, and one that reads the blood's oxygen a clip on a finger.
     const breath = device.channels.some(({ kind }) => kind === 'nasal-pressure' || kind === 'airflow');
     const pulse = device.channels.some(({ kind }) => kind === 'oximetry');
+    // A band that can shine a light on the closed eyes, for a cue, has the windows it shines from.
+    const light = device.cues.includes('light');
     wearBand(
-      on ? { kind: device.electrode, fit: worn, scalpRadius: radius, electrodes: landings(device, worn, radius), breath, pulse } : null
+      on
+        ? { kind: device.electrode, fit: worn, scalpRadius: radius, electrodes: landings(device, worn, radius), breath, pulse, light }
+        : null
     );
   }, [phase, deviceId, fit, headCm, ridden]);
   // In the fitting room an expert has the laboratory's rows beside the band's from the first: the back of the head is

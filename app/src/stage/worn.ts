@@ -9,8 +9,9 @@
 // It is of no maker's, and is not meant to look like one.
 import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { float, fwidth, sin, uv } from 'three/tsl';
+import { float, fwidth, sin, uniform, uv, vec3 } from 'three/tsl';
 import { landing, siteDirections } from '@remulator/engine';
+import { CUE } from '../lib/surfaces';
 import type { FitState } from '@remulator/engine';
 import { BAND, MAKES, bandOn, placer } from './band';
 import type { Electrode, Holding, Shape, WornBand } from './band';
@@ -34,6 +35,18 @@ import type { WornOn } from './sleeper';
 const UNDER_BOX = 'Fpz';
 /** The box, in metres: how long it is along the band, how tall, how deep, and how round its edges. */
 const BOX = { long: 0.04, tall: 0.016, deep: 0.0075, round: 0.0036 };
+/**
+ * The two windows the light of a band that has one shines from: on the rounded edge between the
+ * box's face and its lower side, so far either side of its middle, so long and so tall, and how
+ * brightly each glows while the light is on. They face down the face, toward the closed eyes.
+ */
+const WINDOWS = { apart: 0.011, long: 0.0026, tall: 0.001, glows: 6 };
+/** Where on the box the light comes from: the middle of the rounded edge the windows are on, a little out from it. */
+const EDGE = (() => {
+  const [down, out] = [BOX.tall / 2 - BOX.round, BOX.deep / 2 - BOX.round];
+  const side = BOX.round * Math.SQRT1_2;
+  return { y: -down - side, z: out + side };
+})();
 /**
  * The ribs of the knit: how many lie across the whole way round the strip's section, outside and
  * in; how high one stands, in metres; and how many pixels a rib has to be across before it is
@@ -60,8 +73,19 @@ const HELD = { above: 0.035, larger: 0.09 };
 export interface Worn {
   /** What to add to the head's joint. */
   readonly group: THREE.Group;
-  /** Gives the band its shape as it now lies on the head, and what it is made of: by the kind of electrode it holds. */
-  set(band: WornBand, kind: Holding): void;
+  /**
+   * Gives the band its shape as it now lies on the head, and what it is made of: by the kind of
+   * electrode it holds. A band that can shine a light on the closed eyes has the two windows it
+   * shines from.
+   */
+  set(band: WornBand, kind: Holding, light?: boolean): void;
+  /** Has the band's own light shine, from 0 (out) to 1: its windows glow in the cue colour. A band with no light has none to shine. */
+  shine(level: number): void;
+  /**
+   * Puts where the band's own light comes from in `one` and `other`, in the scene's measure, one
+   * point for each of its two windows, and says true: false, for a band that has no light.
+   */
+  lamps(one: THREE.Vector3, other: THREE.Vector3): boolean;
   /** How far the band has settled onto the head: from 0, held over it, to 1, on it. */
   settle(share: number): void;
   /** Says how each electrode touches the head, by the place it listens at: the mark over it takes that shape. */
@@ -135,8 +159,19 @@ export function buildWorn(centre: readonly [number, number, number], relief = tr
   const marks = buildMarks();
   const thread = marks.thread;
   const hard = new THREE.MeshPhysicalNodeMaterial({ color: 0x1b1b1e, roughness: 0.5, metalness: 0, side: THREE.DoubleSide });
+  // The windows a band's light shines from: dark glass, lit in the cue colour while a cue of light is given.
+  const shining = uniform(0);
+  const cue = new THREE.Color(CUE);
+  const glass = new THREE.MeshPhysicalNodeMaterial({
+    color: 0x1d1717,
+    roughness: 0.2,
+    metalness: 0,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.15
+  });
+  glass.emissiveNode = vec3(cue.r, cue.g, cue.b).mul(shining).mul(WINDOWS.glows);
   const cloths = [knit, tabKnit, padded];
-  const materials = [knit, tabKnit, padded, felt, gel, shell, hard];
+  const materials = [knit, tabKnit, padded, felt, gel, shell, hard, glass];
   // Each can be seen through while the band comes onto the head, and not once it is on it.
   for (const material of [...materials, thread]) material.transparent = true;
 
@@ -150,7 +185,7 @@ export function buildWorn(centre: readonly [number, number, number], relief = tr
   // How plainly each part is drawn: all of it as it comes onto the head, and its cloth and box fainter while it is looked through.
   let [settled, faded] = [1, 0];
   const show = (): void => {
-    for (const material of [knit, tabKnit, padded, felt, gel, shell, hard]) material.opacity = settled * (1 - FAINT * faded);
+    for (const material of [knit, tabKnit, padded, felt, gel, shell, hard, glass]) material.opacity = settled * (1 - FAINT * faded);
     thread.opacity = settled;
   };
   lying.add(strip, box);
@@ -159,10 +194,24 @@ export function buildWorn(centre: readonly [number, number, number], relief = tr
     part.receiveShadow = true;
     part.frustumCulled = false;
   }
+  // The windows lie on the box's rounded lower edge, turned down the face: an ellipse, flat enough to lie on the curve.
+  const windows = new THREE.Group();
+  const pane = new THREE.CircleGeometry(WINDOWS.long / 2, 24).scale(1, WINDOWS.tall / WINDOWS.long, 1);
+  for (const side of [-1, 1]) {
+    const window = new THREE.Mesh(pane, glass);
+    window.rotation.x = Math.PI / 4;
+    window.position.set(side * WINDOWS.apart, EDGE.y - 0.00003, EDGE.z + 0.00003);
+    window.frustumCulled = false;
+    windows.add(window);
+  }
+  windows.visible = false;
+  box.add(windows);
+  const from = new THREE.Vector3();
 
   return {
     group,
-    set(band, kind) {
+    set(band, kind, light = false) {
+      windows.visible = light;
       const { cloth, colour } = MADE_OF[kind];
       // A cloth is of its band's colour, and its fuzz of that colour twice as bright.
       for (const material of cloths) {
@@ -216,6 +265,16 @@ export function buildWorn(centre: readonly [number, number, number], relief = tr
     touch(next) {
       marks.touch(next);
     },
+    shine(level) {
+      shining.value = windows.visible ? Math.min(1, Math.max(0, level)) : 0;
+    },
+    lamps(one, other) {
+      if (!windows.visible || !group.visible) return false;
+      // A little out from each window: the light leaves the box, and lights nothing of it.
+      one.copy(box.localToWorld(from.set(-WINDOWS.apart, EDGE.y - 0.001, EDGE.z + 0.001)));
+      other.copy(box.localToWorld(from.set(WINDOWS.apart, EDGE.y - 0.001, EDGE.z + 0.001)));
+      return true;
+    },
     fade(share) {
       faded = Math.min(1, Math.max(0, share));
       show();
@@ -232,6 +291,7 @@ export function buildWorn(centre: readonly [number, number, number], relief = tr
     dispose() {
       strip.geometry.dispose();
       box.geometry.dispose();
+      pane.dispose();
       for (const made of [holder, stub]) made.dispose();
       marks.dispose();
       for (const made of [...tabs, ...extras]) made.geometry.dispose();
@@ -251,6 +311,8 @@ export interface AskedBand {
   breath?: boolean;
   /** True for a laboratory's kit that reads the blood's oxygen at a finger: it has a clip there. That is not the head's, and is put on by whoever has the whole sleeper. */
   pulse?: boolean;
+  /** True for a band that can shine a light on the closed eyes, for a cue: its box has two windows the light comes from. */
+  light?: boolean;
   fit: FitState;
   /** In metres: what the engine takes the head for. */
   scalpRadius: number;
@@ -327,6 +389,8 @@ export function wearerOf(head: WornOn, relief = true): Wearer | null {
   const worn: Worn = {
     group: band.group,
     set: band.set,
+    shine: band.shine,
+    lamps: band.lamps,
     settle(share) {
       settled = share;
       band.settle(share);
@@ -353,7 +417,7 @@ export function wearerOf(head: WornOn, relief = true): Wearer | null {
   return {
     worn,
     middle,
-    put({ kind, fit, scalpRadius, electrodes, breath }) {
+    put({ kind, fit, scalpRadius, electrodes, breath, light }) {
       if (kind === 'gel-cup') {
         if (!kit) {
           kit = buildKit(relief);
@@ -382,7 +446,7 @@ export function wearerOf(head: WornOn, relief = true): Wearer | null {
         hair: head.hair,
         make: MAKES[kind]
       });
-      band.set(lies, kind);
+      band.set(lies, kind, light);
       // The hair under the strip is pressed down, to a little under where the strip lies.
       head.press({ centre: middle, ...lies.under, half: lies.under.half + 0.002, keeps: lies.under.keeps * UNDER });
       [strip, boxed] = [lies.under, lies.box.at];

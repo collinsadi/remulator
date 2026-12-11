@@ -30,6 +30,7 @@ import {
   uv,
   vec3
 } from 'three/tsl';
+import { CUE } from '../lib/surfaces';
 import { clothOf } from './cloth';
 import type { Colour, Daylight } from './daylight';
 import { softEdged } from './shade';
@@ -83,6 +84,13 @@ const THICK = 0.06;
 const MOONLIT_SKY = 0.2;
 /** How long the lens stays open for the lamp. */
 const LAMP_EXPOSURE = 1;
+/**
+ * A band's own light, for a cue: a beam from each of its two windows toward the eye under it. How
+ * strong each is while on, how far it reaches, how far from where it is aimed it spreads, in
+ * radians, and how much of that spread it fades over. A small lamp a few centimetres from a closed
+ * eye: it lights the lid, the brow over it and the side of the nose, and little beyond.
+ */
+const CUE_LIGHT = { strength: 0.015, reach: 0.15, spread: 0.5, soft: 0.7 };
 
 const linear = ([red, green, blue]: Colour): THREE.Color => new THREE.Color().setRGB(red, green, blue, THREE.LinearSRGBColorSpace);
 
@@ -109,6 +117,12 @@ export interface Bedroom {
   stand(thing: THREE.Object3D | null): void;
   /** Lights the room: as the sky is, and with the bedside lamp so far on, from 0 to 1. */
   setLight(daylight: Daylight, lamp: number): void;
+  /**
+   * Shines a band's own light, in the cue colour, as brightly as `level` says, from 0 (out) to 1: a
+   * beam from each of two points toward another, all in the scene's measure. It is always in the
+   * room and out until a cue is given: nothing has to be made anew in the middle of a night.
+   */
+  setCue(level: number, beams: readonly (readonly [from: THREE.Vector3, toward: THREE.Vector3])[]): void;
   dispose(): void;
 }
 
@@ -446,7 +460,15 @@ export function buildBedroom(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine
   near.position.set(-1.6, 0.9, 0.9);
   near.target.position.set(0, 0.15, 0);
   const back = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
+  // A band's own light: out until a cue of light is given, and then where the band is.
+  const cues = [0, 1].map(() => {
+    const cue = new THREE.SpotLight(new THREE.Color(CUE), 0, CUE_LIGHT.reach, CUE_LIGHT.spread, CUE_LIGHT.soft, 2);
+    cue.castShadow = false;
+    return cue;
+  });
+  const aimed = new THREE.Vector3();
   group.add(beam, beam.target, glow, glow.target, toBed, toBed.target, about, bounce, bounce.target, near, near.target, back);
+  for (const cue of cues) group.add(cue, cue.target);
   /**
    * The light that is given back, as shares of what the sky, the beam and the lamp each send in.
    * A beam sends in less the more it comes along the window's wall, and none from behind it.
@@ -556,6 +578,15 @@ export function buildBedroom(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine
       back.groundColor.copy(back.color).multiplyScalar(0.45);
       exposure = daylight.exposure + (LAMP_EXPOSURE - daylight.exposure) * lamp;
     },
+    setCue(level, beams) {
+      cues.forEach((cue, i) => {
+        const [from, toward] = beams[i] ?? [];
+        cue.intensity = from && toward ? CUE_LIGHT.strength * Math.min(1, Math.max(0, level)) : 0;
+        if (cue.intensity === 0 || !from || !toward) return;
+        cue.position.copy(group.worldToLocal(aimed.copy(from)));
+        cue.target.position.copy(group.worldToLocal(aimed.copy(toward)));
+      });
+    },
     dispose() {
       for (const thing of disposable) thing.dispose();
       beam.dispose();
@@ -565,6 +596,7 @@ export function buildBedroom(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine
       bounce.dispose();
       near.dispose();
       back.dispose();
+      for (const cue of cues) cue.dispose();
     }
   };
 }

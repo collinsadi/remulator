@@ -22,3 +22,9 @@ export const ACCENT = '#db8058';
  * white knob stands clear of it. A test keeps it the same as the stylesheet's.
  */
 export const SET_FILL = '#8e8e93';
+
+/**
+ * The cue colour, for the scene, which cannot read a token: a band's own light on the closed eyes
+ * is of it, as every mark of a cue is. A test keeps it the same as the stylesheet's.
+ */
+export const CUE = '#ff5a45';

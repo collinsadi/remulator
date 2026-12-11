@@ -19,6 +19,7 @@ const awake: BodyState = {
   facialTwitch: 0,
   limbMovement: 0,
   skinFlush: 0,
+  cueLight: 0,
   mask: false,
   position: 'upright',
   head: [0, 0, 0]
@@ -85,6 +86,11 @@ describe('what a sleeper is told for what the body is doing', () => {
       0, 0.4, 1
     ]);
     expect(sameShown(shownFor(awake), shownFor({ ...awake, skinFlush: 0.1 }))).toBe(false);
+    // The band's light shines as brightly as the engine has it shining, and a moment it changes is drawn again.
+    expect([shownFor(awake).light, shownFor({ ...awake, cueLight: 0.5 }).light, shownFor({ ...awake, cueLight: 1 }).light]).toEqual([
+      0, 0.5, 1
+    ]);
+    expect(sameShown(shownFor(awake), shownFor({ ...awake, cueLight: 0.2 }))).toBe(false);
     // A limb moves as far as the engine has it moving.
     expect([shownFor(awake).limb, shownFor({ ...awake, limbMovement: 1 }).limb]).toEqual([0, 1]);
     expect(sameShown(shownFor(awake), shownFor({ ...awake, limbMovement: 0.5 }))).toBe(false);
