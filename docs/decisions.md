@@ -3912,3 +3912,54 @@ a caption holds no number, and the numbers under it are this night's.
 eight of the first sleeper's test nights and on every sleeper's, with three to eight steps in the order they
 come, captions without a number, and two questions answered from the night. The end-to-end run lists the part
 and opens each lesson at its first step.
+
+## Eighteen lessons on breathing, conditions and things taken
+
+11 December 2026
+
+**Decided.** The lessons have a part between the lens and dreams, Breathing, conditions and substances:
+breathing, on a night of moderate obstructive sleep apnea, with the laboratory; one lesson for each of the
+other ten conditions; one for each of the seven things that can be taken. Each is taken in a night of its own:
+the first sleeper's ordinary night with that condition or that thing, and nothing else, so that what it
+shows is there. Both kinds of sleep apnea are set to moderate, which shows their sign plainly; every other
+condition to severe (leg movements set to moderate came to 13 an hour in this night, under the 15 that is
+taken as significant).
+
+- **Its first step is lights out,** with what the night was given in the Night sheet's own words, how severe
+  or how much and when, and, wherever a condition is named, the line that this is no diagnosis.
+- **Each lands on the sign its condition or substance is known by,** as the conditions suite measures it:
+  belts that lie still in a central apnoea and the next one a minute or two on; sleep that takes long to come
+  and does not hold; REM sleep within a quarter of an hour of sleep and a night broken all through; a chin
+  that keeps its tone in REM sleep (twice its slack level for three seconds, the suite's own test), a limb
+  that jerks and words; leg movements in series, one with an arousal; grinding with its arousal, and the same
+  moment through the forehead band; the body roused out of deep sleep while the head goes on in slow waves,
+  with the heart; an awakening out of REM sleep with the heart racing; REM sleep early, and the waking of the
+  last two hours; after a journey east, waking in the body's evening and little REM sleep, which the body
+  clock gives most of in its early morning; sleep slow and light after coffee; fast and deep after drinks,
+  and restless once the body has cleared them, at the hour the engine's own rate of clearing gives; spindles
+  and sleep that holds on a sleeping pill; darting eyes in settled sleep, legs in series and late REM on an
+  antidepressant; melatonin's few minutes, and the waking it does not prevent; REM sleep back early after a
+  habit is stopped.
+- **Cannabis is the lesson on what one night cannot show.** What it does to sleep, in the sources as in the
+  engine (sleep a little sooner, REM periods a little shorter), is smaller than one night differs from the
+  next: in the first sleeper's night it came with more REM sleep than without. The lesson says so, gives this
+  night's numbers, and asks the visitor to count, in Side by side over other nights, how often there is less.
+- **The sleeping pill and melatonin are taken by a sleeper with moderate insomnia,** as the sources measure
+  what they do.
+- **What a single night cannot show, it does not say it shows.** A caption says what a condition or a
+  substance does; the numbers under it are this night's; the comparison with the same night given nothing is
+  the thing to try, in Side by side.
+
+**Also considered.** Lessons over the visitor's own night where it has the condition: a lesson would wait on
+what the visitor set, and most nights have none. A comparison inside the lesson, with the same night given
+nothing: the lesson would need a second night made beside it, and Side by side already does that. Another
+night number for a lesson whose sign the first night shows weakly: every lesson keeps the same night, the
+first sleeper's, and says what its night does not show. Jet lag landing on the first half of the night
+against the second: in this night the two came out within a minute of each other, though the suite finds the
+first half the more broken over a hundred nights.
+
+**How it is held.** Tests: every condition and every thing that can be taken has its lesson, in the first
+sleeper's night with that and nothing else (insomnia under what is taken for it); each lesson's night holds
+all it shows; its first step is lights out, and says it is no diagnosis wherever a condition is named. The
+end-to-end run lists the part with its eighteen lessons and opens each at its first step, with nothing
+lacking.
