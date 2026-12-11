@@ -7,11 +7,22 @@
 // A lesson is short: three to six steps, one thing to try, the words to know, and two questions
 // whose answers are read off the night.
 
-import { CATALOGUE, REASONS, sizeFor, type Lens, type NightView, type SleepEvent, type Stage } from '@remulator/engine';
+import {
+  CATALOGUE,
+  HEARD,
+  REASONS,
+  sizeFor,
+  type Experience,
+  type Lens,
+  type NightView,
+  type SleepEvent,
+  type Stage,
+  type UserEvent
+} from '@remulator/engine';
 import { EVENT_NOTES, type MadeKind } from '../explain/notes';
 import { plainReason, stageInWords } from '../explain/plain';
 import { guidedMoments, type Moment } from '../explain/tour';
-import { WORN_AS, firstSetup, type Setup, type WornAs } from '../session/setup';
+import { WORN_AS, firstSetup, hoursInBed, type Setup, type WornAs } from '../session/setup';
 import type { View } from '../stage/framing';
 import { resistance } from './askable';
 
@@ -83,7 +94,8 @@ export interface Lesson {
 
 export const PARTS = {
   night: 'A night',
-  lens: 'A band is a lens'
+  lens: 'A band is a lens',
+  dreams: 'Dreams'
 } as const;
 export type PartId = keyof typeof PARTS;
 
@@ -1178,6 +1190,381 @@ const STAGING: Lesson = {
   ]
 };
 
+// ---------------------------------------------------------------- dreams
+
+/** Seconds between the moments a night is searched at for what is lived: the engine draws it in slots of ten, from the start of the night. */
+const SLOT = 10;
+/** The kinds of eye movement the lessons on dreams look for, as the engine numbers them: a dart of REM sleep, and a turn made on purpose. */
+const EYES = { dart: 0, glance: 3 } as const;
+
+/** What a night is searched by for its dreams: what is lived at a moment, for how long, and where a dream turns lucid. */
+function dreamSearching(view: NightView) {
+  const { stageAt, end } = searching(view);
+  const lived = (second: number): Experience | null => view.dream(second).experience;
+  /** The first moment, from one on, by which a stage and what is lived in it have held for so many seconds: -1 in a night with none. */
+  const find = (stage: Stage, what: Experience, seconds: number, from = 0): number => {
+    for (let second = from + seconds; second < end - EPOCH; second += SLOT) {
+      let held = true;
+      for (let at = second - seconds; held && at <= second; at += SLOT) held = stageAt(at) === stage && lived(at) === what;
+      if (held) return second;
+    }
+    return -1;
+  };
+  /** How long what is lived at a moment has been lived, back to where it began, up to half an hour. */
+  const since = (second: number): number => {
+    const what = lived(second);
+    let at = second;
+    while (at > 0 && second - at < 1800 && lived(at - 1) === what) at -= 1;
+    return second - at;
+  };
+  /** The first second, from one on, at which a dream is lucid: -1 in a night with none. A dream turns lucid at the start of a slot. */
+  const lucidFrom = (from = 0): number => {
+    for (let second = Math.ceil(from / SLOT) * SLOT; second < end; second += SLOT) {
+      if (!view.dream(second).lucid) continue;
+      while (second > from && view.dream(second - 1).lucid) second -= 1;
+      return second;
+    }
+    return -1;
+  };
+  /** The start of the page of thirty seconds a moment is on. */
+  const page = (second: number): number => Math.floor(second / EPOCH) * EPOCH;
+  return { find, since, lucidFrom, page };
+}
+
+/** Of all the moments of a stage in a night, the share that hold a dream the sleeper could tell. */
+function toldShare(view: NightView, stage: Stage): number {
+  let [told, all] = [0, 0];
+  view.timeline().stages.forEach((one, index) => {
+    if (one !== stage) return;
+    for (let second = index * EPOCH; second < (index + 1) * EPOCH; second += SLOT) {
+      all += 1;
+      if (view.dream(second).experience === 'recalled') told += 1;
+    }
+  });
+  return share(told, all);
+}
+
+/** A length of time from its start, in words: under a minute is said as such. */
+const into = (seconds: number): string => (seconds < 60 ? 'less than a minute' : minutes(seconds));
+
+const DREAMS_WHERE: Lesson = {
+  id: 'where-dreams-are',
+  number: 23,
+  part: 'dreams',
+  title: 'Where dreams are',
+  can: ['Say in which stages of sleep a sleeper dreams.', 'Say what the traces can and cannot tell of a dream.'],
+  steps: (view) => {
+    const { stageAt } = searching(view);
+    const { find, since, page } = dreamSearching(view);
+    const steps: LessonStep[] = [];
+    const rem = find('R', 'recalled', 60);
+    if (rem >= 0) {
+      steps.push({
+        id: 'rem-dream',
+        time: page(rem),
+        title: 'A dream in REM sleep',
+        text: 'Woken now, the sleeper would tell a dream: most of REM sleep holds one, often long and like a story. Nothing on the page says so outright. A dream leaves a little less slow activity at the back of the head, too little to see on one page: the Dreams sheet reads it over many.',
+        detail: `In truth: a dream they could tell, ${into(since(page(rem)))} into it.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['control:dreams', 'What is a dream, here?']
+      });
+      steps.push({
+        id: 'band',
+        time: page(rem),
+        title: 'Through a band',
+        text: 'The same dream, through a band on the forehead. It has no electrode at the back of the head, where a dream leaves its mark: it cannot tell this page from one with no dream in it.',
+        view: 'face',
+        with: { device: BAND },
+        asks: [`device:${BAND}`, 'What does this band cover?']
+      });
+    }
+    const settled = find('N2', 'recalled', 60);
+    if (settled >= 0)
+      steps.push({
+        id: 'nrem-dream',
+        time: page(settled),
+        title: 'A dream in settled sleep',
+        text: 'Dreams are not only in REM sleep. Woken from settled sleep, as here, a sleeper tells one a little over half the time: often shorter, and less like a story.',
+        detail: `In truth: a dream they could tell, ${into(since(page(settled)))} into it.`,
+        view: 'bed',
+        with: { compare: true },
+        asks: ['stage:N2', 'What is settled sleep?']
+      });
+    // Nothing at all is said most often from deep sleep; a night with little of it has nothing in settled sleep too.
+    const blank = [find('N3', 'none', 60), find('N2', 'none', 60)].find((second) => second >= 0);
+    if (blank !== undefined) {
+      const deep = stageAt(blank) === 'N3';
+      steps.push({
+        id: 'no-dream',
+        time: page(blank),
+        title: 'Nothing at all',
+        text: 'Woken here, the sleeper would say there was nothing: no dream at all. That is said most often from deep sleep, and even there only about two times in five.',
+        detail: `In truth: nothing, for ${into(since(page(blank)))}.`,
+        view: 'shoulder',
+        with: { compare: true },
+        asks: deep ? ['stage:N3', 'What is deep sleep?'] : ['stage:N2', 'What is settled sleep?']
+      });
+    }
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['rem-dream', 'nrem-dream', 'no-dream'],
+  try: 'Open Dreams from the dock and press Wake and ask in REM sleep, then again in deep sleep. Whether they tell a dream is the engine’s; the words of it are invented, and say so.',
+  words: ['control:dreams', 'stage:R', 'stage:N3', `device:${BAND}`],
+  check: (view) => [
+    {
+      text: 'Woken from REM sleep, how often does a sleeper tell a dream?',
+      choices: ['About one time in five', 'About half the time', 'About four times in five'],
+      right: 2,
+      because: `About four times in five, over the twenty studies the engine is drawn from. In this night, ${toldShare(view, 'R')} % of REM sleep held a dream the sleeper could have told.`
+    },
+    {
+      text: 'Can a band on the forehead tell whether the sleeper is dreaming?',
+      choices: ['Yes, from its slow waves', 'No: it has no electrode at the back of the head'],
+      right: 1,
+      because:
+        'No. A dream leaves a little less slow activity at the back of the head, and a band on the forehead has no electrode there. Even where there is one, it is a matter of odds over many pages, never of one.'
+    }
+  ]
+};
+
+/**
+ * How ready to know a dream for what it is the sleeper of the lesson on a lucid signal is: about as
+ * ready as the people of the study that first put questions to lucid dreamers, who were chosen for
+ * it and had a lucid dream in about one night of REM sleep in four. The lesson's night holds one.
+ */
+const LUCID_READY = 0.3;
+/** Seconds that hold the whole of a signal from its first turn: five turns, each under half a second from the last. */
+const SIGNAL_SPAN = 5;
+
+const SIGNAL: Lesson = {
+  id: 'lucid-signal',
+  number: 24,
+  part: 'dreams',
+  title: 'A lucid signal',
+  can: ['Say how a lucid dreamer tells the laboratory that they know they are dreaming.', 'Find the signal in the eye channels.'],
+  steps: (view) => {
+    const { events, stageAt } = searching(view);
+    const { lucidFrom } = dreamSearching(view);
+    const onset = lucidFrom();
+    if (onset < 0) return [];
+    const steps: LessonStep[] = [
+      {
+        id: 'lucid',
+        time: onset,
+        title: 'A dream turns lucid',
+        text: 'Before sleep, this sleeper was asked to signal with the eyes when they know they are dreaming, as the people of studies of lucid dreams are. Here, in REM sleep, they come to know it. Nothing in the traces marks the moment: only what they do next.',
+        detail: `${minutes(onset)} after lights out.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['stage:R', 'What is REM sleep?']
+      }
+    ];
+    // Turns of the eyes made on purpose, in a dream that is lucid, are the signal.
+    const signal = events('eye-movement', onset).find((event) => event.values.kind === EYES.glance && view.dream(event.start).lucid);
+    if (signal) {
+      const turns = events('eye-movement', signal.start, signal.start + SIGNAL_SPAN).filter((event) => event.values.kind === EYES.glance);
+      const last = turns.at(-1)!;
+      const widest = Math.max(...turns.map((turn) => Math.abs(turn.values.dx ?? 0)));
+      steps.push({
+        id: 'signal',
+        time: before(signal.start, 10),
+        title: 'The signal',
+        text: 'Left, right, left, right, and back, as was agreed: the eyes swing on purpose, as far as they go, wider than the darting of REM sleep and in a set order. The two channels by the eyes swing opposite ways at each, and the eyes move under the lids.',
+        detail: `${turns.length} turns of the eyes, the widest ${Math.round(widest)}°, in ${(last.start + last.duration - signal.start).toFixed(1)} s.`,
+        view: 'face',
+        with: { compare: true, pageSeconds: 10 },
+        asks: ['event:eye-movement', 'Why do the eyes show in the traces?']
+      });
+      steps.push({
+        id: 'band',
+        time: before(signal.start, 10),
+        title: 'Through a band',
+        text: 'The same signal, through the band on the forehead. Two of its electrodes sit above the eyes, one to each side, and the signal is plain in them: this is how a band at home can be told of a lucid dream.',
+        view: 'face',
+        with: { device: BAND, pageSeconds: 10 },
+        asks: [`device:${BAND}`, 'What does this band cover?']
+      });
+    }
+    // The darting of REM sleep that goes on after it, which a signal is told from.
+    const dart = signal
+      ? events('eye-movement', signal.start + SIGNAL_SPAN, signal.start + 20 * 60).find(
+          (event) => event.values.kind === EYES.dart && stageAt(event.start) === 'R'
+        )
+      : undefined;
+    if (dart)
+      steps.push({
+        id: 'dart',
+        time: before(dart.start, 10),
+        title: 'Not a signal',
+        text: 'The eyes dart on under the lids, as in all REM sleep: quick, small and in no order. A signal is told from them by its size and its order.',
+        detail: says(dart),
+        view: 'face',
+        with: { compare: true, pageSeconds: 10 },
+        asks: ['event:eye-movement', 'Why do the eyes show in the traces?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['lucid', 'signal'],
+  try: 'Open Dreams and, under Lucid dreams and cues, ask a sleeper to signal and put a question while a dream is lucid: an answer is given with the eyes, left and back as many times.',
+  words: ['control:dreams', 'stage:R', 'event:eye-movement', `device:${BAND}`],
+  check: (view) => {
+    const onset = dreamSearching(view).lucidFrom();
+    return [
+      {
+        text: 'How does a lucid dreamer tell the laboratory that they know they are dreaming?',
+        choices: ['They move the eyes left and right, as agreed', 'They wake and say so', 'They clench the jaw'],
+        right: 0,
+        because: `With the eyes. In REM sleep the body is held still and the eyes are not, so an agreed swing left and right is a message.${onset >= 0 ? ` In this night the dream turned lucid ${minutes(onset)} after lights out.` : ''}`
+      },
+      {
+        text: 'Why can a band on the forehead read the signal?',
+        choices: ['Its electrodes are near the eyes', 'It reads the back of the head'],
+        right: 0,
+        because:
+          'Its electrodes are near the eyes. Each eye is charged, front against back, and as it turns the charge swings across the forehead: the same reason every recording on the forehead shows the eyes.'
+      }
+    ];
+  },
+  night: (setup) => ({ ...setup, profile: { ...setup.profile, lucidFrequency: LUCID_READY }, signal: true })
+};
+
+/**
+ * The sounds of the lesson on a cue: as soft as a cue of sound given from the Dreams sheet, every so many
+ * minutes, from so long after lights out until so long before the alarm.
+ */
+const SOFTLY = { db: 40, everyMinutes: 8, fromMinutes: 45, stopMinutes: 20 };
+
+const CUE: Lesson = {
+  id: 'a-cue',
+  number: 25,
+  part: 'dreams',
+  title: 'A cue in the night',
+  can: ['Say what a sound does to a sleeper, by how deep the sleep is.', 'Say how a sound can come into a dream unseen.'],
+  steps: (view) => {
+    const { events, stageAt } = searching(view);
+    const [first, ...cues] = events('cue');
+    if (!first) return [];
+    // The first sound says what the night holds. Where it comes in deep sleep and stirs nothing, it shows that as well.
+    const intro = `In this night the same soft sound comes every ${SOFTLY.everyMinutes} minutes, as in studies that cue sleepers. What each one does depends on the sleep it comes in, and on chance.`;
+    const still = (cue: SleepEvent): boolean => cue.values.outcome === HEARD.nothing && stageAt(cue.start) === 'N3';
+    const steps: LessonStep[] = [
+      still(first)
+        ? {
+            id: 'unstirred',
+            time: before(first.start),
+            title: 'A sound in the room',
+            text: `${intro} This one comes in deep sleep, and nothing that can be seen changes: deep sleep is the hardest to rouse from.`,
+            detail: says(first),
+            view: 'shoulder',
+            with: { compare: true },
+            asks: ['stage:N3', 'What is deep sleep?']
+          }
+        : {
+            id: 'sounds',
+            time: before(first.start),
+            title: 'A sound in the room',
+            text: intro,
+            detail: says(first),
+            view: 'bed',
+            with: { compare: true },
+            asks: ['event:cue', 'What is a sound, here?']
+          }
+    ];
+    const answered = cues.find((cue) => cue.values.outcome === HEARD.kComplex);
+    if (answered)
+      steps.push({
+        id: 'k-complex',
+        time: before(answered.start),
+        title: 'Answered with a K-complex',
+        text: 'A sound like the others, in settled sleep. The brain answers this one with a single large slow wave, a K-complex, and the sleeper sleeps on.',
+        detail: says(answered),
+        view: 'shoulder',
+        with: { compare: true },
+        asks: ['event:k-complex', 'What is a K-complex?']
+      });
+    const unstirred = still(first) ? undefined : cues.find(still);
+    if (unstirred)
+      steps.push({
+        id: 'unstirred',
+        time: before(unstirred.start),
+        title: 'Not a stir',
+        text: 'A sound like the others, in deep sleep: nothing that can be seen changes. Deep sleep is the hardest to rouse from.',
+        detail: says(unstirred),
+        view: 'shoulder',
+        with: { compare: true },
+        asks: ['stage:N3', 'What is deep sleep?']
+      });
+    const roused = cues.find((cue) => cue.values.outcome === HEARD.arousal || cue.values.outcome === HEARD.awakening);
+    if (roused)
+      steps.push({
+        id: 'roused',
+        time: before(roused.start),
+        title: 'Roused',
+        text: 'A sound like the others, at a lighter moment: this one rouses the sleeper.',
+        detail: says(roused),
+        view: 'face',
+        with: { compare: true },
+        asks: ['event:arousal', 'What is an arousal?']
+      });
+    const taken = cues.find((cue) => stageAt(cue.start) === 'R' && tookIn(view, cue));
+    if (taken)
+      steps.push({
+        id: 'into-dream',
+        time: before(taken.start),
+        title: 'Into the dream',
+        text: 'A sound like the others, in REM sleep. The traces show nothing of it and the sleeper sleeps on, but the dream has taken it in: woken now, they would tell of it.',
+        detail: `${says(taken)} In truth: the dream holds it from here.`,
+        view: 'face',
+        with: { compare: true },
+        asks: ['control:dreams', 'What is a dream, here?']
+      });
+    return steps.sort((a, b) => a.time - b.time);
+  },
+  needs: ['k-complex', 'unstirred', 'into-dream'],
+  try: 'Open Dreams and give a cue in REM sleep, then press Wake and ask a little later: now and then the sleeper says the cue came into the dream.',
+  words: ['event:cue', 'event:k-complex', 'stage:N3', 'control:dreams'],
+  check: (view) => {
+    const cues = searching(view).events('cue');
+    const count = (...outcomes: number[]): number => cues.filter((cue) => outcomes.includes(cue.values.outcome ?? -1)).length;
+    const did = [
+      [count(HEARD.kComplex), 'were answered with a K-complex'],
+      [count(HEARD.arousal, HEARD.awakening), 'roused the sleeper'],
+      [count(HEARD.awake), 'came while they were awake'],
+      [count(HEARD.nothing), 'changed nothing that can be seen']
+    ] as const;
+    const said = did.filter(([n]) => n > 0).map(([n, what]) => `${n} ${what}`);
+    const listed = said.length > 1 ? `${said.slice(0, -1).join(', ')}, and ${said.at(-1)}` : said.join('');
+    const taken = cues.filter((cue) => tookIn(view, cue)).length;
+    return [
+      {
+        text: 'Every sound in this night was the same. What decided what each one did?',
+        choices: ['How deep the sleep was when it came', 'Nothing: it was chance alone'],
+        right: 0,
+        because: `How deep the sleep was, and chance besides. Of ${cues.length} sounds, ${listed}.`
+      },
+      {
+        text: 'Can the traces show that a sound came into a dream?',
+        choices: ['Yes: as a K-complex', 'No: only the sleeper can say so'],
+        right: 1,
+        because: `No: only what the sleeper says on waking tells it. In this night ${taken} of the sounds came into a dream, and nothing in the traces marks which.`
+      }
+    ];
+  },
+  night: (setup) => {
+    const events: UserEvent[] = [];
+    const last = hoursInBed(setup.night) * 3600 - SOFTLY.stopMinutes * 60;
+    for (let at = SOFTLY.fromMinutes * 60; at <= last; at += SOFTLY.everyMinutes * 60)
+      events.push({ kind: 'sound', at, loudnessDb: SOFTLY.db });
+    return { ...setup, events };
+  }
+};
+
+/** True where a cue was taken into the dream it came in: the dream holds one from that second, and did not the second before. */
+function tookIn(view: NightView, cue: SleepEvent): boolean {
+  return view.dream(cue.start).cued && !view.dream(cue.start - 1).cued;
+}
+
 /**
  * The night a lesson is taken in where the visitor's own does not serve: the first sleeper's ordinary
  * night, which a test holds to have all that every lesson shows, as the lesson changes it. The band
@@ -1188,7 +1575,7 @@ export function ownNightOf(lesson: Lesson | null, visitor: Setup): Setup {
   return lesson?.night ? lesson.night(first) : first;
 }
 
-/** The lessons, in their order. Those on the signals, on breathing, on dreams and on scoring join them as what they are about is built. */
+/** The lessons, in their order. Those on the signals, on breathing and on scoring join them as what they are about is built. */
 export const LESSONS: readonly Lesson[] = [
   NIGHT,
   AWAKE,
@@ -1203,7 +1590,10 @@ export const LESSONS: readonly Lesson[] = [
   MISSES,
   CONTACT,
   NOT_BRAIN,
-  STAGING
+  STAGING,
+  DREAMS_WHERE,
+  SIGNAL,
+  CUE
 ];
 
 export function lessonById(id: string): Lesson | undefined {

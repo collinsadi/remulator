@@ -2,22 +2,30 @@ import { describe, expect, it } from 'vitest';
 import { CAST, createNight, deviceById, sizeFor, AS_DESIGNED, type Lens, type NightView } from '@remulator/engine';
 import { askedOf } from '../src/learn/askable.ts';
 import { lessonLink, lessonLinked } from '../src/learn/address.ts';
-import { LESSONS, PARTS, lacking, lessonById, ownNightOf } from '../src/learn/lessons.ts';
-import { configOf, firstSetup, lensOf, withSeed, withSleeper, type Setup } from '../src/session/setup.ts';
+import { LESSONS, PARTS, lacking, lessonById, ownNightOf, type Lesson } from '../src/learn/lessons.ts';
+import { configOf, firstSetup, hoursInBed, lensOf, withSeed, withSleeper, type Setup } from '../src/session/setup.ts';
 
-/** The nights the lessons are tried on: the first sleeper's, with eight numbers; and every sleeper's, with the first number. */
+/**
+ * The nights the lessons are tried on: the first sleeper's, with eight numbers; and every sleeper's,
+ * with the first number. A lesson with a night of its own is taken in that night, and tried on it.
+ */
 const nights = new Map<string, { view: NightView; lens: Lens }>();
-function nightOf(sleeper: string, seed: number): { view: NightView; lens: Lens } {
-  const key = `${sleeper} ${seed}`;
-  let made = nights.get(key);
-  if (!made) {
-    const setup = withSeed(withSleeper(firstSetup(), sleeper), seed);
-    made = { view: createNight(configOf(setup)), lens: lensOf(setup) };
-    nights.set(key, made);
+function made(key: string, setup: () => Setup): { view: NightView; lens: Lens } {
+  let night = nights.get(key);
+  if (!night) {
+    const one = setup();
+    night = { view: createNight(configOf(one)), lens: lensOf(one) };
+    nights.set(key, night);
   }
-  return made;
+  return night;
 }
+const nightOf = (sleeper: string, seed: number) => made(`${sleeper} ${seed}`, () => withSeed(withSleeper(firstSetup(), sleeper), seed));
+const ownNight = (lesson: Lesson) => made(`own ${lesson.id}`, () => ownNightOf(lesson, firstSetup()));
+/** The night a lesson is taken in, for a number: its own, whatever the number, where it has one. */
+const takenIn = (lesson: Lesson, seed: number) => (lesson.night ? ownNight(lesson) : nightOf('sam', seed));
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+/** The lessons taken over the visitor's own night. */
+const OVER_ANY = LESSONS.filter((lesson) => !lesson.night);
 
 describe('the lessons', () => {
   it('each have a name of their own, a place in a part, and something to be able to do, to try and to know', () => {
@@ -49,10 +57,14 @@ describe('the lessons', () => {
       expect(lessonLinked(fragment), fragment).toBeNull();
   });
 
-  it('each land on every one of the first sleeper’s nights: no step that is needed is missing', () => {
+  it('each land on every one of the first sleeper’s nights, or on their own: no step that is needed is missing', () => {
     for (const seed of SEEDS) {
       const { view, lens } = nightOf('sam', seed);
-      for (const lesson of LESSONS) expect(lacking(lesson, lesson.steps(view, lens)), `${lesson.id}, night ${seed}`).toEqual([]);
+      for (const lesson of OVER_ANY) expect(lacking(lesson, lesson.steps(view, lens)), `${lesson.id}, night ${seed}`).toEqual([]);
+    }
+    for (const lesson of LESSONS.filter((one) => one.night)) {
+      const { view, lens } = ownNight(lesson);
+      expect(lacking(lesson, lesson.steps(view, lens)), `${lesson.id}, its own night`).toEqual([]);
     }
   });
 
@@ -60,7 +72,7 @@ describe('the lessons', () => {
     const lacked: string[] = [];
     for (const member of CAST) {
       const { view, lens } = nightOf(member.id, 7);
-      for (const lesson of LESSONS) {
+      for (const lesson of OVER_ANY) {
         const missing = lacking(lesson, lesson.steps(view, lens));
         if (missing.length > 0) lacked.push(`${member.id}: ${lesson.id} lacks ${missing.join(', ')}`);
       }
@@ -71,8 +83,8 @@ describe('the lessons', () => {
 
   it('go to moments of the night, in the order they come, each with words and a place for the camera', () => {
     for (const seed of [1, 7]) {
-      const { view, lens } = nightOf('sam', seed);
       for (const lesson of LESSONS) {
+        const { view, lens } = takenIn(lesson, seed);
         const steps = lesson.steps(view, lens);
         const where = `${lesson.id}, night ${seed}`;
         expect(steps.length, where).toBeGreaterThanOrEqual(3);
@@ -130,8 +142,8 @@ describe('the lessons', () => {
 
   it('ask two questions each, whose answers are among the choices and come with a reason', () => {
     for (const seed of [1, 7]) {
-      const { view, lens } = nightOf('sam', seed);
       for (const lesson of LESSONS) {
+        const { view, lens } = takenIn(lesson, seed);
         const questions = lesson.check(view, lens);
         expect(questions, lesson.id).toHaveLength(2);
         for (const question of questions) {
@@ -173,5 +185,84 @@ describe('the lessons', () => {
     const [deep, rem] = lessonById('a-night')!.check(view, lens);
     expect(deep!.choices[deep!.right]).toBe('In its first third');
     expect(rem!.choices[rem!.right]).toBe('In its last third');
+  });
+});
+
+describe('the lessons on dreams', () => {
+  const stageOf = (view: NightView, second: number) => view.timeline().stages[Math.floor(second / 30)];
+
+  it('are taken in a night of their own only where an ordinary night lacks what they show: the first sleeper’s, so changed', () => {
+    const visitor: Setup = { ...withSeed(withSleeper(firstSetup(), 'kai'), 3), deviceId: 'frontal-2', wakeEvery: 20, loop: 'up' };
+    // The sleeper is asked to signal, and is readier than most to know a dream for what it is.
+    const lucid = ownNightOf(lessonById('lucid-signal')!, visitor);
+    expect(lucid.signal).toBe(true);
+    expect(lucid.profile.lucidFrequency).toBeGreaterThan(firstSetup().profile.lucidFrequency);
+    expect({ ...lucid, profile: { ...lucid.profile, lucidFrequency: 0 } }).toEqual({
+      ...ownNightOf(null, visitor),
+      profile: { ...firstSetup().profile, lucidFrequency: 0 },
+      signal: true
+    });
+    // A soft sound every eight minutes, from three quarters of an hour after lights out until twenty minutes before the alarm.
+    const cued = ownNightOf(lessonById('a-cue')!, visitor);
+    const end = hoursInBed(cued.night) * 3600 - 20 * 60;
+    expect(cued.events.length).toBe(Math.floor((end - 45 * 60) / 480) + 1);
+    cued.events.forEach((event, index) => expect(event).toEqual({ kind: 'sound', at: 45 * 60 + index * 480, loudnessDb: 40 }));
+    expect({ ...cued, events: [] }).toEqual(ownNightOf(null, visitor));
+    // The lesson on where dreams are is taken over the visitor's own night.
+    expect(lessonById('where-dreams-are')!.night).toBeUndefined();
+  });
+
+  it('find a dream where the engine put one, in REM sleep and in settled sleep, and none where it put none', () => {
+    const lesson = lessonById('where-dreams-are')!;
+    for (const seed of [1, 7]) {
+      const { view, lens } = nightOf('sam', seed);
+      const steps = lesson.steps(view, lens);
+      const at = (id: string): number => steps.find((step) => step.id === id)!.time;
+      expect([stageOf(view, at('rem-dream')), view.dream(at('rem-dream')).experience], `night ${seed}`).toEqual(['R', 'recalled']);
+      expect([stageOf(view, at('nrem-dream')), view.dream(at('nrem-dream')).experience], `night ${seed}`).toEqual(['N2', 'recalled']);
+      expect(view.dream(at('no-dream')).experience, `night ${seed}`).toBe('none');
+      // The same dream is then seen through a band on the forehead, which has nothing at the back of the head.
+      expect(steps.find((step) => step.id === 'band')).toMatchObject({ time: at('rem-dream'), with: { device: 'forehead-4' } });
+    }
+    // What is said of REM sleep is this night's own share.
+    const { view, lens } = nightOf('sam', 7);
+    expect(lesson.check(view, lens)[0]!.because).toMatch(/In this night, \d+ % of REM sleep held a dream/);
+  });
+
+  it('show the signal of a lucid dream where the engine made it, and in no ordinary night', () => {
+    const lesson = lessonById('lucid-signal')!;
+    const { view, lens } = ownNight(lesson);
+    const steps = lesson.steps(view, lens);
+    const at = (id: string): number => steps.find((step) => step.id === id)!.time;
+    // The step is at the second the dream turns lucid.
+    expect([view.dream(at('lucid') - 1).lucid, view.dream(at('lucid')).lucid]).toEqual([false, true]);
+    // The signal is on the page of ten seconds the step opens: turns of the eyes on purpose, in the lucid dream.
+    const signal = view
+      .events({ from: at('signal'), to: at('signal') + 14 }, ['eye-movement'])
+      .filter((event) => event.values.kind === 3 && view.dream(event.start).lucid);
+    expect(signal.length).toBeGreaterThanOrEqual(4);
+    expect(steps.find((step) => step.id === 'signal')!.with).toEqual({ compare: true, pageSeconds: 10 });
+    // The first sleeper's ordinary night has no lucid dream to show.
+    const plain = nightOf('sam', 7);
+    expect(lesson.steps(plain.view, plain.lens)).toEqual([]);
+  });
+
+  it('take a sound into a dream where the engine did, and count what the night’s sounds did', () => {
+    const lesson = lessonById('a-cue')!;
+    const { view, lens } = ownNight(lesson);
+    const steps = lesson.steps(view, lens);
+    const step = (id: string) => steps.find((one) => one.id === id)!;
+    const sound = (id: string) => view.events({ from: step(id).time, to: step(id).time + 30 }, ['cue'])[0]!;
+    // The sound of the step in REM sleep is taken into the dream there; the one in deep sleep stirs nothing.
+    expect([stageOf(view, sound('into-dream').start), view.dream(sound('into-dream').start).cued]).toEqual(['R', true]);
+    expect([stageOf(view, sound('unstirred').start), sound('unstirred').values.outcome]).toEqual(['N3', 0]);
+    expect(sound('k-complex').values.outcome).toBe(1);
+    const all = view.events({ from: 0, to: view.duration }, ['cue']);
+    expect(lesson.check(view, lens)[0]!.because).toMatch(
+      new RegExp(`^How deep the sleep was, and chance besides\\. Of ${all.length} sounds, `)
+    );
+    expect(lesson.check(view, lens)[1]!.because).toMatch(
+      /^No: only what the sleeper says on waking tells it\. In this night [1-9]\d* of the sounds came into a dream/
+    );
   });
 });
