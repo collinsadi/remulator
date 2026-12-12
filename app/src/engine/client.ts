@@ -14,7 +14,7 @@ import {
   type TimeRange,
   type UserEvent
 } from '@remulator/engine';
-import type { Reply, Request } from './protocol.ts';
+import type { FileFormat, Reply, Request, Tables } from './protocol.ts';
 
 /** The way to the engine: a Worker, or anything that stands in for one. */
 export interface Port {
@@ -40,6 +40,13 @@ export interface EngineClient {
   signals(lens: Lens, range: TimeRange): Promise<SignalBlock>;
   /** The engine's fingerprint: the same on every machine that makes the same nights. */
   fingerprint(): Promise<string>;
+  /**
+   * What a device records over the whole of the open night, as a file. The engine is busy until it
+   * is made, so it is asked of an engine kept for it alone. `onProgress` hears how far it has come.
+   */
+  record(lens: Lens, format: FileFormat, onProgress?: (done: number, of: number) => void): Promise<{ file: Blob; records: number }>;
+  /** The tables of the open night, as CSV. */
+  tables(): Promise<Tables>;
   /** The night that is open, if any. */
   readonly night: OpenNight | null;
   close(): void;
@@ -54,6 +61,8 @@ export function createClient(port: Port): EngineClient {
   let closed = false;
   let stopped: string | null = null;
   const waiting = new Map<number, { resolve(reply: Reply): void; reject(error: Error): void }>();
+  /** Who hears how far a question has come, by the question's number. */
+  const hearing = new Map<number, (done: number, of: number) => void>();
 
   port.listen((reply) => {
     // An answer to no question: the engine itself has stopped. Everyone waiting is told, and so is whoever asks later.
@@ -61,11 +70,17 @@ export function createClient(port: Port): EngineClient {
       stopped = reply.message;
       for (const asked of waiting.values()) asked.reject(new EngineError(reply.message));
       waiting.clear();
+      hearing.clear();
+      return;
+    }
+    if (reply.kind === 'progress') {
+      hearing.get(reply.id)?.(reply.done, reply.of);
       return;
     }
     const asked = waiting.get(reply.id);
     if (!asked) return;
     waiting.delete(reply.id);
+    hearing.delete(reply.id);
     if (reply.kind === 'failed') asked.reject(new EngineError(reply.message));
     else asked.resolve(reply);
   });
@@ -99,6 +114,18 @@ export function createClient(port: Port): EngineClient {
       if (reply.kind !== 'fingerprint') throw new EngineError('The engine answered a different question.');
       return reply.fingerprint;
     },
+    async record(lens, format, onProgress) {
+      const id = next++;
+      if (onProgress) hearing.set(id, onProgress);
+      const reply = await ask({ id, kind: 'record', lens, format });
+      if (reply.kind !== 'recorded') throw new EngineError('The engine answered a different question.');
+      return { file: reply.file, records: reply.records };
+    },
+    async tables() {
+      const reply = await ask({ id: next++, kind: 'tables' });
+      if (reply.kind !== 'tables') throw new EngineError('The engine answered a different question.');
+      return { hypnogram: reply.hypnogram, annotations: reply.annotations, events: reply.events };
+    },
     get night() {
       return night;
     },
@@ -106,6 +133,7 @@ export function createClient(port: Port): EngineClient {
       closed = true;
       for (const asked of waiting.values()) asked.reject(new EngineError('The engine has been closed.'));
       waiting.clear();
+      hearing.clear();
       port.close();
     }
   };

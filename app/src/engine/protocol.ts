@@ -1,7 +1,18 @@
 // What the page and the engine's Worker say to each other. The page asks; the Worker answers each
-// question once, under the number the question came with.
+// question once, under the number the question came with. A recording, which takes a while, also
+// says how far it has come, under the same number, before it answers.
 
-import type { Lens, NightConfig, Score, SignalBlock, TimeRange, UserEvent } from '@remulator/engine';
+import type { Lens, NightConfig, RecordingOptions, Score, SignalBlock, TimeRange, UserEvent } from '@remulator/engine';
+
+/** The two kinds of recording file: EDF+, of 16 bits a sample, and BDF+, of 24. */
+export type FileFormat = NonNullable<RecordingOptions['format']>;
+
+/** A night's tables, as CSV: the stage of every epoch, what its recording notes beside the traces, and every event. */
+export interface Tables {
+  hypnogram: string;
+  annotations: string;
+  events: string;
+}
 
 export type Request =
   /** Make a night. The answer carries its score, for the page to keep. */
@@ -11,12 +22,20 @@ export type Request =
   /** What a device records over a stretch of the night that is open. */
   | { id: number; kind: 'signals'; lens: Lens; range: TimeRange }
   /** The engine's fingerprint: eight characters that are the same wherever it makes the same nights. */
-  | { id: number; kind: 'fingerprint' };
+  | { id: number; kind: 'fingerprint' }
+  /** What a device records over the whole night that is open, as a file. Asked of an engine kept for it alone: it is busy until the file is made. */
+  | { id: number; kind: 'record'; lens: Lens; format: FileFormat }
+  /** The tables of the night that is open. */
+  | { id: number; kind: 'tables' };
 
 export type Reply =
   | { id: number; kind: 'night'; score: Score; milliseconds: number }
   | { id: number; kind: 'signals'; block: SignalBlock }
   | { id: number; kind: 'fingerprint'; fingerprint: string }
+  /** How far a recording has come: not an answer, for the question is still being answered. */
+  | { id: number; kind: 'progress'; done: number; of: number }
+  | { id: number; kind: 'recorded'; file: Blob; records: number }
+  | ({ id: number; kind: 'tables' } & Tables)
   /** The question could not be answered. `message` is for a person to read. */
   | { id: number; kind: 'failed'; message: string };
 
