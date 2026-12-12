@@ -356,6 +356,41 @@ async function everyScreen(page, label) {
   await page.keyboard.press('Escape');
   await page.locator('[data-palette]').waitFor({ state: 'detached' });
 
+  // The Copilot, as it is until it has a key: set up where it stands. In a window as narrow as a phone it is a search away.
+  const copilot = page.getByRole('button', { name: 'Copilot', exact: true });
+  if (await copilot.isVisible()) await copilot.click();
+  else {
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.locator('[data-palette]').waitFor();
+    await page.locator('[data-palette] [role="option"][data-action="copilot"]').click();
+    await page.locator('[data-palette]').waitFor({ state: 'detached' });
+  }
+  const panel = page.locator('[data-copilot]');
+  await panel.locator('[data-copilot-setup]').waitFor({ timeout: 30_000 });
+  // A choice takes on its colours by degrees: the panel is looked at once nothing on the page is still on its way.
+  const settle = async () => {
+    await page.waitForTimeout(350);
+    // The kit's lens travels on a spring of its own, which no stylesheet animation shows: it is waited out by the marks it leaves.
+    await page.waitForFunction(() => !document.querySelector('[data-glass-moving], [data-glass-traveling]'), null, { timeout: 10_000 });
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((moving) => Number.isFinite(moving.effect?.getComputedTiming().endTime))
+          .map((moving) => moving.finished.catch(() => undefined))
+      )
+    );
+  };
+  await settle();
+  await check(page, at('the Copilot, to be set up'));
+  await panel.getByRole('radio', { name: 'This computer' }).click();
+  await panel.getByRole('textbox', { name: 'Address' }).waitFor();
+  await settle();
+  await check(page, at('the Copilot, to be set up with a model on this computer'));
+  await panel.getByRole('radio', { name: 'Anthropic' }).click();
+  await page.keyboard.press('Escape');
+  await panel.waitFor({ state: 'detached' });
+
   // In a window as narrow as a phone the row of buttons has no room for this one: it is a search away.
   const compare = page.getByRole('button', { name: 'Compare with the sleep laboratory' });
   if (await compare.isVisible()) await compare.click();
