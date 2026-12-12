@@ -4252,3 +4252,153 @@ in whole steps, as a browser does, and another holds the first page's copy of th
 - A small client of the simulator's own for Anthropic, as for the chat format. Lighter, but the provider's library carries the browser's header, the stream and its failures, and keeps up with new versions of the API. It weighs about 95 kB compressed in a browser build, and will be loaded only when Claude is first called.
 
 **How it is held.** Unit tests, none of which calls a model: each price card, both of Haiku's, cache writes and reads, a cost the provider reports, and the cap; a key locked and opened, a wrong passphrase, a record changed since it was locked, and nothing of a key in storage; a scripted conversation in order, stopped, held to its limits, waiting on a proposal, trying again, and kept from passing its cap; a table of answers against what was sent, code, dreams, and the gate that lets an answer through a sentence at a time; and both clients against a stand-in server on this computer, for the shape of every request, the browser's header, the cache, thinking given back, every failure put into words, a server that cannot be reached, and a check of a key that costs nothing.
+
+## What the Copilot may do in the simulator
+
+12 December 2026.
+
+**Decided.** The Copilot works the simulator through tools, and through nothing else. Each tool reads the night as the interface does and answers with the interface's own numbers.
+
+- **Reading the night.** `get_overview` gives the night in numbers. `find_events` searches its events by kind and time, with a count beside every list. `get_window` gives a stretch: in detail up to five minutes, and up to two hours a page at a time in short. `compare_devices` measures two devices over the same stretch: for each channel on the head, how large its signal is and how its power is shared among the bands a scorer reads. `dream_report_facts` gives what was decided of a dream. `grading_summary` gives Score's own grade, which the Copilot explains and never makes.
+- **Moving where the night is looked at.** `jump_to` moves the playhead and `set_speed` changes the speed of play. Each is refused, with the reason, where the visitor could not do it either: in the fitting room, or while a stretch is scored by hand.
+- **Changing the night.** `propose_changes`, `add_event` and `branch_night` change nothing themselves. Each makes a proposal the visitor decides on (see "A change the Copilot proposes").
+
+A tool's input has every field required and every object closed, as a provider's strict mode asks, and carries no numeric limit. The limits are checked in the tool. A refusal names the field and what it may be, so the model can put its input right.
+
+**Also considered.**
+
+- Sending the signal itself, sample by sample. A page of one channel is thousands of numbers, and a model asked to read them would guess. The app measures, and the model is sent the measures.
+- Letting the model change the night directly. The night is the visitor's: a change waits for them.
+
+**How it is held.** Unit tests on a whole night: each tool's answer, its count, its refusals, and the playhead and speed held where the visitor could not move them. The end-to-end run asks a stand-in model to go somewhere, and checks that the playhead is where it said.
+
+## A change the Copilot proposes
+
+12 December 2026.
+
+**Decided.** A change to the night is a card in the conversation. It shows each setting before and after, or the event and its moment. It has two buttons, Accept and Not now, and nothing changes until one is pressed.
+
+- Everything on the card is drawn from the setups before and after, by the app. None of it is the model's own words, so a card cannot say one thing and do another.
+- A value is checked against the same limits as the sheet's own control before the card is made. A value out of range is refused to the model, never shown to the visitor.
+- While a card waits, no request is open and nothing is spent. Nothing more can be asked until it is answered.
+- If the night was changed by hand while the card waited, the change is not made. The card says so, and the model is told.
+- `branch_night` puts a what-if night beside the night on show, first among the nights to compare with. It is named by the app from what it changes.
+
+**Also considered.**
+
+- Making the change at once, with an undo. A change of the night starts it again from its first page, and the visitor would lose their place before deciding.
+- Several cards at once. One at a time keeps each decision plain.
+
+**How it is held.** Unit tests: a card from the night as it is, a refusal while the visitor scores, too many changes, a value out of range, a change made, a what-if beside, and nothing done where the night changed by hand. The end-to-end run accepts a stand-in's change and checks the night was changed only then.
+
+## One table of what each setting may be
+
+12 December 2026.
+
+**Decided.** The range of each number and the choices of each choice the visitor can change are written once, in `app/src/session/settings.ts`. The sheets' controls read it, and so do the Copilot's proposals.
+
+**Why.** A proposal is checked against the same limits as the control the visitor would use. Two copies of the limits would drift, and a proposal could then offer a value the sheet cannot show.
+
+**Also considered.** Reading the limits from the sheets' components. They are known only while a sheet is drawn.
+
+**How it is held.** Unit tests: each setting reads the night's value and is refused that same value back, so no card shows a change that is none. Each number is held to its sheet's range and steps, and the tool's description names every setting and its limits in words.
+
+## The reference the Copilot is given
+
+12 December 2026.
+
+**Decided.** Every conversation begins with the same reference: the app's own words on the stages, the rules that scored each page, each kind of event, each device, and each condition and thing taken. It is built from the same tables the interface shows, in a fixed order. For one build of the site it is the same text, byte for byte, about 18,000 characters.
+
+**Why.** A provider keeps a text that begins every request in its cache, and later calls read it for a tenth of the price. A model that knows the simulator's own rules explains a page by those rules, and not by what it remembers of sleep in general.
+
+**Also considered.**
+
+- A reference written for the Copilot by hand. It would drift from the interface.
+- The documents in `docs/science/`. They are written for readers, are several times longer, and every call would pay for them.
+
+**How it is held.** Unit tests: the same bytes each time, every scoring rule, device and condition in it, a length between what a cache keeps and what costs little, and no address of any kind.
+
+## What is sent to a model
+
+12 December 2026.
+
+**Decided.** One module builds every request, and what the visitor is told was sent. A request holds only these:
+
+- the instructions and the reference, the same for every call of a visit;
+- each thing the visitor said, with the settings and the facts of the stretch in view as they were when it was said;
+- the answers;
+- the tools' results.
+
+Nothing of the visitor's own goes but their words: no name and no identifier. A line under the input says what is sent and to whom. Under each answer, "See what was sent" shows the request itself, not a description of it.
+
+**Also considered.**
+
+- Sending the whole night at the start. It is large, every call would pay for it, and most questions are about the stretch in view.
+- Summing up a long conversation to shorten it. The visitor could no longer see what was sent.
+
+**How it is held.** Unit tests: the order of the parts, the settings a line each, the facts in view, only the reference marked for the cache, and "See what was sent" drawn from the request. The end-to-end run reads it in the panel.
+
+## The Copilot while a night is scored
+
+12 December 2026.
+
+**Decided.** While a stretch is scored by hand, the Copilot gives hints and never the answers.
+
+- The tools read the night only through a view with what is still to be found taken out. While a page is unscored, its stage and its events are not in that view: a spindle or a sawtooth wave says the stage as plainly as its name. While a mystery sleeper's condition is unnamed, the conditions and what was taken are not in it either.
+- An answer is read before it is shown. If it names a stage or a mark of a page still to be scored, or a condition while it is unnamed, it is set aside. The app's own hint is shown in its place, which asks rather than tells.
+
+**Why.** A model told not to give an answer can be talked round. What it was never sent, it cannot give.
+
+**Also considered.** Turning the Copilot off while scoring. That would lose the explanations that help a learner most.
+
+**How it is held.** Unit tests: a stage named in any of its forms, a mark on the page found and one that is not let by, every built-in hint let through, and every condition's names found. The session's own test sets aside an answer that gives a page away.
+
+## The Copilot's panel
+
+12 December 2026.
+
+**Decided.** The Copilot is a panel beside the night, not a sheet over it. Its answers are about the traces, so the traces stay in view.
+
+- **Where it opens.** From a button on the top bar, at night and outside a lesson, from "Ask the Copilot" in the search, or from its row in Settings. On a screen 1024 pixels wide or more it stands on the right, and the traces make room for it. Narrower, it covers the lower part of the screen. In a window as narrow as a phone the button is left off the bar, and the search finds it.
+- **Setup.** It is set up where it stands: where the model is reached, the key or the server, the model, and the cap on a visit. The first time, it says once what a key adds.
+- **The conversation.** Two buttons do the commonest things: explain what is in view, and tell the last dream, which is labelled as an invented story in the sleeper's voice. Enter sends, and Shift and Enter begins a new line. Each answer shows what it cost, and an answer set aside shows the simulator's own words. Closing the panel does not end the conversation: it is there again while the page is open.
+- **Keyboard.** Opened, it takes the focus: the field to ask in where it can be typed in, or else the panel itself, so the next Tab is in it. Escape closes it, and the focus goes back to what opened it.
+- **Weight.** The panel is fetched when it is first opened, at about 30 kB compressed. Anthropic's library comes only when Anthropic is chosen, at about 95 kB. The first load of the site does not grow.
+
+**Also considered.**
+
+- A sheet, like the others. It would cover the traces an answer is about.
+- Setting it up in Settings. A visitor who opened the Copilot would be sent away to give a key, and back.
+
+**How it is held.** The end-to-end run sees the note on what a key adds shown once, sets the panel up with a stand-in on this computer, asks it to go somewhere and to change the night, sees an invented number set aside, reads what was sent, and closes it with Escape. The accessibility run checks the panel as it is before it has a key.
+
+## A model on the visitor's own computer
+
+12 December 2026.
+
+**Decided.** The Copilot can use a model served on the visitor's own computer, in the OpenAI chat form, with no key and nothing spent. Ollama and LM Studio are offered by address. Any address on `http://localhost` or `http://127.0.0.1` may be typed. A check lists the models the server offers, or says in plain words why it could not reach it:
+
+- the server must let the site in: Ollama once `OLLAMA_ORIGINS` names the site, LM Studio once Enable CORS is on;
+- a browser that guards such requests, as Chrome does, asks once whether the site may reach apps on the device;
+- Safari, like every browser on an iPhone or iPad, does not let a page served over https reach a server on the computer, and says so before anything is tried.
+
+Such a model has no price, so it has no cap: its tokens are counted and shown. A switch says whether it may call tools, for a small model that answers better without them.
+
+**Also considered.** Any address on the local network. The page's policy can allow only an address it names, and a server elsewhere needs a copy of the site built for it.
+
+**How it is held.** Unit tests: the addresses allowed, each browser's note, a check that lists models with a key and without, and every failure's sentence with no status code in it. The end-to-end run uses a stand-in served on this computer.
+
+## Where the page may connect
+
+12 December 2026.
+
+**Decided.** The page's policy lets it connect to itself and to what it holds, as before, and now also to `https://api.anthropic.com`, `https://openrouter.ai`, `http://localhost:*` and `http://127.0.0.1:*`. Nothing else. `[::1]` cannot be named in a policy, so it is not offered.
+
+**Why.** A key in a page is safest where the page can send it to nowhere but its provider. The policy is what holds a script that should not be there to that.
+
+**Also considered.**
+
+- Any address. A key could then be sent anywhere.
+- A relay on the site's own host. A server would see every visitor's key, and the site has no server.
+
+**How it is held.** A unit test holds the list, in the header the host sends and in the page itself. The end-to-end run checks that the Copilot reached its stand-in and nothing else.
