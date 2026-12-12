@@ -1,13 +1,11 @@
 // The night as a scenario: what makes the same night again, as a file to keep or send. It holds
 // what a share link holds, written out to be read: the setup as the Studio keeps it, the
-// configuration the engine makes the night from, and the link itself.
+// configuration the engine makes the night from, the lens the band records it through, and the
+// link itself. The night command makes it again from the file.
 
-import { MODEL_VERSION } from '@remulator/engine';
+import { MODEL_VERSION, SCENARIO_SCHEMA } from '@remulator/engine';
 import { linkOf } from './link';
-import { configOf, type Setup } from './setup';
-
-/** The version of the scenario's own form. A reader that finds another should stop rather than guess. */
-export const SCENARIO_SCHEMA = 1;
+import { configOf, lensOf, type Setup } from './setup';
 
 /** `page` is the address of the Studio, without its fragment: the link is made from it. */
 export function scenarioOf(setup: Setup, page: string): string {
@@ -16,7 +14,8 @@ export function scenarioOf(setup: Setup, page: string): string {
     model: MODEL_VERSION,
     link: page + linkOf(setup),
     setup,
-    config: configOf(setup)
+    config: configOf(setup),
+    lens: lensOf(setup)
   };
   return `${JSON.stringify(scenario, null, 2)}\n`;
 }
