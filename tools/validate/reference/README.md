@@ -10,6 +10,8 @@ one: `features.epoch_features` and `measure_night.summarise_night` take signals
 in microvolts under generic channel names, a sampling rate and a hypnogram, and
 know nothing about a dataset or a file.
 
+Measurements of recorded days of laboratory rats, for the simulated rat, are in [`rats/`](rats/README.md).
+
 In this repository the combined measurements are kept as `reference.json` beside this file, with every number
 rounded to five significant figures. The scripts write their working files to `out/` and download to `raw/`,
 both beside this file and both left out of the repository; `out/reference.json` is the unrounded original of
