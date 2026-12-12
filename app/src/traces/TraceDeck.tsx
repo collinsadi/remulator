@@ -1,7 +1,8 @@
 import type { Lens, SignalBlock } from '@remulator/engine';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { EngineClient } from '@/engine/client';
-import { drawTraces, type TraceColours } from './draw';
+import { coloursOf } from './colours';
+import { drawTraces } from './draw';
 import { layoutTraces, type TraceChannel } from './layout';
 
 interface TraceDeckProps {
@@ -110,22 +111,6 @@ function stepped(event: KeyboardEvent<HTMLElement>, back: string, on: string): v
   if (!next) return;
   for (const one of all) one.tabIndex = one === next ? 0 : -1;
   next.focus();
-}
-
-/** The colours of the plot, read from the theme. */
-function coloursOf(element: Element): TraceColours {
-  const style = getComputedStyle(element);
-  const token = (name: string): string => style.getPropertyValue(name).trim();
-  return {
-    ground: token('--color-night'),
-    trace: token('--color-trace'),
-    reference: token('--color-trace-ref'),
-    // Amber is kept for wake. A contact that is no longer good is told by the shape of its mark, drawn as bright as a trace.
-    warn: token('--color-trace'),
-    grid: token('--color-grid'),
-    gridStrong: token('--color-grid-strong'),
-    label: token('--color-fg-2')
-  };
 }
 
 /** The samples of each channel over a page, in the order of `channels`. */
