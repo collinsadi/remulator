@@ -1,11 +1,13 @@
 // A stretch scored by hand, graded against the stages the engine's own rules gave it: how much
 // agrees, Cohen's kappa in numbers and in words, a table of what was said for what, and each page
-// that differs, with the rule that scored it and the way back to it. For a mystery sleeper it first
-// asks what they have, then says, with the moments of their night that show it.
+// that differs, with the rule that scored it and the way back to it; and the events marked, against
+// those the engine counts. For a mystery sleeper it first asks what they have, then says, with the
+// moments of their night that show it.
 import type { ConditionId, Stage } from '@remulator/engine';
 import { useState } from 'react';
 import { PLAIN_STAGES } from '@/explain/plain';
 import { STAGES, kappaWords, ruleWords, type Grade } from '@/score/grade';
+import { MARK_NAMES, type MarksGraded } from '@/score/marks';
 import type { Severity } from '@/score/mystery';
 import { CONDITION_WORDS, NOT_A_DIAGNOSIS } from '@/sheets/given';
 import { Sheet } from '@/ui/Sheet';
@@ -36,6 +38,8 @@ interface GradedSheetProps {
   open: boolean;
   onClose(): void;
   graded: Grade | null;
+  /** The events marked, against those the engine counts on the pages scored: null where none was marked. */
+  marks?: MarksGraded | null | undefined;
   /** The time of day at the start of a page of the night. */
   clockOf(page: number): string;
   /** Goes to a page of the night, which then says what it was scored as and why. */
@@ -53,7 +57,7 @@ const inSentence = (name: string): string => (/^[A-Z]{2}/.test(name) ? name : na
 const listed = (names: readonly string[]): string =>
   names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`;
 
-export function GradedSheet({ open, onClose, graded, clockOf, onGoTo, mystery }: GradedSheetProps) {
+export function GradedSheet({ open, onClose, graded, marks, clockOf, onGoTo, mystery }: GradedSheetProps) {
   const asking = mystery !== undefined && mystery.told === null;
   return (
     <Sheet
@@ -76,6 +80,7 @@ export function GradedSheet({ open, onClose, graded, clockOf, onGoTo, mystery }:
           ) : (
             mystery && <p className="text-small text-fg-2">No page was scored, so no stage was graded.</p>
           )}
+          {marks && <Marks marks={marks} clockOf={clockOf} onGoTo={onGoTo} />}
         </>
       )}
     </Sheet>
@@ -170,6 +175,98 @@ function Debrief({ who, told, clockOf, onGoTo }: { who: string; told: Told; cloc
       <p className="text-label text-fg-2">{NOT_A_DIAGNOSIS}</p>
     </section>
   );
+}
+
+/** "1 apnea", "3 apneas"; "1 leg movement". */
+const counted = (count: number, name: string): string => `${count} ${name.toLowerCase()}${count === 1 ? '' : 's'}`;
+
+/** The events marked: for each kind, how many of the engine's were found, and how many marks lie over none; then each missed. */
+function Marks({ marks, clockOf, onGoTo }: { marks: MarksGraded; clockOf(page: number): string; onGoTo(page: number): void }) {
+  return (
+    <section className="mt-4 grid gap-3" data-marks-graded="" data-missed-events={marks.missed.length} data-extra={marks.extra.length}>
+      <table className="w-full border-collapse text-label tabular-nums" data-marks-table="">
+        <caption className="mb-1.5 text-left text-label font-medium text-fg-2">
+          The events marked, against those the engine counts on the pages scored
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" className="p-1.5 text-left font-medium text-fg-2">
+              <span className="sr-only">Event</span>
+            </th>
+            <th scope="col" className="p-1.5 text-right font-medium text-fg-2">
+              The engine’s
+            </th>
+            <th scope="col" className="p-1.5 text-right font-medium text-fg-2">
+              Found
+            </th>
+            <th scope="col" className="p-1.5 text-right font-medium text-fg-2">
+              Marked where none is
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {marks.byKind.map((one) => (
+            <tr key={one.kind} className="border-t border-line-subtle" data-mark-kind={one.kind}>
+              <th scope="row" className="p-1.5 text-left font-medium text-fg-2">
+                {MARK_NAMES[one.kind]}
+              </th>
+              <td className="p-1.5 text-right text-fg">{one.counted}</td>
+              <td className={`p-1.5 text-right ${one.found > 0 ? 'font-medium text-fg' : 'text-fg-2'}`}>{one.found}</td>
+              <td className={`p-1.5 text-right ${one.extra > 0 ? 'text-fg' : 'text-fg-2'}`}>{one.extra}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {marks.missed.length > 0 && (
+        <section data-missed-marks="">
+          <h3 className="mb-1.5 text-label font-medium text-fg-2">The engine’s events no mark lies over</h3>
+          <ul className="grid gap-1.5">
+            {marks.missed.map((event) => {
+              const page = Math.floor(event.start / 30);
+              return (
+                <li
+                  key={`${event.kind} ${event.start}`}
+                  className="flex items-start gap-3 rounded-tile border border-line bg-tile px-3.5 py-2.5"
+                  data-missed-event={event.kind}
+                  data-start={event.start.toFixed(1)}
+                  data-end={(event.start + event.duration).toFixed(1)}
+                >
+                  <p className="min-w-0 flex-1 text-label text-fg-2">
+                    <span className="font-medium text-fg tabular-nums">
+                      {MARK_NAMES[event.kind]} · {clockOf(page)}
+                    </span>{' '}
+                    · {(event.start - page * 30).toFixed(1)} s into epoch {page + 1}, {event.duration.toFixed(1)} s long.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onGoTo(page)}
+                    className="h-11 shrink-0 rounded-full bg-track px-3.5 text-label font-medium text-fg hover:bg-track-raised sm:h-10"
+                  >
+                    Go to it
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      {marks.missed.length === 0 && marks.extra.length === 0 && (
+        <p className="text-small text-fg">Every event the engine counts on these pages has a mark, and every mark has an event.</p>
+      )}
+      {marks.extra.length > 0 && (
+        <p className="text-small text-fg-soft">
+          {marks.extra.length === 1 ? 'One mark lies' : `${marks.extra.length} marks lie`} where the engine counts no event of the kind:{' '}
+          {extraWords(marks)}.
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** The marks over no event, by kind: "2 arousals and 1 leg movement". */
+function extraWords(marks: MarksGraded): string {
+  const parts = marks.byKind.filter((one) => one.extra > 0).map((one) => counted(one.extra, MARK_NAMES[one.kind]));
+  return parts.length < 2 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)!}`;
 }
 
 /** The stages graded: the sum, the table, and the pages scored otherwise. */
