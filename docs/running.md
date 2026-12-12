@@ -45,9 +45,10 @@ as Lab Streaming Layer; [streaming.md](streaming.md) says how, what a program re
 
 `npm run rat` makes a laboratory rat's day from lights-on, as [rat.md](science/rat.md) tells. `--edf` writes its
 frontal and parietal EEG and its neck's EMG as EDF+, 135 MB a day; `--hypnogram` writes its stages in epochs of four
-seconds; `--truth` writes what no scorer sees, its sleep pressure and how deep its NREM was. `--lights-on` gives the clock
-time of lights-on (07:00 unless it is given), and `--hours` how many hours to make from it, up to 72 (24 unless it is
-given).
+seconds; `--truth` writes what no scorer sees, its sleep pressure and how deep its NREM was. `--scored` writes the day
+as a laboratory's rules score it, each epoch with the rule that decided it, and `--evidence` what those rules read of
+it, a second at a time, as JSON. `--lights-on` gives the clock time of lights-on (07:00 unless it is given), and
+`--hours` how many hours to make from it, up to 72 (24 unless it is given).
 
 `npm run kit` writes a folder for someone who scores sleep, to open without the app: three nights of the laboratory as
 EDF+ with nothing scored in them, a page of forty epochs from them to print and score blind, the answers in a folder of
