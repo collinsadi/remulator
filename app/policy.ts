@@ -10,8 +10,11 @@ import styles from './policy.style-hashes.json' with { type: 'json' };
  * Where the page may send requests. It grows only when a feature needs it, with a test. `blob:`
  * is no place at all: it is what the page itself holds. A sleeper's files are fetched from the
  * site, so that how much has come can be told, and are then read from where the page keeps them.
+ * The Copilot reaches a model at one of its two providers, with the visitor's own key, or at a
+ * server on the visitor's own computer, on any port. An address a visitor types in later cannot
+ * be named here, so no other is: a server elsewhere needs a copy of the site built for it.
  */
-const CONNECT = ["'self'", 'blob:'];
+const CONNECT = ["'self'", 'blob:', 'https://api.anthropic.com', 'https://openrouter.ai', 'http://localhost:*', 'http://127.0.0.1:*'];
 
 function directives(where: 'header' | 'page'): string[] {
   return [
