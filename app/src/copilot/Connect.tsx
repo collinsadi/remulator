@@ -221,8 +221,10 @@ export function Connect() {
         />
       )}
       {keep && status !== 'locked' && typed.trim() !== '' && (
+        // That a lost passphrase loses the kept key is not left behind a question mark.
         <Row
           label="Passphrase"
+          stays
           does={`${MIN_PASSPHRASE} characters or more. It is never stored: without it, the kept key cannot be opened.`}
         >
           <input
