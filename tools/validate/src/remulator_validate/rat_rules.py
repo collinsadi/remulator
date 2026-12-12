@@ -22,7 +22,7 @@ import numpy as np
 # Where the rules draw their lines, as the page gives them.
 RAISED_TIMES = 1.5  # the neck's tone is raised above this many times its tone in NREM sleep
 SLACK_TIMES = 0.6  # the neck is slack below this many times its tone in NREM sleep
-THETA_OVER = 1.0  # theta outweighs the slow waves where its power is over this many times theirs
+THETA_OVER = 0.7  # theta runs where its power is over this many times the slow waves'
 
 W, NREM, REM = "W", "NREM", "REM"
 

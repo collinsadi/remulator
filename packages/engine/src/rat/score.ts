@@ -14,10 +14,10 @@ import type { RatSignals } from './signals.ts';
 export const RAT_REASONS = [
   /* 0 */ 'W: the neck’s tone is raised for more than half the epoch, and theta runs',
   /* 1 */ 'W: the neck’s tone is raised for more than half the epoch',
-  /* 2 */ 'NREM: the slow waves outweigh theta, and the neck’s tone is not raised for long',
-  /* 3 */ 'NREM: theta outweighs the slow waves, but spindles still come: the stage before REM',
-  /* 4 */ 'REM: theta outweighs the slow waves, and the neck is slack',
-  /* 5 */ 'W: theta outweighs the slow waves, and the neck is neither slack nor raised for long'
+  /* 2 */ 'NREM: theta is weak beside the slow waves, and the neck’s tone is not raised for long',
+  /* 3 */ 'NREM: theta runs, but spindles still come: the stage before REM',
+  /* 4 */ 'REM: theta runs, and the neck is slack',
+  /* 5 */ 'W: theta runs, and the neck is neither slack nor raised for long'
 ] as const;
 
 /** What the rules read of a day: one value a second of each track, and the spindles. */

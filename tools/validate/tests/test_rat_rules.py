@@ -1,7 +1,7 @@
 """A rat's scoring rules applied a second time, on hand-made days. No engine is needed.
 
 Each day is a few epochs of four seconds. Unless a test says otherwise the rat's neck holds its tone
-of NREM sleep, the slow waves outweigh theta, and there are no spindles. Every rule, 0 to 5, has a
+of NREM sleep, theta is weak beside the slow waves, and there are no spindles. Every rule, 0 to 5, has a
 test of its own, and so has each line the rules draw.
 """
 
@@ -50,7 +50,7 @@ def scored(evidence):
     return list(zip(stages, rules, strict=True))
 
 
-def test_nrem_when_the_slow_waves_outweigh_theta_and_the_neck_is_not_raised():
+def test_nrem_when_theta_is_weak_beside_the_slow_waves_and_the_neck_is_not_raised():
     assert scored(day(2)) == [("NREM", 2), ("NREM", 2)]
 
 
@@ -62,7 +62,7 @@ def test_wake_with_theta_when_the_rat_is_up_and_about():
     assert scored(day(1, tone=[(0, 4, RAISED)], theta=[(0, 4, 500.0)])) == [("W", 0)]
 
 
-def test_rem_when_theta_outweighs_the_slow_waves_and_the_neck_is_slack():
+def test_rem_when_theta_runs_and_the_neck_is_slack():
     assert scored(day(1, tone=[(0, 3, SLACK)], theta=[(0, 4, 1000.0)])) == [("REM", 4)]
 
 
@@ -95,12 +95,13 @@ def test_the_lines_are_drawn_from_the_tone_of_nrem_sleep():
     assert scored(day(1, tone=[(0, 4, rat_rules.SLACK_TIMES * SLEEP_TONE)], theta=[(0, 4, 1000.0)])) == [("W", 5)]
 
 
-def test_theta_outweighs_the_slow_waves_only_when_it_is_more():
+def test_theta_runs_only_over_its_line():
     evidence = day(1, tone=[(0, 4, SLACK)])
+    line = rat_rules.THETA_OVER * 100
     evidence["slow"] = [100.0] * 4
-    evidence["theta"] = [100.0] * 4
+    evidence["theta"] = [line] * 4
     assert scored(evidence) == [("NREM", 2)]
-    evidence["theta"] = [100.0, 100.0, 100.0, 100.5]
+    evidence["theta"] = [line, line, line, line + 0.5]
     assert scored(evidence) == [("REM", 4)]
 
 

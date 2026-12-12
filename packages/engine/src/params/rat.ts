@@ -374,14 +374,14 @@ export const scoring = group({
     'rat.score.slack',
     0.6,
     '×',
-    'The neck counts as slack below this many times its tone in NREM sleep. Slack for more than half an epoch, with theta over the slow waves, it is REM.',
+    'The neck counts as slack below this many times its tone in NREM sleep. Slack for more than half an epoch, with theta running, it is REM.',
     LINES
   ),
   thetaOver: p(
     'rat.score.theta_over',
-    1,
+    0.7,
     '×',
-    'Theta outweighs the slow waves where the power at 6–9 Hz at the parietal screw is over this many times the power at 0.5–4 Hz.',
+    'Theta runs where the power at 6–9 Hz at the parietal screw is over this many times the power at 0.5–4 Hz. Below, it is weak beside the slow waves.',
     LINES
   )
 });
