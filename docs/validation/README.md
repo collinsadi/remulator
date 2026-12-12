@@ -23,9 +23,10 @@ This folder holds the reports, one for each suite of checks. In short:
   oximeter reads them, against the apneas and hypopneas. All four rows pass. Their targets are first numbers, set here.
 - A laboratory rat's day is held against published figures for rats: the shares of wake, NREM and REM in the light and the
   dark, the bouts of NREM and REM, the cycle's commonest length, and the hour about which each state gathers. Three of its
-  days are read back from their files for theta, spindles, the heart's rate in REM and the slow waves of NREM. All 21 rows
-  pass. Some of the figures were taken from abstracts, and are marked so; the slow waves' rows hold only what their source
-  says in words. The sizes of the rat's signals are stand-ins: no paper read gives them.
+  days are read back from their files for theta, spindles, the heart's rate in REM and the slow waves of NREM. The days
+  are also scored by a laboratory's rules, against their truth, and the rules are applied a second time in Python. All
+  23 rows pass. Some of the figures were taken from abstracts, and are marked so; the slow waves' rows hold only what
+  their source says in words. The sizes of the rat's signals are stand-ins: no paper read gives them.
 - A simulated band is set beside a simulated laboratory and asked for what eight real nights recorded with both show, in nine rows.
   Seven pass: the size of slow waves at the forehead and across it, the spindle band, the fast activity, the alpha rhythm, the band's own slow
   activity in wake, and how far a movement throws the trace. Two fail and are kept in the table: in N2 the band holds too little
