@@ -4356,6 +4356,9 @@ try {
       await mine.locator('[data-palette] [role="option"][data-action="files"]').click();
       const sheet = mine.getByRole('dialog', { name: 'Files' });
       await sheet.waitFor();
+      // Its notes stand on a line each, the rest behind a question mark.
+      assert.deepEqual(await onTwoLines(sheet), []);
+      assert.match(await sheet.locator('[data-files-size]').textContent(), /^About \d+ MB, made here\./);
 
       // The night on show, made again here by the same engine from the same setup.
       const { configOf, firstSetup, lensOf } = await import('../app/src/session/setup.ts');
