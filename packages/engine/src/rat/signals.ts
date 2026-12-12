@@ -47,6 +47,16 @@ export interface RatBlock {
   neck: Float32Array;
 }
 
+/** What a scorer reads of one second of a rat's recording, as the signals are made. */
+export interface RatSecond {
+  /** The spread of the neck's activity, before its twitches and the heartbeat, in microvolts. */
+  tone: number;
+  /** The power the parietal screw's signal is made with at 0.5 to 4 Hz, the slow waves' band, in µV². */
+  slow: number;
+  /** The same at 6 to 9 Hz, theta's band. */
+  theta: number;
+}
+
 export interface RatSignals {
   readonly day: RatDay;
   readonly events: RatEvents;
@@ -54,7 +64,13 @@ export interface RatSignals {
   readonly blocks: number;
   /** The signals over block `index`: BLOCK samples of each, from `index` times four seconds. */
   block(index: number): RatBlock;
+  /** What a scorer reads of second `at`, without making the signals. */
+  second(at: number): RatSecond;
 }
+
+/** The bands a scorer reads at the parietal screw: the slow waves' and theta's, in hertz. */
+export const RAT_SLOW_BAND = [0.5, 4] as const;
+export const RAT_THETA_BAND = [6, 9] as const;
 
 // The backgrounds: one for each kind of wake, REM, the intermediate stage, and NREM at each step of depth.
 const QUIET = 0;
@@ -145,6 +161,37 @@ export function createRatSignals(day: RatDay): RatSignals {
     if (theta) compact(theta);
     const made = { frontal, parietal, theta };
     shapings.set(basis, made);
+    return made;
+  }
+
+  /** The power of the parietal screw's background in the slow waves' band and in theta's, as it is shaped. */
+  const bands = new Map<number, { slow: number; theta: number }>();
+  function bandsOf(basis: number): { slow: number; theta: number } {
+    const known = bands.get(basis);
+    if (known) return known;
+    const depth = basis >= NREM_BASIS ? (basis - NREM_BASIS) / DEPTH_STEPS : 0;
+    const level = basis === QUIET || basis === ACTIVE ? cp.flatWake : cp.flatSleep;
+    const back = cp.deltaBack * cp.deltaBack;
+    const thetaPower =
+      basis === ACTIVE ? tp.wakePower : basis === REM_BASIS ? tp.remPower : basis === BETWEEN ? tp.remPower * tp.intermediate : 0;
+    const thetaHz = basis === ACTIVE ? tp.wakeHz : tp.remHz;
+    let slow = 0;
+    let theta = 0;
+    for (let m = 0; m < BINS; m += 1) {
+      const hz = m * BIN_HZ;
+      const inSlow = hz >= RAT_SLOW_BAND[0] && hz < RAT_SLOW_BAND[1];
+      const inTheta = hz >= RAT_THETA_BAND[0] && hz < RAT_THETA_BAND[1];
+      if (!inSlow && !inTheta) continue;
+      let density = flat(hz, level);
+      if (depth > 0) density += bump(hz, cp.deltaHz, cp.deltaWidth, cp.deltaPower * depth) * back;
+      if (thetaPower > 0) density += bump(hz, thetaHz, tp.width, thetaPower);
+      const edge = ends(hz);
+      const power = density * edge * edge * BIN_HZ;
+      if (inSlow) slow += power;
+      else theta += power;
+    }
+    const made = { slow, theta };
+    bands.set(basis, made);
     return made;
   }
 
@@ -369,5 +416,11 @@ export function createRatSignals(day: RatDay): RatSignals {
     return { frontal, parietal, neck: neckOf(index) };
   }
 
-  return { day, events, blocks, block };
+  function second(at: number): RatSecond {
+    if (!Number.isInteger(at) || at < 0 || at > last) throw new RangeError(`No second ${at} in a day of ${day.seconds}.`);
+    const { slow, theta } = bandsOf(basisAt(at, stepOf(Math.floor(at / 4))));
+    return { tone: toneOf(at), slow, theta };
+  }
+
+  return { day, events, blocks, block, second };
 }

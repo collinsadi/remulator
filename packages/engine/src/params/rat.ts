@@ -337,3 +337,33 @@ export const implant = group({
     WEI_EMG
   )
 });
+
+const LINES = unread(
+  'No source gives it. The rules say only raised or slack, and more or less; where each line falls, between the levels the rat’s signals are made at, is this project’s',
+  'A stand-in'
+);
+
+/** Where the scoring rules draw their lines: the rules themselves are on the rat’s page, each with its source. */
+export const scoring = group({
+  raised: p(
+    'rat.score.raised',
+    1.5,
+    '×',
+    'The neck’s tone counts as raised above this many times its tone in NREM sleep. Raised for more than half an epoch, it is wake.',
+    LINES
+  ),
+  slack: p(
+    'rat.score.slack',
+    0.6,
+    '×',
+    'The neck counts as slack below this many times its tone in NREM sleep. Slack for more than half an epoch, with theta over the slow waves, it is REM.',
+    LINES
+  ),
+  thetaOver: p(
+    'rat.score.theta_over',
+    1,
+    '×',
+    'Theta outweighs the slow waves where the power at 6–9 Hz at the parietal screw is over this many times the power at 0.5–4 Hz.',
+    LINES
+  )
+});
