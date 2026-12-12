@@ -58,19 +58,41 @@ seconds can be made on their own, and agree with the day played through.
 
 ## How it is scored
 
-Each epoch of four seconds takes the state the rat was in for most of it; where two states share an epoch evenly, the
-one it ends in. This is the truth as the simulator knows it. The file holds no stages: a scorer reads the signals, and
-scoring a rat's signals by a laboratory's rules is still to come.
+Twice. **The truth:** each epoch of four seconds takes the state the rat was in for most of it; where two states share
+an epoch evenly, the one it ends in. **The rules:** a laboratory's, applied to what a scorer sees in the recording and
+never to the rat's hidden state. What they read is kept a second at a time: the neck's tone; the power at the parietal
+screw in the slow waves' band, 0.5 to 4 Hz, and in theta's, 6 to 9 Hz; and the spindles. Each epoch is scored from its
+own four seconds alone, by the first rule that holds:
+
+| Rule | Stage | When                                                                                                 | As in                                                  |
+| ---- | ----- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 0, 1 | W     | the neck's tone is raised for more than half the epoch (0 where theta also outweighs the slow waves) | Miladinović and others 2019; Benington and others 1994 |
+| 2    | NREM  | the slow waves outweigh theta                                                                        | Benington and others 1994; Miladinović and others 2019 |
+| 3    | NREM  | theta outweighs the slow waves, but spindles still come: the stage before REM                        | Wei and others 2019, who count it as NREM              |
+| 4    | REM   | theta outweighs the slow waves, and the neck is slack for more than half the epoch                   | Wei and others 2019; Benington and others 1994         |
+| 5    | W     | theta outweighs the slow waves, and the neck is neither slack nor raised for long                    | this project's                                         |
+
+Raised is over 1.5 times the neck's tone in NREM sleep, and slack under 0.6 times it: a scorer draws these lines for each
+animal, and where they fall here is this project's. Theta outweighs the slow waves where its power is the greater. The
+file holds no stages: `--scored` writes the rules' stages, each with its rule, and `--evidence` what the rules read.
+
+Over twenty days the rules give 99.3 % of epochs the true stage, a kappa of 0.99. A published rule-based scorer of rats
+agrees with two experts' consensus at 0.91 on these three stages (Wei and others 2019), and two raters with each other
+at 0.89 (Neckelmann and others 1994); the rules here read what the signals are made from. They miss at the edges of
+bouts, where a wake of two or three seconds raises the neck for half an epoch or less, and in the first epoch of REM,
+where the last spindle of the stage before it still reaches. The rules are applied again in Python, by other code, to
+what `--evidence` writes, and give every epoch the same stage and rule.
 
 ## From the command line
 
 ```sh
-npm run rat -- --seed 7 --edf day.edf --hypnogram day.csv --truth truth.csv
+npm run rat -- --seed 7 --edf day.edf --hypnogram day.csv --truth truth.csv --scored scored.csv
 ```
 
 `day.edf` is the recording. `day.csv` has one row an epoch: its time of day, its stage (`W`, `NREM` or `REM`), and
 whether it is in a long wake, in the intermediate stage, and in the light. `truth.csv` has what no scorer sees: the sleep
-pressure and how deep NREM was. The same seed gives the same day.
+pressure and how deep NREM was. `scored.csv` has the stage the rules give each epoch, and the number of the rule. The
+same seed gives the same day.
 
 ## Checks
 
@@ -81,7 +103,8 @@ light (Trachsel and others 1991), and the hour about which each state gathers (V
 days are recorded and read back from their files with MNE-Python: theta's peak (Wei and others 2019), spindles as YASA
 finds them (Yang and Eschenko 2026; Ficiarà and others 2025), the heart's rate in REM from the heartbeat in the neck (Va
 and others 2025), and the slow waves of NREM: above the day's mean in the first hour of the light and below it in its
-last three, as Stenvers and others (2016) describe them. The report is in
+last three, as Stenvers and others (2016) describe them. The twenty days are also scored by the rules, and scored again
+in Python. The report is in
 [`docs/validation/rat/`](../validation/rat/report.md). No recording of a rat has been measured for these rows: each
 holds a published figure, and the rows whose figures were read only in an abstract are marked so.
 
