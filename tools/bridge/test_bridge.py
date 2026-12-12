@@ -3,12 +3,13 @@
 # dependencies = ["pylsl==1.20.1", "websockets==17.4", "numpy==2.5.5"]
 # ///
 """The bridge's test. A night streamed by `npm run stream` through the bridge reaches Lab Streaming
-Layer as the forehead band's EEG, named, labelled and timed as it should be. A cue asked for over
+Layer as the forehead band's EEG, named, labelled and timed as it should be, and as its motion, light
+and battery. A cue asked for over
 HTTP is played to the sleeper: the marker says what came of it, the same night made again with the
 same sound by `npm run night` holds the cue with the same outcome, and every sample streamed, before
 the cue and after it, is that night's to the bit. A browser from another address, a wrong pairing
-code and a cue asked for by a web page are refused. With --names openmuse the EEG is named as
-OpenMuse names the real band's.
+code and a cue asked for by a web page are refused. With --names openmuse the band's streams are
+named as OpenMuse names the real band's.
 
     npm run bridge:test
 """
@@ -186,6 +187,16 @@ def main() -> None:
                 inlet.open_stream(timeout=10)
                 # A stream's description comes with the stream itself, not with what finds it.
                 check(labels_of(inlet.info(timeout=10)) == ["TP9", "AF7", "AF8", "TP10"], "labelled TP9, AF7, AF8 and TP10")
+                # And the band's other sensors, each a stream of its own.
+                for key, name, kind, count, rate in (("motion", "Motion", "Motion", 6, 52), ("optics", "Optics", "PPG", 16, 64), ("battery", "Battery", "Battery", 1, 1)):
+                    other = pylsl.resolve_byprop("source_id", f"remulator-forehead-4-{key}", minimum=1, timeout=15)
+                    check(
+                        len(other) == 1 and other[0].name() == f"Remulator-{name} (forehead-4)" and other[0].type() == kind and other[0].channel_count() == count and other[0].nominal_srate() == rate,
+                        f"and its {key}, as Remulator-{name}: {count} channel{'s' if count > 1 else ''} of type {kind}, {rate} a second",
+                    )
+                motion = pylsl.StreamInlet(pylsl.resolve_byprop("source_id", "remulator-forehead-4-motion", minimum=1, timeout=15)[0], max_buflen=60, processing_flags=0)
+                motion.open_stream(timeout=10)
+                check(labels_of(motion.info(timeout=10)) == ["ACC X", "ACC Y", "ACC Z", "GYRO X", "GYRO Y", "GYRO Z"], "the motion labelled ACC X to GYRO Z")
                 markers = pylsl.StreamInlet(pylsl.resolve_byprop("name", "Remulator-Markers (forehead-4)", minimum=1, timeout=15)[0])
                 markers.open_stream(timeout=10)
 
@@ -198,6 +209,9 @@ def main() -> None:
                 check(abs(len(samples) / 5 - 256) < 256 * 0.05, f"at the band's own pace: {len(samples) / 5:.1f} samples a second")
                 steps = np.diff(stamps)
                 check(np.allclose(steps, 1 / 256, atol=1e-6), "each sample 1/256 s after the one before")
+                moved, _ = motion.pull_chunk(timeout=1.0)
+                gravity = np.linalg.norm(np.array(moved)[:, :3], axis=1) if moved else np.array([0.0])
+                check(len(moved) > 150 and abs(float(np.median(gravity)) - 1) < 0.05, f"the motion holds the pull of the Earth: {float(np.median(gravity)):.3f} g")
 
                 status, answer = ask_for_cue(command, {"loudnessDb": LOUD, "id": "test"})
                 check(status == 200 and answer.get("outcome") in {"nothing", "k-complex", "arousal", "awakening", "awake"}, f"a cue asked for over HTTP is played: {answer}")
@@ -233,10 +247,19 @@ def main() -> None:
 
         port, command = free_port(), free_port()
         with bridge(port, command, "--names", "openmuse"):
-            with Running(["node", STREAM, "--seed", SEED, "--for", "2", "--code", CODE, "--bridge", f"ws://127.0.0.1:{port}"]):
+            with Running(["node", STREAM, "--seed", SEED, "--for", "12", "--code", CODE, "--bridge", f"ws://127.0.0.1:{port}"]):
                 found = pylsl.resolve_byprop("source_id", "simulated_eeg", minimum=1, timeout=15)
                 check(len(found) == 1 and found[0].name() == "Muse-EEG (simulated)", "with --names openmuse the EEG is named as OpenMuse names the real band's")
                 check(labels_of(pylsl.StreamInlet(found[0]).info(timeout=10)) == ["EEG_TP9", "EEG_AF7", "EEG_AF8", "EEG_TP10"], "and labelled as it labels them")
+                optics = [f"OPTICS_{place}_{light}" for pair in (("NIR", "IR"), ("RED", "AMB")) for row in (("LO", "RO"), ("LI", "RI")) for light in pair for place in row]
+                for end, name, kind, labels in (
+                    ("accgyro", "Muse-ACCGYRO (simulated)", "ACCGYRO", ["ACC_X", "ACC_Y", "ACC_Z", "GYRO_X", "GYRO_Y", "GYRO_Z"]),
+                    ("optics", "Muse-OPTICS (simulated)", "PPG", optics),
+                    ("battery", "Muse-BATTERY (simulated)", "Battery", ["BATTERY_PERCENT"]),
+                ):
+                    other = pylsl.resolve_byprop("source_id", f"simulated_{end}", minimum=1, timeout=15)
+                    check(len(other) == 1 and other[0].name() == name and other[0].type() == kind, f"and its {end} as {name}, of type {kind}")
+                    check(labels_of(pylsl.StreamInlet(other[0]).info(timeout=10)) == labels, f"labelled {labels[0]} and on, as it labels them")
                 status, _ = ask_for_cue(command, {"loudnessDb": 60}, {"Origin": "https://example.com"})
                 check(status == 403, "a cue asked for by a web page is refused")
     print("The bridge passes.")

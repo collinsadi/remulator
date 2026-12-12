@@ -48,6 +48,16 @@ TRIES = 5
 # The names a program finds the streams by. OpenMuse's are given only when asked for.
 CUES = "Remulator-Cues"
 SIMULATED = "simulated"
+# The forehead band's streams as OpenMuse 0.1.8 publishes the real band's: each by the kind of what
+# it holds, as the part of its name after "Muse-", its LSL type, and the end of its source id.
+OPENMUSE = {
+    "head": ("EEG", "EEG", "eeg"),
+    "motion": ("ACCGYRO", "ACCGYRO", "accgyro"),
+    "optics": ("OPTICS", "PPG", "optics"),
+    "battery": ("BATTERY", "Battery", "battery"),
+}
+# OpenMuse's names for the lights, by the wavelength in nanometres Remulator labels them with.
+OPENMUSE_LIGHTS = {"730": "NIR", "850": "IR", "660": "RED", "amb": "AMB"}
 
 
 def say(text: str) -> None:
@@ -86,7 +96,19 @@ class Outlet:
 
 
 def lsl_unit(unit: str) -> str:
-    return {"uV": "microvolts", "mV": "millivolts"}.get(unit, unit)
+    return {"uV": "microvolts", "mV": "millivolts", "uT": "microtesla"}.get(unit, unit)
+
+
+def openmuse_label(kind: str, label: str) -> str:
+    """A channel's label as OpenMuse gives the real band's: EEG_AF7, ACC_X, OPTICS_LI_IR, BATTERY_PERCENT."""
+    if kind == "head":
+        return f"EEG_{label}"
+    if kind == "motion":
+        return label.replace(" ", "_")
+    if kind == "optics":
+        place, _, light = label.partition(" ")
+        return f"OPTICS_{place}_{OPENMUSE_LIGHTS.get(light, light.upper())}"
+    return "BATTERY_PERCENT"
 
 
 def outlets_for(hello: dict, names: str) -> tuple[list[Outlet], list[str]]:
@@ -98,16 +120,17 @@ def outlets_for(hello: dict, names: str) -> tuple[list[Outlet], list[str]]:
     made: list[Outlet] = []
     for stream in hello["streams"]:
         labels = [channel["label"] for channel in stream["channels"]]
-        if as_openmuse and stream["kind"] == "head":
-            # As OpenMuse 0.1.8 names the real band's EEG: no unit or type for each channel.
-            name, source = f"Muse-EEG ({SIMULATED})", f"{SIMULATED}_eeg"
-            info = pylsl.StreamInfo(name, "EEG", len(labels), stream["rate"], "float32", source)
+        if as_openmuse and stream.get("kind") in OPENMUSE:
+            # As OpenMuse 0.1.8 names the real band's streams: no unit or type for each channel.
+            short, kind, end = OPENMUSE[stream["kind"]]
+            name, source = f"Muse-{short} ({SIMULATED})", f"{SIMULATED}_{end}"
+            info = pylsl.StreamInfo(name, kind, len(labels), stream["rate"], "float32", source)
             info.desc().append_child_value("manufacturer", "Muse")
             info.desc().append_child_value("model", "MuseS")
             info.desc().append_child_value("device", SIMULATED)
             channels = info.desc().append_child("channels")
             for label in labels:
-                channels.append_child("channel").append_child_value("label", f"EEG_{label}")
+                channels.append_child("channel").append_child_value("label", openmuse_label(stream["kind"], label))
         else:
             key = stream["name"].lower().replace(" ", "-")
             name, source = f"Remulator-{stream['name']} ({device['id']})", f"remulator-{device['id']}-{key}"
@@ -374,7 +397,7 @@ def options(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Republishes a night streamed from Remulator to Lab Streaming Layer, and carries cues back.")
     parser.add_argument("--port", type=int, default=5290, help="where the page connects, on 127.0.0.1 (5290)")
     parser.add_argument("--command-port", type=int, default=5291, help="where a program asks for a cue, on 127.0.0.1 (5291)")
-    parser.add_argument("--names", choices=["remulator", "openmuse"], default="remulator", help="the forehead band's EEG named as OpenMuse 0.1.8 names the real band's, for code that looks it up by name")
+    parser.add_argument("--names", choices=["remulator", "openmuse"], default="remulator", help="the forehead band's streams named as OpenMuse 0.1.8 names the real band's, for code that looks them up by name")
     parser.add_argument("--lead", type=float, default=0.25, help="how far ahead of its clock the bridge asks, in seconds: how long after it is asked for a cue is heard (0.25)")
     parser.add_argument("--origin", action="append", default=[], help="another address a page may connect from, such as a copy of the site elsewhere")
     parser.add_argument("--code", help="a pairing code of your own, for a script; otherwise one is made each time")
