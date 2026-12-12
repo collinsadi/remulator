@@ -4513,3 +4513,41 @@ was there. With `--device` another device records it, worn as it was designed to
 JSON and a scenario with no night; the command's arguments, with what is refused beside a scenario; a scenario written
 by the Studio and read back makes the same night, by the hash of its truth, through the same lens. The end-to-end run
 reads back a scenario saved from the page and makes the night on show again, by hash.
+
+## Notes in the Copilot's panel
+
+12 December 2026.
+
+**Decided.** Set up, the Copilot's panel keeps to a name, a question mark and a control for each row, with a line under
+the control only where it must be seen. Each of its longer notes is one line, with the rest behind a question mark at the
+line's end.
+
+- **What each provider keeps.** The link to the provider's own page stays in view. What it keeps of a conversation, and
+  when that was read, is behind the question mark beside the link. For a server on this computer the line says that
+  nothing leaves the machine.
+- **A key in a browser.** "Use a key with a spending limit" stays in view. Behind its question mark: anything else running
+  in the page or in the browser profile can read a key, and a limit set at the provider caps what it can spend. It is
+  not said for a server on this computer, where a key spends nothing.
+- **A dearer model.** What it costs beside Claude Sonnet 5.5 stays in view. That Claude Fable 5.2 works only for an
+  organization that keeps conversations for 30 days is behind the question mark.
+- **The browser and this computer.** That the browser will ask, or that Safari cannot reach the server, stays in view.
+  The whole of it is behind the question mark.
+- **The first time.** The note on what a key adds is one line, with the list behind its question mark.
+
+The warning that a passphrase is never stored stays in view in full. This changes "Words behind a question mark", which
+kept the note on what each provider keeps in view.
+
+**Why.** Set up, the panel had four paragraphs of grey between its controls, and read as crowded. The line kept in view
+is the one a visitor must act on or must not miss. The rest is a hover or a press away, and a screen reader hears it as
+the question mark's description.
+
+**Also considered.**
+
+- Each note whole behind the question mark beside its row's name, as a setting's own words are. The rule for a key and
+  the cost of a dearer model would then be out of sight.
+- Each note cut to one line. The reasons and the sources need more than a line.
+
+**How it is held.** The end-to-end run: set up for a provider's key, and again for a server on this computer, no words in
+the panel take two lines; the rule for a key is in view, and its reasons are its question mark's description; the first
+note's question mark holds what a key adds. The accessibility run checks the panel in both. A unit test holds each
+browser's line to 50 characters.
