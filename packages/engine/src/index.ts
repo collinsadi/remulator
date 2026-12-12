@@ -40,3 +40,15 @@ export { truthOf } from './export/truth.ts';
 export type { Truth, TruthTable } from './export/truth.ts';
 export { readScenario, SCENARIO_SCHEMA, type Scenario } from './export/scenario.ts';
 export { annotationsCsv, eventsCsv, stagesCsv } from './export/tables.ts';
+export {
+  BRIDGE_ADDRESS,
+  decodeBlock,
+  encodeBlock,
+  LOUDEST_CUE_DB,
+  readBridgeMessage,
+  STREAM_PROTOCOL,
+  streamsOf
+} from './stream/protocol.ts';
+export type { BridgeMessage, CueOutcome, CueRequest, DeviceDescription, PageMessage, StreamDescription } from './stream/protocol.ts';
+export { createStreamer, type Streamer, type StreamOptions, type StreamSource, type StreamState } from './stream/streamer.ts';
+export { nightSource, outcomeAt } from './stream/source.ts';
