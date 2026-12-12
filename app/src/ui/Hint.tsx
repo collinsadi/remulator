@@ -282,3 +282,39 @@ export function Said({ children, ...said }: SaidProps & { children(hint: ReactNo
   const { hint, line } = useSaid(said);
   return children(hint, line);
 }
+
+interface AsideProps {
+  /** The line: short enough to stand on one line, as it is always in view. */
+  children: ReactNode;
+  /** What more there is to say, behind a question mark at the line's end. Left out, the line stands alone. */
+  more?: string;
+  /** The question mark's name. */
+  about?: string;
+  /** How the line is drawn: its room, its type and its colour. */
+  look?: string;
+  /** A name for the line, by which a check finds it. */
+  name?: string;
+}
+
+/**
+ * A note in a line of its own: the part a visitor must not miss stays in view, and the rest is
+ * behind a question mark at its end. The mark is in the line's own flow, so that a line too long
+ * for a narrow window keeps it at its end. It takes less room in the line than its round, which
+ * reaches past the line's end, and never over a link before it.
+ */
+export function Aside({ children, more, about = '', look = 'py-1 text-label text-fg-2', name }: AsideProps) {
+  const marks = name ? { [`data-${name}`]: '' } : {};
+  return (
+    <p className={look} {...marks}>
+      {children}
+      {more && (
+        <>
+          {' '}
+          <span className="-mr-3 inline-block align-middle">
+            <Hint about={about}>{more}</Hint>
+          </span>
+        </>
+      )}
+    </p>
+  );
+}
