@@ -4439,3 +4439,47 @@ while the file is made.
   disk where it needs to.
 - The date of the visit in the file's header. A night has a time of day and no date: the engine writes 1 January 2026
   unless told otherwise, as the command line does, and the same date keeps the same night's file the same.
+
+## Words behind a question mark
+
+12 December 2026.
+
+**Decided.** The words under a setting's name stand on one line, or out of sight. Where they fit on one line they are
+shown. Where they do not, the line goes and a question mark beside the name holds the words. The same holds for the line
+under a sheet's title, and for the longer notes of the Dreams, Neurons, Score, Band and Settings sheets.
+
+- **Shown.** While the pointer rests on the question mark, or the keyboard brings the focus to it. A press keeps the
+  words until the mark is pressed again, Escape is pressed, or a press lands anywhere else. Escape puts the words away
+  and leaves the sheet open.
+- **Heard.** A screen reader hears the words as the question mark's description, without opening anything.
+- **Measured where they stand.** Whether words fit is measured as the page is drawn, and again whenever their width
+  changes, so a phone has more of them behind question marks than a laptop.
+- **In a switch's row.** The whole row is the switch's label, and a button inside a label would become what the label
+  names. There the question mark is only to be seen: the words stay in the label for a screen reader, and are shown
+  while the switch has the keyboard's focus.
+- **Above the sheet.** The words stand in the page's top layer, so a sheet's edge does not cut them off. A sheet still
+  opens with the focus on its close button: on the question mark by its title, a sheet opened from the keyboard would
+  show its note at once.
+
+What stays in view: wherever a condition is named, the line that says every signal is simulated, for learning and
+research, and is not a diagnostic tool or medical advice, now short enough for one line of a sheet on a laptop; the
+Neurons sheet's line that calls it a teaching model; the Copilot's note on what each provider keeps of a conversation;
+and its warning that a passphrase is never stored, so that a kept key cannot be opened without it. A row can be told to
+keep its words in view for such a warning.
+
+**Why.** Two or three lines of grey under every setting made a sheet a wall of words and pushed the settings down. The
+words are still one hover or press away, and the lines a visitor must not miss are not hidden.
+
+**Also considered.**
+
+- A question mark for every line, short or long. A line that fits is quicker to read where it stands.
+- Shortening every line to fit. Some of them need their words.
+- The browser's own tooltip, from a `title`. It shows only to a pointer, after a wait, and the keyboard cannot reach it
+  or keep it open.
+
+**How it is held.** The end-to-end run: a line that fits has no question mark; one that does not has a question mark
+whose description is its words; a hover shows them, a press keeps them, Escape and a press elsewhere put them away with
+the sheet left open; the keyboard shows them; a press on a switch row's question mark leaves the switch as it was; at
+390 px a line that fits on a laptop is behind a question mark; a beginner's first view counts no question mark as a
+thing to set. The accessibility run checks a sheet with words shown. A unit test holds the line on what the site is to
+100 characters.
