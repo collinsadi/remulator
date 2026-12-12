@@ -5,8 +5,8 @@
 import type { Bridge, Job } from './session.ts';
 import type { StillHidden, World } from './tutor.ts';
 import type { EngineClient, OpenNight } from '../engine/client.ts';
-import { STAGE_NOTES, pageSummary } from '../explain/notes.ts';
-import { plainReason } from '../explain/plain.ts';
+import { STAGE_NOTES, marksOn } from '../explain/notes.ts';
+import { PLAIN_STAGES, plainReason } from '../explain/plain.ts';
 import { reportWords } from '../explain/report.ts';
 import type { Grade } from '../score/grade.ts';
 import { hintFor } from '../score/hints.ts';
@@ -81,7 +81,10 @@ export function builtInWords(live: Live, job: Job): string {
     return hintFor(rule)[0] ?? 'Which stage is this page? Look at the front of the head first.';
   const stage = timeline.stages[page]!;
   const events = view.events({ from: page * EPOCH, to: (page + 1) * EPOCH });
-  return `${STAGE_NOTES[stage].name}. ${plainReason(rule, EPOCH)} ${pageSummary([stage], events)}`;
+  // The stage by its name, once: a reading that opens with the same stage in plain words ("Awake.") goes on from after it.
+  const reading = plainReason(rule, EPOCH);
+  const plain = `${PLAIN_STAGES[stage]}. `;
+  return `${STAGE_NOTES[stage].name}. ${reading.startsWith(plain) ? reading.slice(plain.length) : reading} ${marksOn(events)}`;
 }
 
 /** The Copilot's view of the workbench: one object for as long as the workbench is open, reading it afresh each time. */

@@ -239,12 +239,16 @@ export function pageSummary(
   stages.forEach((stage, i) => {
     if (i === 0 || stage !== stages[i - 1]) runs.push(named(stage));
   });
+  return `${runs.join(', then ')}. ${marksOn(events)}`;
+}
+
+/** What is marked on a stretch, in a sentence: each kind of event, and how many of it. */
+export function marksOn(events: readonly SleepEvent[]): string {
   const counts = new Map<MadeKind, number>();
   for (const event of events) {
     const kind = event.kind as MadeKind;
     if (PLURAL[kind]) counts.set(kind, (counts.get(kind) ?? 0) + 1);
   }
   const held = [...counts].map(([kind, count]) => `${count} ${PLURAL[kind]![count === 1 ? 0 : 1]}`);
-  const happened = held.length === 0 ? 'Nothing is marked on it.' : `On it: ${held.join(', ')}.`;
-  return `${runs.join(', then ')}. ${happened}`;
+  return held.length === 0 ? 'Nothing is marked on it.' : `On it: ${held.join(', ')}.`;
 }
