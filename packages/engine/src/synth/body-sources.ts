@@ -171,7 +171,7 @@ const MUSCLE_FILTER = (() => {
 const noiseScratch = new Float64Array(BLOCK + TAPS - 1);
 
 /** Muscle noise of spread 1 over a block. */
-function muscleNoise(s: Stream, index: number, out: Float32Array): void {
+export function muscleNoise(s: Stream, index: number, out: Float32Array): void {
   fillNoise(s, index * BLOCK - (TAPS - 1), noiseScratch);
   for (let n = 0; n < BLOCK; n += 1) {
     let sum = 0;

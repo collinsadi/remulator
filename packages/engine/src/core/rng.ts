@@ -277,5 +277,11 @@ export const STREAM = {
   /** What a band's other sensors read: how the head settles and is shaken, and the light at the forehead. Keyed by the device where it is the band's own. */
   sensors: 22,
   /** A rat's day: one set of draws for each bout of wake or sleep. */
-  ratDay: 23
+  ratDay: 23,
+  /** A rat's events: its spindles, its twitches and its heartbeats, each with draws of its own. */
+  ratEvents: 24,
+  /** The background of a rat's cortex: one stream of noise for each screw's patch. */
+  ratCortex: 25,
+  /** The noise of a rat's neck muscle. */
+  ratMuscle: 26
 } as const;
