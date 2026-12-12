@@ -1840,6 +1840,146 @@ try {
     await theirs.close();
   });
 
+  await step('Events are marked on a night being scored, by a drag or from the keyboard, taken back, and graded with it', async () => {
+    // Leo's nineteenth night with obstructive sleep apnea at its most severe, two hours in, through the laboratory.
+    const packed = { m: 0, s: 'leo', k: 19, d: 'psg', t: 2 * 3600, h: [['obstructive-apnea', 1]] };
+    const theirs = await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    const marker = await theirs.newPage();
+    marker.on(
+      'console',
+      (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+    );
+    marker.on('pageerror', (error) => problems.push(String(error)));
+    await marker.goto(`${studio}#night=1.${Buffer.from(JSON.stringify(packed)).toString('base64url')}`);
+    await marker.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await marker.getByRole('button', { name: 'Score', exact: true }).click();
+    const sheet = marker.getByRole('dialog', { name: 'Score' });
+    await sheet.locator('[data-score="start"]').click();
+    await sheet.waitFor({ state: 'detached' });
+    const bar = marker.locator('[data-score-bar]');
+    await bar.waitFor();
+    const layer = marker.locator('[data-mark-layer]');
+    const form = marker.getByRole('dialog', { name: 'Mark an event' });
+    const onPage = (wanted) =>
+      marker.waitForFunction(
+        (page) => Number(document.querySelector('[data-score-bar] [role="slider"]')?.getAttribute('aria-valuenow')) === page,
+        wanted
+      );
+    /** Drags across the traces from one second of the night to another, on the page on show. */
+    const drag = async (from, to) => {
+      const box = await layer.boundingBox();
+      const pageFrom = Number(await layer.getAttribute('data-from'));
+      const perSecond = Number(await layer.getAttribute('data-per-second'));
+      const x = (second) => box.x + (second - pageFrom) * perSecond;
+      await marker.mouse.move(x(from), box.y + box.height / 2);
+      await marker.mouse.down();
+      await marker.mouse.move(x((from + to) / 2), box.y + box.height / 2, { steps: 4 });
+      await marker.mouse.move(x(to), box.y + box.height / 2, { steps: 4 });
+      await marker.mouse.up();
+    };
+    const marked = () => bar.locator('button[data-action="mark"]').getAttribute('data-marked').then(Number);
+    const first = Number(await layer.getAttribute('data-from'));
+    assert.equal(first, 2 * 3600);
+
+    // A drag across the traces asks what was dragged over: it is offered with the seconds the drag began and ended at.
+    await drag(first + 5, first + 20);
+    await form.waitFor();
+    // To a tenth of a second, as far as a pixel allows.
+    assert.ok(Math.abs(Number(await form.locator('[data-mark-from]').inputValue()) - 5) <= 0.1);
+    assert.ok(Math.abs(Number(await form.locator('[data-mark-to]').inputValue()) - 20) <= 0.1);
+    await form.getByRole('radio', { name: 'Apnea' }).click();
+    await form.locator('[data-mark-it]').click();
+    await form.waitFor({ state: 'detached' });
+    assert.equal(await marker.locator('[data-marked-span="Apnea"]').count(), 1);
+    assert.equal(await marked(), 1);
+    // Z takes back a mark, as it does a stage.
+    await bar.locator('button[data-action="mark"]').focus();
+    await marker.keyboard.press('z');
+    await marker.locator('[data-marked-span]').waitFor({ state: 'detached' });
+    assert.equal(await marked(), 0);
+
+    // From the keyboard alone: E opens the form over the middle of the page, the seconds are typed, the kind chosen with the arrows.
+    await marker.keyboard.press('e');
+    await form.waitFor();
+    assert.equal(await form.locator('[data-mark-from]').inputValue(), '10');
+    await form.locator('[data-mark-from]').fill('3');
+    await form.locator('[data-mark-to]').fill('8.5');
+    await form.getByRole('radio', { name: 'Arousal' }).focus();
+    await marker.keyboard.press('ArrowRight');
+    await marker.keyboard.press('ArrowRight');
+    await marker.keyboard.press('ArrowRight');
+    assert.equal(await form.getByRole('radio', { name: 'Leg movement' }).getAttribute('aria-checked'), 'true');
+    assert.equal(await form.locator('[data-mark-it]').innerText(), 'Mark a leg movement');
+    await form.locator('[data-mark-to]').focus();
+    await marker.keyboard.press('Enter');
+    await form.waitFor({ state: 'detached' });
+    assert.equal(await marker.locator('[data-marked-span="Leg movement"]').count(), 1);
+    // A mark that does not fit the page is not made.
+    await bar.locator('button[data-action="mark"]').click();
+    await form.waitFor();
+    await form.locator('[data-mark-to]').fill('31');
+    assert.equal(await form.locator('[data-mark-it]').isDisabled(), true);
+    // The marks of the page are listed in the form, each to be taken off.
+    assert.equal(await form.locator('[data-page-mark]').count(), 1);
+    await form
+      .locator('[data-page-mark]')
+      .getByRole('button', { name: /^Take it off: Leg movement, 3 to 8\.5 seconds$/ })
+      .click();
+    assert.equal(await form.locator('[data-page-mark]').count(), 0);
+    await marker.keyboard.press('Escape');
+    await form.waitFor({ state: 'detached' });
+    assert.equal(await marked(), 0);
+
+    // Twenty pages scored and one arousal marked: the grade sets the marks against the events the engine counts on them.
+    await drag(first + 12, first + 16);
+    await form.waitFor();
+    await form.locator('[data-mark-it]').click();
+    await form.waitFor({ state: 'detached' });
+    await bar.locator('[data-say="N2"]').focus();
+    for (let page = 0; page < 20; page += 1) await marker.keyboard.press('2');
+    await marker.keyboard.press('g');
+    const graded = marker.getByRole('dialog', { name: 'Graded' });
+    await graded.waitFor();
+    const marks = graded.locator('[data-marks-graded]');
+    await marks.waitFor();
+    // Ten minutes of the most severe apnea hold events the engine counts, and the one arousal marked is in the table.
+    const before = Number(await marks.getAttribute('data-missed-events'));
+    assert.ok(before >= 2, `${before} events missed in ten minutes of severe apnea`);
+    assert.equal(await marks.locator('[data-mark-kind="arousal"]').count(), 1);
+    const missed = marks.locator('[data-missed-event]').first();
+    const kind = await missed.getAttribute('data-missed-event');
+    const [start, end] = [Number(await missed.getAttribute('data-start')), Number(await missed.getAttribute('data-end'))];
+    const found = async () => Number(await marks.locator(`[data-mark-kind="${kind}"] td`).nth(1).innerText());
+    const foundBefore = await found();
+    if (shots) {
+      await marker.waitForTimeout(600);
+      await marker.screenshot({ path: `${shots}/marks-graded.png` });
+    }
+
+    // An event missed is gone back to, and marked where the grade says it is: graded again, it is found.
+    await missed.getByRole('button', { name: 'Go to it' }).click();
+    await graded.waitFor({ state: 'detached' });
+    const page = Math.floor(start / 30);
+    await onPage(page - first / 30 + 1);
+    const [left, right] = [Math.max(start, page * 30), Math.min(end, page * 30 + 30)];
+    const inset = Math.min(0.5, (right - left) / 4);
+    await drag(left + inset, right - inset);
+    await form.waitFor();
+    const named = { arousal: 'Arousal', apnea: 'Apnea', hypopnea: 'Hypopnea', 'limb-movement': 'Leg movement' };
+    await form.getByRole('radio', { name: named[kind] }).click();
+    await form.locator('[data-mark-it]').click();
+    await form.waitFor({ state: 'detached' });
+    if (shots) {
+      await marker.waitForTimeout(400);
+      await marker.screenshot({ path: `${shots}/marked.png` });
+    }
+    await bar.locator('button[data-action="grade"]').click();
+    await graded.waitFor();
+    assert.equal(Number(await marks.getAttribute('data-missed-events')), before - 1);
+    assert.equal(await found(), foundBefore + 1);
+    await theirs.close();
+  });
+
   await step('A mystery sleeper: their night is scored with what they have out of sight, then named, told and graded', async () => {
     // The visitor's own night is Sam's seventh.
     const packed = { m: 0, s: 'sam', k: 7, d: 'forehead-4' };
