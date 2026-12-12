@@ -27,12 +27,16 @@ export type { Claim, Firmness, Group, Missing } from './model/mechanisms.ts';
 export { summarize, summarizeBreathing, summarizeSigns } from './score/summary.ts';
 export type { BreathingSummary, NightSigns, NightSummary } from './score/summary.ts';
 export type { Channel, ChannelKind, Device, Place } from './lens/device.ts';
+export { bitsFor, LIGHTS, OPTIC_PLACES, SENSOR_KINDS, SENSOR_STREAMS } from './sensors/sensor.ts';
+export type { Axis, Light, OpticPlace, Sensor, SensorKind, SensorStreamId } from './sensors/sensor.ts';
+export type { SensorLens } from './sensors/lens.ts';
+export { pulseRatio730, ratioAt, saturationFor } from './sensors/optics.ts';
 export { parameters } from './params/index.ts';
 export type { Parameter, ParameterSource } from './params/index.ts';
 
 export { MODEL_VERSION } from './version.ts';
 export { fingerprint } from './selfcheck.ts';
-export { recordNight, annotationsOf } from './export/recording.ts';
+export { recordNight, annotationsOf, formatFor } from './export/recording.ts';
 export type { Recording, RecordingOptions } from './export/recording.ts';
 export { evidenceOf, type Evidence } from './export/evidence.ts';
 export { deviceReportOf, type DeviceReport } from './export/device-report.ts';
