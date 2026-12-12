@@ -29,8 +29,9 @@ tool, and it gives no medical advice.
   numbers. Forty-six short lessons, in seven parts, find what they teach in the night on show, or in a night of their own.
 - **Score it yourself.** An hour of the night, a page of thirty seconds at a time, with the stages out of sight and a hint
   that asks rather than tells. It is graded against the stages the engine's own rules gave: the share that agrees,
-  Cohen's kappa, and each page scored otherwise, with the rule that decided it. A mystery sleeper's night hides what the
-  matter is as well: score it, say what it is, and be told where the night shows it.
+  Cohen's kappa, and each page scored otherwise, with the rule that decided it. Arousals, apneas, hypopneas and leg
+  movements are marked with a drag across the traces, and graded against the events the engine counts. A mystery
+  sleeper's night hides what the matter is as well: score it, say what it is, and be told where the night shows it.
 - **Change the night.** Eleven conditions, from sleep apnea to jet lag; coffee, alcohol and five more things taken; the
   room; a mask; a sound dropped in at any moment. Two nights are set side by side on one clock.
 - **Wake the sleeper and ask.** What a sleeper lives through in sleep is drawn at the rates of studies that woke
