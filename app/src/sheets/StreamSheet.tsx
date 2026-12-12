@@ -165,8 +165,14 @@ export function StreamSheet({ open, onClose, setup, moment, clock, onFollow, onC
         return 'Connecting to the bridge, and making the night…';
       case 'pairing':
         return 'Connected. The bridge is checking the pairing code…';
-      case 'streaming':
-        return `Streaming as ${state.names.join(', ')}. Sent up to ${clock((began?.start ?? 0) + state.sent)}.`;
+      case 'streaming': {
+        // The first stream by name and the rest by number: a band's other sensors, or the laboratory's
+        // nine kinds of signal, would not fit on a line. The bridge prints every name.
+        const [first, ...others] = state.names;
+        const more = others.length === 0 ? '' : ` and ${others.length} more ${others.length === 1 ? 'stream' : 'streams'}`;
+        const named = first ? ` as ${first}${more}` : '';
+        return `Streaming${named}. Sent up to ${clock((began?.start ?? 0) + state.sent)}.`;
+      }
       case 'ended':
         return `The stream ended. ${state.reason}`;
       case 'refused':
