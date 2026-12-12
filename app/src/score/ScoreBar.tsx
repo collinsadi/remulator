@@ -1,8 +1,8 @@
 // The bar a night is scored from, in place of the transport: the five stages to say of the page on
-// show, the way back and on, the stretch's own ribbon of what has been said so far, and a hint,
-// an undo, the grade and the way out. Nothing on it says what the engine scored.
+// show, the way back and on, the stretch's own ribbon of what has been said so far, and a hint, a
+// way to mark an event, an undo, the grade and the way out. Nothing on it says what the engine scored.
 import type { Stage } from '@remulator/engine';
-import { ChevronLeft, ChevronRight, ClipboardCheck, Lightbulb, Undo2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ClipboardCheck, Highlighter, Lightbulb, Undo2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from '@/components/Icon';
 import { PLAIN_STAGES } from '@/explain/plain';
@@ -34,14 +34,18 @@ interface ScoreBarProps {
   onHint?: (() => void) | undefined;
   /** How many steps of the hint for the page on show are given. */
   hinted: number;
-  /** Takes back the last stage said: left out where there is none to take back. */
+  /** Opens the way to mark an event on the page on show. */
+  onMark(): void;
+  /** How many events are marked on the page on show. */
+  marked: number;
+  /** Takes back the last stage said or event marked: left out where there is none to take back. */
   onUndo?: (() => void) | undefined;
   /** Grades what has been said: left out until a page has been scored. */
   onGrade?: (() => void) | undefined;
   onStop(): void;
 }
 
-export function ScoreBar({ said, at, clock, onSay, onGo, onHint, hinted, onUndo, onGrade, onStop }: ScoreBarProps) {
+export function ScoreBar({ said, at, clock, onSay, onGo, onHint, hinted, onMark, marked, onUndo, onGrade, onStop }: ScoreBarProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -80,6 +84,7 @@ export function ScoreBar({ said, at, clock, onSay, onGo, onHint, hinted, onUndo,
     const sayable = SAYABLE.find((one) => one.key === key);
     if (sayable) onSay(sayable.stage);
     else if (key === 'h' && onHint) onHint();
+    else if (key === 'e') onMark();
     else if (key === 'z' && onUndo) onUndo();
     else if (key === 'g' && onGrade) onGrade();
     else return;
@@ -193,8 +198,19 @@ export function ScoreBar({ said, at, clock, onSay, onGo, onHint, hinted, onUndo,
       <button
         type="button"
         className={row}
-        aria-label="Take back the last stage said"
-        title="Take back the last stage said. Key: Z"
+        aria-label={marked > 0 ? `Mark an event on this page: ${marked} marked on it` : 'Mark an event on this page'}
+        title="Mark an event on this page: an arousal, an apnea, a hypopnea or a leg movement. Drag across the traces, or Key: E"
+        data-action="mark"
+        data-marked={marked}
+        onClick={onMark}
+      >
+        <Icon as={Highlighter} />
+      </button>
+      <button
+        type="button"
+        className={row}
+        aria-label="Take back the last stage said or event marked"
+        title="Take back the last stage said or event marked. Key: Z"
         data-action="undo"
         disabled={!onUndo}
         onClick={onUndo}
