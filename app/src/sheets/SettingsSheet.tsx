@@ -8,6 +8,7 @@ import { canRemember, forgetEverything, setSingleKeys, singleKeysOn } from '@/li
 import { useLevel, type Level } from '@/session/levels';
 import { TIER_NAMES, TIER_WORDS } from '@/stage/tiers';
 import { ChoiceRow, Row, SwitchRow } from '@/ui/controls';
+import { Hint } from '@/ui/Hint';
 import { More } from '@/ui/More';
 import { Sheet } from '@/ui/Sheet';
 
@@ -209,12 +210,14 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel, on
         ))}
       </p>
       {print && (
-        <p className="mt-2 text-label text-fg-2">
-          Fingerprint of this engine:{' '}
-          <span className="font-medium text-fg-soft tabular-nums" data-fingerprint="">
-            {print}
+        <p className="mt-2 flex items-center gap-1 text-label text-fg-2">
+          <span>
+            Fingerprint of this engine:{' '}
+            <span className="font-medium text-fg-soft tabular-nums" data-fingerprint="">
+              {print}
+            </span>
           </span>
-          . Two computers that show the same one make the same nights, to the last sample.
+          <Hint about="About the fingerprint">Two computers that show the same fingerprint make the same nights, to the last sample.</Hint>
         </p>
       )}
     </Sheet>
