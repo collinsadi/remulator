@@ -4080,3 +4080,45 @@ The accessibility checker reads the Score sheet, a night being scored with a hin
 - A diagnosis-like report: an apnoea index, a limb movement index. It belongs with the event marking that scoring does not yet have.
 
 **How it is held.** Unit tests cover the cases, their nights, the accounts, and the order mysteries are met in. The end-to-end run meets a mystery and finds nothing on the page that names a condition. It scores pages, reloads, and goes on with the same mystery. It names the condition wrongly on purpose, checks what it is told, goes to a moment that shows it, and finds the mystery listed. The accessibility run checks the mystery's card, the naming and the debrief at three window sizes, in both looks.
+
+## A kit for someone who scores sleep
+
+11 December 2026.
+
+**Decided.** `npm run kit -- --out <folder>` writes a folder that someone who scores sleep can open without the app, in the tools they already use:
+
+- Three whole nights of the laboratory's nineteen channels, as EDF+. An ordinary night of a young sleeper, a night of severe obstructive sleep apnea, and a night of moderate periodic limb movements in an older sleeper.
+- A printable page of forty epochs from those nights, to score blind.
+- The answers, in a folder of their own.
+- A page that says what is where.
+
+The nights' files note only the lights going off and on. A recording made with `blind` leaves out all that a scorer would write: stages, arousals, positions and sounds. Its samples are byte for byte those of the scored recording.
+
+**The answers.** For each night there are four files:
+
+- the stage of every epoch, with the rule that decided it;
+- what a scorer would write beside the traces, as the scored recording carries it;
+- the night's whole truth, as the night command writes it;
+- who slept and what they had, kept in one table for the three nights.
+
+For the blind set there is each epoch's stage and rule, and where in which night it comes from. The answers are tables (CSV), which any spreadsheet or script reads. Every file that names a condition is in the answers, and the instructions and the printed page say the signals are simulated and that the kit is not a diagnostic tool.
+
+**The blind set.** It holds forty epochs: eight of each stage, spread evenly over the three nights, in an order taken from a hash of where each comes from, so that neither the stage nor the night can be read from where an epoch stands. Every one was scored by a rule a scorer can apply to that epoch alone. An epoch scored by what came before it (N2 or REM that continues, the epochs after an arousal) cannot be scored as the rules score it on a page of its own. The first and last two epochs of a night are never taken.
+
+**The page.** Each epoch is drawn as SVG on a page of its own: F4-M1, C4-M1, O2-M1, E1-M2, E2-M2 and the chin, as they were recorded, through the filters each header names. A line marks each second, with a stronger one every five, negative is drawn up, and a scale bar stands beside each channel. A large wave runs into the rows beside it, as slow waves do on any screen that is scored from, and is cut only past the height of a row: cut at two-thirds of a row, the slow waves of a young sleeper's N3 lost their peaks. EEG and EOG are drawn at 2 µV for each unit of the drawing, about 7 µV a millimetre printed landscape on A4, and the chin at twice that gain. For each column of the drawing the lowest and highest samples are kept, in the order they came. That keeps a spindle and a K-complex at printed size and keeps the file near 5 MB. The page has no script. A last page holds a score sheet.
+
+**How it is held.** Unit tests cover:
+
+- the choice of epochs, by stage, rule, night and order;
+- the tables and the drawing, and that the drawing holds no stage;
+- the instructions;
+- that a blind recording notes only the lights and records the same samples.
+
+A check in `tools/validate/checks/kit/` reads every night of a kit with MNE-Python. It finds the nineteen channels and nothing scored, reads samples, and checks the answers against the nights.
+
+**Also considered.**
+
+- PDF for the blind set. It would need a library or a browser to write it; a page printed from any browser does the same.
+- The answers as EDF+ annotation files. Fewer tools read those than read a table.
+- More nights. Each is about 190 MB; three are enough to stage from and keep the kit near 600 MB.
+- The nights' own scored recordings in the answers. They would double the kit's size for what the tables already hold.
