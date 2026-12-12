@@ -28,6 +28,11 @@ The engine makes whole nights, five devices record them, six sleepers are drawn 
   those figures was found. There are five: a sleep laboratory's montage of nineteen channels, a forehead band of four, a frontal
   band of two, a dry headband read from front to back, and a saline headset of fourteen. `docs/science/devices.md` lists them,
   and a device of your own is one more file.
+- **A band's other sensors.** The forehead band also reads how the head lies and moves, and the light the forehead gives back: a
+  pulse with each heartbeat, the blood's oxygen in the ratio of its colours, and the slow changes of the blood behind it. They are
+  made from the same night, when a file or a stream asks for them, and leave the electrodes' signals as they were. The dry
+  headband and the saline headset read how the head lies and moves.
+  `docs/science/sensors.md` describes them.
 - **Contact and fit.** Each electrode has an impedance for every second of the night: from what it is made of, the skin and the hair
   under it, how long it has been on, how tightly the band sits, and how the sleeper lies. A poor contact adds noise, wander and mains
   hum, a felt dries, and an electrode that has come off leaves a flat line. A band worn higher, tilted or loose lands elsewhere and

@@ -30,7 +30,7 @@ Ctrl-C stops it.
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `--port`         | Where a page connects, on 127.0.0.1. 5290 if left out                                                                               |
 | `--command-port` | Where a program asks for a cue, on 127.0.0.1. 5291 if left out                                                                      |
-| `--names`        | `openmuse` names the forehead band's EEG as OpenMuse 0.1.8 names the real band's, for code that looks it up by name                 |
+| `--names`        | `openmuse` names the forehead band's streams as OpenMuse 0.1.8 names the real band's, for code that looks them up by name           |
 | `--lead`         | How far ahead of its clock the bridge asks for samples, in seconds: how long after it is asked for a cue is heard. 0.25 if left out |
 | `--origin`       | Another address a page may connect from, such as a copy of the site served elsewhere. Can be given more than once                   |
 | `--code`         | A pairing code of your own, for a script. Otherwise a new one is made each time                                                     |
@@ -72,6 +72,24 @@ streams are. The forehead band's is the one with a real device to mirror:
 
 The laboratory's eye channels, E1 and E2, are in its EEG stream, each typed EOG in the stream's
 description. Every stream's description names the device, and each channel's label, unit and type.
+
+A band with other sensors sends them too, each kind in a stream of its own, as the band does.
+[science/sensors.md](science/sensors.md) says what each one reads.
+
+| Device                            | Stream                            | Type    | Channels                                                                                                   | Rate  |
+| --------------------------------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- | ----- |
+| Forehead band, 4 channels         | `Remulator-Motion (forehead-4)`   | Motion  | ACC X, ACC Y, ACC Z in g, GYRO X, GYRO Y, GYRO Z in degrees a second                                       | 52 Hz |
+| the same, with `--names openmuse` | `Muse-ACCGYRO (simulated)`        | ACCGYRO | ACC_X, ACC_Y, ACC_Z, GYRO_X, GYRO_Y, GYRO_Z                                                                | 52 Hz |
+| Forehead band, 4 channels         | `Remulator-Optics (forehead-4)`   | PPG     | sixteen: each of the four detectors (LO, LI, RI, RO) with each light (730, 850 and 660 nm, and the room's) | 64 Hz |
+| the same, with `--names openmuse` | `Muse-OPTICS (simulated)`         | PPG     | OPTICS_LO_NIR to OPTICS_RI_AMB, in OpenMuse's order                                                        | 64 Hz |
+| Forehead band, 4 channels         | `Remulator-Battery (forehead-4)`  | Battery | Battery, in percent                                                                                        | 1 Hz  |
+| the same, with `--names openmuse` | `Muse-BATTERY (simulated)`        | Battery | BATTERY_PERCENT                                                                                            | 1 Hz  |
+| Dry headband                      | `Remulator-Motion (dry-headband)` | Motion  | ACC X, ACC Y, ACC Z in g                                                                                   | 50 Hz |
+| Saline headset, 14 channels       | `Remulator-Motion (saline-14)`    | Motion  | ACC X, ACC Y, ACC Z in g, MAG X, MAG Y, MAG Z in microtesla                                                | 64 Hz |
+
+They are 32-bit floats, as the electrodes are. The real band sends its battery once in five
+seconds; here it is sent every second, as a file holds it. With `--names openmuse`, 730 nm is NIR,
+850 nm IR, 660 nm RED and the room's light AMB, as OpenMuse names them.
 
 Alongside them, `Remulator-Markers (<device>)` carries each cue as it was played, as JSON:
 
@@ -145,8 +163,9 @@ answered.
   finds the stream with Lab Streaming Layer and checks its name, type, labels, rate and format,
   that the samples come at the band's pace, and that every sample is the engine's to the bit. It
   sends a cue over HTTP and finds it in the marker, in the night made again with the same sound, and
-  in the stream after it. It checks the names OpenMuse gives, and the refusals: another origin, a
-  wrong code, a cue with nothing streaming, a cue from a web page.
+  in the stream after it. It checks the sensors' streams, with gravity in the accelerometer's, the
+  names OpenMuse gives, and the refusals: another origin, a wrong code, a cue with nothing
+  streaming, a cue from a web page.
 - The end-to-end run streams from the built site in Chrome against a bridge: a wrong code, the
   stream, a cue sent by a program and answered in the sheet and the night on show, a stop, an
   address where nothing listens, and a browser that was told not to let the site through.

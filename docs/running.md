@@ -27,9 +27,12 @@ worn: `tension=0.1,height=12`), `--device-file` (a device of your own, as a file
 to twice as much: `orexin:0,adenosine:0.7`), `--room` (`noise=55,light=40,temperature=30`), `--after`
 (the night written is the one after a night of that many hours in bed), `--cpap` (the second from which a mask with air under
 pressure is worn), `--lucid` (how readily the sleeper's dreams turn lucid), `--signal` (the sleeper was asked to signal a
-lucid dream with the eyes: left, right, left, right) and `--evidence` (what the scoring rules read of the night,
-for anyone who wants to apply them again). Beside each recording it writes the truth of the night and the truth of the device: how each electrode touched the
+lucid dream with the eyes: left, right, left, right), `--evidence` (what the scoring rules read of the night,
+for anyone who wants to apply them again) and `--sensors` (a band's other sensors after its channels: how the head lies and
+moves, the light the forehead gives back, the battery). Beside each recording it writes the truth of the night and the truth of the device: how each electrode touched the
 head minute by minute, what the link lost, how far the clock ran off. A full night of the laboratory is about 190 MB.
+The forehead band's lights need 20 bits, so its night with `--sensors` is BDF+: give the file a `.bdf` ending (an `.edf`
+one is refused, and the refusal says why). With `--device all`, each device's file is BDF+ where its sensors need it.
 
 `--scenario` takes a scenario saved from the Studio's Files sheet in place of `--seed` and what makes a night: the same
 night, recorded by the device it was recorded by there and worn as it was. With `--device` another device records it,
@@ -57,6 +60,7 @@ npm run validate -- --suite exports
 npm run validate -- --suite conditions        # sounds in the night, and each condition held to its signs
 npm run validate -- --suite mechanisms        # five groups of neurons, each turned down and up; a quarter of an hour
 npm run validate -- --suite dreams            # what is lived in sleep, by stage and hour, and the trace it leaves
+npm run validate -- --suite sensors           # a band's motion and light read back as the real band's are; half a minute
 uv run --project tools/validate python -m remulator_validate.compass --quick
 ```
 
