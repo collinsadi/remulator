@@ -236,6 +236,19 @@ async function everyScreen(page, label) {
     )
   );
   await check(page, at('the Files sheet'));
+  // The live stream, from the foot of the Files sheet.
+  await page.getByRole('dialog', { name: 'Files' }).locator('[data-files-stream]').click();
+  await page.getByRole('dialog', { name: 'Live stream' }).waitFor();
+  await page.waitForTimeout(350);
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((moving) => Number.isFinite(moving.effect?.getComputedTiming().endTime))
+        .map((moving) => moving.finished.catch(() => undefined))
+    )
+  );
+  await check(page, at('the Live stream sheet'));
   await shut();
   // The groups of neurons: from the dock where it has room for them, and from the Night sheet where it has not.
   if (await page.getByRole('button', { name: 'Neurons', exact: true }).isVisible()) {
