@@ -212,6 +212,13 @@ export interface Gate {
 }
 
 /**
+ * Whether the full stop at a place closes a list's marker, "7." at the start of a line: it ends no
+ * sentence, and the marker goes with its item, where it is read as a marker and not as a number.
+ */
+const markerEndsAt = (text: string, at: number): boolean =>
+  text[at] === '.' && /^\s*\d+$/.test(text.slice(text.lastIndexOf('\n', at - 1) + 1, at));
+
+/**
  * Lets an answer through one whole sentence, or one whole block of code, at a time, each once it
  * has passed. The first that fails ends it: what has been shown stays shown, and the caller sets the
  * whole answer aside.
@@ -245,7 +252,7 @@ export function createGate(allowed: Allowed, rule: Rule = 'facts', names: readon
       if (inCode) continue;
       const char = text[i]!;
       if (char === '\n') end = i + 1;
-      else if ('.!?'.includes(char) && i + 1 < text.length && /\s/.test(text[i + 1]!)) end = i + 1;
+      else if ('.!?'.includes(char) && i + 1 < text.length && /\s/.test(text[i + 1]!) && !markerEndsAt(text, i)) end = i + 1;
     }
     return end;
   };

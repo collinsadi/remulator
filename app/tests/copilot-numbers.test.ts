@@ -103,6 +103,23 @@ describe('the gate', () => {
     expect(bad.push('```js\nconst x = 37;\n```\n')).toEqual({ show: '', strangers: ['37'] });
   });
 
+  it('keeps a list’s marker with its item, however long the list, and still reads the item', () => {
+    // A list as an answer streams it, a few characters at a time: its markers are not numbers.
+    const list = `Here is what I can do:\n\n${Array.from({ length: 12 }, (_, i) => `${i + 1}. Something more.`).join('\n')}\n`;
+    const gate = createGate(allowed({}));
+    let shown = '';
+    for (let i = 0; i < list.length; i += 3) {
+      const piece = gate.push(list.slice(i, i + 3));
+      expect(piece.strangers).toEqual([]);
+      shown += piece.show;
+    }
+    expect(shown + gate.finish().show).toBe(list);
+    // A number of its own in an item is still found.
+    const bad = createGate(allowed({}));
+    expect(bad.push('Two things:\n')).toEqual({ show: 'Two things:\n', strangers: [] });
+    expect(bad.push('7. It took 99 min.\n')).toEqual({ show: '', strangers: ['99'] });
+  });
+
   it('reads a dream by the rule for stories', () => {
     const gate = createGate(allowed({}), 'story');
     expect(gate.push('I counted three doors. ')).toEqual({ show: 'I counted three doors.', strangers: [] });
