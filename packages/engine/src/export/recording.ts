@@ -3,7 +3,9 @@
 // same code writes a file from Node and offers a download in a browser.
 //
 // The file is the device's own. Its samples are counted by the device's clock, which runs a
-// little fast or slow, and it ends when the battery does. The annotations are the scorer's, by
+// little fast or slow, and it ends when the battery does. Asked to, it holds the device's other
+// sensors too, after its channels: as BDF+ unless asked otherwise, where a sensor's steps need
+// more than the 16 bits of EDF+. The annotations are the scorer's, by
 // the clock of the night: over eight hours the two drift apart by up to half a second, as a
 // band's file and a laboratory's do.
 
@@ -18,6 +20,7 @@ import {
   type EdfSignal
 } from '../edf/edf.ts';
 import type { Channel } from '../lens/device.ts';
+import { bitsFor, type Sensor } from '../sensors/sensor.ts';
 import type { EngineNight } from '../night.ts';
 import { HEARD, POSITIONS } from '../score/drivers.ts';
 import { STAGE_NAMES } from '../score/labels.ts';
@@ -32,11 +35,17 @@ export interface RecordingOptions {
   date?: { year: number; month: number; day: number };
   /** True to leave out all that a scorer would write, for a night to be scored blind: the file then notes the lights, and a battery that ran out. */
   blind?: boolean;
+  /** True to write the device's other sensors after its channels: motion, light, battery. */
+  sensors?: boolean;
 }
 
 export interface Recording {
   /** The channels written, in order. */
   readonly channels: readonly Channel[];
+  /** The sensors written after them, in order: none unless asked for. */
+  readonly sensors: readonly Sensor[];
+  /** EDF+ or BDF+. */
+  readonly format: EdfFormat;
   /** The lens the file was recorded through: the device as worn, counted by its own clock. */
   readonly lens: Lens;
   readonly header: Uint8Array;
@@ -55,6 +64,9 @@ const prefilter = (channel: Channel, mainsHz: number): string =>
   ]
     .filter(Boolean)
     .join(' ');
+
+/** The format a recording of these sensors needs: BDF+ where any of them needs more than 16 bits. */
+export const formatFor = (sensors: readonly Sensor[]): EdfFormat => (sensors.some((sensor) => bitsFor(sensor) > 16) ? 'bdf' : 'edf');
 
 /** What a scorer would write beside the traces: stages, lights, arousals, changes of position, cues. */
 export function annotationsOf(night: EngineNight): EdfAnnotation[] {
@@ -94,6 +106,12 @@ export function recordNight(night: EngineNight, lens: Lens, options: RecordingOp
     .map((channel, index) => ({ channel, index }))
     .filter(({ channel }) => !wanted || wanted.includes(channel.label));
   if (picked.length === 0) throw new RangeError('A recording needs at least one channel.');
+  const sensors = options.sensors ? (device.sensors ?? []) : [];
+  const format = options.format ?? formatFor(sensors);
+  const fine = sensors.find((sensor) => bitsFor(sensor) > 16);
+  if (format === 'edf' && fine) {
+    throw new RangeError(`${device.name} reads ${fine.label} in ${bitsFor(fine)} bits, and EDF+ keeps 16: write BDF+.`);
+  }
 
   const { sleeper } = night.config;
   const day = options.date ?? { year: 2026, month: 1, day: 1 };
@@ -109,10 +127,22 @@ export function recordNight(night: EngineNight, lens: Lens, options: RecordingOp
     prefilter: prefilter(channel, lens.room.mainsHz),
     samplesPerRecord: channel.rate
   }));
+  for (const sensor of sensors) {
+    signals.push({
+      label: sensor.fileLabel,
+      transducer: sensor.transducer,
+      unit: sensor.unit,
+      physicalMin: sensor.range[0],
+      physicalMax: sensor.range[1],
+      prefilter: '',
+      samplesPerRecord: sensor.rate
+    });
+  }
 
   // The device's own recording: by its clock, to the end of the night or of the battery.
   const own: Lens = { ...lens, clock: 'device' };
   const deviceLens = night.lensFor(own);
+  const sensorLens = sensors.length > 0 ? night.sensorsFor(own) : null;
   const { clockPpm, endsAt } = deviceLens.recording;
   const whole = Math.floor(night.duration * (1 + clockPpm * 1e-6));
   const records = Math.max(1, Math.min(whole, Math.floor(endsAt)));
@@ -126,7 +156,7 @@ export function recordNight(night: EngineNight, lens: Lens, options: RecordingOp
   if (records < whole) notes.push({ onset: records - 0.001, text: 'Recording ends: battery empty' });
 
   const writer = createEdfWriter({
-    format: options.format ?? 'edf',
+    format,
     patient: { code: `seed-${night.config.seed}`, sex: sleeper.sex === 'female' ? 'F' : 'M', name: 'Simulated sleeper' },
     // The field holds 80 characters in all, so the device goes in by its short id.
     recording: { start, admin: 'Remulator', technician: 'Simulated', equipment: `${device.id} model ${MODEL_VERSION}` },
@@ -139,14 +169,17 @@ export function recordNight(night: EngineNight, lens: Lens, options: RecordingOp
   function record(index: number): Uint8Array {
     const block = deviceLens.block(Math.floor(index / 4));
     const within = index % 4;
-    return writer.record(
-      index,
-      picked.map(({ channel, index: c }) => block[c]!.subarray(within * channel.rate, (within + 1) * channel.rate))
-    );
+    const others = sensorLens ? sensorLens.block(Math.floor(index / 4)) : [];
+    return writer.record(index, [
+      ...picked.map(({ channel, index: c }) => block[c]!.subarray(within * channel.rate, (within + 1) * channel.rate)),
+      ...sensors.map((sensor, c) => others[c]!.subarray(within * sensor.rate, (within + 1) * sensor.rate))
+    ]);
   }
 
   return {
     channels: picked.map(({ channel }) => channel),
+    sensors,
+    format,
     lens: own,
     header: writer.header,
     records,
