@@ -4483,3 +4483,33 @@ the sheet left open; the keyboard shows them; a press on a switch row's question
 390 px a line that fits on a laptop is behind a question mark; a beginner's first view counts no question mark as a
 thing to set. The accessibility run checks a sheet with words shown. A unit test holds the line on what the site is to
 100 characters.
+
+## A scenario made again from the command line
+
+12 December 2026.
+
+**Decided.** `npm run night -- --scenario <file>` reads a scenario saved from the Studio's Files sheet and makes its night
+again: the same night, by the hash of its truth, recorded by the device it was recorded by in the Studio and worn as it
+was there. With `--device` another device records it, worn as it was designed to be; with `--device all`, every device.
+
+- **The lens goes in the scenario.** Beside the configuration of the night, a scenario now holds the lens: the device,
+  how it was worn and the room. Without it the night would be the same, but a recording made from it would differ from
+  the Studio's wherever the band was not worn as designed.
+- **What makes a night is not given beside it.** A scenario holds the seed and everything else that makes its night, so
+  the command refuses `--seed`, `--sleeper`, `--fit` and the rest beside `--scenario`, and says which were given.
+- **What is refused.** A scenario of another form, or made by another model of the engine: either would make another
+  night. The command says which, rather than making what it can.
+- **Where it is read.** The engine reads a scenario, so the command and any other program read it one way; the Studio
+  writes it.
+
+**Also considered.**
+
+- Options beside a scenario that change its night: a sound added, another seed. The file written would no longer be the
+  scenario's night, and nothing in it would say so.
+- Reading the Studio's setup rather than the configuration. The setup is the Studio's own way of keeping a night, and
+  would tie the engine to the Studio's code.
+
+**How it is held.** Unit tests: the engine reads a scenario, and refuses another form, another model, text that is not
+JSON and a scenario with no night; the command's arguments, with what is refused beside a scenario; a scenario written
+by the Studio and read back makes the same night, by the hash of its truth, through the same lens. The end-to-end run
+reads back a scenario saved from the page and makes the night on show again, by hash.
