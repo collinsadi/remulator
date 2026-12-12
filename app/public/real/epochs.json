@@ -1,0 +1,111 @@
+{
+  "about": "Epochs of 30 seconds of one night of sleep recorded in a sleep laboratory, shown by Real or Remulator beside the engine's.",
+  "source": {
+    "name": "The Bitbrain Open Access Sleep (BOAS) dataset",
+    "accession": "ds005555",
+    "version": "1.1.3",
+    "doi": "10.18112/openneuro.ds005555.v1.1.3",
+    "url": "https://openneuro.org/datasets/ds005555/versions/1.1.3",
+    "licence": "CC0"
+  },
+  "night": {
+    "id": "sub-103",
+    "age": 25,
+    "sex": "female"
+  },
+  "rate": 256,
+  "seconds": 30,
+  "microvoltsPerStep": 0.1,
+  "channels": [
+    "F4-M1",
+    "C4-M1",
+    "O2-M1",
+    "E1-M1",
+    "E2-M1",
+    "Chin"
+  ],
+  "filters": "Each channel through the filters of the engine's copy of this laboratory, run from the start of the night: a high-pass at 0.15 Hz on the head; on the chin a high-pass at 10 Hz and a notch at 50 Hz.",
+  "file": "epochs.bin",
+  "epochs": [
+    {
+      "stage": "W",
+      "epoch": 6
+    },
+    {
+      "stage": "W",
+      "epoch": 17
+    },
+    {
+      "stage": "W",
+      "epoch": 22
+    },
+    {
+      "stage": "W",
+      "epoch": 34
+    },
+    {
+      "stage": "N1",
+      "epoch": 60
+    },
+    {
+      "stage": "N1",
+      "epoch": 64
+    },
+    {
+      "stage": "N1",
+      "epoch": 617
+    },
+    {
+      "stage": "N1",
+      "epoch": 837
+    },
+    {
+      "stage": "N2",
+      "epoch": 532
+    },
+    {
+      "stage": "N2",
+      "epoch": 546
+    },
+    {
+      "stage": "N2",
+      "epoch": 571
+    },
+    {
+      "stage": "N2",
+      "epoch": 593
+    },
+    {
+      "stage": "N3",
+      "epoch": 98
+    },
+    {
+      "stage": "N3",
+      "epoch": 176
+    },
+    {
+      "stage": "N3",
+      "epoch": 182
+    },
+    {
+      "stage": "N3",
+      "epoch": 350
+    },
+    {
+      "stage": "R",
+      "epoch": 439
+    },
+    {
+      "stage": "R",
+      "epoch": 466
+    },
+    {
+      "stage": "R",
+      "epoch": 697
+    },
+    {
+      "stage": "R",
+      "epoch": 716
+    }
+  ]
+}

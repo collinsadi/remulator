@@ -10,3 +10,5 @@ app/src/components/liquid-glass
 tools/assets/recipes
 # The sleepers as the site is sent them: each file is the one the lock names, byte for byte.
 tools/assets/out
+# The real pages Real or Remulator shows, as the tool that cuts them writes them.
+app/public/real
