@@ -49,11 +49,17 @@ export interface NightArguments {
   signal?: boolean;
   /** How many threads make the recording. Left out, one for each core of the machine, up to eight. */
   threads?: number;
+  /**
+   * A scenario saved from the Studio, which holds the night and how it was recorded there. With one,
+   * what makes a night is the scenario's: the fields above that make one stand as they are when left out.
+   */
+  scenario?: string;
 }
 
 export const USAGE = `Usage: npm run night -- --seed <whole number> --device <device id> --out <file.edf>
        npm run night -- --seed <whole number> --device all --out <folder>
        npm run night -- --seed <whole number> --device-file <device.json> --out <file.edf>
+       npm run night -- --scenario <scenario.json> --out <file.edf>
 
 Writes one simulated night, as one device would record it, to an EDF+ file, and beside it
 <file>.truth.json: the stages, every event and the settings that make the same night again;
@@ -67,6 +73,10 @@ With --device all the same night is written through every device, one file each,
   --device      the device to record with, for example psg for the lab reference, or all
   --device-file a file that describes a device of your own, in place of --device: see
                 docs/science/devices.md and the files in packages/engine/src/devices/
+  --scenario    a scenario saved from the Studio's Files sheet, in place of --seed and what
+                makes a night: its night, recorded by the device it was recorded by there,
+                worn as it was. With --device, by another device, worn as it was designed to
+                be; with --device all, by every device
   --out         where to write the file; a name ending in .bdf gets the 24-bit form.
                 With --device all: a folder, which is made if it is not there
   --bdf         with --device all: write the 24-bit form
@@ -104,6 +114,27 @@ With --device all the same night is written through every device, one file each,
   --threads     how many threads make the recording, 1 to 64 (one for each core, up to 8, if left out)`;
 
 export class UsageError extends Error {}
+
+/** What a scenario holds, and so is not given beside one. */
+const SCENARIO_HOLDS = [
+  'seed',
+  'device-file',
+  'sleeper',
+  'age',
+  'sex',
+  'bedtime',
+  'alarm',
+  'fit',
+  'sounds',
+  'conditions',
+  'substances',
+  'levels',
+  'room',
+  'after',
+  'cpap',
+  'lucid',
+  'signal'
+] as const;
 
 /** Reads a room written as `noise=55,light=40,temperature=30`. */
 export function readRoom(text: string): Partial<Room> {
@@ -211,6 +242,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     lucid?: string;
     signal?: boolean;
     threads?: string;
+    scenario?: string;
     help?: boolean;
   };
   try {
@@ -241,6 +273,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
         lucid: { type: 'string' },
         signal: { type: 'boolean' },
         threads: { type: 'string' },
+        scenario: { type: 'string' },
         help: { type: 'boolean', short: 'h' }
       },
       strict: true
@@ -253,11 +286,21 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
   if (values.device !== undefined && values['device-file'] !== undefined) {
     throw new UsageError('Give --device or --device-file, not both.');
   }
+  // A scenario holds the night and how it was recorded: nothing that makes a night is given beside it.
+  const scenario = values.scenario;
+  if (scenario !== undefined) {
+    const given = SCENARIO_HOLDS.filter((name) => values[name] !== undefined);
+    if (given.length) {
+      throw new UsageError(`--scenario holds the night and how it was recorded: leave out ${given.map((name) => `--${name}`).join(', ')}.`);
+    }
+  }
   if (values['device-file'] !== undefined) values.device = '';
-  const missing = (['seed', 'device', 'out'] as const).filter((name) => values[name] === undefined);
+  const missing = (scenario === undefined ? (['seed', 'device', 'out'] as const) : (['out'] as const)).filter(
+    (name) => values[name] === undefined
+  );
   if (missing.length) throw new UsageError(`Missing ${missing.map((name) => `--${name}`).join(', ')}.`);
 
-  const seed = Number(values.seed);
+  const seed = Number(values.seed ?? 0);
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) {
     throw new UsageError(`--seed must be a whole number from 0 to 4294967295, not "${values.seed}".`);
   }
@@ -325,7 +368,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
 
   const read: NightArguments = {
     seed,
-    device: values.device!,
+    device: values.device ?? '',
     out: values.out!,
     format: (everyDevice ? values.bdf === true : /\.bdf$/i.test(values.out!)) ? 'bdf' : 'edf',
     age,
@@ -350,6 +393,7 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
   }
   if (values.signal) read.signal = true;
   if (values['device-file'] !== undefined) read.deviceFile = values['device-file'];
+  if (scenario !== undefined) read.scenario = scenario;
   if (values.sleeper !== undefined) {
     if (values.age !== undefined || values.sex !== undefined)
       throw new UsageError('--sleeper names a sleeper whose age and sex are their own: leave --age and --sex out.');

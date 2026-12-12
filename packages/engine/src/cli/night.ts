@@ -1,6 +1,7 @@
 // The command line for writing a night to a file: the recording as EDF+ or BDF+, and beside it
 // the truth of the night and of the device as JSON. With every device at once, the same night
-// goes to a folder, one recording for each.
+// goes to a folder, one recording for each. A scenario saved from the Studio is made again: its
+// night, recorded by its device worn as it was, or by another worn as it was designed to be.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,6 +9,7 @@ import { addDevice, CATALOGUE, deviceById } from '../devices.ts';
 import { deviceReportOf } from '../export/device-report.ts';
 import { fitFor } from '../lens/fit.ts';
 import { evidenceOf } from '../export/evidence.ts';
+import { readScenario, type Scenario } from '../export/scenario.ts';
 import { recordNight } from '../export/recording.ts';
 import { truthOf } from '../export/truth.ts';
 import { castMember } from '../model/cast.ts';
@@ -17,9 +19,34 @@ import { createNight } from '../night.ts';
 import { inOrder } from '../score/drivers.ts';
 import type { NightConfig, UserEvent } from '../types.ts';
 import { buildScore } from '../score/score.ts';
-import { clockAfter, readArguments, USAGE, UsageError } from './arguments.ts';
+import { clockAfter, readArguments, USAGE, UsageError, type NightArguments } from './arguments.ts';
 import type { RecordingJob } from './record-thread.ts';
 import { writeRecording } from './write.ts';
+
+/** The night the arguments make. */
+function configOf(read: NightArguments): NightConfig {
+  const own = read.sleeper === undefined ? averageSleeper(read.age, read.sex, read.seed) : castMember(read.sleeper).profile;
+  const sleeper = read.lucid === undefined ? own : { ...own, lucidFrequency: read.lucid };
+  return {
+    seed: read.seed,
+    sleeper,
+    night: {
+      bedtime: read.bedtime,
+      alarm: read.alarm,
+      sleepDebtHours: 0,
+      startingPosition: 'back',
+      room: { noiseDb: 30, lightLux: 0, temperatureC: 19, mainsHz: 50, ...read.room }
+    },
+    conditions: read.conditions,
+    substances: read.substances,
+    ...(Object.keys(read.levels).length > 0 ? { levels: read.levels } : {}),
+    ...(read.signal ? { protocol: { cues: [], awakenings: [], signal: true } } : {}),
+    events: inOrder([
+      ...read.sounds.map(({ at, loudnessDb }): UserEvent => ({ kind: 'sound', at, loudnessDb })),
+      ...(read.cpap === undefined ? [] : [{ kind: 'cpap-on', at: read.cpap } satisfies UserEvent])
+    ])
+  };
+}
 
 try {
   const read = readArguments(process.argv.slice(2));
@@ -38,28 +65,21 @@ try {
         );
       }
     }
-    const devices = everyDevice ? CATALOGUE : [deviceFile === undefined ? deviceById(read.device) : addDevice(deviceFile)];
-    const own = read.sleeper === undefined ? averageSleeper(read.age, read.sex, read.seed) : castMember(read.sleeper).profile;
-    const sleeper = read.lucid === undefined ? own : { ...own, lucidFrequency: read.lucid };
-    const config: NightConfig = {
-      seed: read.seed,
-      sleeper,
-      night: {
-        bedtime: read.bedtime,
-        alarm: read.alarm,
-        sleepDebtHours: 0,
-        startingPosition: 'back',
-        room: { noiseDb: 30, lightLux: 0, temperatureC: 19, mainsHz: 50, ...read.room }
-      },
-      conditions: read.conditions,
-      substances: read.substances,
-      ...(Object.keys(read.levels).length > 0 ? { levels: read.levels } : {}),
-      ...(read.signal ? { protocol: { cues: [], awakenings: [], signal: true } } : {}),
-      events: inOrder([
-        ...read.sounds.map(({ at, loudnessDb }): UserEvent => ({ kind: 'sound', at, loudnessDb })),
-        ...(read.cpap === undefined ? [] : [{ kind: 'cpap-on', at: read.cpap } satisfies UserEvent])
-      ])
-    };
+    let scenario: Scenario | undefined;
+    if (read.scenario !== undefined) {
+      try {
+        scenario = readScenario(readFileSync(read.scenario, 'utf8'));
+      } catch (error) {
+        throw new UsageError(
+          `--scenario: ${read.scenario} cannot be made again. ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    }
+    const devices = everyDevice
+      ? CATALOGUE
+      : [deviceFile === undefined ? deviceById(read.device || (scenario?.lens.device ?? '')) : addDevice(deviceFile)];
+    const config = scenario?.config ?? configOf(read);
+    const { sleeper } = config;
     const began = performance.now();
     // The night after a night of so many hours in bed: that night is made first, for what it leaves owing.
     const first = { ...config, night: { ...config.night, alarm: clockAfter(config.night.bedtime, read.after ?? 0) } };
@@ -79,7 +99,11 @@ try {
           ...(deviceFile === undefined ? {} : { deviceFile }),
           // Every thread makes the night that was made here: the one after, where that was asked for.
           config: night.config,
-          lens: { device: device.id, fit: { ...fitFor(sleeper.headCircumferenceCm), ...read.fit }, room: config.night.room },
+          // The scenario's device is worn as it was in the Studio.
+          lens:
+            scenario?.lens.device === device.id
+              ? scenario.lens
+              : { device: device.id, fit: { ...fitFor(sleeper.headCircumferenceCm), ...read.fit }, room: config.night.room },
           options: { format: read.format, ...(read.channels ? { channels: read.channels } : {}) }
         };
         const recording = recordNight(night, job.lens, job.options);

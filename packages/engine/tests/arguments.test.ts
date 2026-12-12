@@ -207,6 +207,28 @@ describe('the night command reads its arguments', () => {
     expect(() => readArguments(['--seed', '7', '--out', 'n.edf'])).toThrow('Missing --device.');
   });
 
+  it('takes a scenario saved from the Studio, in place of what makes a night', () => {
+    expect(readArguments(['--scenario', 'night.json', '--out', 'night.edf'])).toMatchObject({
+      scenario: 'night.json',
+      device: '',
+      out: 'night.edf',
+      format: 'edf'
+    });
+    expect(readArguments(['--scenario', 'night.json', '--device', 'all', '--out', 'nights', '--bdf'])).toMatchObject({
+      scenario: 'night.json',
+      device: 'all',
+      format: 'bdf'
+    });
+    expect(readArguments(['--seed', '7', '--device', 'psg', '--out', 'n.edf'])).not.toHaveProperty('scenario');
+    expect(() => readArguments(['--scenario', 'night.json', '--seed', '7', '--out', 'night.edf'])).toThrow(
+      '--scenario holds the night and how it was recorded: leave out --seed.'
+    );
+    expect(() => readArguments(['--scenario', 'night.json', '--fit', 'tension=0.1', '--sleeper', 'kai', '--out', 'n.edf'])).toThrow(
+      'leave out --sleeper, --fit.'
+    );
+    expect(() => readArguments(['--scenario', 'night.json'])).toThrow('Missing --out.');
+  });
+
   it('answers --help', () => {
     expect(readArguments(['--help'])).toBe('help');
   });
