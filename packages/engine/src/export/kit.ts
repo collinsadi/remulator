@@ -3,13 +3,14 @@
 // and a page that says what is where. What is here makes the words, tables and pictures. The
 // command writes them out.
 
-import { clockHours } from '../core/time.ts';
 import { castMember } from '../model/cast.ts';
-import type { EngineNight } from '../night.ts';
 import { REASONS, STAGE_NAMES } from '../score/labels.ts';
 import type { Condition, NightConfig } from '../types.ts';
 import { MODEL_VERSION } from '../version.ts';
-import { annotationsOf } from './recording.ts';
+import { clockAt, csv } from './tables.ts';
+
+// The tables a night shares with the site's files are made where both can reach them.
+export { annotationsCsv, clockAt, stagesCsv } from './tables.ts';
 
 /** The nights of the kit: an ordinary night of a young sleeper, and two older sleepers with something the matter. */
 export const KIT_NIGHTS: readonly { file: string; sleeper: string; seed: number; condition: Condition | null }[] = [
@@ -97,20 +98,6 @@ export function blindEpochs(
   return chosen.sort((a, b) => mixed(a.night, a.epoch) - mixed(b.night, b.epoch) || a.night - b.night || a.epoch - b.epoch);
 }
 
-/** A field of a CSV file: quoted where it holds a comma, a quote or a line break. */
-function field(value: string | number): string {
-  const text = String(value);
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-const csv = (rows: readonly (readonly (string | number)[])[]): string => `${rows.map((row) => row.map(field).join(',')).join('\n')}\n`;
-
-/** A time of day from seconds after lights out, for a night that began at a time of day: "23:41:30". */
-export function clockAt(bedtime: string, seconds: number): string {
-  const whole = Math.round(clockHours(bedtime) * 3600 + seconds) % 86400;
-  const two = (value: number): string => String(value).padStart(2, '0');
-  return `${two(Math.floor(whole / 3600))}:${two(Math.floor((whole % 3600) / 60))}:${two(whole % 60)}`;
-}
-
 /** Who slept each night of the kit, and what they had. */
 export function nightsCsv(): string {
   return csv([
@@ -129,30 +116,6 @@ export function nightsCsv(): string {
         MODEL_VERSION
       ];
     })
-  ]);
-}
-
-/** The stage of every epoch of a night, with its start, its time of day and the rule that decided it. */
-export function stagesCsv(night: EngineNight): string {
-  const { stages, reasons } = night.score.labels;
-  const bedtime = night.config.night.bedtime;
-  return csv([
-    ['epoch', 'start_s', 'clock', 'stage', 'rule'],
-    ...Array.from(stages, (code, epoch) => [
-      epoch + 1,
-      epoch * 30,
-      clockAt(bedtime, epoch * 30),
-      STAGE_NAMES[code]!,
-      REASONS[reasons[epoch]!]!
-    ])
-  ]);
-}
-
-/** What a scorer would write beside the traces of a night, as its recording would carry it: stages, arousals, positions, lights. */
-export function annotationsCsv(night: EngineNight): string {
-  return csv([
-    ['onset_s', 'duration_s', 'text'],
-    ...annotationsOf(night).map((note) => [Math.round(note.onset * 1000) / 1000, note.duration ?? '', note.text])
   ]);
 }
 

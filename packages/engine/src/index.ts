@@ -38,3 +38,4 @@ export { evidenceOf, type Evidence } from './export/evidence.ts';
 export { deviceReportOf, type DeviceReport } from './export/device-report.ts';
 export { truthOf } from './export/truth.ts';
 export type { Truth, TruthTable } from './export/truth.ts';
+export { annotationsCsv, eventsCsv, stagesCsv } from './export/tables.ts';
