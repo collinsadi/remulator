@@ -275,6 +275,12 @@ async function everyScreen(page, label) {
     await page.waitForTimeout(600);
   }
   await check(page, at('the Dreams sheet'));
+  // Words behind a question mark, shown beside it.
+  await sheet.locator('[data-hint="dream-rule"]').click();
+  await sheet.locator('[data-hint-words="dream-rule"]').waitFor();
+  await check(page, at('the Dreams sheet, with a note shown'));
+  await page.keyboard.press('Escape');
+  await sheet.locator('[data-hint-words="dream-rule"]').waitFor({ state: 'hidden' });
   await sheet.locator('[data-action="wake-ask"]').click();
   await sheet.locator('[data-dream-reports] li').first().waitFor({ timeout: 60_000 });
   const lucid = sheet.getByRole('button', { name: /^Lucid dreams/ });
