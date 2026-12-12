@@ -99,8 +99,9 @@ async function step(name, run) {
 /**
  * A stand-in for a model served on this computer: it answers as the OpenAI chat form does, from a
  * script, and keeps every request it was sent. Asked to go somewhere it calls jump_to; asked for an
- * older sleeper it proposes the change; told what a tool answered it says so; asked anything else it
- * brings a number of its own.
+ * older sleeper it proposes the change; told what a tool answered it says so; asked what it can do
+ * it answers with a long numbered list, a few characters at a time; asked anything else it brings a
+ * number of its own.
  */
 async function chatStandIn() {
   const { createServer } = await import('node:http');
@@ -138,7 +139,21 @@ async function chatStandIn() {
     if (last.role === 'tool') say(asked.startsWith('Make') ? 'The sleeper is older now.' : 'This is the night an hour after lights out.');
     else if (asked.startsWith('Go to')) call('jump_to', { t_s: 3600 });
     else if (asked.startsWith('Make')) call('propose_changes', { changes: [{ path: 'sleeper.age', value: '70' }] });
-    else say('There were 4321 spindles in this night.');
+    else if (asked.startsWith('What can you do')) {
+      const things = [
+        'Set the scene',
+        'Explain',
+        'Find',
+        'Go',
+        'Tell the dream',
+        'Plan cues',
+        'Write code',
+        'Tutor',
+        'Say what is beyond it'
+      ];
+      const list = `Here is what I can do:\n\n${things.map((thing, i) => `${i + 1}. ${thing}.`).join('\n')}\n`;
+      for (const bit of list.match(/[\s\S]{1,4}/g)) say(bit);
+    } else say('There were 4321 spindles in this night.');
     pieces.push({
       choices: [{ index: 0, delta: {}, finish_reason: last.role !== 'tool' && /^(Go to|Make)/.test(asked) ? 'tool_calls' : 'stop' }]
     });
@@ -4899,6 +4914,16 @@ try {
         await ask('How many spindles were there?');
         await panel.locator('[data-answer="set-aside"] [data-built-in]').waitFor();
         assert.equal(await panel.getByText('4321').count(), 0);
+        // Why, in a line, and the rule behind a question mark.
+        const why = panel.locator('[data-answer="set-aside"] [data-answer-note]');
+        assert.match(await why.textContent(), /^Set aside for a number it was not given\./);
+        await why.getByRole('button', { name: 'Why it was set aside' }).waitFor();
+        if (shots) await panel.screenshot({ path: `${shots}/copilot-note.png` });
+        // A long numbered list is let through whole, as it streams: its markers are not numbers.
+        await ask('What can you do?');
+        await panel.locator('[data-answer="done"] li').getByText('Say what is beyond it.').waitFor();
+        assert.equal(await panel.locator('[data-answer="done"] ol').last().locator('li').count(), 9);
+        if (shots) await panel.screenshot({ path: `${shots}/copilot-set-aside.png` });
         // What was sent is there to read, as it was sent.
         const first = panel.locator('[data-answer="done"]').first();
         await first.getByText('See what was sent').click();
