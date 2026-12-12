@@ -28,6 +28,7 @@ import {
   Layers2,
   Link2,
   ListChecks,
+  MessagesSquare,
   Minus,
   Moon,
   Plus,
@@ -39,7 +40,7 @@ import {
   Waypoints,
   X
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import type { EngineClient, OpenNight } from '@/engine/client';
 import { SceneGlassButton } from '@/glass/SceneGlass';
@@ -131,6 +132,8 @@ import { Transport } from '@/transport/Transport';
 import { Dock, type DockItem } from '@/ui/Dock';
 import { Palette } from '@/ui/Palette';
 import { radioKeys } from '@/ui/radio-keys';
+import type { Live, Steer } from '@/copilot/bridge';
+import { PANEL_PLACE, PANEL_ROOM } from '@/copilot/place';
 import { DeckSkeleton, ErrorBox } from '@/ui/States';
 import { Arriving } from './Arriving';
 import { CHECKS, Checks, HowComfortable, PutOnBand, WhoSleeps } from './FirstNight';
@@ -148,6 +151,8 @@ const PAGES = [30, 10] as const;
 const GAINS = [0.5, 1, 2, 4] as const;
 
 type SheetId = 'sleeper' | 'band' | 'night' | 'neurons' | 'dreams' | 'learn' | 'score' | 'settings' | 'beside';
+/** The Copilot's panel, fetched with the rest of the Copilot the first time it is opened. */
+const CopilotPanel = lazy(() => import('@/copilot/Panel'));
 /** What the button that moves the camera says it will do, by where the camera will then stand. */
 const LOOKS: Record<View, string> = {
   seated: 'Look at the head and shoulders',
@@ -274,6 +279,23 @@ export default function Workbench() {
   const guided = lesson !== null;
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [palette, setPalette] = useState(false);
+  // The Copilot's panel lies beside the night, which goes on under it. It shows the conversation, or how it is set up.
+  const [copilotOpen, setCopilotOpen] = useState(false);
+  // Opened from Settings, the panel shows first how the Copilot is set up: each opening from there draws it afresh.
+  const [copilotOpening, setCopilotOpening] = useState({ setup: false, count: 0 });
+  const openCopilot = (setup: boolean): void => {
+    setCopilotOpening((now) => ({ setup, count: setup ? now.count + 1 : now.count }));
+    setCopilotOpen(true);
+  };
+  const closeCopilot = (): void => {
+    setCopilotOpen(false);
+    // Focus goes back to the button that opens the panel, where the row shows it.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-action="copilot"]')?.focus());
+  };
+  // How the Copilot moves the night on show: the deck fills it in.
+  const steer = useRef<Steer | null>(null);
+  // The grade of a stretch scored by hand, with the stretch it is of: the Copilot may talk it over while that stretch is on.
+  const lastGrade = useRef<{ grade: Grade; from: number; to: number } | null>(null);
   // A stretch of the visitor's own night, while it is scored by hand. It is kept in this browser under the name of the
   // night it is of, to be gone on with.
   const [scored, setScored] = useState<Scored | null>(null);
@@ -524,6 +546,7 @@ export default function Workbench() {
     'fitting-room': fittingRoom,
     look: chosen ? () => setPlace(nextPlace) : undefined,
     link: atNight && !lesson && !solving ? share : undefined,
+    copilot: atNight && !lesson ? () => (copilotOpen ? closeCopilot() : openCopilot(false)) : undefined,
     settings: () => openSheet('settings'),
     guide,
     // Before the first question has been answered there is no level to change.
@@ -693,6 +716,7 @@ export default function Workbench() {
   // Each grade is listed in the Score sheet, with who slept and which of their nights it was. The same stretch graded
   // again with nothing changed is listed once.
   const keepGraded = (graded: Grade): void => {
+    if (scored) lastGrade.current = { grade: graded, from: scored.stretch.from, to: scored.stretch.to };
     if (graded.scored === 0) return;
     const words = `${castMember(setup.sleeperId).name}, ${mystery ? 'a mystery' : `night ${setup.seed}`}`;
     const [latest] = pastGrades();
@@ -704,13 +728,50 @@ export default function Workbench() {
   const halfDone = sheet === 'score' && !scored ? keptStretch(scoreName) : null;
   const going = scored ?? (halfDone ? { stretch: halfDone } : null);
   // What this night can be put beside, and which of them the sheet opens on where it was asked for by name.
-  const others = useMemo(() => besideOf(own, after), [own, after]);
+  // A night the Copilot proposed, which the visitor accepted to see beside their own.
+  const [whatIf, setWhatIf] = useState<{ name: string; setup: Setup } | null>(null);
+  const others = useMemo(() => besideOf(own, after, whatIf ?? undefined), [own, after, whatIf]);
   const [besidePicked, setBesidePicked] = useState<BesideId | null>(null);
   const openBeside = (first?: BesideId): void => {
     setBesidePicked(first ?? null);
     openSheet('beside');
   };
   const shown = useMemo(() => (made ? { stages: made.view.timeline().stages, score: made.score } : null), [made]);
+  // What the Copilot reads of the workbench, as it is at the moment it asks: the night on show, where the playhead is,
+  // what is being scored, and how a change it proposed is made once it is accepted.
+  const live = useRef<Live | null>(null);
+  useEffect(() => {
+    const stretch = scored?.stretch ?? null;
+    live.current = {
+      night: state.status === 'ready' ? state.night : null,
+      client: state.status === 'ready' ? state.client : null,
+      setup,
+      get at() {
+        return moment.current;
+      },
+      get steer() {
+        return steer.current;
+      },
+      scoring: stretch,
+      solving,
+      get graded() {
+        const kept = lastGrade.current;
+        return stretch && kept && kept.from === stretch.from && kept.to === stretch.to ? kept.grade : null;
+      },
+      get level() {
+        return keptLevel() ?? 'beginner';
+      },
+      device: deviceId,
+      apply: (accepted) => {
+        if (accepted.kind === 'go') change(accepted.setup);
+        else {
+          setWhatIf({ name: accepted.name, setup: accepted.setup });
+          openBeside('what-if');
+        }
+      }
+    };
+  });
+  const readLive = useCallback((): Live => live.current!, []);
 
   return (
     <>
@@ -793,6 +854,19 @@ export default function Workbench() {
             <Icon as={Link2} />
           </SceneGlassButton>
         )}
+        {phase === 'night' && !lesson && (
+          <SceneGlassButton
+            aria-label="Copilot"
+            title="Copilot"
+            data-action="copilot"
+            aria-expanded={copilotOpen}
+            onClick={() => (copilotOpen ? closeCopilot() : openCopilot(false))}
+            // A phone is a viewer: the panel is a search away.
+            className="max-sm:hidden"
+          >
+            <Icon as={MessagesSquare} />
+          </SceneGlassButton>
+        )}
         <SceneGlassButton
           aria-label="Find an action, by typing"
           title="Find an action, by typing"
@@ -817,7 +891,8 @@ export default function Workbench() {
         aria-label="The night"
         // On a phone held upright the bottom of the screen belongs to the system: the dock stays clear of it.
         // What it holds takes a press; the room it leaves about them is the scene's, which a hand can turn.
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] *:pointer-events-auto"
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] *:pointer-events-auto ${PANEL_ROOM}`}
+        data-copilot-open={copilotOpen && atNight && !lesson ? '' : undefined}
         data-workbench=""
         data-sleeper={setup.sleeperId}
         data-age={setup.profile.age}
@@ -889,6 +964,7 @@ export default function Workbench() {
                 : null
             }
             startAt={fitting ? 0 : startAt}
+            steer={steer}
             onTime={(time) => {
               if (fitting) sat.current = time;
               else moment.current = time;
@@ -1025,9 +1101,32 @@ export default function Workbench() {
         fingerprint={state.status === 'ready' ? state.client.fingerprint : undefined}
         onGuide={guide}
         onLevel={changeLevel}
+        onCopilot={
+          atNight && !lesson
+            ? () => {
+                setSheet(null);
+                openCopilot(true);
+              }
+            : undefined
+        }
       />
       <Palette open={palette} onClose={() => setPalette(false)} />
+      {copilotOpen && atNight && !lesson && (
+        <Suspense fallback={<CopilotWaiting />}>
+          <CopilotPanel key={copilotOpening.count} live={readLive} onClose={closeCopilot} setupFirst={copilotOpening.setup} />
+        </Suspense>
+      )}
     </>
+  );
+}
+
+/** The Copilot's panel while it is fetched: in its place, saying what is coming. */
+function CopilotWaiting() {
+  return (
+    <aside aria-label="Copilot" aria-busy="true" className={`${PANEL_PLACE} px-5 pt-4`}>
+      <h2 className="text-title font-medium">Copilot</h2>
+      <p className="text-small text-fg-2">Loading the Copilot.</p>
+    </aside>
   );
 }
 
@@ -1103,6 +1202,8 @@ interface NightDeckProps {
   inside: boolean;
   /** While the night is scored by hand: the stretch and what has been said of it, and what the bar does. */
   score: Scoring | null;
+  /** Filled in with how the Copilot moves the night: to a moment, and at a speed. */
+  steer?: { current: Steer | null } | undefined;
   /** In the fitting room: who sits there, what they were last asked, and how to ask and to say good night. */
   fitting: {
     name: string;
@@ -1137,7 +1238,8 @@ function NightDeck({
   onLook,
   inside,
   score,
-  fitting
+  fitting,
+  steer
 }: NightDeckProps) {
   const { view } = night;
   const clock = useRef(createClock(view.duration, Math.min(startAt, view.duration)));
@@ -1573,6 +1675,24 @@ function NightDeck({
   // What can be done to the night and to its traces, for the palette and the keyboard as for the buttons.
   // While the night is scored it is not played, nothing is done to it, and nothing says what the engine scored.
   const still = fitting !== null || score !== null;
+  // How the Copilot moves the night: as a hand would, except where a hand would not.
+  useEffect(() => {
+    if (!steer) return;
+    steer.current = {
+      seek: (to) => {
+        if (fitting) return 'The night has not begun: the band is being tried on.';
+        if (score) return 'While a stretch is scored by hand, its pages are turned by hand.';
+        seek(Math.max(0, Math.min(view.duration - 1, to)));
+      },
+      speed: (next) => {
+        if (still) return 'The night does not play while the band is tried on, or while a stretch is scored by hand.';
+        faster(next);
+      }
+    };
+    return () => {
+      steer.current = null;
+    };
+  });
   useActions({
     play: still ? undefined : playing ? pause : play,
     speed: still ? undefined : () => faster(SPEEDS[(SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]!),

@@ -348,6 +348,8 @@ const WHY: Readonly<Record<ActionId, string>> = {
   inside:
     'Looks into the head, to a model of the cortex: fifteen patches, each tinted by what it is making at this moment. It is a model, not a picture of single cells.',
   link: 'A link holds the sleeper, the band, the night and the place in it. Whoever opens it sees the same night.',
+  copilot:
+    'It works the simulator for you and explains it, with a model you choose and a key of your own. It is told the facts of the stretch in view, never asked to make a signal, and changes nothing until you accept.',
   settings: 'How much is shown at first, the look of the controls, the detail of the scene, the keys, and what the page keeps.',
   guide:
     'A walk through this night that stops at a few moments found in it: sleep beginning, a K-complex, a spindle, deep sleep, REM sleep.',

@@ -131,6 +131,7 @@ export const ACTIONS = [
     where: 'top'
   },
   { id: 'link', title: 'Copy a link to this night', words: 'share address', where: 'top' },
+  { id: 'copilot', title: 'Ask the Copilot', words: 'assistant question explain chat model key', where: 'top' },
   { id: 'settings', title: 'Open Settings', words: 'preferences plain look', where: 'top' },
   { id: 'guide', title: 'Take the guided night', words: 'tour explain help show me', where: 'settings' },
   { id: 'level-beginner', title: 'Level: Beginner', words: 'plain words simple new fewer easy', where: 'settings' },

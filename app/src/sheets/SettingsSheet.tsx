@@ -20,6 +20,8 @@ interface SettingsSheetProps {
   onGuide?: (() => void) | undefined;
   /** Sets how much is shown at first. */
   onLevel(level: Level): void;
+  /** Opens the Copilot on how it is set up. Left out where there is no night to ask it about. */
+  onCopilot?: (() => void) | undefined;
 }
 
 const LEVEL_CHOICES = [
@@ -34,7 +36,7 @@ const LINKS = [
   { name: 'The source', to: SOURCE }
 ] as const;
 
-export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel }: SettingsSheetProps) {
+export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel, onCopilot }: SettingsSheetProps) {
   // The look is decided once, as the page loads: the switch shows what it will be next time.
   const [plain, setPlain] = useState(() => document.documentElement.hasAttribute('data-plain'));
   const [changed, setChanged] = useState(false);
@@ -132,6 +134,20 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel }: 
           </button>
         </Row>
       )}
+      {onCopilot && (
+        <Row
+          label="Copilot"
+          does="Answers questions about the night with a model you choose and a key of your own. It is set up in its panel."
+        >
+          <button
+            type="button"
+            onClick={onCopilot}
+            className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised"
+          >
+            Set up
+          </button>
+        </Row>
+      )}
       {/* What is set once and left: how finely the scene is drawn, and what the page keeps. An expert has it open. */}
       {(remembers || (tier && !still)) && (
         <More>
@@ -151,7 +167,7 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel }: 
           {remembers && (
             <Row
               label="What this page keeps"
-              does="That a night was started here, the night as it was left, that the guide was seen, a note that was closed, that something was asked about, and what is chosen on this sheet. It stays on this computer."
+              does="That a night was started here, the night as it was left, that the guide was seen, a note that was closed, that something was asked about, what is chosen on this sheet, how the Copilot is set up, and a key only if you asked for it to be kept, locked. It stays on this computer."
             >
               <button
                 type="button"

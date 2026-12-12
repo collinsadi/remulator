@@ -804,7 +804,7 @@ try {
 
     // Along the top: the four a beginner is shown, and the two that were asked for in the fitting room. What was
     // looked at there is not carried into the night: the laboratory's rows are off until they are asked for here.
-    assert.deepEqual(await barOf(), ['compare', 'look', 'sites', 'inside', 'search', 'settings']);
+    assert.deepEqual(await barOf(), ['compare', 'look', 'sites', 'inside', 'copilot', 'search', 'settings']);
     assert.equal(await page.locator('[data-bar] [data-action="compare"]').getAttribute('aria-pressed'), 'false');
     assert.doesNotMatch(await page.locator('[data-trace-deck] canvas').getAttribute('aria-label'), /for comparison/);
     // A link to the night is a search away too.
@@ -873,7 +873,7 @@ try {
     const tool = (name) => page.locator(`[data-deck-tools] [data-action="${name}"]`);
     for (const name of ['page', 'marks', 'polarity']) assert.equal(await tool(name).isVisible(), true, name);
     assert.equal(await tool('tools').count(), 0);
-    assert.deepEqual(await barOf(), ['compare', 'look', 'sites', 'inside', 'link', 'search', 'settings']);
+    assert.deepEqual(await barOf(), ['compare', 'look', 'sites', 'inside', 'link', 'copilot', 'search', 'settings']);
     if (shots) await page.screenshot({ path: `${shots}/expert-night.png` });
     // The sheets open whole: the night's number is among the Night sheet's rows, and the band's four numbers are in its second part.
     await page.getByRole('button', { name: 'Night', exact: true }).click();
@@ -3153,7 +3153,7 @@ try {
     await theirs.getByRole('button', { name: 'Play' }).waitFor();
     assert.match(await slider.getAttribute('aria-valuetext'), /, W$/);
     assert.match(await theirs.locator('[data-epoch-rule]').textContent(), /^Epoch 1 · W: /);
-    assert.deepEqual(await barOf(theirs), ['compare', 'look', 'sites', 'inside', 'link', 'search', 'settings']);
+    assert.deepEqual(await barOf(theirs), ['compare', 'look', 'sites', 'inside', 'link', 'copilot', 'search', 'settings']);
     for (const name of ['page', 'marks', 'polarity'])
       assert.equal(await theirs.locator(`[data-deck-tools] [data-action="${name}"]`).isVisible(), true, name);
     await theirs.waitForFunction(
