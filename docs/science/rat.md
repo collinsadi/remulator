@@ -49,6 +49,8 @@ Three signals are made from the day, 256 samples a second, four seconds at a tim
   still in NREM, and slack in REM, when twitches break through and the heartbeat shows.
 - **The heart**, which beats at a rat's rate for each state: slowest in NREM, faster in REM, fastest in the dark's wake.
 
+How large each of these is, state by state, is set against three recorded days of real rats (below).
+
 ## The implant and its file
 
 The implant's amplifier filters the EEG from 0.1 to 40 Hz and the EMG from 10 to 100 Hz, and samples both 256 times a
@@ -64,16 +66,17 @@ never to the rat's hidden state. What they read is kept a second at a time: the 
 screw in the slow waves' band, 0.5 to 4 Hz, and in theta's, 6 to 9 Hz; and the spindles. Each epoch is scored from its
 own four seconds alone, by the first rule that holds:
 
-| Rule | Stage | When                                                                                                 | As in                                                  |
-| ---- | ----- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| 0, 1 | W     | the neck's tone is raised for more than half the epoch (0 where theta also outweighs the slow waves) | Miladinović and others 2019; Benington and others 1994 |
-| 2    | NREM  | the slow waves outweigh theta                                                                        | Benington and others 1994; Miladinović and others 2019 |
-| 3    | NREM  | theta outweighs the slow waves, but spindles still come: the stage before REM                        | Wei and others 2019, who count it as NREM              |
-| 4    | REM   | theta outweighs the slow waves, and the neck is slack for more than half the epoch                   | Wei and others 2019; Benington and others 1994         |
-| 5    | W     | theta outweighs the slow waves, and the neck is neither slack nor raised for long                    | this project's                                         |
+| Rule | Stage | When                                                                             | As in                                                  |
+| ---- | ----- | -------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 0, 1 | W     | the neck's tone is raised for more than half the epoch (0 where theta also runs) | Miladinović and others 2019; Benington and others 1994 |
+| 2    | NREM  | theta is weak beside the slow waves                                              | Benington and others 1994; Miladinović and others 2019 |
+| 3    | NREM  | theta runs, but spindles still come: the stage before REM                        | Wei and others 2019, who count it as NREM              |
+| 4    | REM   | theta runs, and the neck is slack for more than half the epoch                   | Wei and others 2019; Benington and others 1994         |
+| 5    | W     | theta runs, and the neck is neither slack nor raised for long                    | this project's                                         |
 
 Raised is over 1.5 times the neck's tone in NREM sleep, and slack under 0.6 times it: a scorer draws these lines for each
-animal, and where they fall here is this project's. Theta outweighs the slow waves where its power is the greater. The
+animal, and where they fall here is this project's. Theta runs where its power is over 0.7 times the slow waves': in a
+long wake it has about three-quarters of their power, in the recorded days of real rats as in this one. The
 file holds no stages: `--scored` writes the rules' stages, each with its rule, and `--evidence` what the rules read.
 
 Over twenty days the rules give 99.3 % of epochs the true stage, a kappa of 0.99. A published rule-based scorer of rats
@@ -105,14 +108,55 @@ finds them (Yang and Eschenko 2026; Ficiarà and others 2025), the heart's rate 
 and others 2025), and the slow waves of NREM: above the day's mean in the first hour of the light and below it in its
 last three, as Stenvers and others (2016) describe them. The twenty days are also scored by the rules, and scored again
 in Python. The report is in
-[`docs/validation/rat/`](../validation/rat/report.md). No recording of a rat has been measured for these rows: each
-holds a published figure, and the rows whose figures were read only in an abstract are marked so.
+[`docs/validation/rat/`](../validation/rat/report.md). These rows hold published figures, and those read only in an
+abstract are marked so. Nineteen more hold the three recorded days against recorded days of real rats.
+
+## Held against recorded days
+
+The size of the rat's signals is set against three recorded days of real rats, and held there. The days are from an
+open dataset of adult male Sprague-Dawley rats, each with two screws over the cortex and two wires in the neck, scored
+by hand in epochs of four seconds (Ellen and Dash 2021, on Zenodo under CC BY 4.0): each is its rat's day nearest the
+middle of the dataset's forty by its shares of each state. They were downloaded, measured and deleted; the numbers are
+in [`tools/validate/reference/rats/`](../../tools/validate/reference/rats/README.md).
+
+The same code measures a real day and a simulated one. Each epoch is a long wake, a brief wake, NREM or REM, by its stage
+alone, and an epoch with a clipped, flat or wild channel is left out. Then come each screw's power in four bands, how
+alike the two screws are, the spread of the neck's EMG, and in REM the heartbeat and the twitches. Nineteen of these are
+rows: for each, the median of the rat's three recorded days lies between the least and the greatest of the real three.
+
+| Measure                                                                  | Real days                                        | The rat                      |
+| ------------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------- |
+| The neck's EMG in a long wake, a brief wake, NREM and REM                | 14.6–38.8, 10.4–16.4, 2.28–4.12 and 1.34–3.48 µV | 19.4, 11.6, 3.03 and 1.96 µV |
+| The EEG at 1 to 4 Hz in NREM, at the screw where it is greater           | 1,580 to 4,130 µV²                               | 2,490 µV²                    |
+| The EEG at 6 to 9 Hz in REM, at the screw where it is greater            | 727 to 1,040 µV²                                 | 819 µV²                      |
+| The EEG's background at 15 to 25 Hz in a brief wake and in REM           | 28.0–33.4 and 33.6–58.7 µV²/Hz                   | 29.7 and 41.6 µV²/Hz         |
+| Epochs of REM in which the heartbeat shows, and its height               | 0.55–0.67 of them; 4.5–12.5 µV                   | 0.62; 5.7 µV                 |
+| Twitches a minute of REM, over four and over six times the epoch's level | 3.0–18.5 and 0.6–3.6                             | 5.0 and 1.6                  |
+
+All nineteen are in the report. Set from them: the background of wake and of sleep, each a level and a knee fitted to
+the days' median spectra; the power of the slow waves, of theta and of the spindles; how alike the two screws are; the
+neck's tone in each state and how much an active rat's swells; the heartbeat's height; and the twitches' rate and size.
+Each is marked on the parameters page as tuned to these rows.
+
+What three days cannot settle is kept, and said:
+
+- **Which screw holds more of each rhythm.** The rat has theta larger at the parietal screw, and the slow waves and
+  spindles at the frontal. The files do not say where their screws and their reference were, and in two of the three
+  days theta is larger at the channel named frontal. So the rows read each rhythm at the screw where it is greater.
+- **NREM at the parietal channel.** In two of the days it holds as much power at 6 to 9 Hz as at 1 to 4 Hz. The rat's
+  NREM has no such hump.
+- **The heart's rate.** The real hearts beat 294 to 319 a minute in REM, as the suite's detector finds them in the neck.
+  The rat's beat 341, from the rates read for female Wistar rats (Va and others 2025).
+- **The shares.** Over the forty days, the real rats spend a median 29 % of the light awake, 62 % in NREM and 10 % in REM,
+  and 68 %, 29 % and 3 % of the dark. The rat, held to Gradwohl and others (2015), spends 43 %, 49 % and 9 % of the light
+  and 63 %, 33 % and 3 % of the dark: more of the light awake than these rats' median, and inside their range in every
+  state.
 
 ## What is not known
 
 - **The sizes.** No paper read gives the size of a rat's EEG at a skull screw, or of its neck's EMG at a wire, state by
-  state. The sizes are stand-ins, marked so on the parameters page, until recordings of rats are measured. The spindles'
-  size is set so that a detector finds about as many as are made.
+  state. They are set against three days of three rats, which differ from each other by up to three times in some
+  measures: the rat lies between them, not on any one of them.
 - **The wake's bouts.** Lo and others (2023) give mean bouts of wake of 4.4 min in the light and 9.8 min in the dark,
   scored in epochs of 12 s. With shares near Gradwohl's, a count in which each bout of NREM follows a wake or a REM
   cannot give both these and the same paper's NREM bouts of 1.4 to 1.6 min: in the light, wake would have to be 58 % of
@@ -124,13 +168,14 @@ holds a published figure, and the rows whose figures were read only in an abstra
   0.36 for REM.
 - **Twitches.** In infant rats, the twitches of the neck in REM fade by the third week (Cui and others 2019). In adults, a
   scoring rule names occasional short bursts of activity in REM (Wei and others 2019), but no paper read says how often
-  they come. Their rate is a stand-in.
+  they come. How many the recorded days hold depends on where the line is drawn: 3 to 18 a minute over four times an
+  epoch's level, 0.6 to 3.6 over six times. The rat's are set so that both counts fall inside these.
 - **How large the slow waves are, hour by hour.** No source read gives a rat's slow-wave activity at lights-on or at the
   end of the light as a number: the papers that measure it plot it. So the rows hold only what Stenvers and others (2016)
-  say in words, highest at the start of the light and lowest at its end; the rat's are 133 % and 92 % of the day's mean.
+  say in words, highest at the start of the light and lowest at its end; the rat's are 128 % and 93 % of the day's mean.
   The one table found gives whole periods (Martelli and others 2012, Table 5, eight adult male Sprague-Dawley rats): NREM
   sleep's delta power is 102.4 ± 0.5 % of the 24-h mean in the light and 93.1 ± 1.4 % in the dark. The rat has it the
-  other way, 88 % and 117 % over its three recorded days: its sleep pressure has no clock of its own, and the dark's NREM
+  other way, 90 % and 115 % over its three recorded days: its sleep pressure has no clock of its own, and the dark's NREM
   comes after more wake. A slower build of the slow waves in each bout would narrow the gap but flatten their fall
   through the light, and no source read gives either. The pressure's time constants and that build are tuned to the two
   rows.
@@ -138,7 +183,7 @@ holds a published figure, and the rows whose figures were read only in an abstra
 - **Theta and sleep.** Waking theta slows after sleep, and REM's does not (Kaya and others 2026, its abstract). The rat's
   theta keeps one frequency in each state.
 - **The heart.** The rates by state are from female Wistar rats (Va and others 2025), the only ones by state that were
-  read.
+  read. The recorded rats' hearts, male Sprague-Dawley, beat 294 to 319 a minute in REM.
 - **The bouts' and the stretches' lengths** are tuned to the rows above. The figures first used for them are not in the
   abstract of the paper they were taken from, and its text could not be opened.
 
