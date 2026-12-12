@@ -2,15 +2,13 @@
 // the truth of the night and of the device as JSON. With every device at once, the same night
 // goes to a folder, one recording for each.
 
-import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Worker } from 'node:worker_threads';
 import { addDevice, CATALOGUE, deviceById } from '../devices.ts';
 import { deviceReportOf } from '../export/device-report.ts';
 import { fitFor } from '../lens/fit.ts';
 import { evidenceOf } from '../export/evidence.ts';
-import { recordNight, type Recording } from '../export/recording.ts';
+import { recordNight } from '../export/recording.ts';
 import { truthOf } from '../export/truth.ts';
 import { castMember } from '../model/cast.ts';
 import { nightAfter } from '../model/nights.ts';
@@ -20,66 +18,8 @@ import { inOrder } from '../score/drivers.ts';
 import type { NightConfig, UserEvent } from '../types.ts';
 import { buildScore } from '../score/score.ts';
 import { clockAfter, readArguments, USAGE, UsageError } from './arguments.ts';
-import type { Made, RecordingJob, Stretch } from './record-thread.ts';
-
-/**
- * Records a thread makes before it asks for more: five minutes. A stretch needs a few seconds of
- * signal from before its start, which the thread before it also made, so short stretches would
- * make much of the night twice.
- */
-const STRETCH = 300;
-
-/** Writes every record of a recording, in order, from this thread. */
-function writeAlone(file: number, recording: Recording): void {
-  for (let index = 0; index < recording.records; index += 1) writeSync(file, recording.record(index));
-}
-
-/**
- * Writes every record of a recording with several threads at once. Each takes the next stretch
- * that nobody has, and what it hands back is written at its own place in the file, so the order
- * in which stretches are finished does not matter.
- */
-function writeTogether(file: number, recording: Recording, job: RecordingJob, threads: number): Promise<void> {
-  const recordBytes = (recording.bytes - recording.header.length) / recording.records;
-  return new Promise((resolve, reject) => {
-    const workers: Worker[] = [];
-    let next = 0;
-    let out = 0;
-    let over = false;
-    const end = (error?: unknown): void => {
-      if (over) return;
-      over = true;
-      for (const worker of workers) void worker.terminate();
-      if (error === undefined) resolve();
-      else reject(error instanceof Error ? error : new Error(String(error)));
-    };
-    const give = (worker: Worker): void => {
-      if (next >= recording.records) return;
-      const stretch: Stretch = { from: next, to: Math.min(recording.records, next + STRETCH) };
-      next = stretch.to;
-      out += 1;
-      worker.postMessage(stretch);
-    };
-    for (let i = 0; i < threads; i += 1) {
-      const worker = new Worker(new URL('./record-thread.ts', import.meta.url), { workerData: job });
-      workers.push(worker);
-      worker.on('error', end);
-      worker.on('message', ({ from, bytes }: Made) => {
-        if (over) return;
-        try {
-          writeSync(file, bytes, 0, bytes.length, recording.header.length + from * recordBytes);
-        } catch (error) {
-          end(error);
-          return;
-        }
-        out -= 1;
-        give(worker);
-        if (out === 0) end();
-      });
-      give(worker);
-    }
-  });
-}
+import type { RecordingJob } from './record-thread.ts';
+import { writeRecording } from './write.ts';
 
 try {
   const read = readArguments(process.argv.slice(2));
@@ -143,15 +83,7 @@ try {
           options: { format: read.format, ...(read.channels ? { channels: read.channels } : {}) }
         };
         const recording = recordNight(night, job.lens, job.options);
-        const threads = Math.min(read.threads ?? Math.min(8, availableParallelism()), Math.ceil(recording.records / STRETCH));
-        const file = openSync(out, 'w');
-        try {
-          writeSync(file, recording.header);
-          if (threads > 1) await writeTogether(file, recording, job, threads);
-          else writeAlone(file, recording);
-        } finally {
-          closeSync(file);
-        }
+        await writeRecording(out, recording, job, read.threads);
         writeFileSync(`${stem(out)}.device.json`, `${JSON.stringify(deviceReportOf(night, job.lens))}\n`);
         const megabytes = (recording.bytes / 1048576).toFixed(1);
         const hours = Math.round((recording.records / 3600) * 100) / 100;
