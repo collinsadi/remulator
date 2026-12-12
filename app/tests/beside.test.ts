@@ -26,6 +26,18 @@ describe('the nights a night can be put beside', () => {
     expect(besideOf(own, after)[0]!.setup).toBe(after);
   });
 
+  it('put a what-if night the visitor accepted first, under the name it was given', () => {
+    const own = firstSetup();
+    const after = withSeed(own, own.seed + 1);
+    const whatIf = { name: 'What if: Age: 70', setup: { ...own, profile: { ...own.profile, age: 70 } } };
+    const all = besideOf(own, after, whatIf);
+    expect(all.map((one) => [one.id, one.name])).toEqual([
+      ['what-if', 'What if: Age: 70'],
+      ['after', 'The night after']
+    ]);
+    expect(all[0]!.setup).toBe(whatIf.setup);
+  });
+
   it('are the night before the last thing done, the night with or without the mask, and the night with nothing given', () => {
     const apnea = withCondition(firstSetup(), 'obstructive-apnea', 2 / 3);
     expect(besideOf(apnea).map((one) => [one.id, one.name])).toEqual([

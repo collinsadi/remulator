@@ -5,7 +5,7 @@
 
 import { ORDINARY_NIGHT, type Setup } from './setup';
 
-export type BesideId = 'before' | 'mask' | 'plain' | 'after';
+export type BesideId = 'before' | 'mask' | 'plain' | 'after' | 'what-if';
 
 export interface Beside {
   id: BesideId;
@@ -33,11 +33,20 @@ export function isGiven(setup: Setup): boolean {
 
 /**
  * What a night can be put beside, the nearest first. `after` is the night that follows it, known
- * once the night itself is made. A mask is offered to a sleeper whose breath stops, and to one
+ * once the night itself is made. `whatIf` is a night the Copilot proposed, and the visitor accepted
+ * to see beside their own: it is put first. A mask is offered to a sleeper whose breath stops, and to one
  * who wears it: on anyone else it changes nothing that could be set side by side.
  */
-export function besideOf(own: Setup, after?: Setup): Beside[] {
+export function besideOf(own: Setup, after?: Setup, whatIf?: { name: string; setup: Setup }): Beside[] {
   const all: Beside[] = [];
+  if (whatIf) {
+    all.push({
+      id: 'what-if',
+      name: whatIf.name,
+      about: 'A night the Copilot proposed, which you accepted to see beside this one.',
+      setup: whatIf.setup
+    });
+  }
   if (own.events.length > 0) {
     all.push({
       id: 'before',
