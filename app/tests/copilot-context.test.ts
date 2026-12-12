@@ -14,7 +14,7 @@ import {
 } from '../src/copilot/context.ts';
 import { INSTRUCTIONS } from '../src/copilot/instructions.ts';
 import { createConversation, type LoopEvent } from '../src/copilot/loop.ts';
-import { strangers } from '../src/copilot/numbers.ts';
+import { numbersIn, strangers } from '../src/copilot/numbers.ts';
 import { modelById } from '../src/copilot/models.ts';
 import { PACK_NAME, referencePack } from '../src/copilot/pack.ts';
 import { readTools } from '../src/copilot/tools/read.ts';
@@ -92,7 +92,7 @@ describe('what is sent', () => {
     expect(SENT_LINE('Anthropic')).toBe('Sent to Anthropic: your words, the current settings, and the facts for the stretch in view.');
   });
 
-  it('allows the numbers of the reference, of what was said and shown, and of the tools’ results, and no other', () => {
+  it('allows the numbers of the instructions and the reference, of what was said and shown, and of the tools’ results, and no other', () => {
     const allowed = allowedBy([
       { role: 'user', text: 'A 52-year-old man.' },
       { role: 'assistant', text: '', calls: [{ id: 'a', name: 'find_events', input: {} }] },
@@ -100,6 +100,8 @@ describe('what is sent', () => {
     ]);
     expect(strangers('He is 52, with 17 of them and slow waves over 75 µV.', allowed, NAMES)).toEqual([]);
     expect(strangers('He had 4321 of them.', allowed, NAMES)).toEqual(['4321']);
+    // The instructions are sent too: what they say may be said back.
+    expect(strangers(numbersIn(INSTRUCTIONS, NAMES).numbers.join(', '), allowedBy([]), NAMES)).toEqual([]);
     // A channel or a device is a name, not a number.
     expect(NAMES).toEqual(expect.arrayContaining(['F4-M1', 'AF7', 'TP10', 'Forehead band, 4 channels']));
     expect(strangers('Compare F4-M1 with AF7 on the Forehead band, 4 channels.', allowed, NAMES)).toEqual([]);

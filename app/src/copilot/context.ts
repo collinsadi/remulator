@@ -95,9 +95,10 @@ export const NAMES: readonly string[] = [
   )
 ].filter((name) => /\d/.test(name));
 
-/** Every number an answer may use: those in the reference, in what the visitor said and was shown, and in the tools' results. */
+/** Every number an answer may use: those in the instructions and the reference, in what the visitor said and was shown, and in the tools' results. */
 export function allowedBy(messages: readonly Message[], names: readonly string[] = NAMES): Allowed {
   const allowed = emptyAllowed();
+  allowText(allowed, INSTRUCTIONS, names);
   allowText(allowed, referencePack(), names);
   for (const message of messages) {
     if (message.role === 'user') allowText(allowed, message.text, names);
