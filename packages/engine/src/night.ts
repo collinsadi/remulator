@@ -8,6 +8,7 @@ import { deviceById } from './devices.ts';
 import { createContact, electrodePlaces, type Contact } from './lens/contact.ts';
 import { fitKey } from './lens/fit.ts';
 import { createLens, type Lens as DeviceLens } from './lens/lens.ts';
+import { createSensorLens, type SensorLens } from './sensors/lens.ts';
 import { ANSWERED, reportOf } from './score/dreams.ts';
 import { ACT, APNEA, HEARD, inOrder, WAKE } from './score/drivers.ts';
 import { REASONS, STAGE_NAMES } from './score/labels.ts';
@@ -38,6 +39,8 @@ export interface EngineNight extends Night {
   readonly sources: Sources;
   /** The lens of a device for this night, kept once made. */
   lensFor(lens: Lens): DeviceLens;
+  /** What the device's other sensors record on this night, as it is worn: null for a device that has none. Kept once made. */
+  sensorsFor(lens: Lens): SensorLens | null;
   branch(event: UserEvent): EngineNight;
 }
 
@@ -279,6 +282,7 @@ export function portableScore(score: Score): Score {
 function nightOf(config: NightConfig, score: Score, shared?: { from: Sources; before: number }): EngineNight {
   let sources: Sources | null = null;
   const lenses = new Map<string, DeviceLens>();
+  const sensorLenses = new Map<string, SensorLens | null>();
   const getSources = (): Sources => (sources ??= createSources(score, shared));
 
   function lensFor(lens: Lens): DeviceLens {
@@ -290,6 +294,15 @@ function nightOf(config: NightConfig, score: Score, shared?: { from: Sources; be
     );
   }
 
+  function sensorsFor(lens: Lens): SensorLens | null {
+    // The sensors share the device's clock, its lost packets and its battery: the lens of the same
+    // device, worn the same way, says what they are.
+    const clock = lens.clock ?? 'night';
+    return kept(sensorLenses, `${lens.device} ${lens.room.mainsHz} ${fitKey(lens.fit)} ${clock}`, 6, () =>
+      createSensorLens(score, deviceById(lens.device), lensFor(lens).recording)
+    );
+  }
+
   return {
     ...viewOf(score, () => getSources().weights),
     config,
@@ -298,6 +311,7 @@ function nightOf(config: NightConfig, score: Score, shared?: { from: Sources; be
       return getSources();
     },
     lensFor,
+    sensorsFor,
     signals: (lens: Lens, range: TimeRange): SignalBlock => lensFor(lens).window(range),
     branch(event: UserEvent): EngineNight {
       // The same night with one more event. The score is taken up from the second the event falls
