@@ -1,7 +1,8 @@
 // The Score sheet: the night scored by hand, a page of 30 seconds at a time, and graded against the
 // stages the engine's own rules gave it. It begins a stretch, goes on with one left half done, and
 // lists the grades of the stretches finished. It also introduces a mystery sleeper: someone whose
-// night in the laboratory is scored without knowing what the matter is, and who is then named.
+// night in the laboratory is scored without knowing what the matter is, and who is then named; and
+// leads to Real or Remulator, a page of its own.
 import { useState } from 'react';
 import { setSingleKeys, singleKeysOn } from '@/lib/visited';
 import { kappaWords } from '@/score/grade';
@@ -132,6 +133,20 @@ export function ScoreSheet({ open, onClose, going, onStart, onGoOn, onStop, myst
             >
               {left ? `Go on with ${left}` : 'Meet them'}
             </button>
+          </section>
+          <section className="rounded-tile border border-line bg-tile px-3.5 py-3" data-real-or-remulator="">
+            <h3 className="text-small font-medium text-fg">Real or Remulator</h3>
+            <p className="mt-0.5 text-label text-fg-soft">
+              Two pages of 30 seconds of one stage: one recorded from a sleeper in a sleep laboratory, the other made by the engine. Say
+              which is real.
+            </p>
+            <a
+              href="../real/"
+              className="mt-2.5 inline-flex h-11 items-center rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised"
+              data-score="real"
+            >
+              Try it
+            </a>
           </section>
         </div>
       )}
