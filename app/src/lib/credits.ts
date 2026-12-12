@@ -32,6 +32,11 @@ export const CREDITS: readonly Credit[] = [
     licence: 'CC0',
     credit: 'The Bitbrain Open Access Sleep dataset, Bitbrain and OpenNeuro'
   },
+  {
+    what: "Twenty pages of one recorded night of sleep, which Real or Remulator shows beside the engine's",
+    licence: 'CC0',
+    credit: 'The Bitbrain Open Access Sleep dataset, Bitbrain and OpenNeuro'
+  },
   { what: "The sleepers' heads", licence: 'Apache-2.0', credit: 'GNM Head, © 2026 Google LLC, Apache License 2.0' },
   {
     what: "The numbers of each sleeper's head",
