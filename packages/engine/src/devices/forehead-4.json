@@ -50,6 +50,193 @@
       "plus": "TP10"
     }
   ],
+  "sensors": [
+    {
+      "stream": "motion",
+      "rate": 52,
+      "transducer": "Accelerometer and gyroscope, 3 axes each",
+      "channels": [
+        {
+          "label": "ACC X",
+          "axis": "x",
+          "kind": "acceleration",
+          "unit": "g",
+          "range": [-2, 2],
+          "step": 6.10352e-5,
+          "noise": 0.0008
+        },
+        {
+          "label": "ACC Y",
+          "axis": "y",
+          "kind": "acceleration",
+          "unit": "g",
+          "range": [-2, 2],
+          "step": 6.10352e-5,
+          "noise": 0.0008
+        },
+        {
+          "label": "ACC Z",
+          "axis": "z",
+          "kind": "acceleration",
+          "unit": "g",
+          "range": [-2, 2],
+          "step": 6.10352e-5,
+          "noise": 0.0008
+        },
+        {
+          "label": "GYRO X",
+          "axis": "x",
+          "kind": "rotation",
+          "unit": "deg/s",
+          "range": [-245, 245],
+          "step": 0.0074768,
+          "noise": 0.04
+        },
+        {
+          "label": "GYRO Y",
+          "axis": "y",
+          "kind": "rotation",
+          "unit": "deg/s",
+          "range": [-245, 245],
+          "step": 0.0074768,
+          "noise": 0.04
+        },
+        {
+          "label": "GYRO Z",
+          "axis": "z",
+          "kind": "rotation",
+          "unit": "deg/s",
+          "range": [-245, 245],
+          "step": 0.0074768,
+          "noise": 0.04
+        }
+      ]
+    },
+    {
+      "stream": "optics",
+      "rate": 64,
+      "kind": "optical",
+      "unit": "a.u.",
+      "range": [0, 32],
+      "step": 3.0517578125e-5,
+      "noise": 0.001,
+      "transducer": "Photodiode; lights at 660, 730 and 850 nm",
+      "channels": [
+        {
+          "label": "LO 730",
+          "fileLabel": "Optic LO 730",
+          "place": "left-outer",
+          "light": 730
+        },
+        {
+          "label": "RO 730",
+          "fileLabel": "Optic RO 730",
+          "place": "right-outer",
+          "light": 730
+        },
+        {
+          "label": "LO 850",
+          "fileLabel": "Optic LO 850",
+          "place": "left-outer",
+          "light": 850
+        },
+        {
+          "label": "RO 850",
+          "fileLabel": "Optic RO 850",
+          "place": "right-outer",
+          "light": 850
+        },
+        {
+          "label": "LI 730",
+          "fileLabel": "Optic LI 730",
+          "place": "left-inner",
+          "light": 730
+        },
+        {
+          "label": "RI 730",
+          "fileLabel": "Optic RI 730",
+          "place": "right-inner",
+          "light": 730
+        },
+        {
+          "label": "LI 850",
+          "fileLabel": "Optic LI 850",
+          "place": "left-inner",
+          "light": 850
+        },
+        {
+          "label": "RI 850",
+          "fileLabel": "Optic RI 850",
+          "place": "right-inner",
+          "light": 850
+        },
+        {
+          "label": "LO 660",
+          "fileLabel": "Optic LO 660",
+          "place": "left-outer",
+          "light": 660
+        },
+        {
+          "label": "RO 660",
+          "fileLabel": "Optic RO 660",
+          "place": "right-outer",
+          "light": 660
+        },
+        {
+          "label": "LO amb",
+          "fileLabel": "Optic LO amb",
+          "place": "left-outer",
+          "light": "ambient"
+        },
+        {
+          "label": "RO amb",
+          "fileLabel": "Optic RO amb",
+          "place": "right-outer",
+          "light": "ambient"
+        },
+        {
+          "label": "LI 660",
+          "fileLabel": "Optic LI 660",
+          "place": "left-inner",
+          "light": 660
+        },
+        {
+          "label": "RI 660",
+          "fileLabel": "Optic RI 660",
+          "place": "right-inner",
+          "light": 660
+        },
+        {
+          "label": "LI amb",
+          "fileLabel": "Optic LI amb",
+          "place": "left-inner",
+          "light": "ambient"
+        },
+        {
+          "label": "RI amb",
+          "fileLabel": "Optic RI amb",
+          "place": "right-inner",
+          "light": "ambient"
+        }
+      ]
+    },
+    {
+      "stream": "battery",
+      "rate": 1,
+      "kind": "battery",
+      "unit": "%",
+      "range": [0, 100],
+      "step": 0.00390625,
+      "noise": 0,
+      "transducer": "Battery fuel gauge",
+      "channels": [
+        {
+          "label": "Battery",
+          "fileLabel": "Battery"
+        }
+      ]
+    }
+  ],
   "facts": [
     {
       "about": "Where it listens",
@@ -122,6 +309,42 @@
       "covers": ["cues"],
       "says": "None of its own is taken: its sounds come from the telephone it is paired with.",
       "status": "stand-in"
+    },
+    {
+      "about": "Motion",
+      "covers": ["motion"],
+      "says": "An accelerometer of ±2 g and a gyroscope of about ±245 degrees a second, 16 bits each (0.0000610352 g and 0.0074768 degrees a second a step), 52 samples a second, as OpenMuse decodes the real band's. Which way each axis points is not published: the head's own axes stand in.",
+      "source": "OpenMuse, decode.py and stream.py",
+      "url": "https://github.com/DominiqueMakowski/OpenMuse",
+      "status": "read"
+    },
+    {
+      "about": "Motion: noise and offsets",
+      "covers": ["motion"],
+      "says": "Not published. Noise and offsets of the usual size for a small motion sensor of this kind stand in.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Optics",
+      "covers": ["optics"],
+      "says": "Lights at 660, 730 and 850 nm, read by detectors at the left and right of the forehead, an inner and an outer on each side, with a reading of the room's light alone: sixteen channels, 64 samples a second, 20 bits, in steps of 1/32768, as OpenMuse decodes them.",
+      "source": "OpenMuse, decode.py and stream.py",
+      "url": "https://github.com/DominiqueMakowski/OpenMuse",
+      "status": "read"
+    },
+    {
+      "about": "Optics: where the lights sit, and their levels",
+      "covers": ["optics"],
+      "says": "Not published. Gaps of 1 and 3 cm between the lights and the inner and outer detectors, and levels, noise and the share of the light that reaches the brain of the usual kind, stand in.",
+      "status": "stand-in"
+    },
+    {
+      "about": "The battery's own reading",
+      "covers": ["battery"],
+      "says": "In 1/256 of a percent, sent about every 5 seconds by one kind of packet and every second by another, as OpenMuse decodes them. Here it is read each second, and the band is taken to be full at lights-out.",
+      "source": "OpenMuse, decode.py and stream.py",
+      "url": "https://github.com/DominiqueMakowski/OpenMuse",
+      "status": "read"
     }
   ]
 }

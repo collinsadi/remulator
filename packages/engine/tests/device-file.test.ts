@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDevice, CATALOGUE, deviceById, DEVICES, DRY_HEADBAND, LAB, PAIRED_BAND, REFERENCE_LAB } from '../src/devices.ts';
 import dryHeadband from '../src/devices/dry-headband.json' with { type: 'json' };
 import lab from '../src/devices/psg.json' with { type: 'json' };
-import { deviceFromFile, TOPICS } from '../src/lens/device-file.ts';
+import { deviceFromFile, SENSOR_TOPICS, TOPICS } from '../src/lens/device-file.ts';
 import { recordNight } from '../src/export/recording.ts';
 import { createNight } from '../src/night.ts';
 import { ordinaryNight } from './fixtures.ts';
@@ -23,7 +23,9 @@ describe('a device as a file of data', () => {
     expect(Object.keys(DEVICES).sort()).toEqual(['dry-headband', 'forehead-4', 'frontal-2', 'paired-band', 'psg', 'psg-m1', 'saline-14']);
     for (const device of Object.values(DEVICES)) {
       const covered = new Set(device.facts.flatMap((fact) => fact.covers));
-      expect([...covered].sort()).toEqual([...TOPICS].sort());
+      // A device's sensors are parts of its description too, where it has them.
+      const streams = new Set((device.sensors ?? []).map((sensor) => sensor.stream));
+      expect([...covered].sort()).toEqual([...TOPICS, ...SENSOR_TOPICS.filter((topic) => streams.has(topic))].sort());
       // What was read, or found at second hand, names where; a stand-in names nothing it does not have.
       for (const fact of device.facts) {
         if (fact.status === 'read' || fact.status === 'secondary') expect(fact.source).toBeTruthy();
@@ -39,6 +41,51 @@ describe('a device as a file of data', () => {
       'saline-14'
     ]);
     expect(LAB.layoutAs).toBeUndefined();
+  });
+
+  it('reads a band’s other sensors stream by stream, and refuses one it cannot place', () => {
+    const forehead = deviceById('forehead-4');
+    const streams = [...new Set((forehead.sensors ?? []).map((sensor) => sensor.stream))];
+    expect(streams).toEqual(['motion', 'optics', 'battery']);
+    // Each takes its stream's settings unless it says otherwise.
+    expect(forehead.sensors?.[0]).toMatchObject({
+      label: 'ACC X',
+      fileLabel: 'ACC X',
+      kind: 'acceleration',
+      axis: 'x',
+      stream: 'motion',
+      rate: 52,
+      unit: 'g'
+    });
+    expect(forehead.sensors?.find((sensor) => sensor.label === 'LI 850')).toMatchObject({
+      kind: 'optical',
+      place: 'left-inner',
+      light: 850,
+      rate: 64
+    });
+    expect(forehead.sensors?.at(-1)).toMatchObject({ label: 'Battery', kind: 'battery', unit: '%', rate: 1 });
+    expect(deviceById('frontal-2').sensors).toBeUndefined();
+
+    const file = copyOf(dryHeadband);
+    const [motion] = file.sensors as Record<string, unknown>[];
+    (motion!.channels as Record<string, unknown>[]).push({ label: 'LIGHT', kind: 'optical', place: 'centre' });
+    file.sensors = [
+      ...(file.sensors as unknown[]),
+      { stream: 'smell', rate: 1, channels: [] },
+      { stream: 'motion', rate: 52.5, channels: [] }
+    ];
+    const faults = faultsOf(file);
+    expect(faults).toContain('Sensor LIGHT: a motion stream holds acceleration, rotation, magnetic, not optical.');
+    expect(faults).toContain('Sensor LIGHT: "place" must be one of left-outer, left-inner, right-inner, right-outer.');
+    expect(faults).toContain('Sensor LIGHT: "light" must be one of 660, 730, 850, ambient.');
+    expect(faults).toContain('Sensor stream 2 must name its "stream", one of motion, optics, battery.');
+    expect(faults).toContain('Sensor stream motion is given twice.');
+    expect(faults).toContain('Sensor stream motion: "rate" must be a whole number of samples a second');
+
+    // A stream of sensors is a part of the description: it needs a fact to say where its figures come from.
+    const bare = copyOf(dryHeadband);
+    bare.facts = (bare.facts as { covers: string[] }[]).filter((fact) => !fact.covers.includes('motion'));
+    expect(faultsOf(bare)).toContain('No fact covers "motion"');
   });
 
   it('gives a channel what its group and the defaults of the file say, and what it says itself above both', () => {

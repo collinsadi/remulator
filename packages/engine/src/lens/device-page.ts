@@ -1,6 +1,7 @@
 // The page of the devices: what each one is, what its channels are, and where every figure in its
 // description was found. Written from the device files themselves, so it cannot fall behind them.
 
+import { bitsFor, type Sensor } from '../sensors/sensor.ts';
 import type { Channel, Device } from './device.ts';
 import type { FactStatus } from './device-file.ts';
 
@@ -31,8 +32,34 @@ const KIND: Readonly<Record<Channel['kind'], string>> = {
   position: 'how the body lies'
 };
 
-/** The unit as it is read: the files write "uV" where the page says µV. */
-const unitOf = (unit: string): string => (unit === 'uV' ? 'µV' : unit);
+/** The unit as it is read: the files write "uV" where the page says µV, and "uT" where it says µT. */
+const unitOf = (unit: string): string => (unit === 'uV' ? 'µV' : unit === 'uT' ? 'µT' : unit);
+
+const AXIS: Readonly<Record<string, string>> = { x: 'out of the forehead', y: 'toward the left ear', z: 'toward the crown' };
+const PLACE: Readonly<Record<string, string>> = {
+  'left-outer': 'the left, farther from the lights',
+  'left-inner': 'the left, near the lights',
+  'right-inner': 'the right, near the lights',
+  'right-outer': 'the right, farther from the lights'
+};
+
+/** What a sensor reads, in a few words. */
+function readsOf(sensor: Sensor): string {
+  switch (sensor.kind) {
+    case 'acceleration':
+      return `acceleration, ${AXIS[sensor.axis!]}`;
+    case 'rotation':
+      return `turning, about the axis ${AXIS[sensor.axis!]}`;
+    case 'magnetic':
+      return `the Earth's field, ${AXIS[sensor.axis!]}`;
+    case 'optical':
+      return sensor.light === 'ambient'
+        ? `the room's light alone, at ${PLACE[sensor.place!]}`
+        : `${sensor.light} nm light, at ${PLACE[sensor.place!]}`;
+    default:
+      return 'how full the battery is';
+  }
+}
 
 function bandOf(channel: Channel): string {
   const { highPassHz: low, lowPassHz: high, notch } = channel;
@@ -107,6 +134,24 @@ export function devicesPage(devices: readonly Device[], forTools: readonly Devic
       lines.push(
         `| ${cell(channel.label)} | ${cell(listensAt(channel))} | ${channel.rate} | ${cell(bandOf(channel))} | ${cell(range.trim())} | ${cell(step)} |`
       );
+    }
+    if (device.sensors?.length) {
+      lines.push(
+        '',
+        'Its other sensors, written to a file only when asked for, after the channels:',
+        '',
+        '| Sensor | Reads | Stream | Samples a second | Range | Step |',
+        '| --- | --- | --- | --- | --- | --- |'
+      );
+      for (const sensor of device.sensors) {
+        const unit = unitOf(sensor.unit);
+        const [lowest, highest] = sensor.range;
+        const range = lowest === -highest ? `±${highest} ${unit}` : `${lowest} to ${highest} ${unit}`;
+        const step = sensor.step !== undefined ? `${sensor.step} ${unit} (${bitsFor(sensor)} bits)` : 'too fine to matter';
+        lines.push(
+          `| ${cell(sensor.label)} | ${cell(readsOf(sensor))} | ${sensor.stream} | ${sensor.rate} | ${cell(range.trim())} | ${cell(step.trim())} |`
+        );
+      }
     }
     lines.push('', ...hardwareOf(device), '');
     lines.push('| What | What is known | Source | How it is known |', '| --- | --- | --- | --- |');

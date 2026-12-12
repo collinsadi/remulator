@@ -54,6 +54,32 @@
       "minus": "F8"
     }
   ],
+  "sensors": [
+    {
+      "stream": "motion",
+      "rate": 50,
+      "kind": "acceleration",
+      "unit": "g",
+      "range": [-2, 2],
+      "step": 6.103515625e-5,
+      "noise": 0.0008,
+      "transducer": "Accelerometer, 3 axes",
+      "channels": [
+        {
+          "label": "ACC X",
+          "axis": "x"
+        },
+        {
+          "label": "ACC Y",
+          "axis": "y"
+        },
+        {
+          "label": "ACC Z",
+          "axis": "z"
+        }
+      ]
+    }
+  ],
   "facts": [
     {
       "about": "Where it listens",
@@ -136,6 +162,20 @@
       "says": "A speaker that plays through the bone of the forehead.",
       "source": "FDA 510(k) summary K223539",
       "status": "read"
+    },
+    {
+      "about": "Motion",
+      "covers": ["motion"],
+      "says": "A 3-axis accelerometer, sampled 50 times a second.",
+      "source": "FDA 510(k) summary K223539; Savietto et al. 2026, SLEEP, doi:10.1093/sleep/zsag069",
+      "url": "https://doi.org/10.1093/sleep/zsag069",
+      "status": "read"
+    },
+    {
+      "about": "Motion: range, steps and noise",
+      "covers": ["motion"],
+      "says": "Not published. ±2 g in 16 bits, the noise of a usual small accelerometer, and the head's own axes stand in.",
+      "status": "stand-in"
     }
   ]
 }

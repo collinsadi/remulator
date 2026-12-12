@@ -94,6 +94,69 @@
       "plus": "AF4"
     }
   ],
+  "sensors": [
+    {
+      "stream": "motion",
+      "rate": 64,
+      "transducer": "Motion sensor, 9 axes (ICM-20948)",
+      "channels": [
+        {
+          "label": "ACC X",
+          "axis": "x",
+          "kind": "acceleration",
+          "unit": "g",
+          "range": [-4, 4],
+          "step": 0.0001220703125,
+          "noise": 0.001
+        },
+        {
+          "label": "ACC Y",
+          "axis": "y",
+          "kind": "acceleration",
+          "unit": "g",
+          "range": [-4, 4],
+          "step": 0.0001220703125,
+          "noise": 0.001
+        },
+        {
+          "label": "ACC Z",
+          "axis": "z",
+          "kind": "acceleration",
+          "unit": "g",
+          "range": [-4, 4],
+          "step": 0.0001220703125,
+          "noise": 0.001
+        },
+        {
+          "label": "MAG X",
+          "axis": "x",
+          "kind": "magnetic",
+          "unit": "uT",
+          "range": [-4900, 4900],
+          "step": 0.15,
+          "noise": 0.4
+        },
+        {
+          "label": "MAG Y",
+          "axis": "y",
+          "kind": "magnetic",
+          "unit": "uT",
+          "range": [-4900, 4900],
+          "step": 0.15,
+          "noise": 0.4
+        },
+        {
+          "label": "MAG Z",
+          "axis": "z",
+          "kind": "magnetic",
+          "unit": "uT",
+          "range": [-4900, 4900],
+          "step": 0.15,
+          "noise": 0.4
+        }
+      ]
+    }
+  ],
   "facts": [
     {
       "about": "Where it listens",
@@ -171,6 +234,19 @@
       "about": "Cues",
       "covers": ["cues"],
       "says": "None is taken: the specifications that were read list none.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Motion",
+      "covers": ["motion"],
+      "says": "A 9-axis motion sensor (ICM-20948) sampled 32 or 64 times a second: an accelerometer of ±4 g and a magnetometer of ±4900 microtesla, in 14 or 16 bits. Here 64 samples a second in 16 bits, without the gyroscope, which the maker's stream of motion is not known to carry.",
+      "source": "The maker's manual for the headset, technical specifications",
+      "status": "read"
+    },
+    {
+      "about": "Motion: noise and axes",
+      "covers": ["motion"],
+      "says": "Not published. The noise of a usual small motion sensor, and the head's own axes, stand in.",
       "status": "stand-in"
     }
   ]

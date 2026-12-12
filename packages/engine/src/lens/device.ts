@@ -4,6 +4,7 @@
 
 import type { SiteName } from '../head/sites.ts';
 import type { DeviceFact } from './device-file.ts';
+import type { Sensor } from '../sensors/sensor.ts';
 
 /** A place on the head: a named site, or one of the two eye electrodes of a sleep recording. */
 export type Place = SiteName | 'E1' | 'E2';
@@ -83,6 +84,8 @@ export interface Device {
   /** What the device itself can give the sleeper as a cue. */
   cues: readonly Cue[];
   channels: readonly Channel[];
+  /** What else it carries: a sensor of motion, lights that look into the forehead, a battery that says how full it is. Made only when asked for. */
+  sensors?: readonly Sensor[];
   /** What its electrodes on the head are made of. */
   electrode: ElectrodeType;
   /** The input impedance of its amplifier, in megohms, where the maker gives it. Left out, a usual value stands in. */

@@ -7,6 +7,17 @@
 
 import { SITE_NAMES } from '../head/sites.ts';
 import { FS } from '../synth/background.ts';
+import {
+  LIGHTS,
+  OPTIC_PLACES,
+  SENSOR_KINDS,
+  SENSOR_STREAMS,
+  type Light,
+  type OpticPlace,
+  type Sensor,
+  type SensorKind,
+  type SensorStreamId
+} from '../sensors/sensor.ts';
 import type { Channel, ChannelKind, Cue, Device, ElectrodeType } from './device.ts';
 
 /** How a figure is known. */
@@ -51,6 +62,9 @@ export const TOPICS = [
   'cues'
 ] as const;
 
+/** The parts of a description that a device's sensors add, each to be covered where the device has them. */
+export const SENSOR_TOPICS = ['motion', 'optics'] as const;
+
 /** A channel as a file gives it: any part may be left to the device's defaults or to a group. */
 type ChannelPart = Partial<Channel> & {
   /** What goes before the label in a file where no label for the file is given: "EEG" unless said. */
@@ -83,7 +97,19 @@ export interface DeviceFile {
   /** Named settings for a device whose channels are of several sorts. */
   groups?: Record<string, ChannelPart>;
   channels: (ChannelPart & { label: string })[];
+  /** What else the device carries, stream by stream: a stream's settings hold for each of its sensors unless the sensor says otherwise. */
+  sensors?: SensorStreamPart[];
   facts: DeviceFact[];
+}
+
+/** A sensor as a file gives it: any part may be left to its stream. */
+type SensorPart = Partial<Omit<Sensor, 'stream' | 'rate'>> & { label: string };
+
+/** A stream of sensors as a file gives it. */
+interface SensorStreamPart extends Partial<Omit<Sensor, 'label' | 'fileLabel' | 'axis' | 'place' | 'light'>> {
+  stream: SensorStreamId;
+  rate: number;
+  channels: SensorPart[];
 }
 
 const ELECTRODES: readonly ElectrodeType[] = ['gel-cup', 'hydrogel', 'saline-felt', 'dry-fabric', 'dry-pins'];
@@ -109,8 +135,17 @@ const TOP = [
   'defaults',
   'groups',
   'channels',
+  'sensors',
   'facts'
 ];
+const SENSOR_STREAM = ['stream', 'rate', 'kind', 'unit', 'noise', 'range', 'step', 'transducer', 'channels'];
+const SENSOR = ['label', 'fileLabel', 'kind', 'axis', 'place', 'light', 'unit', 'noise', 'range', 'step', 'transducer'];
+/** The kinds of sensor each stream holds. */
+const HOLDS: Record<SensorStreamId, readonly SensorKind[]> = {
+  motion: ['acceleration', 'rotation', 'magnetic'],
+  optics: ['optical'],
+  battery: ['battery']
+};
 const CHANNEL = [
   'label',
   'fileLabel',
@@ -257,9 +292,62 @@ export function deviceFromFile(data: unknown): Device {
     delete channel.group;
     channels.push(channel as unknown as Channel);
   });
+  // ---------------------------------------------------------------- the other sensors
+
+  const sensors: Sensor[] = [];
+  const streamsGiven = file.sensors === undefined ? [] : Array.isArray(file.sensors) ? file.sensors : null;
+  if (streamsGiven === null) fault('"sensors" must list streams of sensors.');
+  const streamIds = new Set<string>();
+  (streamsGiven ?? []).forEach((entry: unknown, index) => {
+    if (!isObject(entry) || !SENSOR_STREAMS.includes(entry.stream as SensorStreamId)) {
+      return fault(`Sensor stream ${index + 1} must name its "stream", one of ${SENSOR_STREAMS.join(', ')}.`);
+    }
+    const id = entry.stream as SensorStreamId;
+    const at = `Sensor stream ${id}`;
+    if (streamIds.has(id)) fault(`${at} is given twice.`);
+    streamIds.add(id);
+    for (const key of Object.keys(entry))
+      if (!SENSOR_STREAM.includes(key)) fault(`${at}: "${key}" is not a setting of a stream of sensors.`);
+    const rate = entry.rate;
+    if (!(Number.isInteger(rate) && (rate as number) >= 1 && (rate as number) <= FS)) {
+      fault(`${at}: "rate" must be a whole number of samples a second, from 1 to ${FS}, so that a second of a file holds whole samples.`);
+    }
+    const members = Array.isArray(entry.channels) ? entry.channels : [];
+    if (members.length === 0) fault(`${at}: "channels" must list at least one sensor.`);
+    members.forEach((part: unknown, k) => {
+      if (!isObject(part) || !isText(part.label, 24)) return fault(`${at}: sensor ${k + 1} needs a "label" of up to 24 characters.`);
+      const where = `Sensor ${part.label}`;
+      for (const key of Object.keys(part)) if (!SENSOR.includes(key)) fault(`${where}: "${key}" is not a setting of a sensor.`);
+      const { channels: _members, ...shared } = entry;
+      void _members;
+      const merged: Record<string, unknown> = { ...shared, ...part, stream: id, rate };
+      const kind = merged.kind as SensorKind;
+      if (!SENSOR_KINDS.includes(kind)) return fault(`${where}: "kind" must be one of ${SENSOR_KINDS.join(', ')}.`);
+      if (!HOLDS[id].includes(kind)) fault(`${where}: a ${id} stream holds ${HOLDS[id].join(', ')}, not ${kind}.`);
+      if ((kind === 'acceleration' || kind === 'rotation' || kind === 'magnetic') && !['x', 'y', 'z'].includes(merged.axis as string)) {
+        fault(`${where}: "axis" must be x, y or z.`);
+      }
+      if (kind === 'optical') {
+        if (!OPTIC_PLACES.includes(merged.place as OpticPlace)) fault(`${where}: "place" must be one of ${OPTIC_PLACES.join(', ')}.`);
+        if (!LIGHTS.includes(merged.light as Light)) fault(`${where}: "light" must be one of ${LIGHTS.join(', ')}.`);
+      }
+      const fileLabel = merged.fileLabel ?? part.label;
+      if (!isText(fileLabel, 16)) fault(`${where}: "fileLabel", its name in a file, must hold up to 16 characters.`);
+      if (typeof merged.unit !== 'string' || merged.unit.length > 8) fault(`${where}: "unit" must be a unit of up to 8 characters.`);
+      if (!(isNumber(merged.noise) && merged.noise >= 0)) fault(`${where}: "noise" must be a number of 0 or more.`);
+      const span = merged.range;
+      if (!(Array.isArray(span) && span.length === 2 && isNumber(span[0]) && isNumber(span[1]) && span[0] < span[1])) {
+        fault(`${where}: "range" must be the lowest and the highest value the sensor holds.`);
+      }
+      if (merged.step !== undefined && !(isNumber(merged.step) && merged.step > 0)) fault(`${where}: "step" must be a number above 0.`);
+      if (!isText(merged.transducer, 80)) fault(`${where}: "transducer" must name the sensor, in up to 80 characters.`);
+      sensors.push({ ...merged, fileLabel } as unknown as Sensor);
+    });
+  });
+
   for (const key of ['label', 'fileLabel'] as const) {
     const seen = new Set<string>();
-    for (const channel of channels) {
+    for (const channel of [...channels, ...sensors]) {
       if (seen.has(channel[key])) fault(`Two channels share the ${key === 'label' ? 'label' : 'name in a file'} "${channel[key]}".`);
       seen.add(channel[key]);
     }
@@ -269,6 +357,8 @@ export function deviceFromFile(data: unknown): Device {
 
   const facts: DeviceFact[] = [];
   const covered = new Set<string>();
+  // A device's sensors are parts of its description too, each to be covered where it has them.
+  const topics: readonly string[] = [...TOPICS, ...SENSOR_TOPICS.filter((topic) => streamIds.has(topic))];
   const told = Array.isArray(file.facts) ? file.facts : [];
   if (!Array.isArray(file.facts)) fault('"facts" must list where the figures come from.');
   told.forEach((entry: unknown, index) => {
@@ -280,8 +370,8 @@ export function deviceFromFile(data: unknown): Device {
     const covers = Array.isArray(entry.covers) ? entry.covers : [];
     if (covers.length === 0) fault(`${at}: "covers" must name what it covers.`);
     for (const topic of covers) {
-      if ((TOPICS as readonly unknown[]).includes(topic)) covered.add(topic as string);
-      else fault(`${at}: "${String(topic)}" is not a part of a description. The parts are ${TOPICS.join(', ')}.`);
+      if ((topics as readonly unknown[]).includes(topic)) covered.add(topic as string);
+      else fault(`${at}: "${String(topic)}" is not a part of a description. The parts are ${topics.join(', ')}.`);
     }
     const sourced = entry.status === 'read' || entry.status === 'secondary';
     if (sourced && !isText(entry.source, 200))
@@ -290,7 +380,7 @@ export function deviceFromFile(data: unknown): Device {
       fault(`${at}: "url" must begin with https://.`);
     facts.push(entry as unknown as DeviceFact);
   });
-  for (const topic of TOPICS)
+  for (const topic of topics)
     if (!covered.has(topic)) fault(`No fact covers "${topic}": every figure needs its source, or to be called a stand-in.`);
 
   if (faults.length > 0) {
@@ -318,5 +408,6 @@ export function deviceFromFile(data: unknown): Device {
   if (valid.link) device.link = valid.link;
   if (valid.clockPpm !== null) device.clockPpm = valid.clockPpm;
   if (valid.batteryHours !== null) device.batteryHours = valid.batteryHours;
+  if (sensors.length > 0) device.sensors = sensors;
   return device;
 }
