@@ -30,6 +30,8 @@ export interface RecordingOptions {
   channels?: readonly string[];
   /** The calendar day of lights-out. A night has a time of day but no date of its own. */
   date?: { year: number; month: number; day: number };
+  /** True to leave out all that a scorer would write, for a night to be scored blind: the file then notes the lights, and a battery that ran out. */
+  blind?: boolean;
 }
 
 export interface Recording {
@@ -114,7 +116,13 @@ export function recordNight(night: EngineNight, lens: Lens, options: RecordingOp
   const { clockPpm, endsAt } = deviceLens.recording;
   const whole = Math.floor(night.duration * (1 + clockPpm * 1e-6));
   const records = Math.max(1, Math.min(whole, Math.floor(endsAt)));
-  const notes = annotationsOf(night).filter((note) => note.onset < records);
+  const noted = options.blind
+    ? [
+        { onset: 0, text: 'Lights off' },
+        { onset: night.duration - 0.001, text: 'Lights on' }
+      ]
+    : annotationsOf(night);
+  const notes = noted.filter((note) => note.onset < records);
   if (records < whole) notes.push({ onset: records - 0.001, text: 'Recording ends: battery empty' });
 
   const writer = createEdfWriter({

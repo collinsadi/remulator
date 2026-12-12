@@ -62,6 +62,20 @@ describe('a night as a recording', () => {
     const withSound = night.branch({ kind: 'sound', at: 9000.5, loudnessDb: 70 });
     expect(annotationsOf(withSound).some((annotation) => annotation.text === 'Sound 70 dB' && annotation.onset === 9000.5)).toBe(true);
   });
+
+  it('notes only the lights in a recording to be scored blind, and records the same samples', () => {
+    const blind = recordNight(night, LAB, { channels: ['C4-M1'], blind: true });
+    const scored = recordNight(night, LAB, { channels: ['C4-M1'] });
+    const words = (recording: typeof blind, index: number): string => new TextDecoder('latin1').decode(recording.record(index));
+    expect(words(scored, 30)).toContain('Sleep stage');
+    for (const index of [0, 30, 3600, 9000, 28799]) {
+      expect(words(blind, index)).not.toMatch(/Sleep stage|Arousal|Body position/);
+      // The samples come first in each record, and are the same.
+      expect(Array.from(blind.record(index).subarray(0, 512))).toEqual(Array.from(scored.record(index).subarray(0, 512)));
+    }
+    expect(words(blind, 0)).toContain('Lights off');
+    expect(words(blind, 28799)).toContain('Lights on');
+  });
 });
 
 describe('the truth of a night', () => {
