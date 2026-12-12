@@ -423,6 +423,19 @@ try {
     }
   }
 
+  // Real or Remulator, a page of its own: a pair, and the pair told and counted.
+  for (const [width, height] of SIZES) {
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    await page.goto(`${origin}/real/`);
+    await page.locator('[data-pair="1"][data-ready]').waitFor({ timeout: 60_000 });
+    await check(page, `${width} wide, Real or Remulator, a pair`);
+    await page.locator('[data-choose="a"]').click();
+    await page.locator('[data-told]').waitFor();
+    await check(page, `${width} wide, Real or Remulator, the pair told and counted`);
+    await context.close();
+  }
+
   // The engine has stopped: the page that says so is a screen too.
   {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
