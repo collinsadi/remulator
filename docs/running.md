@@ -14,6 +14,7 @@ npm run a11y       # every screen before an accessibility checker, and a keyboar
 npm run night -- --seed 7 --device psg --out night.edf    # a whole night, as a sleep laboratory records it
 npm run night -- --seed 7 --device all --out nights/      # the same night through every device
 npm run cohort -- --ages 25,70 --nights 5                 # the sleep reports of many nights, without their signals
+npm run kit -- --out kit/                                 # three nights to score, forty epochs to print, the answers apart
 ```
 
 `npm run night` also takes `--sleeper` (one of the six by name), `--age`, `--sex`, `--bedtime`, `--alarm`, `--fit` (how the device is
@@ -26,6 +27,15 @@ pressure is worn), `--lucid` (how readily the sleeper's dreams turn lucid), `--s
 lucid dream with the eyes: left, right, left, right) and `--evidence` (what the scoring rules read of the night,
 for anyone who wants to apply them again). Beside each recording it writes the truth of the night and the truth of the device: how each electrode touched the
 head minute by minute, what the link lost, how far the clock ran off. A full night of the laboratory is about 190 MB.
+
+`npm run kit` writes a folder for someone who scores sleep, to open without the app: three nights of the laboratory as
+EDF+ with nothing scored in them, a page of forty epochs from them to print and score blind, the answers in a folder of
+their own, and a page that says what is where. It takes about 600 MB and a minute. To read every night of it back with
+MNE-Python and check the answers against the nights:
+
+```sh
+uv run --project tools/validate python tools/validate/checks/kit/check_kit.py kit/
+```
 
 The validation tool keeps its own Python environment, managed by [uv](https://docs.astral.sh/uv/):
 
