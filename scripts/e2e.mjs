@@ -4217,6 +4217,65 @@ try {
     }
   );
 
+  await step('Files: a recording the engine’s own to the byte, its tables and the scenario, each saved from the page', async () => {
+    const theirs = await visitor({ viewport: { width: 1440, height: 900 }, acceptDownloads: true }, 'expert');
+    try {
+      const mine = await theirs.newPage();
+      const said = [];
+      mine.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+      mine.on('pageerror', (error) => said.push(String(error)));
+      await mine.goto(studio);
+      await mine.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 60_000 });
+      await mine.getByRole('button', { name: 'Play' }).waitFor({ timeout: 60_000 });
+      await mine.keyboard.press('ControlOrMeta+k');
+      await mine.locator('[data-palette]').waitFor();
+      await mine.locator('[data-palette] [role="option"][data-action="files"]').click();
+      const sheet = mine.getByRole('dialog', { name: 'Files' });
+      await sheet.waitFor();
+
+      // The night on show, made again here by the same engine from the same setup.
+      const { configOf, firstSetup, lensOf } = await import('../app/src/session/setup.ts');
+      const engine = await import('@remulator/engine');
+      const setup = firstSetup();
+      const night = engine.createNight(configOf(setup));
+      const saved = async (press) => {
+        const [download] = await Promise.all([mine.waitForEvent('download', { timeout: 180_000 }), press()]);
+        return { name: download.suggestedFilename(), bytes: readFileSync(await download.path()) };
+      };
+
+      // The smallest of the devices: made while the night plays on, told as it goes, then saved.
+      await sheet.getByRole('radio', { name: 'Frontal band, 2 channels' }).click();
+      const recording = saved(() => sheet.locator('[data-files-save="recording"]').click());
+      await sheet.getByRole('progressbar', { name: 'Making the recording' }).waitFor();
+      const file = await recording;
+      assert.equal(file.name, `remulator-${setup.sleeperId}-${setup.seed}-frontal-2.edf`);
+      const direct = engine.recordNight(night, lensOf(setup, 'frontal-2'), { format: 'edf' });
+      const whole = createHash('sha256').update(direct.header);
+      for (let index = 0; index < direct.records; index += 1) whole.update(direct.record(index));
+      assert.equal(file.bytes.length, direct.bytes);
+      assert.equal(createHash('sha256').update(file.bytes).digest('hex'), whole.digest('hex'));
+      await sheet
+        .locator('[data-files-said="recording"]')
+        .getByText(/^Saved as remulator-.+-frontal-2\.edf, \d+ MB\.$/)
+        .waitFor();
+
+      const hypnogram = await saved(() => sheet.locator('[data-files-save="hypnogram"]').click());
+      assert.equal(hypnogram.name, `remulator-${setup.sleeperId}-${setup.seed}-hypnogram.csv`);
+      assert.equal(hypnogram.bytes.toString('utf8'), engine.stagesCsv(night));
+      const events = await saved(() => sheet.locator('[data-files-save="events"]').click());
+      assert.equal(events.bytes.toString('utf8'), engine.eventsCsv(night));
+      const scenario = await saved(() => sheet.locator('[data-files-save="scenario"]').click());
+      const read = JSON.parse(scenario.bytes.toString('utf8'));
+      assert.equal(read.schema, 1);
+      assert.equal(read.model, engine.MODEL_VERSION);
+      assert.deepEqual(read.config, JSON.parse(JSON.stringify(configOf(setup))));
+      assert.ok(read.link.startsWith(`${studio}#`), read.link);
+      assert.deepEqual(said, []);
+    } finally {
+      await theirs.close();
+    }
+  });
+
   await step('The site says what it is made with, and where a problem is reported', async () => {
     const made = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
     const said = [];
