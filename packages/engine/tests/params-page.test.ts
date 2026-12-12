@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parameters } from '../src/index.ts';
+// A rat's numbers are named only where a rat is made; the page names them with the rest.
+import '../src/params/rat.ts';
 
 // The page of parameters is written from the register by `npm run parameters`.
 const page = new URL('../../../docs/science/parameters.md', import.meta.url);

@@ -4,6 +4,8 @@
 //   node packages/engine/src/cli/parameters.ts > docs/science/parameters.md
 
 import { parameters, type Parameter } from '../params/index.ts';
+// A rat's numbers are named only where a rat is made: the page names them all.
+import '../params/rat.ts';
 
 const AREAS: Readonly<Record<string, string>> = {
   pressure: 'Sleep pressure',
@@ -46,7 +48,8 @@ const AREAS: Readonly<Record<string, string>> = {
   fit: 'How a band is worn',
   hair: 'Hair under an electrode',
   motion: 'How the head lies and moves, as a sensor of motion reads it',
-  optics: 'The light at the forehead'
+  optics: 'The light at the forehead',
+  rat: 'A laboratory rat'
 };
 
 const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
