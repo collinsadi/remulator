@@ -9,6 +9,7 @@ import { reportWords } from '@/explain/report';
 import { withLoop, withSignal, withWakeEvery, type Setup } from '@/session/setup';
 import { LOOPS, SCHEDULES } from '@/session/settings';
 import { ChoiceRow, Row, SwitchRow } from '@/ui/controls';
+import { Hint } from '@/ui/Hint';
 import { Fold } from '@/ui/More';
 import { Sheet } from '@/ui/Sheet';
 import { answerWords, nowWords, ratioOf, readingOf, ruleWords } from './dreams';
@@ -121,16 +122,28 @@ export function DreamsSheet({ open, onClose, setup, onChange, night, lens, momen
       onClose={onClose}
       title="Dreams"
       about="What the sleeper lives through in sleep. No recording shows it outright: Remulator draws it at the rates of studies that woke sleepers to ask."
+      note={
+        <span data-dreams-model="">
+          What a sleeper lives through is drawn, not read from anyone: at the rates of studies that woke sleepers to ask, and of four
+          laboratories that put questions to lucid dreamers. The words of a dream are always invented.
+        </span>
+      }
     >
       <dl className="grid gap-y-1.5" data-dream-now="">
         <div className="flex flex-wrap gap-x-3">
-          <dt className="w-24 shrink-0 text-label text-fg-2">In truth</dt>
+          <dt className="w-28 shrink-0 text-label text-fg-2">In truth</dt>
           <dd className="min-w-0 flex-1 text-body text-fg" data-dream-truth="">
             {view ? nowWords(state) : 'The night is being made.'}
           </dd>
         </div>
         <div className="flex flex-wrap gap-x-3">
-          <dt className="w-24 shrink-0 text-label text-fg-2">This band</dt>
+          <dt className="flex w-28 shrink-0 items-center gap-1 text-label text-fg-2">
+            This band
+            <Hint about="How the band reads a dream" name="dream-rule">
+              A dream leaves less slow activity at the back of the head. The rule reads it from the band’s own channels there, against the
+              same over this night’s sleep.
+            </Hint>
+          </dt>
           <dd className="min-w-0 flex-1 text-body text-fg" data-dream-band={canTell ? 'reads' : 'cannot'}>
             {canTell
               ? asleep
@@ -140,10 +153,6 @@ export function DreamsSheet({ open, onClose, setup, onChange, night, lens, momen
           </dd>
         </div>
       </dl>
-      <p className="mt-1 text-label text-fg-2">
-        A dream leaves less slow activity at the back of the head. The rule reads it from the band’s own channels there, against the same
-        over this night’s sleep.
-      </p>
 
       <Row label="Wake and ask" does="The sleeper is called until they wake, and asked what was going on.">
         <button
@@ -241,11 +250,6 @@ export function DreamsSheet({ open, onClose, setup, onChange, night, lens, momen
           </ul>
         )}
       </Fold>
-
-      <p className="border-t border-line-subtle pt-2.5 text-label text-fg-2" data-dreams-model="">
-        What a sleeper lives through is drawn, not read from anyone: at the rates of studies that woke sleepers to ask, and of four
-        laboratories that put questions to lucid dreamers. The words of a dream are always invented.
-      </p>
     </Sheet>
   );
 }
