@@ -106,6 +106,15 @@ The engine makes whole nights, five devices record them, six sleepers are drawn 
   try, the words to know and two questions answered from the night. They come in seven parts: a night (eight), the signals
   (five), a band as a lens (six), breathing, conditions and substances (eighteen), dreams (three), scoring a stretch of night
   (one, which ends by scoring it), and how sleep is switched (five).
+- **Score.** An hour of the night is scored by hand, a page of thirty seconds at a time, with W, 1, 2, 3 and R, and nothing on
+  the page says what the engine scored. A hint comes in three steps (a question, where to look, part of the reason) and names
+  no stage before the last. Arousals, apneas, hypopneas and leg movements are marked with a drag across the traces, or from the
+  keyboard. The grade sets the stages against those the engine's own rules gave: the share that agrees, Cohen's kappa, a table
+  of each stage against each, and each page scored otherwise, with the rule that decided it. It sets the marks against the
+  events the engine counts on the pages scored. A mystery sleeper's night hides what the matter is until it is named; then it
+  says where the night shows it. Real or Remulator, a page of its own, sets a page recorded in a sleep laboratory beside one of
+  the engine's, of the same stage, and asks which is real. From the command line comes a kit for someone who scores sleep:
+  three nights as EDF+ with nothing scored in them, forty epochs to print and score blind, and the answers apart.
 - **Asked about where it stands.** A mark over the traces, a channel's label, the stage beside the clock and the number of the
   scale each say what they are when they are pressed: in fixed words, and for this one in the engine's own numbers, with another
   of its kind a press away. A control says what it is for at a press that is held, or at a question mark.
