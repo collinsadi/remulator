@@ -19,7 +19,7 @@ describe('the page policy', () => {
     }
   });
 
-  it("lets the page talk to itself, to the Copilot's two providers and to this computer, and nowhere else", () => {
+  it("lets the page talk to itself, to the Copilot's two providers and to this computer, the bridge among it, and nowhere else", () => {
     for (const policy of [header, page])
       expect(/connect-src ([^;]+)/.exec(policy)![1]!.split(' ')).toEqual([
         "'self'",
@@ -27,7 +27,8 @@ describe('the page policy', () => {
         'https://api.anthropic.com',
         'https://openrouter.ai',
         'http://localhost:*',
-        'http://127.0.0.1:*'
+        'http://127.0.0.1:*',
+        'ws://127.0.0.1:*'
       ]);
   });
 

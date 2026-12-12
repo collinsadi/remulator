@@ -12,9 +12,19 @@ import styles from './policy.style-hashes.json' with { type: 'json' };
  * site, so that how much has come can be told, and are then read from where the page keeps them.
  * The Copilot reaches a model at one of its two providers, with the visitor's own key, or at a
  * server on the visitor's own computer, on any port. An address a visitor types in later cannot
- * be named here, so no other is: a server elsewhere needs a copy of the site built for it.
+ * be named here, so no other is: a server elsewhere needs a copy of the site built for it. The
+ * live stream reaches the bridge, a program on the visitor's own computer, over a WebSocket on
+ * 127.0.0.1, on any port: a source that names http does not let a WebSocket through.
  */
-const CONNECT = ["'self'", 'blob:', 'https://api.anthropic.com', 'https://openrouter.ai', 'http://localhost:*', 'http://127.0.0.1:*'];
+const CONNECT = [
+  "'self'",
+  'blob:',
+  'https://api.anthropic.com',
+  'https://openrouter.ai',
+  'http://localhost:*',
+  'http://127.0.0.1:*',
+  'ws://127.0.0.1:*'
+];
 
 function directives(where: 'header' | 'page'): string[] {
   return [
