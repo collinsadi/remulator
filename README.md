@@ -46,7 +46,10 @@ tool, and it gives no medical advice.
   goes there, explains what is in view from the night's own numbers, tells a dream in the sleeper's voice, and
   proposes changes to the night that wait for you to accept them. While a night is being scored it gives hints, never
   the answers. Without a key the simulator explains itself, as it does everywhere else.
-- **Take it with you.** A link carries a night to someone else, who sees the same one. From the command line a night is
+- **Take it with you.** A link carries a night to someone else, who sees the same one. The Files sheet saves the night
+  as files another program opens, made in the browser: what any of the five devices recorded, as EDF+ or BDF+ with the
+  stages and the events noted in it; the hypnogram and the events as CSV; and the scenario, as JSON, which holds what
+  the link holds. From the command line a night is
   written as EDF+ or BDF+, with the truth of every stage and every event beside it, and a kit is written for someone who
   scores sleep: three nights with nothing scored in them, forty epochs to print and score blind, and the answers apart.
 
