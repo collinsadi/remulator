@@ -55,6 +55,22 @@ describe('what a scorer has done, kept in the browser', () => {
     expect(keptStretch(night)).toBeNull();
   });
 
+  it('keeps the events marked on a stretch: only marks, and only those that lie on its pages', () => {
+    const night = nightName('a night marked');
+    const marks = [
+      { kind: 'apnea', start: 3010, end: 3026 },
+      { kind: 'spindle', start: 3040, end: 3041 },
+      { kind: 'arousal', start: 2990, end: 2994 },
+      { kind: 'limb-movement', start: 3100.5, end: 3102 }
+    ];
+    localStorage.setItem(`remulator:score:${night}`, JSON.stringify({ from: 100, to: 120, said: { 100: 'N2' }, marks }));
+    expect(keptStretch(night)).toEqual({ from: 100, to: 120, said: { 100: 'N2' }, marks: [marks[0], marks[3]] });
+    keepStretch(night, { from: 100, to: 120, said: {}, marks: [{ kind: 'hypopnea', start: 3300, end: 3318 }] });
+    expect(keptStretch(night)?.marks).toEqual([{ kind: 'hypopnea', start: 3300, end: 3318 }]);
+    keepStretch(night, { from: 100, to: 120, said: {} });
+    expect(keptStretch(night)).toEqual({ from: 100, to: 120, said: {} });
+  });
+
   it('keeps the most recent grades, the newest first, and clearing the saved data clears them', () => {
     for (let at = 1; at <= 25; at += 1) keepGrade({ at, night: 'Sam', pages: 120, agreement: 0.8, kappa: 0.7 });
     const grades = pastGrades();

@@ -4,6 +4,7 @@
 // Settings clears it.
 
 import type { Stage } from '@remulator/engine';
+import { markOf, type Mark } from './marks';
 
 const PAGES_KEY = 'remulator:score:';
 const GRADES_KEY = 'remulator:grades';
@@ -21,6 +22,8 @@ export interface Stretch {
   to: number;
   /** The stage said of each page scored, by its number. */
   said: Record<number, Stage>;
+  /** The events marked on its pages, in the order they were marked. Left out where none was. */
+  marks?: readonly Mark[];
 }
 
 /** A stretch that was graded, as the list of past grades keeps it. */
@@ -48,7 +51,7 @@ export function nightName(made: string): string {
 /** A stretch as it was kept: anything that is not one is no stretch. */
 function stretchOf(kept: unknown): Stretch | null {
   if (typeof kept !== 'object' || kept === null) return null;
-  const { from, to, said } = kept as Record<string, unknown>;
+  const { from, to, said, marks } = kept as Record<string, unknown>;
   if (!Number.isInteger(from) || !Number.isInteger(to) || (from as number) < 0 || (to as number) <= (from as number)) return null;
   if (typeof said !== 'object' || said === null) return null;
   const pages: Record<number, Stage> = {};
@@ -57,7 +60,11 @@ function stretchOf(kept: unknown): Stretch | null {
     if (Number.isInteger(at) && at >= (from as number) && at < (to as number) && STAGES.includes(stage as Stage))
       pages[at] = stage as Stage;
   }
-  return { from: from as number, to: to as number, said: pages };
+  // A mark is kept where it lies on a page of the stretch.
+  const marked = (Array.isArray(marks) ? marks : [])
+    .map(markOf)
+    .filter((mark): mark is Mark => mark !== null && mark.start >= (from as number) * 30 && mark.end <= (to as number) * 30);
+  return { from: from as number, to: to as number, said: pages, ...(marked.length > 0 ? { marks: marked } : {}) };
 }
 
 /** The stretch of a night being scored, where one was left: null where none was, or storage is blocked. */
