@@ -4551,3 +4551,98 @@ the question mark's description.
 the panel take two lines; the rule for a key is in view, and its reasons are its question mark's description; the first
 note's question mark holds what a key adds. The accessibility run checks the panel in both. A unit test holds each
 browser's line to 50 characters.
+
+## The live stream, paced by the bridge
+
+12 December 2026.
+
+**Decided.** The Studio streams the night on show, live, to the bridge: one Python file, run with uv on the visitor's
+own computer, that republishes the night as Lab Streaming Layer. `npm run stream` does the same from the command line.
+
+- **The bridge keeps the time.** The page says hello with the device's streams and the pairing code. The bridge welcomes
+  it, then asks for samples a little at a time, by its own clock, a quarter of a second ahead of it. The page answers
+  each ask with binary blocks of 32-bit floats, exactly the samples asked for, and the bridge pushes each sample at its
+  own moment on the Lab Streaming Layer clock: the start, and its number over the rate.
+- **A cue is played where nothing has been sent.** A sound a program asks for is played at the first whole second of the
+  night not yet sent, since the night hears a sound by the second. No sample is ever sent twice, or changed after it was
+  sent: what a program reads is one night from end to end, and the same night as `npm run night` makes with that sound.
+- **The stream has its own engine.** The page makes the night again in a Worker of its own, from the night on show as it
+  was when the stream began. The night on show can change while the stream goes on; each cue is added to it too, for as
+  long as it is still the night being streamed.
+- **The night on show follows.** It plays from where the stream begins, at its real pace, so what is seen is what is
+  being sent.
+- **The page opens the socket**, on the press of Connect. Chrome asks the visitor before a site reaches this computer,
+  and asks for nothing a Worker opens.
+
+**Also considered.**
+
+- The page pushing samples by its own timers. A hidden tab's timers can be slowed to once a minute; the bridge's clock
+  is not.
+- Samples as JSON numbers: several times the size, and a float's last bits at the mercy of printing.
+- A cue at the moment the bridge has reached. The page has sent a lead ahead of it, and those samples would be changed
+  after they were sent.
+- The stream drawn from the night on show's own engine. Every change to the night on show would change the stream.
+- A lead of a second, or of a tenth. A second makes every cue late by as much; a tenth leaves a busy page no time.
+
+**How it is held.** Unit tests: the protocol's messages and blocks, the streamer against the engine sample by sample,
+for every stream of the laboratory and asked for in uneven pieces; a cue played at the first whole second not yet sent,
+asked for whole or mid-second; the page's stream with the engine in its thread and a stand-in socket. The bridge test
+streams from the command line and reads it with Lab Streaming Layer: the samples are the engine's to the bit before a
+cue and after it, and the cue is in the night made again with it. The end-to-end run streams from the built site.
+
+## Stream names
+
+12 December 2026.
+
+**Decided.** The streams are named for Remulator and the device, `Remulator-EEG (forehead-4)`, with the real device's
+types, labels, units, rates and format. `--names openmuse` names the forehead band's EEG as OpenMuse 0.1.8 names the
+real band's, `Muse-EEG (simulated)` with its channels labelled `EEG_TP9` to `EEG_TP10`, for code that finds a stream by
+its name.
+
+**Why.** A stream named as a maker's own, from the first, could be taken for it. Most code finds a stream by its type,
+and needs no option.
+
+**Also considered.** The real device's names from the first; OpenMuse's older `Muse_EEG`. Only facts are taken from
+OpenMuse, which has no licence file.
+
+## Safari and the live stream
+
+12 December 2026.
+
+**Decided.** The Live stream says plainly that Safari cannot reach the bridge from the site, and that a copy of the site
+served from the same computer can. Nothing more is built for Safari.
+
+**Why.** Safari blocks a request from an https page to the computer it runs on as mixed content, and has no prompt that
+would let it through (WebKit bug 171934). A copy served from `localhost` makes no such request.
+
+**Also considered.** The bridge serving a copy of the site itself. It would be one more thing to keep in step with the
+site, for one browser.
+
+## What the bridge lets in
+
+12 December 2026.
+
+**Decided.**
+
+- **Where.** The bridge listens on 127.0.0.1 only: 5290 for a page, 5291 for cues. Both can be moved.
+- **Who.** A page may connect from this site, from a copy served on the same computer at 5200 or 5201, or from an
+  address given with `--origin`, and must give the pairing code the bridge printed. After five wrong codes it makes a
+  new one. One stream at a time.
+- **Cues.** The command port answers `POST /cue` with JSON alone, and refuses any request that carries a browser's
+  `Origin` or `Sec-Fetch-Site` header. A program asks for a cue; a web page cannot. A cue can also be pushed on a Lab
+  Streaming Layer marker stream named `Remulator-Cues`.
+- **The page's policy** lets it connect to `ws://127.0.0.1` on any port, and nowhere else new: a policy's `http:` source
+  does not let a WebSocket through.
+
+**Why.** The origin is what keeps out another site the visitor has open. The code is what keeps out anything else on the
+computer that can connect, and makes the visitor say which page is theirs.
+
+**Also considered.**
+
+- Listening on every address. Anything on the network could then stream to it, or ask for cues.
+- Cues over the same WebSocket as the stream. A program would have to speak the page's protocol.
+- `localhost` in the policy beside `127.0.0.1`. The bridge listens on one address, so the page names one.
+
+**How it is held.** The bridge test refuses a page from another address, a wrong code, a cue with nothing streaming
+and a cue from a web page. The end-to-end run sees a wrong code refused, an address where nothing listens, and, with
+Chrome told to take a copy of the site for a public one, its refusal said before Connect is pressed and again after.
