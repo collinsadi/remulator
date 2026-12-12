@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { keepNoteClosed, noteClosed } from '@/lib/visited';
 import { NOT_A_DIAGNOSIS } from '@/sheets/given';
 import { ChoiceRow, PickRow, SwitchRow } from '@/ui/controls';
+import { Aside } from '@/ui/Hint';
 import { bridgeOf, type Live } from './bridge.ts';
 import { CAPS, createBudget, dollars, type Budget } from './budget.ts';
 import { choices, type Choices } from './choices.ts';
@@ -29,7 +30,7 @@ import { readTools } from './tools/read.ts';
 import { windowTool } from './tools/window.ts';
 import { Words } from './Words.tsx';
 
-/** Said once, the first time the panel is opened without a key, and not again. */
+/** Said once, the first time the panel is opened without a key, and not again: in a line, and in full behind its question mark. */
 const WHAT_A_KEY_ADDS =
   'With a key of your own, the Copilot sets up a night from a sentence, explains what is in view, takes you to what you ask for, tells a dream in the sleeper’s voice, and drafts a protocol or the start of a detector. Everything else in the app works without one.';
 const KEY_NOTE = 'copilot-key';
@@ -232,7 +233,11 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
 
       {setup ? (
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5" data-copilot-setup="">
-          {firstNote && <p className="mb-3 text-body text-fg-soft">{WHAT_A_KEY_ADDS}</p>}
+          {firstNote && (
+            <Aside more={WHAT_A_KEY_ADDS} about="About what a key adds" name="copilot-first-note">
+              With a key of your own, the Copilot does more.
+            </Aside>
+          )}
           <Connect />
           {chosen.provider !== 'local' ? (
             <>
@@ -243,11 +248,12 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
                 options={MAIN_MODELS.map((id) => ({ value: id, label: modelById(id)!.name }))}
                 onChange={(model) => choices.set({ main: model })}
               />
-              {mainModel?.notes.map((note) => (
-                <p key={note} className="text-label text-fg-2">
-                  {note}
-                </p>
-              ))}
+              {mainModel && mainModel.notes.length > 0 && (
+                // What it costs beside the default stays in view; what more there is to know is behind a question mark.
+                <Aside more={mainModel.notes.slice(1).join(' ') || undefined} about={`About ${mainModel.name}`} name="copilot-model-note">
+                  {mainModel.notes[0]}
+                </Aside>
+              )}
               <ChoiceRow
                 label="Most a visit may spend"
                 does="Before each call the most it could cost is counted, and a call that could pass this is not sent. Then the built-in explanations answer."

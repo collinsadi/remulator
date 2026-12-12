@@ -78,7 +78,7 @@ const OPUS: Model = {
   outputTokens: 128_000,
   prices: { input: 4, output: 20, cacheRead: 0.2 },
   effort: 'medium',
-  notes: ['Costs about twice as much as Claude Sonnet 5.5.']
+  notes: ['About twice the price of Claude Sonnet 5.5.']
 };
 
 const FABLE: Model = {
@@ -90,7 +90,7 @@ const FABLE: Model = {
   prices: { input: 8, output: 40, cacheRead: 0.2 },
   effort: 'medium',
   notes: [
-    'Costs about four times as much as Claude Sonnet 5.5.',
+    'About four times the price of Claude Sonnet 5.5.',
     'Works only for an organization that keeps conversations for 30 days: Anthropic requires it for this model.'
   ]
 };

@@ -34,11 +34,15 @@ describe('a server on this computer', () => {
       'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0 Mobile/15E148 Safari/604.1';
     const chrome = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36';
     const firefox = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:153.0) Gecko/20100101 Firefox/153.0';
-    expect(browserNote(safari)).toMatch(/^Safari.*does not let/);
-    expect(browserNote(iphoneChrome)).toMatch(/does not let/);
-    expect(browserNote(chrome)).toMatch(/needs a yes/);
-    expect(browserNote(firefox)).toMatch(/needs a yes/);
+    expect(browserNote(safari)?.more).toMatch(/^Safari.*does not let/);
+    expect(browserNote(iphoneChrome)?.more).toMatch(/does not let/);
+    expect(browserNote(chrome)?.more).toMatch(/needs a yes/);
+    expect(browserNote(firefox)?.more).toMatch(/needs a yes/);
     expect(browserNote('curl/8.0')).toBeNull();
+    // What stays in view is a line short enough for a phone, and says as much.
+    for (const agent of [safari, iphoneChrome, chrome, firefox]) expect(browserNote(agent)!.line.length).toBeLessThanOrEqual(50);
+    expect(browserNote(safari)?.line).toMatch(/cannot reach/);
+    expect(browserNote(chrome)?.line).toMatch(/needs a yes/);
   });
 });
 

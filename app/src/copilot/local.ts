@@ -20,14 +20,23 @@ export function onThisComputer(address: string): boolean {
   }
 }
 
-/** What the browser in use does when a page served over https asks a server on this computer. */
-export function browserNote(agent: string): string | null {
+/**
+ * What the browser in use does when a page served over https asks a server on this computer: in a
+ * line that stays in view, and in full.
+ */
+export function browserNote(agent: string): { line: string; more: string } | null {
   // Every browser on an iPhone or iPad is Safari's engine underneath, and is held to its rules.
   const apple = /iPhone|iPad|iPod/.test(agent) || (/Safari\//.test(agent) && !/Chrome\/|Chromium\/|Edg\/|Firefox\//.test(agent));
   if (apple)
-    return 'Safari, like every browser on an iPhone or iPad, does not let a page served over https reach a server on this computer. Chrome, Edge or Firefox on a computer can.';
+    return {
+      line: 'Safari cannot reach a server on this computer.',
+      more: 'Safari, like every browser on an iPhone or iPad, does not let a page served over https reach a server on this computer. Chrome, Edge or Firefox on a computer can.'
+    };
   if (/Chrome\/|Chromium\/|Edg\/|Firefox\//.test(agent))
-    return 'The first time, this browser asks whether the site may reach apps on this device. The Copilot needs a yes.';
+    return {
+      line: 'This browser will ask. The Copilot needs a yes.',
+      more: 'The first time, this browser asks whether the site may reach apps on this device. The Copilot needs a yes.'
+    };
   return null;
 }
 

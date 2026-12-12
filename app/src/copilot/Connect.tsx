@@ -1,10 +1,12 @@
 // How the Copilot reaches a model: the visitor's own key for Anthropic or OpenRouter, or a server on
 // their own computer. A key is held in memory for the visit, and kept in this browser only if they
-// ask, locked under a passphrase. What each provider keeps of a conversation is said beside the
-// key, with where it was read and when; and so are the limits of a key in a browser.
+// ask, locked under a passphrase. What each provider keeps of a conversation is behind a question
+// mark beside where it says so, with when it was read; and so are the limits of a key in a browser,
+// whose one rule stays in view.
 
 import { useState, useSyncExternalStore } from 'react';
 import { ChoiceRow, PickRow, Row, SwitchRow } from '@/ui/controls';
+import { Aside } from '@/ui/Hint';
 import { choices } from './choices.ts';
 import { keys, shapeOf, type ProviderId } from './key/keys.ts';
 import { MIN_PASSPHRASE, WrongPassphrase } from './key/vault.ts';
@@ -20,14 +22,22 @@ export const SOURCES: readonly { value: ProviderId; label: string }[] = [
 const READ = '6 December 2026';
 
 /** What each provider keeps of what it is sent, and where that is said. */
-const KEEPS: Record<ProviderId, { says: string; page: { name: string; to: string } | null }> = {
+const KEEPS: Record<ProviderId, { says: string; page: { name: string; about: string; to: string } | null }> = {
   anthropic: {
     says: 'Anthropic does not keep conversations by default. Claude Fable 5.2 is the exception: it is served only to an organization that keeps them for 30 days.',
-    page: { name: 'What Anthropic keeps', to: 'https://platform.claude.com/docs/en/manage-claude/api-and-data-retention' }
+    page: {
+      name: 'What Anthropic keeps',
+      about: 'About what Anthropic keeps',
+      to: 'https://platform.claude.com/docs/en/manage-claude/api-and-data-retention'
+    }
   },
   openrouter: {
     says: 'OpenRouter does not store prompts or answers unless logging is turned on in the account. It does keep token counts and timings.',
-    page: { name: 'What OpenRouter keeps', to: 'https://openrouter.ai/docs/guides/privacy/data-collection' }
+    page: {
+      name: 'What OpenRouter keeps',
+      about: 'About what OpenRouter keeps',
+      to: 'https://openrouter.ai/docs/guides/privacy/data-collection'
+    }
   },
   local: { says: 'A server on this computer: nothing leaves the machine.', page: null }
 };
@@ -102,16 +112,14 @@ export function Connect() {
           setTyped('');
         }}
       />
-      <p className="py-2 text-label text-fg-2">
-        {keeps.says}
-        {keeps.page && ` As read on ${READ}.`}
-      </p>
-      {keeps.page && (
-        <p className="text-label">
+      {keeps.page ? (
+        <Aside more={`${keeps.says} As read on ${READ}.`} about={keeps.page.about} name="copilot-keeps">
           <a href={keeps.page.to} target="_blank" rel="noreferrer" className={LINK}>
             {keeps.page.name}
           </a>
-        </p>
+        </Aside>
+      ) : (
+        <Aside name="copilot-keeps">{keeps.says}</Aside>
       )}
 
       {local && (
@@ -165,7 +173,11 @@ export function Connect() {
               />
             </Row>
           )}
-          {note && <p className="py-2 text-label text-fg-2">{note}</p>}
+          {note && (
+            <Aside more={note.more} about="About this browser and this computer">
+              {note.line}
+            </Aside>
+          )}
         </>
       )}
 
@@ -256,10 +268,15 @@ export function Connect() {
           {said}
         </p>
       )}
-      <p className="pt-3 text-label text-fg-2">
-        A key in a browser can be read by anything else running in this page or in this browser profile. Use a key with a spending limit set
-        at the provider.
-      </p>
+      {!local && (
+        <Aside
+          more="A key in a browser can be read by anything else running in this page or in this browser profile. A limit set at the provider caps what it can spend."
+          about="About a key in a browser"
+          name="copilot-key-rule"
+        >
+          Use a key with a spending limit.
+        </Aside>
+      )}
     </div>
   );
 }
