@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checksum } from '../src/core/checksum.ts';
+import { annotationsOf } from '../src/export/recording.ts';
 import { createNight, type EngineNight } from '../src/night.ts';
 import { HEARD, NREM, REM, WAKE } from '../src/score/drivers.ts';
 import type { EventTable } from '../src/score/table.ts';
@@ -92,6 +93,18 @@ describe('a night', () => {
       expect(kinds.has(kind as never)).toBe(true);
     }
     expect(kinds.has('cue')).toBe(false);
+  });
+
+  it('says of each arousal whether the scoring rules count it, as the recording notes it', () => {
+    const arousals = night.events({ from: 0, to: night.duration }, ['arousal']);
+    const scored = arousals.filter((arousal) => arousal.values.scored === 1);
+    expect(scored.length).toBeGreaterThan(5);
+    expect(arousals.every((arousal) => arousal.values.scored === 0 || arousal.values.scored === 1)).toBe(true);
+    // A scored arousal lasts three seconds or more.
+    for (const arousal of scored) expect(arousal.duration).toBeGreaterThanOrEqual(3);
+    // The recording notes the scored ones, and no other.
+    const noted = new Set(annotationsOf(night).flatMap((note) => (note.text === 'Arousal' ? [note.onset] : [])));
+    for (const arousal of arousals) expect(noted.has(arousal.start)).toBe(arousal.values.scored === 1);
   });
 
   it('shows the body of any moment, with the eyes where the eye channels have them', () => {

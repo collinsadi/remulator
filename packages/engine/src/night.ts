@@ -82,6 +82,8 @@ interface Reader {
   kind(i: number): EventKind | null;
   /** The columns that go into an event's values. */
   values: readonly string[];
+  /** Any value of row `i` that is not a column of its table. */
+  more?(i: number): Readonly<Record<string, number>>;
   /** Tells apart two tables that give the same kind. */
   family: number;
 }
@@ -105,7 +107,14 @@ function readers(score: Score): Reader[] {
       values: ['dx', 'dy', 'kind'],
       family: 4
     },
-    { table: run.arousals, kind: (i) => (column(run.arousals, 'awakening')[i] ? null : 'arousal'), values: ['cause'], family: 5 },
+    // Whether the scoring rules count it: one too short, or too soon after wake, is not marked by a scorer.
+    {
+      table: run.arousals,
+      kind: (i) => (column(run.arousals, 'awakening')[i] ? null : 'arousal'),
+      values: ['cause'],
+      more: (i) => ({ scored: score.labels.arousalScored[i]! }),
+      family: 5
+    },
     // The first bout of wake is the time it takes to fall asleep, which is no awakening.
     { table: run.wakeBouts, kind: (i) => (i === 0 ? null : 'awakening'), values: ['full'], family: 6 },
     { table: score.breaths, kind: () => 'breath', values: ['depth'], family: 7 },
@@ -185,6 +194,7 @@ function viewOf(score: Score, weights: () => EventWeights): NightView {
         if (kind === null || (kinds && !kinds.includes(kind))) continue;
         const values: Record<string, number> = {};
         for (const name of reader.values) values[name] = columns[name]![i]!;
+        if (reader.more) Object.assign(values, reader.more(i));
         found.push({ id: reader.family * ID_SPAN + i, kind, start: columns.start![i]!, duration: columns.duration?.[i] ?? 0, values });
       }
     }
