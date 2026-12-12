@@ -4393,6 +4393,227 @@ try {
     }
   });
 
+  await step('Live stream: a bridge on this computer is paired, streamed to and cued, and each refusal says why', async () => {
+    const { spawn } = await import('node:child_process');
+    const { request } = await import('node:http');
+    const { createServer } = await import('node:net');
+    const { configOf, firstSetup, withEvent } = await import('../app/src/session/setup.ts');
+    const { clockText } = await import('../app/src/traces/layout.ts');
+    const { NOT_LET_THROUGH, NOT_LET_THROUGH_NOTE } = await import('../app/src/engine/stream.ts');
+    const engine = await import('@remulator/engine');
+    /** A port nothing listens on, for now. */
+    const free = () =>
+      new Promise((resolve) => {
+        const server = createServer();
+        server.listen(0, '127.0.0.1', () => {
+          const { port } = server.address();
+          server.close(() => resolve(port));
+        });
+      });
+    const [port, command, nowhere] = [await free(), await free(), await free()];
+    const code = '246810';
+    // The bridge, run as a developer runs it, with this copy of the site let in.
+    const bridge = spawn(
+      'uv',
+      ['run', 'tools/bridge/bridge.py', '--port', port, '--command-port', command, '--code', code, '--origin', origin].map(String),
+      { stdio: ['ignore', 'pipe', 'pipe'] }
+    );
+    let printed = '';
+    bridge.stdout.on('data', (chunk) => (printed += chunk));
+    bridge.stderr.on('data', (chunk) => (printed += chunk));
+    const printing = async (words) => {
+      for (let tries = 0; tries < 600 && !printed.includes(words); tries += 1) await new Promise((resolve) => setTimeout(resolve, 100));
+      assert.ok(printed.includes(words), `the bridge printed: ${printed}`);
+    };
+    /** A cue, sent as a program sends one: over HTTP, with none of a browser's headers. */
+    const cue = (body) =>
+      new Promise((resolve, reject) => {
+        const text = JSON.stringify(body);
+        const asked = request(
+          {
+            host: '127.0.0.1',
+            port: command,
+            path: '/cue',
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(text) }
+          },
+          async (response) => {
+            let got = '';
+            for await (const chunk of response) got += chunk;
+            resolve({ status: response.statusCode, body: JSON.parse(got) });
+          }
+        );
+        asked.on('error', reject);
+        asked.end(text);
+      });
+    /** Opens the Studio as an expert who has been before, waits for the night, and opens the sheet from the search. */
+    const atNight = async (mine, at) => {
+      await mine.goto(at);
+      await mine.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 90_000 });
+      await mine.getByRole('button', { name: 'Play' }).waitFor({ timeout: 90_000 });
+      return mine;
+    };
+    const opened = async (mine) => {
+      await mine.keyboard.press('ControlOrMeta+k');
+      await mine.locator('[data-palette]').waitFor();
+      await mine.locator('[data-palette] [role="option"][data-action="stream"]').click();
+      const sheet = mine.getByRole('dialog', { name: 'Live stream' });
+      await sheet.waitFor();
+      return sheet;
+    };
+    const saying = (mine, words, timeout = 90_000) =>
+      mine.waitForFunction((words) => document.querySelector('[data-stream-said]')?.textContent?.includes(words), words, { timeout });
+    const setup = firstSetup();
+
+    try {
+      await printing(`The pairing code: ${code}`);
+      const theirs = await visitor({ viewport: { width: 1440, height: 900 } }, 'expert');
+      try {
+        const mine = await theirs.newPage();
+        const said = [];
+        mine.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+        mine.on('pageerror', (error) => said.push(String(error)));
+        await atNight(mine, studio);
+        // An hour in, where the sleeper is asleep.
+        const slider = mine.locator('[data-transport] [role="slider"]');
+        await slider.focus();
+        for (let i = 0; i < 12; i += 1) await mine.keyboard.press('Shift+ArrowRight');
+        assert.equal(Number(await slider.getAttribute('aria-valuenow')), 3600);
+        const sheet = await opened(mine);
+        // A copy served from this computer is asked nothing, and the sheet says so before anything is pressed. Each note
+        // stands on one line, with what more there is to say behind its question mark.
+        const shown = async (name) => (await sheet.locator(`[data-${name}]`).innerText()).trim();
+        const behind = (name) => sheet.locator(`[data-${name}] [role="tooltip"]`).textContent();
+        assert.equal(await shown('stream-browser'), 'Served from this computer: nothing to allow.');
+        assert.match(await behind('stream-browser'), /no browser asks before it reaches the bridge/);
+        assert.equal(await shown('stream-from'), `Forehead band, 4 channels, from ${clockText(setup.night.bedtime, 3600)}.`);
+        assert.match(await behind('stream-from'), /^Where the night on show is now/);
+        assert.deepEqual(await onTwoLines(sheet), []);
+        // This run's bridge is on a port of its own, set under More.
+        await unfolded(sheet);
+        await sheet.getByRole('textbox', { name: 'Address' }).fill(`ws://127.0.0.1:${port}`);
+
+        // A wrong code: the bridge refuses it, and the page says so.
+        await sheet.getByRole('textbox', { name: 'Pairing code' }).fill('111111');
+        await sheet.locator('[data-stream-connect]').click();
+        await saying(mine, 'That is not the pairing code the bridge printed.');
+
+        // The right one: the night streams from where it is, and the night on show plays on from there at its own pace.
+        await sheet.getByRole('textbox', { name: 'Pairing code' }).fill(code);
+        await sheet.locator('[data-stream-connect]').click();
+        await saying(mine, 'Streaming as Remulator-EEG (forehead-4).');
+        await printing(`from ${clockText(setup.night.bedtime, 3600)} on the night's clock, as Remulator-EEG (forehead-4).`);
+        await mine.getByRole('button', { name: 'Pause' }).waitFor();
+        await mine.waitForTimeout(2000);
+        const playhead = Number(await slider.getAttribute('aria-valuenow'));
+        assert.ok(playhead > 3600 && playhead < 3630, `the playhead is at ${playhead}`);
+
+        // A program sends a sound back: the sleeper hears it, and the bridge, the sheet and the night on show say what came of it.
+        const answered = await cue({ loudnessDb: 95, id: 'from-a-program' });
+        assert.equal(answered.status, 200, JSON.stringify(answered.body));
+        const { at, outcome } = answered.body;
+        assert.ok(Number.isInteger(at) && at > 3600, `the cue was played at ${at}`);
+        const words = {
+          nothing: 'the sleeper did not stir',
+          'k-complex': 'the sleeper answered with a K-complex and slept on',
+          arousal: 'it caused an arousal',
+          awakening: 'it woke the sleeper',
+          awake: 'the sleeper was already awake'
+        }[outcome];
+        const clock = clockText(setup.night.bedtime, at);
+        process.stdout.write(`(a sound of 95 dB at ${clock}: ${words}) `);
+        await sheet.locator('[data-stream-cues] li').first().waitFor({ timeout: 15_000 });
+        assert.equal(
+          await sheet.locator('[data-stream-cues] li').first().textContent(),
+          `A sound of 95 dB at ${clock} (from-a-program): ${words}.`
+        );
+        await mine.locator('[data-last-sound]').waitFor({ timeout: 15_000 });
+        assert.ok((await mine.locator('[data-last-sound]').textContent()).includes(`A sound of 95 dB at ${clock}: ${words}.`));
+        // The engine here, given the same sound, makes the same of it.
+        const cued = engine.createNight(configOf(withEvent(setup, { kind: 'sound', at, loudnessDb: 95 })));
+        assert.equal(engine.outcomeAt(cued, at), outcome);
+
+        // Stopped from the page: the bridge hears why.
+        await sheet.locator('[data-stream-stop]').click();
+        await saying(mine, 'The stream ended. Stopped from the page.', 10_000);
+        await printing('Stopped from the page.');
+
+        // An address where nothing listens: the page says so, and the browser says it in the console.
+        await sheet.getByRole('textbox', { name: 'Address' }).fill(`ws://127.0.0.1:${nowhere}`);
+        await sheet.locator('[data-stream-connect]').click();
+        await saying(mine, `Nothing answered at ws://127.0.0.1:${nowhere}.`);
+        assert.deepEqual(
+          said.filter((line) => !line.includes(`ws://127.0.0.1:${nowhere}/`)),
+          []
+        );
+      } finally {
+        await theirs.close();
+      }
+
+      // A site this browser has been told not to let reach this computer: Chrome made to take a copy of the site for a
+      // public one, with that refused. The sheet says so before anything is pressed, and the browser refuses the connection.
+      const site = await preview({ root: 'app', preview: { host: '127.0.0.1', port: 0, strictPort: false }, logLevel: 'silent' });
+      const away = site.resolvedUrls.local[0].replace(/\/$/, '');
+      const elsewhere = await chromium.launch({
+        ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
+        headless: !process.env.HEADED,
+        args: [`--ip-address-space-overrides=127.0.0.1:${new URL(away).port}=public`]
+      });
+      try {
+        const refusing = await elsewhere.newContext({ viewport: { width: 1440, height: 900 } });
+        await refusing.addInitScript(() => {
+          localStorage.setItem('remulator:level', 'expert');
+          localStorage.setItem('remulator:visited', 'yes');
+        });
+        const mine = await refusing.newPage();
+        const said = [];
+        mine.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+        mine.on('pageerror', (error) => said.push(String(error)));
+        const devtools = await refusing.newCDPSession(mine);
+        const { targetInfo } = await devtools.send('Target.getTargetInfo');
+        let refused = 0;
+        for (const name of ['loopback-network', 'local-network-access']) {
+          try {
+            await devtools.send('Browser.setPermission', {
+              permission: { name },
+              setting: 'denied',
+              origin: away,
+              browserContextId: targetInfo.browserContextId
+            });
+            refused += 1;
+          } catch {
+            // Not a permission this Chrome has.
+          }
+        }
+        assert.ok(refused > 0, 'Chrome took neither name of the permission to reach this computer');
+        await atNight(mine, `${away}/studio/`);
+        const sheet = await opened(mine);
+        assert.equal((await sheet.locator('[data-stream-browser]').innerText()).trim(), NOT_LET_THROUGH_NOTE.line);
+        assert.equal(await sheet.locator('[data-stream-browser] [role="tooltip"]').textContent(), NOT_LET_THROUGH);
+        await unfolded(sheet);
+        await sheet.getByRole('textbox', { name: 'Address' }).fill(`ws://127.0.0.1:${port}`);
+        await sheet.getByRole('textbox', { name: 'Pairing code' }).fill(code);
+        await sheet.locator('[data-stream-connect]').click();
+        await saying(mine, NOT_LET_THROUGH);
+        // It was the browser that refused, and the bridge heard nothing of it.
+        assert.ok(
+          said.some((line) => line.includes('ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS')),
+          `the page said: ${said.join(' | ')}`
+        );
+        assert.deepEqual(
+          said.filter((line) => !line.includes('ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS')),
+          []
+        );
+        assert.equal(printed.match(/^Streaming /gm)?.length, 1);
+      } finally {
+        await elsewhere.close();
+        await site.close();
+      }
+    } finally {
+      bridge.kill('SIGINT');
+    }
+  });
+
   await step('The site says what it is made with, and where a problem is reported', async () => {
     const made = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
     const said = [];
