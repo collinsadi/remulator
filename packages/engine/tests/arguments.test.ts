@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clockAfter, readArguments, UsageError } from '../src/cli/arguments.ts';
+import { clockOf, startOf } from '../src/cli/making.ts';
 
 describe('the night command reads its arguments', () => {
   it('takes a seed, a device and a file', () => {
@@ -245,5 +246,55 @@ describe('the night command reads its arguments', () => {
   ])('refuses %j', (argv, message) => {
     expect(() => readArguments(argv)).toThrow(UsageError);
     expect(() => readArguments(argv)).toThrow(message);
+  });
+});
+
+describe('the stream command reads the night as the night command does', () => {
+  it('takes a night, and where the bridge is and what to stream', () => {
+    expect(readArguments(['--seed', '7', '--code', '482913'], 'stream')).toMatchObject({
+      seed: 7,
+      device: 'forehead-4',
+      out: '',
+      stream: { bridge: 'ws://127.0.0.1:5290', code: '482913', from: '0' }
+    });
+    expect(
+      readArguments(
+        ['--seed', '7', '--device', 'psg', '--sleeper', 'kai', '--from', '01:30', '--for', '60', '--bridge', 'ws://127.0.0.1:6000'],
+        'stream'
+      )
+    ).toMatchObject({ device: 'psg', sleeper: 'kai', stream: { bridge: 'ws://127.0.0.1:6000', from: '01:30', seconds: 60 } });
+    expect(readArguments(['--scenario', 'night.json'], 'stream')).toMatchObject({ scenario: 'night.json', device: '' });
+    expect(readArguments(['--seed', '7', '--device', 'psg', '--out', 'n.edf'])).not.toHaveProperty('stream');
+  });
+
+  it.each([
+    [['--seed', '7', '--out', 'n.edf'], '--out: for writing a night to files, with npm run night.'],
+    [['--seed', '7', '--threads', '2', '--evidence'], '--evidence, --threads: for writing a night to files'],
+    [['--seed', '7', '--device', 'all'], 'A stream comes from one device'],
+    [['--device', 'psg'], 'Missing --seed.'],
+    [['--seed', '7', '--bridge', 'http://127.0.0.1:5290'], '--bridge must be a ws:// address'],
+    [['--seed', '7', '--from', 'midnight'], '--from must be a time of day'],
+    [['--seed', '7', '--from', '25:00'], '--from must be a time of day'],
+    [['--seed', '7', '--for', '0'], '--for takes a number of seconds above 0'],
+    [['--seed', '7', '--code', 'two words'], '--code is the pairing code']
+  ])('refuses %j', (argv, message) => {
+    expect(() => readArguments(argv, 'stream')).toThrow(UsageError);
+    expect(() => readArguments(argv, 'stream')).toThrow(message);
+  });
+
+  it("refuses a stream's arguments in the night command", () => {
+    expect(() => readArguments(['--seed', '7', '--device', 'psg', '--out', 'n.edf', '--code', '1'])).toThrow(
+      '--code: for streaming a night, with npm run stream.'
+    );
+  });
+
+  it("starts at a time of day on the night's clock, or seconds from lights-out, on a four-second block", () => {
+    expect(startOf('0', '23:00', 28800)).toBe(0);
+    expect(startOf('01:30', '23:00', 28800)).toBe(9000);
+    expect(startOf('23:00', '23:00', 28800)).toBe(0);
+    expect(startOf('3601.5', '23:00', 28800)).toBe(3600);
+    expect(clockOf('23:00', 9000)).toBe('01:30:00');
+    expect(clockOf('23:00', 3725)).toBe('00:02:05');
+    expect(() => startOf('08:00', '23:00', 28800)).toThrow('is not inside the night');
   });
 });

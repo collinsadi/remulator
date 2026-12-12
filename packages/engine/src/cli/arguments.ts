@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util';
 import { CONDITION_IDS, SUBSTANCE_IDS } from '../model/causes.ts';
 import { GROUP_IDS } from '../model/mechanisms.ts';
+import { BRIDGE_ADDRESS } from '../stream/protocol.ts';
 import type { Condition, ConditionId, FitState, GroupId, Levels, Room, Substance, SubstanceId } from '../types.ts';
 
 export interface NightArguments {
@@ -54,6 +55,19 @@ export interface NightArguments {
    * what makes a night is the scenario's: the fields above that make one stand as they are when left out.
    */
   scenario?: string;
+  /** For a stream in place of a file: where the bridge is, and what to stream. */
+  stream?: StreamArguments;
+}
+
+export interface StreamArguments {
+  /** The bridge's address. */
+  bridge: string;
+  /** The pairing code the bridge printed. Left out, it is asked for. */
+  code?: string;
+  /** Where in the night the stream starts: a time of day on the night's clock, as "01:30", or seconds from lights-out. */
+  from: string;
+  /** How many seconds to stream. Left out, until the night ends. */
+  seconds?: number;
 }
 
 export const USAGE = `Usage: npm run night -- --seed <whole number> --device <device id> --out <file.edf>
@@ -113,7 +127,30 @@ With --device all the same night is written through every device, one file each,
                 left, right
   --threads     how many threads make the recording, 1 to 64 (one for each core, up to 8, if left out)`;
 
+export const STREAM_USAGE = `Usage: npm run stream -- --seed <whole number> [--device <device id>] [--code <pairing code>]
+       npm run stream -- --scenario <scenario.json> [--code <pairing code>]
+
+Streams one simulated night to the bridge, as the Studio's Live stream does: at the device's
+own pace, which the bridge keeps, from the moment of the night given. The bridge republishes it
+to Lab Streaming Layer, and passes on each cue a program asks for: the sleeper hears it at the
+first whole second not yet sent. Start the bridge first: uv run tools/bridge/bridge.py
+
+  --bridge      the bridge's address (${BRIDGE_ADDRESS} if left out)
+  --code        the pairing code the bridge printed (asked for if left out)
+  --from        where in the night to start: a time of day on the night's clock, such as
+                01:30, or seconds from lights-out (lights-out if left out)
+  --for         how many seconds to stream (until the night ends if left out)
+  --device      the device to stream (forehead-4 if left out); not all
+
+Everything that makes a night is taken as npm run night takes it: --seed, --sleeper, --age,
+--sex, --bedtime, --alarm, --fit, --sounds, --conditions, --substances, --levels, --room,
+--after, --cpap, --lucid, --signal, --device-file and --scenario. See npm run night -- --help.`;
+
 export class UsageError extends Error {}
+
+/** What goes with a file and not with a stream, and the other way about. */
+const FILE_ONLY = ['out', 'bdf', 'channels', 'truth-only', 'evidence', 'threads'] as const;
+const STREAM_ONLY = ['bridge', 'code', 'from', 'for'] as const;
 
 /** What a scenario holds, and so is not given beside one. */
 const SCENARIO_HOLDS = [
@@ -215,8 +252,11 @@ export function readConditions(text: string): Condition[] {
     });
 }
 
-/** Reads the command line. Throws UsageError with a sentence that says what is wrong. */
-export function readArguments(argv: readonly string[]): NightArguments | 'help' {
+/**
+ * Reads the command line of npm run night, or of npm run stream, which takes the same night and
+ * streams it in place of writing it. Throws UsageError with a sentence that says what is wrong.
+ */
+export function readArguments(argv: readonly string[], command: 'night' | 'stream' = 'night'): NightArguments | 'help' {
   let values: {
     seed?: string;
     device?: string;
@@ -243,6 +283,10 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     signal?: boolean;
     threads?: string;
     scenario?: string;
+    bridge?: string;
+    code?: string;
+    from?: string;
+    for?: string;
     help?: boolean;
   };
   try {
@@ -274,6 +318,10 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
         signal: { type: 'boolean' },
         threads: { type: 'string' },
         scenario: { type: 'string' },
+        bridge: { type: 'string' },
+        code: { type: 'string' },
+        from: { type: 'string' },
+        for: { type: 'string' },
         help: { type: 'boolean', short: 'h' }
       },
       strict: true
@@ -282,6 +330,17 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     throw new UsageError(error instanceof Error ? error.message : String(error));
   }
   if (values.help) return 'help';
+
+  const stream = command === 'stream';
+  // What belongs to the other command is refused, by name.
+  const astray = (stream ? FILE_ONLY : STREAM_ONLY).filter((name) => values[name] !== undefined);
+  if (astray.length) {
+    const names = astray.map((name) => `--${name}`).join(', ');
+    throw new UsageError(
+      stream ? `${names}: for writing a night to files, with npm run night.` : `${names}: for streaming a night, with npm run stream.`
+    );
+  }
+  if (stream && values.device === 'all') throw new UsageError('A stream comes from one device: --device all is for files.');
 
   if (values.device !== undefined && values['device-file'] !== undefined) {
     throw new UsageError('Give --device or --device-file, not both.');
@@ -295,9 +354,9 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     }
   }
   if (values['device-file'] !== undefined) values.device = '';
-  const missing = (scenario === undefined ? (['seed', 'device', 'out'] as const) : (['out'] as const)).filter(
-    (name) => values[name] === undefined
-  );
+  // A stream's device is the forehead band, or the scenario's, unless another is named.
+  const needed: readonly ('seed' | 'device' | 'out')[] = stream ? ['seed'] : ['seed', 'device', 'out'];
+  const missing = needed.filter((name) => (scenario === undefined || name === 'out') && values[name] === undefined);
   if (missing.length) throw new UsageError(`Missing ${missing.map((name) => `--${name}`).join(', ')}.`);
 
   const seed = Number(values.seed ?? 0);
@@ -305,9 +364,11 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
     throw new UsageError(`--seed must be a whole number from 0 to 4294967295, not "${values.seed}".`);
   }
   const everyDevice = values.device === 'all';
-  if (everyDevice && /\.(edf|bdf)$/i.test(values.out!)) throw new UsageError('With --device all, --out names a folder, not a file.');
-  if (!everyDevice && !/\.(edf|bdf)$/i.test(values.out!)) throw new UsageError(`--out must end in .edf or .bdf, not "${values.out}".`);
-  if (!everyDevice && values.bdf) throw new UsageError('--bdf goes with --device all. For one device, end the name of the file in .bdf.');
+  if (!stream) {
+    if (everyDevice && /\.(edf|bdf)$/i.test(values.out!)) throw new UsageError('With --device all, --out names a folder, not a file.');
+    if (!everyDevice && !/\.(edf|bdf)$/i.test(values.out!)) throw new UsageError(`--out must end in .edf or .bdf, not "${values.out}".`);
+    if (!everyDevice && values.bdf) throw new UsageError('--bdf goes with --device all. For one device, end the name of the file in .bdf.');
+  }
 
   const clock = (name: 'bedtime' | 'alarm', otherwise: string): string => {
     const text = values[name] ?? otherwise;
@@ -368,9 +429,9 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
 
   const read: NightArguments = {
     seed,
-    device: values.device ?? '',
-    out: values.out!,
-    format: (everyDevice ? values.bdf === true : /\.bdf$/i.test(values.out!)) ? 'bdf' : 'edf',
+    device: values.device ?? (stream && scenario === undefined ? 'forehead-4' : ''),
+    out: values.out ?? '',
+    format: (everyDevice ? values.bdf === true : /\.bdf$/i.test(values.out ?? '')) ? 'bdf' : 'edf',
     age,
     sex,
     bedtime,
@@ -413,6 +474,36 @@ export function readArguments(argv: readonly string[]): NightArguments | 'help' 
       throw new UsageError(`--threads must be a whole number from 1 to 64, not "${values.threads}".`);
     }
     read.threads = threads;
+  }
+  if (stream) read.stream = streamOf(values);
+  return read;
+}
+
+/** Reads where the bridge is, and what to stream. */
+function streamOf(values: { bridge?: string; code?: string; from?: string; for?: string }): StreamArguments {
+  const bridge = values.bridge ?? BRIDGE_ADDRESS;
+  let address: URL | null = null;
+  try {
+    address = new URL(bridge);
+  } catch {
+    // Said below.
+  }
+  if (address?.protocol !== 'ws:') throw new UsageError(`--bridge must be a ws:// address such as ${BRIDGE_ADDRESS}, not "${bridge}".`);
+  const from = values.from ?? '0';
+  const [hours, minutes] = from.split(':').map(Number);
+  const ofDay = /^\d{1,2}:\d{2}$/.test(from) && hours! < 24 && minutes! < 60;
+  if (!ofDay && !/^\d+(\.\d+)?$/.test(from)) {
+    throw new UsageError(`--from must be a time of day such as 01:30, or seconds from lights-out, not "${from}".`);
+  }
+  const read: StreamArguments = { bridge, from };
+  if (values.code !== undefined) {
+    if (!/^\S{1,32}$/.test(values.code)) throw new UsageError(`--code is the pairing code the bridge printed, not "${values.code}".`);
+    read.code = values.code;
+  }
+  if (values.for !== undefined) {
+    const seconds = Number(values.for);
+    if (!(seconds > 0)) throw new UsageError(`--for takes a number of seconds above 0, not "${values.for}".`);
+    read.seconds = seconds;
   }
   return read;
 }
