@@ -9,6 +9,7 @@ import {
   MODEL_VERSION,
   scalpRadiusOf,
   sizeFor,
+  type ConditionId,
   type ContactState,
   type Lens,
   type Place,
@@ -63,9 +64,21 @@ import {
   singleKeysOn
 } from '@/lib/visited';
 import { grade, ruleWords, type Grade } from '@/score/grade';
-import { GradedSheet } from '@/score/GradedSheet';
+import { GradedSheet, type MysteryGrading } from '@/score/GradedSheet';
 import { hintFor } from '@/score/hints';
-import { keepGrade, keepStretch, keptStretch, nightName, pastGrades, type Stretch } from '@/score/kept';
+import {
+  keepGrade,
+  keepMystery,
+  keepNamed,
+  keepStretch,
+  keptMystery,
+  keptStretch,
+  namedMysteries,
+  nightName,
+  pastGrades,
+  type Stretch
+} from '@/score/kept';
+import { HISTORIES, caseById, nextCase, setupOf, signsOf, whoOf, type MysteryCase } from '@/score/mystery';
 import { ScoreBar } from '@/score/ScoreBar';
 import { createRoomSound, type RoomSound } from '@/sound/room';
 import { createClock } from '@/session/clock';
@@ -73,7 +86,18 @@ import { keptLevel, setLevel, useFirst, type Level } from '@/session/levels';
 import { linkOf, openLink } from '@/session/link';
 import { SPEEDS } from '@/session/clock';
 import { besideOf, type BesideId } from '@/session/beside';
-import { configOf, firstSetup, withEvent, withFit, withNight, withSeed, withSleeper, WORN_AS, type Setup } from '@/session/setup';
+import {
+  configOf,
+  firstSetup,
+  hoursInBed,
+  withEvent,
+  withFit,
+  withNight,
+  withSeed,
+  withSleeper,
+  WORN_AS,
+  type Setup
+} from '@/session/setup';
 import { BandSheet } from '@/sheets/BandSheet';
 import { BesideSheet } from '@/sheets/BesideSheet';
 import { DreamsSheet } from '@/sheets/DreamsSheet';
@@ -198,7 +222,14 @@ export default function Workbench() {
     (setting: StepSetting | null): void => setLessonWith((now) => (JSON.stringify(now) === JSON.stringify(setting) ? now : setting)),
     []
   );
-  const setup = useMemo(() => (lessonNight ? ownNightOf(lesson, own) : own), [lessonNight, lesson, own]);
+  // A mystery sleeper being met: their night is on show in place of the visitor's own, with what they have out of
+  // sight, until it is named. Then it is the visitor's own night.
+  const [mystery, setMystery] = useState<{ met: MysteryCase; setup: Setup; named: ConditionId | null } | null>(null);
+  const solving = mystery !== null && mystery.named === null;
+  const setup = useMemo(
+    () => (mystery && mystery.named === null ? mystery.setup : lessonNight ? ownNightOf(lesson, own) : own),
+    [mystery, lessonNight, lesson, own]
+  );
   // The stage is asked for whoever sleeps tonight, with their hair as it now is.
   const { type: hairType, style: hairStyle, density: hairDensity, lengthCm: hairLength } = setup.profile.hair;
   useEffect(() => {
@@ -331,11 +362,11 @@ export default function Workbench() {
   const kept = useRef(() => undefined as void);
   useEffect(() => {
     kept.current = () => {
-      // A lesson's night is not the visitor's: theirs is kept as it was when the lesson began.
-      if (phase === 'night' && !lesson) keepNight(linkOf(own, { time: moment.current, compare: compare && comparable }));
+      // A lesson's night is not the visitor's, nor is a mystery's: theirs is kept as it was when either began.
+      if (phase === 'night' && !lesson && !solving) keepNight(linkOf(own, { time: moment.current, compare: compare && comparable }));
     };
     kept.current();
-  }, [own, lesson, compare, comparable, phase]);
+  }, [own, lesson, solving, compare, comparable, phase]);
   useEffect(() => {
     const keep = (): void => kept.current();
     window.addEventListener('pagehide', keep);
@@ -484,7 +515,7 @@ export default function Workbench() {
         : undefined,
     'fitting-room': fittingRoom,
     look: chosen ? () => setPlace(nextPlace) : undefined,
-    link: atNight && !lesson ? share : undefined,
+    link: atNight && !lesson && !solving ? share : undefined,
     settings: () => openSheet('settings'),
     guide,
     // Before the first question has been answered there is no level to change.
@@ -565,7 +596,48 @@ export default function Workbench() {
   const stopScoring = (): void => {
     setSheet(null);
     setScored(null);
+    // A mystery not yet named is left, to be gone on with: the visitor's own night is back.
+    setMystery(null);
   };
+  // A mystery sleeper is met: their night is made in place of the visitor's own, and scored whole, from lights out to
+  // the alarm, from its first page not yet scored. One left unnamed is gone on with as it was left. The sheet stays
+  // open, to say who they are and what they say.
+  const meet = (): void => {
+    const met = caseById(keptMystery() ?? '') ?? nextCase(namedMysteries().map((one) => one.id));
+    const theirs = setupOf(met);
+    const name = nightName(`${MODEL_VERSION} ${JSON.stringify(configOf(theirs))}`);
+    const stretch = keptStretch(name) ?? { from: 0, to: Math.round(hoursInBed(theirs.night) * 120), said: {} };
+    let epoch = stretch.from;
+    while (epoch < stretch.to - 1 && stretch.said[epoch] !== undefined) epoch += 1;
+    keepMystery(met.id);
+    setMystery({ met, setup: theirs, named: null });
+    setScored({ name, stretch, taken: [], start: { epoch } });
+  };
+  // Once what they have is named it is told, and their night is the visitor's own: the same night, not made again.
+  const nameMystery = (id: ConditionId): void => {
+    if (!mystery) return;
+    keepNamed({ at: Date.now(), id: mystery.met.id, said: id });
+    keepMystery(null);
+    setSetup(mystery.setup);
+    setMystery({ ...mystery, named: id });
+  };
+  // What a mystery's grading tells once it is named: what they have, what their account fits, and where it shows.
+  const told = useMemo(
+    () =>
+      mystery?.named && made
+        ? {
+            said: mystery.named,
+            truth: mystery.met.condition,
+            severity: mystery.met.severity,
+            fits: HISTORIES[mystery.met.condition].fits,
+            signs: signsOf(mystery.met, made.view)
+          }
+        : null,
+    [mystery, made]
+  );
+  const grading: MysteryGrading | undefined = mystery ? { who: whoOf(mystery.met.sleeper), onName: nameMystery, told } : undefined;
+  // A mystery left unnamed is offered again in the Score sheet.
+  const unnamed = sheet === 'score' && !mystery ? caseById(keptMystery() ?? '') : undefined;
   const sayOf = (epoch: number, stage: Stage): void =>
     setScored(
       (now) =>
@@ -588,7 +660,8 @@ export default function Workbench() {
   // Each grade is listed in the Score sheet, with who slept and which of their nights it was. The same stretch graded
   // again with nothing changed is listed once.
   const keepGraded = (graded: Grade): void => {
-    const words = `${castMember(own.sleeperId).name}, night ${own.seed}`;
+    if (graded.scored === 0) return;
+    const words = `${castMember(setup.sleeperId).name}, ${mystery ? 'a mystery' : `night ${setup.seed}`}`;
     const [latest] = pastGrades();
     if (latest?.night === words && latest.pages === graded.scored && latest.agreement === graded.agreement && latest.kappa === graded.kappa)
       return;
@@ -682,7 +755,7 @@ export default function Workbench() {
             <Icon as={Brain} />
           </SceneGlassButton>
         )}
-        {phase === 'night' && !lesson && bar.includes('link') && (
+        {phase === 'night' && !lesson && !solving && bar.includes('link') && (
           <SceneGlassButton aria-label="Copy a link to this night" title="Copy a link to this night" data-action="link" onClick={share}>
             <Icon as={Link2} />
           </SceneGlassButton>
@@ -765,8 +838,9 @@ export default function Workbench() {
             onScoreLesson={scoreLesson}
             onLook={setPlace}
             inside={lookedInside}
+            // Scoring waits for the night it is of: until it is made, the one from before is still on show.
             score={
-              scored && atNight
+              scored && atNight && state.settled && state.config === config
                 ? {
                     stretch: scored.stretch,
                     start: scored.start,
@@ -774,7 +848,8 @@ export default function Workbench() {
                     onSay: sayOf,
                     onUndo: takeBack,
                     onGraded: keepGraded,
-                    onStop: stopScoring
+                    onStop: stopScoring,
+                    mystery: grading
                   }
                 : null
             }
@@ -904,6 +979,10 @@ export default function Workbench() {
         onStart={startScoring}
         onGoOn={goOnScoring}
         onStop={stopScoring}
+        mystery={mystery && { who: whoOf(mystery.met.sleeper), says: HISTORIES[mystery.met.condition].says, named: mystery.named !== null }}
+        ready={made !== null}
+        onMeet={meet}
+        left={unnamed ? whoOf(unnamed.sleeper) : null}
       />
       <SettingsSheet
         open={sheet === 'settings'}
@@ -942,6 +1021,8 @@ interface Scoring {
   /** Told of each grade, to keep it. */
   onGraded(graded: Grade): void;
   onStop(): void;
+  /** A mystery sleeper's night: what they have is asked before anything is graded, and told once named. */
+  mystery?: MysteryGrading | undefined;
 }
 
 interface NightDeckProps {
@@ -1334,7 +1415,7 @@ function NightDeck({
   const hinted = hint.epoch === epoch ? hint.steps : 0;
   const hintMore = score && hinted < 3 ? (): void => setHint({ epoch, steps: hinted + 1 }) : undefined;
   const gradeNow =
-    score && scoredPages > 0
+    score && (scoredPages > 0 || score.mystery)
       ? (): void => {
           const result = grade(
             timeline.stages,
@@ -1347,13 +1428,14 @@ function NightDeck({
         }
       : undefined;
   // Until the stretch is graded nothing on the page says what the engine scored: not the stage, the rule or the marks.
-  const blind = score !== null && graded === null;
+  // A mystery's night stays so until what they have is named.
+  const blind = score !== null && (graded === null || score.mystery?.told === null);
   const scoreLine = useMemo(() => {
     if (!stretch) return '';
     const truth = timeline.stages[epoch] ?? 'W';
     const rule = ruleWords(timeline.rules[epoch] ?? '');
     const mine = said[at];
-    if (graded)
+    if (graded && !blind)
       return !mine
         ? `Not scored. The engine scored it ${truth}: ${rule}.`
         : mine === truth
@@ -1364,7 +1446,7 @@ function NightDeck({
         .slice(0, hinted)
         .join(' ');
     return 'Which stage is this page? Say it on the bar below.';
-  }, [stretch, timeline, epoch, said, at, graded, hinted]);
+  }, [stretch, timeline, epoch, said, at, graded, blind, hinted]);
 
   // Taking the night in hand ends the guide: it would only pull the playhead back.
   const seek = (to: number): void => {
@@ -1731,6 +1813,7 @@ function NightDeck({
           open={grading}
           onClose={() => setGrading(false)}
           graded={graded}
+          mystery={score.mystery}
           clockOf={(page) => clockAt(page * 30)}
           onGoTo={(page) => {
             setGrading(false);
