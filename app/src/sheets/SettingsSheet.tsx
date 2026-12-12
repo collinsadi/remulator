@@ -134,23 +134,24 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel, on
           </button>
         </Row>
       )}
-      {onCopilot && (
-        <Row
-          label="Copilot"
-          does="Answers questions about the night with a model you choose and a key of your own. It is set up in its panel."
-        >
-          <button
-            type="button"
-            onClick={onCopilot}
-            className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised"
-          >
-            Set up
-          </button>
-        </Row>
-      )}
-      {/* What is set once and left: how finely the scene is drawn, and what the page keeps. An expert has it open. */}
-      {(remembers || (tier && !still)) && (
+      {/* What is set once and left: the Copilot, which also has a button of its own and a place in the search, how
+          finely the scene is drawn, and what the page keeps. An expert has it open. */}
+      {(onCopilot || remembers || (tier && !still)) && (
         <More>
+          {onCopilot && (
+            <Row
+              label="Copilot"
+              does="Answers questions about the night with a model you choose and a key of your own. It is set up in its panel."
+            >
+              <button
+                type="button"
+                onClick={onCopilot}
+                className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised"
+              >
+                Set up
+              </button>
+            </Row>
+          )}
           {tier && !still && (
             <ChoiceRow
               label="The scene’s detail"
