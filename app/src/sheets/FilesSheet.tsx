@@ -4,14 +4,14 @@
 // recording goes on being made with the sheet closed.
 import { Cable, Download, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { CATALOGUE, deviceById } from '@remulator/engine';
+import { CATALOGUE, deviceById, formatFor, type Device } from '@remulator/engine';
 import { Icon } from '@/components/Icon';
 import { makeRecording, makeTables, type Making } from '@/engine/files';
 import type { FileFormat, Tables } from '@/engine/protocol';
 import { save, sizeInWords } from '@/lib/save';
 import { fileNameOf, scenarioOf } from '@/session/scenario';
 import { configOf, hoursInBed, lensOf, type Setup } from '@/session/setup';
-import { ChoiceRow, PickRow, Row } from '@/ui/controls';
+import { ChoiceRow, PickRow, Row, SwitchRow } from '@/ui/controls';
 import { Aside } from '@/ui/Hint';
 import { Sheet } from '@/ui/Sheet';
 
@@ -39,9 +39,22 @@ const EXTENSION: Record<FileFormat, string> = { edf: 'edf', bdf: 'bdf' };
 const DEVICES = CATALOGUE.map((device) => ({ value: device.id, label: device.name }));
 const BUTTON = 'flex h-11 items-center gap-2 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised';
 
-/** About how large a recording will be: every sample of every channel, at two bytes in EDF+ and three in BDF+. Its notes add a little. */
-const sizeOf = (deviceId: string, format: FileFormat, seconds: number): number =>
-  seconds * deviceById(deviceId).channels.reduce((sum, channel) => sum + channel.rate, 0) * (format === 'edf' ? 2 : 3);
+/**
+ * About how large a recording will be: every sample of every channel, and of every other sensor
+ * where they are asked for, at two bytes in EDF+ and three in BDF+. Its notes add a little.
+ */
+function sizeOf(device: Device, format: FileFormat, sensors: boolean, seconds: number): number {
+  const rates = [...device.channels, ...(sensors ? (device.sensors ?? []) : [])].reduce((sum, one) => sum + one.rate, 0);
+  return seconds * rates * (format === 'edf' ? 2 : 3);
+}
+
+const SENSOR_WORDS = { motion: 'motion', optics: 'light', battery: 'battery' } as const;
+
+/** What a device's other sensors read, in a few words: "motion, light and battery". */
+function sensorsInWords(device: Device): string {
+  const words = [...new Set((device.sensors ?? []).map((sensor) => SENSOR_WORDS[sensor.stream]))];
+  return words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : (words[0] ?? '');
+}
 
 /** What became of a file, in a sentence: said politely to a screen reader as it changes. */
 function saidOf(made: Made, what: string): string {
@@ -55,11 +68,23 @@ export function FilesSheet({ open, onClose, setup, onStream }: FilesSheetProps) 
   // The device is the band on show until another is chosen.
   const [chosen, setChosen] = useState<string | null>(null);
   const [format, setFormat] = useState<FileFormat>('edf');
+  const [sensors, setSensors] = useState(false);
   const [recording, setRecording] = useState<Made>({ status: 'ready' });
   const [table, setTable] = useState<Made>({ status: 'ready' });
   const making = useRef<Making<Blob> | null>(null);
   const deviceId = chosen ?? setup.deviceId;
+  const device = deviceById(deviceId);
   const seconds = hoursInBed(setup.night) * 3600;
+  // A device's other sensors, where it has them and they are asked for. Some need more than the
+  // 16 bits of EDF+: with them, the file is BDF+, and choosing EDF+ leaves them out.
+  const others = device.sensors ?? [];
+  const withSensors = sensors && others.length > 0;
+  const needsBdf = others.length > 0 && formatFor(others) === 'bdf';
+  const used: FileFormat = withSensors && needsBdf ? 'bdf' : format;
+  const chooseFormat = (next: FileFormat): void => {
+    setFormat(next);
+    if (next === 'edf' && withSensors && needsBdf) setSensors(false);
+  };
 
   // Leaving the Studio stops a recording on its way.
   useEffect(() => {
@@ -68,8 +93,8 @@ export function FilesSheet({ open, onClose, setup, onStream }: FilesSheetProps) 
   }, []);
 
   const record = (): void => {
-    const name = fileNameOf(setup, `${deviceId}.${EXTENSION[format]}`);
-    const job = makeRecording(configOf(setup), lensOf(setup, deviceId), format, (done, of) =>
+    const name = fileNameOf(setup, `${deviceId}.${EXTENSION[used]}`);
+    const job = makeRecording(configOf(setup), lensOf(setup, deviceId), { format: used, sensors: withSensors }, (done, of) =>
       setRecording({ status: 'making', share: done / of })
     );
     making.current = job;
@@ -130,10 +155,18 @@ export function FilesSheet({ open, onClose, setup, onStream }: FilesSheetProps) 
         <ChoiceRow<FileFormat>
           label="Its samples"
           does="EDF+ keeps 16 bits of each, and most programs read it. BDF+ keeps 24."
-          value={format}
+          value={used}
           options={FORMATS}
-          onChange={setFormat}
+          onChange={chooseFormat}
         />
+        {others.length > 0 && (
+          <SwitchRow
+            label="Its other sensors"
+            does={`Its ${sensorsInWords(device)}, written after its channels${needsBdf ? ', in BDF+' : ''}.`}
+            checked={withSensors}
+            onChange={setSensors}
+          />
+        )}
         <div className="flex flex-wrap items-center gap-3 pb-3.5">
           {busy ? (
             <>
@@ -171,7 +204,7 @@ export function FilesSheet({ open, onClose, setup, onStream }: FilesSheetProps) 
             about="About making it"
             name="files-size"
           >
-            About {sizeInWords(sizeOf(deviceId, format, seconds))}, made here.
+            About {sizeInWords(sizeOf(device, used, withSensors, seconds))}, made here.
           </Aside>
         </div>
         <p role="status" className="text-small text-fg" data-files-said="recording">
