@@ -23,7 +23,9 @@ const PACKAGES = [
   '@ui-sdk/core',
   '@ui-sdk/react',
   '@fontsource-variable/inter-tight',
-  'tailwindcss'
+  'tailwindcss',
+  '@anthropic-ai/sdk',
+  '@opentelemetry/api'
 ] as const;
 
 /** What the site sends that has no licence file of its own in a package: the notice is kept in `licences/`. */
@@ -60,14 +62,20 @@ const APACHE: readonly Part[] = [
 const RULE = '-'.repeat(78);
 const section = ({ title, text }: Part): string => `${RULE}\n${title}\n${RULE}\n\n${text.trim()}\n`;
 
-/** A package of `node_modules`: its name, its version, and its own licence file, whole. */
+/**
+ * A package of `node_modules`: its name, its version, and its own licence file, whole. A package
+ * that changed its licence keeps the old one beside the new, for what was given to it before: that
+ * is carried too.
+ */
 function packaged(root: string, name: string): Part {
   const folder = join(root, 'node_modules', name);
   const { version } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as { version: string };
   const file = ['LICENSE', 'LICENSE.md', 'LICENSE.txt'].map((one) => join(folder, one)).find((one) => existsSync(one));
   // Without its notice a package is not sent: the build stops here, and says which.
   if (!file) throw new Error(`${name} has no licence file in node_modules: the site is not built without its notice.`);
-  return { title: `${name} ${version}`, text: readFileSync(file, 'utf8') };
+  const before = join(folder, 'LICENSE-MIT');
+  const text = readFileSync(file, 'utf8') + (existsSync(before) ? `\n\n${readFileSync(before, 'utf8')}` : '');
+  return { title: `${name} ${version}`, text };
 }
 
 /**

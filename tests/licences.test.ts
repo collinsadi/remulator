@@ -43,9 +43,18 @@ describe('the licences the site goes out with', () => {
       'Copyright (c) 2016-present, Yann Collet, Facebook, Inc.',
       'Copyright (C) 2016-2026, by Arseny Kapoulkine',
       'Copyright 2026 Google LLC',
+      'Copyright 2023 Anthropic, PBC.',
       'Copyright (c) 2026 Collins Adi'
     ])
       expect(text).toContain(words);
+  });
+
+  it('carry the licence a package had before it changed it, beside the one it has now', () => {
+    const at = text.indexOf('\n@anthropic-ai/sdk ');
+    expect(at).toBeGreaterThan(0);
+    const own = text.slice(at, text.indexOf(`\n${'-'.repeat(78)}\n`, at + 100));
+    expect(own).toContain('TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION');
+    expect(own).toContain('Permission is hereby granted, free of charge');
   });
 
   it('give the Apache License from the copy the repository keeps, once, before what is under it', () => {

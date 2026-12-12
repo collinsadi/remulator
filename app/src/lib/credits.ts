@@ -28,6 +28,12 @@ export const CREDITS: readonly Credit[] = [
   { what: 'React', licence: 'MIT', credit: 'Meta Platforms, Inc. and affiliates' },
   { what: 'Tailwind CSS, which writes the stylesheet', licence: 'MIT', credit: 'Tailwind Labs, Inc.' },
   {
+    what: "Anthropic's TypeScript library, which the Copilot reaches Anthropic's models through",
+    licence: 'Apache-2.0',
+    credit: 'Anthropic, PBC'
+  },
+  { what: "OpenTelemetry's API, which that library carries", licence: 'Apache-2.0', credit: 'The OpenTelemetry Authors' },
+  {
     what: 'Measurements of eight recorded nights of sleep, which the simulated nights are checked against',
     licence: 'CC0',
     credit: 'The Bitbrain Open Access Sleep dataset, Bitbrain and OpenNeuro'
