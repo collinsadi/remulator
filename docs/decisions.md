@@ -4402,3 +4402,40 @@ Such a model has no price, so it has no cap: its tokens are counted and shown. A
 - A relay on the site's own host. A server would see every visitor's key, and the site has no server.
 
 **How it is held.** A unit test holds the list, in the header the host sends and in the page itself. The end-to-end run checks that the Copilot reached its stand-in and nothing else.
+
+## Files from the Studio
+
+12 December 2026.
+
+**Decided.** The Files sheet saves the night on show as files another program opens: what one device recorded through
+the night, as EDF+ or BDF+ (any of the five devices, the band on show first); the hypnogram and the events as CSV; and
+the scenario as JSON. Each is made by an engine of its own, in a Worker of its own, from the same setup. The engine makes
+the same night to the last sample from the same setup, so the file is the night on show, and the night on show plays on
+while the file is made.
+
+- **The recording** is made a record at a time and kept in pieces of ten minutes of the night, so that the small parts
+  are let go as it goes. It says how far it has come, and it can be stopped. It is the engine's own file to the byte, as
+  the command line writes it: the end-to-end check saves one from the page and compares it with the engine's, made from
+  the same setup in another process, so the night suite's reading of the command line's files with MNE-Python covers it.
+- **The tables** are the engine's: the stage of each epoch with its time of day and the rule that decided it, and every
+  event but the heartbeats and the breaths, which number tens of thousands in a night and are in the signals. An event's
+  numbers are written as `name=value`, by name, and one that stands for something as the engine's word for it: an eye
+  movement's kind, an arousal's cause, a position. The kit for scorers already wrote the first table; both now come from
+  one module.
+- **The scenario** holds the Studio's setup, the configuration the engine makes the night from, the model's version and
+  a link to the night. Its form has a version of its own, so that a reader that finds another can stop rather than guess.
+- **Sizes.** Eight hours of the laboratory's nineteen channels are about 200 MB as EDF+, and took about a minute to make
+  where they were measured; a band of two channels, about 32 MB and eight seconds. The sheet gives the size before
+  anything is made.
+- **Where it is kept away.** While a mystery sleeper is met, since the scenario would name them; and in a lesson or while
+  a night is scored, as the other sheets that set up a night are.
+
+**Also considered.**
+
+- Making the file in the engine that holds the night on show. It answers one question at a time, so the traces would wait
+  for the whole file.
+- Writing the file straight to disk where the browser can (the File System Access API, in Chrome and Edge): less held at
+  once, but a second way to save, for two browsers, with a prompt of its own. The browser keeps a large file's pieces, on
+  disk where it needs to.
+- The date of the visit in the file's header. A night has a time of day and no date: the engine writes 1 January 2026
+  unless told otherwise, as the command line does, and the same date keeps the same night's file the same.
