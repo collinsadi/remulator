@@ -6096,6 +6096,54 @@
       },
       "status": "cited",
       "note": "The rats are female Wistar; this model's rat is male. The range, about 20 beats a minute either way of the source's two medians, is this project's. The beats are found in each epoch of REM as peaks of the neck's EMG that stand three spreads out of it, a heartbeat apart."
+    },
+    {
+      "id": "rat.rules.second_reading",
+      "suite": "rat",
+      "metric": "Epochs to which a second reading of the rat's scoring rules gives the engine's stage and rule",
+      "unit": "share",
+      "comparison": "==",
+      "value": 1,
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 20
+      },
+      "source": {
+        "citation": "This project's own requirement (see docs/decisions.md)",
+        "where": "Not a published figure",
+        "url": "https://github.com/",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The rules are applied a second time by other code (tools/validate/src/remulator_validate/rat_rules.py), written from docs/science/rat.md, to what the engine says the rules read of each of twenty days. Every epoch must get the same stage and the same rule number."
+    },
+    {
+      "id": "rat.rules.truth",
+      "suite": "rat",
+      "metric": "Agreement of the rules' stages with the true ones, wake, NREM and REM, epoch by epoch: Cohen's kappa",
+      "unit": "kappa",
+      "comparison": ">=",
+      "value": 0.91,
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 20
+      },
+      "source": {
+        "citation": "Wei TY, Young CP, Liu YT, Xu JH, Liang SF, Shaw FZ, Kuo CE. 2019. Development of a rule-based automatic five-sleep-stage scoring method for rats. Biomed Eng Online 18(1):92",
+        "where": "Results, “The performance of 3-stage scoring”, paragraph 1, and Table 2: a rule-based scorer agrees with two experts' consensus on wake, NREM and REM in 94.97 % of 168,656 epochs of 10 s from 20 rats, a kappa of 0.91",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6727553/fullTextXML",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "A floor, not a likeness: the rules read what the signals are made from, and should agree with the truth at least as well as a published rule-based scorer of rats agrees with experts. Two raters scoring rats by eye agree at a kappa of 0.89 on the same three states (Neckelmann and others 1994, its abstract). Here the rules' stages are held against the truth over twenty days, in epochs of 4 s."
     }
   ]
 }

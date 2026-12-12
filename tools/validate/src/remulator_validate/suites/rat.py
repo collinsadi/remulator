@@ -6,9 +6,10 @@ also recorded through the tethered implant, written as EDF+ and read back from t
 ask what papers on laboratory rats report: how much of each phase goes to each state, how long the
 bouts of NREM and REM are, how long the NREM-REM cycle usually is, about which hour of the day
 each state gathers, how strong the slow waves of NREM are at lights-on and at the end of the
-light, the frequency of theta, the spindles, and the heart's rate. No recording of a rat has been
-measured for these rows: each holds a published figure, and each paper's own epochs are used
-where they matter.
+light, the frequency of theta, the spindles, and the heart's rate. The days are also scored by a
+laboratory's rules, from what a scorer sees, and the rules are applied a second time in other code.
+No recording of a rat has been measured for these rows: each holds a published figure, and each
+paper's own epochs are used where they matter.
 """
 
 from __future__ import annotations
@@ -302,3 +303,42 @@ def _heart_rem(context: RunContext) -> float:
     if recorded["heart_epochs"] < 100:
         raise NotRun(f"the heartbeat was clear in only {recorded['heart_epochs']:.0f} epochs of REM")
     return recorded["heart_rem"]
+
+
+def _kappa(one: list[str], other: list[str]) -> float:
+    """Cohen's kappa: how far two stagings agree beyond what their shares would give by chance."""
+    names = sorted(set(one) | set(other))
+    a, b = np.array(one), np.array(other)
+    seen = float(np.mean(a == b))
+    chance = sum(float(np.mean(a == name)) * float(np.mean(b == name)) for name in names)
+    return (seen - chance) / (1 - chance)
+
+
+@functools.cache
+def _scored() -> dict[str, float]:
+    """The days as the rules score them: by the engine, and again by the rules as the rat's page states them."""
+    from .. import rat_rules
+
+    same = epochs = 0
+    truth: list[str] = []
+    scored: list[str] = []
+    for seed in SEEDS:
+        evidence, true_stages = engine.rat_evidence(seed)
+        stages, rules = rat_rules.score(evidence)
+        ours = zip(stages, rules, strict=True)
+        theirs = zip(evidence["stages"], evidence["rules"], strict=True)
+        same += sum(1 for one, other in zip(ours, theirs, strict=True) if one == other)
+        epochs += len(stages)
+        truth.extend(true_stages)
+        scored.extend(evidence["stages"])
+    return {"second_reading": same / epochs, "kappa": _kappa(truth, scored)}
+
+
+@suite.row("rat.rules.second_reading", "Epochs to which a second reading of the rat's scoring rules gives the engine's stage and rule")
+def _second_reading(context: RunContext) -> float:
+    return _scored()["second_reading"]
+
+
+@suite.row("rat.rules.truth", "Agreement of the rules' stages with the true ones, epoch by epoch, beyond chance")
+def _against_truth(context: RunContext) -> float:
+    return _scored()["kappa"]

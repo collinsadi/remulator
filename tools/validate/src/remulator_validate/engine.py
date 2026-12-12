@@ -47,6 +47,17 @@ def rat_recording(seed: int) -> Iterator[tuple[Path, Path]]:
         yield edf, stages
 
 
+def rat_evidence(seed: int) -> tuple[dict[str, Any], list[str]]:
+    """What the scoring rules read of a rat's day, with the stages the engine's rules gave it; and its true stages."""
+    with tempfile.TemporaryDirectory() as folder:
+        evidence = Path(folder) / f"rat-{seed}.json"
+        stages = Path(folder) / f"rat-{seed}.csv"
+        _node("rat.ts", "--seed", str(seed), "--evidence", str(evidence), "--hypnogram", str(stages))
+        with stages.open(newline="") as file:
+            truth = [row["stage"] for row in csv.DictReader(file)]
+        return json.loads(evidence.read_text(encoding="utf-8")), truth
+
+
 @functools.cache
 def rat_days(seeds: tuple[int, ...]) -> list[dict[str, Any]]:
     """Rats' days from lights-on, one for each seed: each its stages by epoch of four seconds."""
