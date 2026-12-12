@@ -177,6 +177,21 @@ async function unfolded(sheet) {
   const more = sheet.getByRole('button', { name: 'More' });
   if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
 }
+/** The words in view inside `root` that take more than one line. A note's words stand on one, or behind a question mark. */
+const onTwoLines = (root) =>
+  root.evaluate((element) => {
+    const found = [];
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const holder = node.parentElement;
+      if (!holder || !node.textContent.trim() || holder.closest('[popover]') || !holder.checkVisibility()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const lines = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.bottom)));
+      if (lines.size > 1) found.push(node.textContent.trim());
+    }
+    return found;
+  });
 const stageInfo = () =>
   page.evaluate(() => {
     const made = document.querySelector('[data-stage] canvas[data-own-context]').stage;
@@ -4606,18 +4621,33 @@ try {
         const panel = mine.getByRole('complementary', { name: 'Copilot' });
         // Without a key, it says what one would add, once, and is set up where it stands. Opened, it has the focus, and
         // Escape closes it.
-        const note = panel.getByText('With a key of your own', { exact: false });
+        const note = panel.locator('[data-copilot-first-note]');
         await note.waitFor({ timeout: 30_000 });
+        assert.match(
+          await note.getByRole('tooltip', { includeHidden: true }).textContent(),
+          /^With a key of your own, the Copilot sets up a night/
+        );
         await mine.waitForFunction(() => document.activeElement?.closest('[data-copilot]') !== null);
         await mine.keyboard.press('Escape');
         await panel.waitFor({ state: 'detached' });
         await button.click();
         await panel.locator('[data-copilot-setup]').waitFor();
         assert.equal(await note.count(), 0);
+        // Set up, every note stands on one line, and what more there is to say is behind a question mark. The rule for a
+        // key stays in view, with its reasons behind its mark.
+        const setUp = panel.locator('[data-copilot-setup]');
+        assert.deepEqual(await onTwoLines(setUp), []);
+        const rule = panel.locator('[data-copilot-key-rule]');
+        assert.equal((await rule.innerText()).trim(), 'Use a key with a spending limit.');
+        assert.match(
+          await rule.getByRole('tooltip', { includeHidden: true }).textContent(),
+          /can be read by anything else running in this page/
+        );
         await panel.getByRole('radio', { name: 'This computer' }).click();
         await panel.getByRole('textbox', { name: 'Address' }).fill(`${standIn.origin}/v1`);
         await panel.getByRole('button', { name: 'Check' }).click();
         await panel.getByRole('radio', { name: 'stand-in', checked: true }).waitFor();
+        assert.deepEqual(await onTwoLines(setUp), []);
         await panel.getByRole('button', { name: 'Done' }).click();
         assert.equal(
           await panel.locator('[data-sent-line]').textContent(),
