@@ -66,6 +66,8 @@ import {
 import { grade, ruleWords, type Grade } from '@/score/grade';
 import { GradedSheet, type MysteryGrading } from '@/score/GradedSheet';
 import { hintFor } from '@/score/hints';
+import { MarkForm } from '@/score/MarkForm';
+import { MARKABLE, MARK_NAMES, countedOf, gradeMarks, type Mark, type MarksGraded } from '@/score/marks';
 import {
   keepGrade,
   keepMystery,
@@ -170,12 +172,18 @@ const HELD_IN_A_LESSON: readonly SheetId[] = ['sleeper', 'band', 'night', 'neuro
 /** While the night is scored it is not changed, and a lesson waits. */
 const HELD_WHILE_SCORING: readonly SheetId[] = ['sleeper', 'band', 'night', 'neurons', 'dreams', 'learn'];
 
+/** A stage said of a page, with what the page had been given before; or an event marked. */
+type Taken = { epoch: number; before: Stage | undefined } | { mark: Mark };
+/** The page of what was done last, to go back to as it is taken back. */
+const pageOfTaken = (one: Taken | undefined): number | null =>
+  one === undefined ? null : 'mark' in one ? Math.floor(one.mark.start / 30) : one.epoch;
+
 /** A stretch being scored by hand, under the name of the night it is of, with what was said in the order it was said. */
 interface Scored {
   name: string;
   stretch: Stretch;
-  /** Each stage said, with what its page had been given before: the way back. */
-  taken: readonly { epoch: number; before: Stage | undefined }[];
+  /** Each stage said, with what its page had been given before, and each event marked: the way back. */
+  taken: readonly Taken[];
   /** The page the deck goes to as scoring begins: a new one each time it does. */
   start: { epoch: number };
 }
@@ -647,10 +655,35 @@ export default function Workbench() {
           taken: [...now.taken, { epoch, before: now.stretch.said[epoch] }]
         }
     );
+  const markOn = (mark: Mark): void =>
+    setScored(
+      (now) =>
+        now && {
+          ...now,
+          stretch: { ...now.stretch, marks: [...(now.stretch.marks ?? []), mark] },
+          taken: [...now.taken, { mark }]
+        }
+    );
+  // A mark taken off in the form goes, and so does the way back to it.
+  const markOff = (mark: Mark): void =>
+    setScored(
+      (now) =>
+        now && {
+          ...now,
+          stretch: { ...now.stretch, marks: (now.stretch.marks ?? []).filter((one) => one !== mark) },
+          taken: now.taken.filter((one) => !('mark' in one) || one.mark !== mark)
+        }
+    );
   const takeBack = (): void =>
     setScored((now) => {
       const last = now?.taken.at(-1);
       if (!now || !last) return now;
+      if ('mark' in last)
+        return {
+          ...now,
+          stretch: { ...now.stretch, marks: (now.stretch.marks ?? []).filter((one) => one !== last.mark) },
+          taken: now.taken.slice(0, -1)
+        };
       const said: Record<number, Stage> = Object.fromEntries(
         Object.entries(now.stretch.said).filter(([page]) => Number(page) !== last.epoch)
       );
@@ -844,8 +877,10 @@ export default function Workbench() {
                 ? {
                     stretch: scored.stretch,
                     start: scored.start,
-                    last: scored.taken.at(-1)?.epoch ?? null,
+                    last: pageOfTaken(scored.taken.at(-1)),
                     onSay: sayOf,
+                    onMark: markOn,
+                    onUnmark: markOff,
                     onUndo: takeBack,
                     onGraded: keepGraded,
                     onStop: stopScoring,
@@ -1014,9 +1049,12 @@ interface Scoring {
   stretch: Stretch;
   /** The page to go to as scoring begins: a new one each time it does. */
   start: { epoch: number };
-  /** The page the last stage was said of, where there is one to take back. */
+  /** The page the last stage was said of, or the last event marked on, where there is one to take back. */
   last: number | null;
   onSay(epoch: number, stage: Stage): void;
+  /** Marks an event, or takes a mark off. */
+  onMark(mark: Mark): void;
+  onUnmark(mark: Mark): void;
   onUndo(): void;
   /** Told of each grade, to keep it. */
   onGraded(graded: Grade): void;
@@ -1367,8 +1405,11 @@ function NightDeck({
   const stretch = score?.stretch;
   const start = score?.start;
   const [graded, setGraded] = useState<Grade | null>(null);
+  const [marksGraded, setMarksGraded] = useState<MarksGraded | null>(null);
   const [grading, setGrading] = useState(false);
   const [hint, setHint] = useState({ epoch: -1, steps: 0 });
+  // Where an event is being marked: the stretch dragged over, or the one first offered. Null while none is.
+  const [marking, setMarking] = useState<{ start: number; end: number } | null>(null);
   useEffect(() => {
     if (!start) return;
     setCarry(null);
@@ -1380,8 +1421,10 @@ function NightDeck({
     setPlaying(false);
     setTime(clock.current.time);
     setGraded(null);
+    setMarksGraded(null);
     setGrading(false);
     setHint({ epoch: -1, steps: 0 });
+    setMarking(null);
   }, [start]);
   const pages = stretch ? stretch.to - stretch.from : 0;
   const at = stretch ? Math.min(pages - 1, Math.max(0, epoch - stretch.from)) : 0;
@@ -1390,6 +1433,13 @@ function NightDeck({
     [stretch]
   );
   const scoredPages = said.filter(Boolean).length;
+  // The events marked on the page on show: any part of them on it.
+  const pageMarks = useMemo(
+    () => (score?.stretch.marks ?? []).filter((mark) => mark.start < from + 30 && mark.end > from),
+    [score?.stretch.marks, from]
+  );
+  /** Opens the form that marks an event on the page on show: over its middle ten seconds, until it is told otherwise. */
+  const markHere = score ? (): void => setMarking({ start: from + 10, end: from + 20 }) : undefined;
   /** Goes to a page of the stretch, counted from its first. */
   const toPage = (page: number): void => {
     if (!stretch) return;
@@ -1423,6 +1473,13 @@ function NightDeck({
             new Map(Object.entries(score.stretch.said).map(([page, stage]) => [Number(page), stage]))
           );
           setGraded(result);
+          // The events marked are graded against those the engine counts on the pages scored.
+          const range = { from: score.stretch.from * 30, to: score.stretch.to * 30 };
+          const onScored = countedOf(view.events(range, [...MARKABLE])).filter(
+            (event) => score.stretch.said[Math.floor(event.start / 30)] !== undefined
+          );
+          const marks = score.stretch.marks ?? [];
+          setMarksGraded(marks.length > 0 ? gradeMarks(onScored, marks) : null);
           setGrading(true);
           score.onGraded(result);
         }
@@ -1545,6 +1602,7 @@ function NightDeck({
     'say-n3': score ? () => sayStage('N3') : undefined,
     'say-r': score ? () => sayStage('R') : undefined,
     hint: hintMore,
+    'mark-event': markHere,
     undo,
     grade: gradeNow,
     'stop-scoring': score?.onStop
@@ -1801,6 +1859,14 @@ function NightDeck({
             positiveUp={positiveUp}
             night={night}
             marks={marked && !blind ? marks : []}
+            marking={
+              score
+                ? {
+                    marks: pageMarks.map((mark) => ({ name: MARK_NAMES[mark.kind], start: mark.start, end: mark.end })),
+                    onDrag: (start, end) => setMarking({ start, end })
+                  }
+                : undefined
+            }
             live={fitting !== null}
             gain={gain}
             summary={`Traces of the ${channels.length} channels of the device (${device.name}): ${drawn}${beside ? `. Under them for comparison, ${beside.channels.length} channels of a sleep laboratory: ${beside.channels.map((channel) => channel.label).join(', ')}` : ''}. From ${clockText(bedtime, from)} for ${shownSeconds} seconds, ${positiveUp ? 'positive' : 'negative'} up, the scale bar ${roundSize(HEAD_HALF_RANGE / gain)} microvolts. ${blind ? `Epoch ${epoch + 1}, to be scored.` : `${stagesInWords ? 'On this page' : `Epoch ${epoch + 1}`}: ${told}`}`}
@@ -1813,12 +1879,27 @@ function NightDeck({
           open={grading}
           onClose={() => setGrading(false)}
           graded={graded}
+          marks={marksGraded}
           mystery={score.mystery}
           clockOf={(page) => clockAt(page * 30)}
           onGoTo={(page) => {
             setGrading(false);
             toPage(page - score.stretch.from);
           }}
+        />
+      )}
+      {score && (
+        <MarkForm
+          open={marking !== null}
+          onClose={() => setMarking(null)}
+          page={from}
+          span={marking ?? { start: from + 10, end: from + 20 }}
+          marks={pageMarks}
+          onMark={(mark) => {
+            score.onMark(mark);
+            setMarking(null);
+          }}
+          onUnmark={score.onUnmark}
         />
       )}
       {fitting ? (
@@ -1832,6 +1913,8 @@ function NightDeck({
           onGo={toPage}
           onHint={hintMore}
           hinted={hinted}
+          onMark={markHere!}
+          marked={pageMarks.length}
           onUndo={undo}
           onGrade={gradeNow}
           onStop={score.onStop}
