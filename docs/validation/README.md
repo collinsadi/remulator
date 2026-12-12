@@ -18,6 +18,9 @@ This folder holds the reports, one for each suite of checks. In short:
   still tell, nearly every time, and mostly by how alike channels are. That page is the list of what to fix next.
 - The devices are measured from the files they write: the noise of a loose band against its impedance, mains hum against the
   imbalance of two contacts, the edges of each amplifier's band, the converter's step, the clock, the battery.
+- A band's other sensors are read back from a recording as a program for the real band would read them: the pulse rate from the
+  light against the heartbeats, each change of position from the motion, and the falls in oxygen, read from the light as a pulse
+  oximeter reads them, against the apneas and hypopneas. All four rows pass. Their targets are first numbers, set here.
 - A simulated band is set beside a simulated laboratory and asked for what eight real nights recorded with both show, in nine rows.
   Seven pass: the size of slow waves at the forehead and across it, the spindle band, the fast activity, the alpha rhythm, the band's own slow
   activity in wake, and how far a movement throws the trace. Two fail and are kept in the table: in N2 the band holds too little
@@ -29,4 +32,5 @@ ends with what is known to be wrong in the model and has not been changed.
 
 What every number in the engine is, and where it came from, is in `docs/science/parameters.md`. The scoring rules as applied, and
 where each was read, are in `docs/science/scoring-rules.md`. The head model is in `docs/science/head-model.md`. The groups of
-neurons a night can be played with, what each changes of it and where that was read, are in `docs/science/mechanisms.md`.
+neurons a night can be played with, what each changes of it and where that was read, are in `docs/science/mechanisms.md`. A
+band's other sensors are in `docs/science/sensors.md`.
