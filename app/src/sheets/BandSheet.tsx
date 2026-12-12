@@ -12,6 +12,7 @@ import { useFirst } from '@/session/levels';
 import { FIT_LIMITS, WORN_AS, withDevice, withFit, wornAs, type Setup, type WornAs } from '@/session/setup';
 import { FIT_STEPS } from '@/session/settings';
 import { PickRow, Row, SliderRow } from '@/ui/controls';
+import { useSaid } from '@/ui/Hint';
 import { More } from '@/ui/More';
 import { radioKeys, radioStop } from '@/ui/radio-keys';
 import { Sheet } from '@/ui/Sheet';
@@ -52,6 +53,7 @@ const angle = (degrees: number, positive: string, negative: string): string =>
 export function BandSheet({ open, onClose, setup, onChange, contact, onFittingRoom }: BandSheetProps) {
   const [part, setPart] = useState<Part>('which');
   const device = deviceById(setup.deviceId);
+  const electrodes = useSaid({ words: ELECTRODES[device.electrode], about: `About ${device.name}`, look: 'mt-1 text-label text-fg-2' });
   // A laboratory's cups are glued on: there is nothing about how they are worn to change.
   const worn = device.electrode !== 'gel-cup';
   const { fit } = setup;
@@ -183,8 +185,13 @@ export function BandSheet({ open, onClose, setup, onChange, contact, onFittingRo
         </div>
       ) : (
         <div data-fit="">
-          <h3 className="text-body font-medium text-fg">{device.name}</h3>
-          <p className="mt-1 mb-2 text-label text-fg-2">{ELECTRODES[device.electrode]}</p>
+          <div className="mb-2">
+            <div className="flex items-center gap-1">
+              <h3 className="text-body font-medium text-fg">{device.name}</h3>
+              {electrodes.hint}
+            </div>
+            {electrodes.line}
+          </div>
 
           {/* A beginner is given three ways a band is worn, in words, and has its numbers and each electrode's contact under "More". An expert has them at once. */}
           {fitAs === 'words' ? (
