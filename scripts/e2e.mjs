@@ -2117,6 +2117,81 @@ try {
     await theirs.close();
   });
 
+  await step(
+    'Real or Remulator: two pages of one stage, one of them real, told once chosen, counted, and more with no network',
+    async () => {
+      const theirs = await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert');
+      const real = await theirs.newPage();
+      real.on(
+        'console',
+        (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+      );
+      real.on('pageerror', (error) => problems.push(String(error)));
+      // The way to it is in Score.
+      await real.goto(studio);
+      await real.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+      await real.getByRole('button', { name: 'Score', exact: true }).click();
+      const sheet = real.getByRole('dialog', { name: 'Score' });
+      await sheet.waitFor();
+      await sheet.locator('a[data-score="real"]').click();
+      await real.waitForURL(`${origin}/real/`);
+      const pair = (count) => real.locator(`[data-pair="${count}"][data-ready]`);
+      await pair(1).waitFor({ timeout: 60_000 });
+      if (shots) {
+        await real.waitForTimeout(400);
+        await real.screenshot({ path: `${shots}/real-pair.png` });
+      }
+      // Two pages, both drawn, and the one stage both are of named: nothing says which is real.
+      assert.equal(await real.locator('[data-page]').count(), 2);
+      assert.equal(await real.locator('[data-real]').count(), 0);
+      const both = await real.locator('[data-both]').getAttribute('data-both');
+      assert.ok(['W', 'N1', 'N2', 'N3', 'R'].includes(both), both);
+      const inked = await real.locator('[data-page] canvas').evaluateAll((canvases) =>
+        canvases.map((canvas) => {
+          const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+          let lit = 0;
+          for (let at = 0; at < data.length; at += 4) if (data[at] > 120) lit += 1;
+          return lit;
+        })
+      );
+      assert.ok(
+        inked.every((lit) => lit > 2000),
+        `pixels drawn: ${inked.join(', ')}`
+      );
+      // Chosen, the pair is told: which page is real, and each page's stage, the one named for both.
+      await real.locator('[data-choose="a"]').click();
+      await real.locator('[data-told]').waitFor();
+      assert.equal(await real.locator('[data-real]').count(), 1);
+      assert.deepEqual(await real.locator('[data-page]').evaluateAll((pages) => pages.map((page) => page.dataset.stage)), [both, both]);
+      const right = (await real.locator('[data-page="a"]').getAttribute('data-real')) !== null;
+      assert.equal(await real.locator('[data-told]').getAttribute('data-told'), right ? 'right' : 'wrong');
+      const tally = real.locator('[data-tally]');
+      assert.deepEqual([await tally.getAttribute('data-pairs'), await tally.getAttribute('data-right')], ['1', right ? '1' : '0']);
+      assert.match(await real.locator('[data-credit]').innerText(), /Bitbrain Open Access Sleep \(BOAS\) dataset[\s\S]*CC0/);
+      if (shots) await real.screenshot({ path: `${shots}/real-told.png` });
+      // Once open, the page needs no network: two more pairs come with it off.
+      await theirs.setOffline(true);
+      for (const [count, page] of [
+        [2, 'b'],
+        [3, 'a']
+      ]) {
+        await real.locator('[data-next]').click();
+        await pair(count).waitFor({ timeout: 30_000 });
+        await real.locator(`[data-choose="${page}"]`).click();
+        await real.locator('[data-told]').waitFor();
+      }
+      assert.equal(await tally.getAttribute('data-pairs'), '3');
+      await theirs.setOffline(false);
+      // The count is kept in the browser: there when the page is loaded again, by stage, and started again when asked.
+      await real.reload();
+      await real.locator('[data-tally][data-pairs="3"]').waitFor({ timeout: 30_000 });
+      assert.ok((await real.locator('[data-tally-stage]').count()) >= 1);
+      await real.locator('[data-forget]').click();
+      await real.locator('[data-tally][data-pairs="0"]').waitFor();
+      await theirs.close();
+    }
+  );
+
   await step('The built site holds each sleeper’s files, as the pack lists them', async () => {
     const folder = 'app/dist/pack/sleepers/sam';
     const { files } = JSON.parse(readFileSync(`${folder}/contents.json`, 'utf8'));
@@ -4184,7 +4259,8 @@ try {
     const site = 'https://remulator.duetdreaming.com';
     for (const [file, address] of [
       ['index.html', `${site}/`],
-      ['studio/index.html', `${site}/studio/`]
+      ['studio/index.html', `${site}/studio/`],
+      ['real/index.html', `${site}/real/`]
     ]) {
       const html = readFileSync(`app/dist/${file}`, 'utf8');
       const tag = (name) => new RegExp(`<meta\\s+(?:property|name)="${name}"\\s+content="([^"]*)"`).exec(html)?.[1];
