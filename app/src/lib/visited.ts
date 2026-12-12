@@ -166,6 +166,12 @@ export function markLearned(lesson: string): void {
   }
 }
 
+/** What a module holds in memory that is forgotten with everything kept: it says so as it loads. */
+const alsoForgotten = new Set<() => void>();
+export function alsoForget(drop: () => void): void {
+  alsoForgotten.add(drop);
+}
+
 /** Forgets everything the page has kept: that a night was started here, that the guide was seen, the night as it was left, the look chosen for the controls, the notes that were closed. */
 export function forgetEverything(): void {
   try {
@@ -175,4 +181,5 @@ export function forgetEverything(): void {
   }
   // The level is among what was kept: the next visit is asked again.
   forgetLevel();
+  for (const drop of alsoForgotten) drop();
 }
