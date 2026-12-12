@@ -297,16 +297,18 @@ async function everyScreen(page, label) {
 
   // Score: the sheet, a stretch being scored with a hint given, and the grade. In a window as narrow as a phone the dock has
   // no room for it: it is a search away.
-  if (await page.getByRole('button', { name: 'Score', exact: true }).isVisible()) sheet = await open('Score');
-  else {
+  const scoreSheet = async () => {
+    if (await page.getByRole('button', { name: 'Score', exact: true }).isVisible()) return open('Score');
     await page.keyboard.press('ControlOrMeta+k');
     await page.locator('[data-palette]').waitFor();
     await page.locator('[data-palette] [role="option"][data-action="score"]').click();
     await page.locator('[data-palette]').waitFor({ state: 'detached' });
-    sheet = page.getByRole('dialog', { name: 'Score' });
-    await sheet.waitFor();
+    const score = page.getByRole('dialog', { name: 'Score' });
+    await score.waitFor();
     await page.waitForTimeout(600);
-  }
+    return score;
+  };
+  sheet = await scoreSheet();
   await check(page, at('the Score sheet'));
   await sheet.locator('[data-score="start"]').click();
   await page.waitForFunction(() => document.querySelector('[role="dialog"]') === null);
@@ -374,6 +376,28 @@ async function everyScreen(page, label) {
   await page.keyboard.press('End');
   await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 30_000 });
   await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+
+  // A mystery sleeper: met in the Score sheet, asked what they have as their night is graded, and told. Last, since their
+  // night is the visitor's from then on.
+  sheet = await scoreSheet();
+  await sheet.locator('[data-score="meet"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-score="their-night"]')?.disabled === false, null, { timeout: 30_000 });
+  await page.waitForTimeout(600);
+  await check(page, at('a mystery sleeper met'));
+  await sheet.locator('[data-score="their-night"]').click();
+  await page.waitForFunction(() => document.querySelector('[role="dialog"]') === null);
+  await page.locator('[data-score-bar]').waitFor();
+  await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+  await page.locator('[data-score-bar] button[data-action="grade"]').click();
+  const asked = page.getByRole('dialog', { name: 'Graded' });
+  await asked.waitFor();
+  await asked.locator('[data-condition]').first().click();
+  await page.waitForTimeout(600);
+  await check(page, at('a mystery, asked what they have'));
+  await asked.locator('[data-name]').click();
+  await asked.locator('[data-debrief]').waitFor();
+  await check(page, at('a mystery, told'));
+  await shut();
 }
 
 try {
