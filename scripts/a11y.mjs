@@ -218,6 +218,25 @@ async function everyScreen(page, label) {
   await sheet.locator('[data-night="ordinary"]').click();
   await shut();
   await page.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
+  // The night as files, from the row of the Night sheet that opens them.
+  sheet = await open('Night');
+  {
+    const more = sheet.getByRole('button', { name: 'More' });
+    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+  }
+  await sheet.locator('[data-open-files]').click();
+  await page.getByRole('dialog', { name: 'Files' }).waitFor();
+  await page.waitForTimeout(350);
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((moving) => Number.isFinite(moving.effect?.getComputedTiming().endTime))
+        .map((moving) => moving.finished.catch(() => undefined))
+    )
+  );
+  await check(page, at('the Files sheet'));
+  await shut();
   // The groups of neurons: from the dock where it has room for them, and from the Night sheet where it has not.
   if (await page.getByRole('button', { name: 'Neurons', exact: true }).isVisible()) {
     sheet = await open('Neurons');
