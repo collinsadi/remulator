@@ -103,8 +103,9 @@ interface Mixed {
   parietal: Float32Array;
 }
 
-function flat(hz: number, level: number): number {
-  const x = hz / cp.kneeHz;
+/** The background: flat at the lowest frequencies, falling off as the square of the frequency above the knee. */
+function flat(hz: number, level: number, knee: number): number {
+  const x = hz / knee;
   return level / (1 + x * x);
 }
 
@@ -117,6 +118,11 @@ function bump(hz: number, centre: number, width: number, power: number): number 
 /** Nothing at the very lowest frequencies, which any recording removes, nor near the top of what the noise carries. */
 function ends(hz: number): number {
   return smoothstep(0.05, 0.4, hz) * (1 - smoothstep(56, 63, hz));
+}
+
+/** The level and the knee of a background: wake's, or sleep's. */
+function backgroundOf(basis: number): [number, number] {
+  return basis === QUIET || basis === ACTIVE ? [cp.flatWake, cp.kneeWake] : [cp.flatSleep, cp.kneeSleep];
 }
 
 /** A rat's signals through its day. */
@@ -142,12 +148,12 @@ export function createRatSignals(day: RatDay): RatSignals {
     const hasTheta = basis === ACTIVE || basis === REM_BASIS || basis === BETWEEN;
     const theta = hasTheta ? new Float32Array(BINS) : null;
     const depth = basis >= NREM_BASIS ? (basis - NREM_BASIS) / DEPTH_STEPS : 0;
-    const level = basis === QUIET || basis === ACTIVE ? cp.flatWake : cp.flatSleep;
+    const [level, knee] = backgroundOf(basis);
     const back = cp.deltaBack * cp.deltaBack;
     for (let m = 0; m < BINS; m += 1) {
       const hz = m * BIN_HZ;
       const edge = ends(hz);
-      const background = flat(hz, level);
+      const background = flat(hz, level, knee);
       const delta = depth > 0 ? bump(hz, cp.deltaHz, cp.deltaWidth, cp.deltaPower * depth) : 0;
       frontal[m] = binGain(background + delta) * edge;
       parietal[m] = binGain(background + delta * back) * edge;
@@ -170,7 +176,7 @@ export function createRatSignals(day: RatDay): RatSignals {
     const known = bands.get(basis);
     if (known) return known;
     const depth = basis >= NREM_BASIS ? (basis - NREM_BASIS) / DEPTH_STEPS : 0;
-    const level = basis === QUIET || basis === ACTIVE ? cp.flatWake : cp.flatSleep;
+    const [level, knee] = backgroundOf(basis);
     const back = cp.deltaBack * cp.deltaBack;
     const thetaPower =
       basis === ACTIVE ? tp.wakePower : basis === REM_BASIS ? tp.remPower : basis === BETWEEN ? tp.remPower * tp.intermediate : 0;
@@ -182,7 +188,7 @@ export function createRatSignals(day: RatDay): RatSignals {
       const inSlow = hz >= RAT_SLOW_BAND[0] && hz < RAT_SLOW_BAND[1];
       const inTheta = hz >= RAT_THETA_BAND[0] && hz < RAT_THETA_BAND[1];
       if (!inSlow && !inTheta) continue;
-      let density = flat(hz, level);
+      let density = flat(hz, level, knee);
       if (depth > 0) density += bump(hz, cp.deltaHz, cp.deltaWidth, cp.deltaPower * depth) * back;
       if (thetaPower > 0) density += bump(hz, thetaHz, tp.width, thetaPower);
       const edge = ends(hz);

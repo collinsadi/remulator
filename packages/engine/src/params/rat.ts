@@ -136,11 +136,6 @@ export const day = group({
 
 // ---------------------------------------------------------------- the signals
 
-const WEI_RULES = read(
-  'Wei TY, Young CP, Liu YT, and others. 2019. Development of a rule-based automatic five-sleep-stage scoring method for rats. Biomed Eng Online 18(1):92',
-  'Background, paragraph 4: in wake, theta of 6–9 Hz; in REM, a regular theta, and an EMG that is absent, often showing the heartbeat, but for occasional short bursts of activity',
-  'https://doi.org/10.1186/s12938-019-0712-8'
-);
 const WEI_SCREWS = read(
   'Wei TY, Young CP, Liu YT, and others. 2019. Development of a rule-based automatic five-sleep-stage scoring method for rats. Biomed Eng Online 18(1):92',
   'Methods, “Animal preparation and experimental procedure”, paragraph 2: screws over the frontal cortex 2.0 mm ahead of bregma and 2.0 mm to the side, and over the parietal cortex 2.0 mm behind it and 2.0 mm to the side',
@@ -181,13 +176,17 @@ const VA = read(
   'Table 5: the median heart rates of female Wistar rats in epochs of 30 s, in the light and in the dark: wake 341.57 and 365.25, NREM 315.03 and 317.36, REM 341.36 and 337.99 beats a minute',
   'https://doi.org/10.1177/09727531251371350'
 );
-/** No source read gives the size of a rat's EEG or EMG, state by state, at a screw or a wire. */
-const MEASURE = unread(
-  'No source was opened for it. No paper read gives the size of a rat’s signals at a skull screw or a neck wire, state by state: recordings of rats will set it',
-  'A stand-in'
+/** The size of a rat's signals, state by state, set against recorded days of real rats, measured by the same code. */
+const RECORDINGS = tuned(
+  'the size of a rat’s EEG and EMG, state by state, and the shape of their spectra, against three recorded days of laboratory rats (rows rat.recorded.*)'
 );
 const SHAPE = unread(
-  'No source was opened for it. The shape of a rat’s signals, kept simple until recordings of rats are measured',
+  'No source was opened for it, and the recorded days were not measured for it: a shape of the rat’s signals, kept simple',
+  'A stand-in'
+);
+/** How a rhythm divides between the two screws: recordings can say only where their screws and reference are known. */
+const BETWEEN_SCREWS = unread(
+  'No source was opened for it, and the recorded days cannot settle it: their files do not say where the screws and their reference were, and in two of the three theta is larger at the frontal screw',
   'A stand-in'
 );
 
@@ -195,26 +194,27 @@ const SHAPE = unread(
 export const cortex = group({
   alike: p(
     'rat.eeg.alike',
-    0.6,
+    0.37,
     '',
     'How alike the backgrounds under the frontal and the parietal screw are, as the correlation of the two. The same at every frequency.',
-    SHAPE
+    RECORDINGS
   ),
   flatWake: p(
     'rat.eeg.flat_wake',
-    40,
+    330,
     'µV²/Hz',
     'In wake, the power of the background at its lowest frequencies. Above the knee it falls off as the square of the frequency.',
-    MEASURE
+    RECORDINGS
   ),
-  flatSleep: p('rat.eeg.flat_sleep', 60, 'µV²/Hz', 'The same in NREM and REM sleep, besides the slow waves of NREM.', MEASURE),
-  kneeHz: p('rat.eeg.knee', 4, 'Hz', 'Where the background begins to fall off.', SHAPE),
+  flatSleep: p('rat.eeg.flat_sleep', 190, 'µV²/Hz', 'The same in NREM and REM sleep, besides the slow waves of NREM.', RECORDINGS),
+  kneeWake: p('rat.eeg.knee_wake', 6.2, 'Hz', 'Where the background of wake begins to fall off.', RECORDINGS),
+  kneeSleep: p('rat.eeg.knee_sleep', 10.6, 'Hz', 'Where the background of sleep begins to fall off.', RECORDINGS),
   deltaPower: p(
     'rat.eeg.delta_power',
-    10000,
+    8100,
     'µV²',
     'The power of the slow waves of NREM sleep under the frontal screw, at a depth of 1: they grow with the depth of NREM.',
-    MEASURE
+    RECORDINGS
   ),
   deltaHz: p('rat.eeg.delta_hz', 1.5, 'Hz', 'Where the slow waves’ power is centred.', SHAPE),
   deltaWidth: p('rat.eeg.delta_width', 1, 'Hz', 'How widely it is spread about that centre, as a standard deviation.', SHAPE),
@@ -223,7 +223,7 @@ export const cortex = group({
     0.7,
     '',
     'The slow waves under the parietal screw, as a share of the frontal’s by size. Slow activity is largest at the front.',
-    SHAPE
+    BETWEEN_SCREWS
   )
 });
 
@@ -231,9 +231,15 @@ export const cortex = group({
 export const theta = group({
   remHz: p('rat.theta.rem_hz', 6.8, 'Hz', 'The frequency of theta in REM sleep.', THETA),
   wakeHz: p('rat.theta.wake_hz', 7, 'Hz', 'The frequency of theta in active wake.', THETA),
-  width: p('rat.theta.width', 0.4, 'Hz', 'How widely theta’s power is spread about its frequency, as a standard deviation.', SHAPE),
-  remPower: p('rat.theta.rem_power', 1200, 'µV²', 'The power of theta under the parietal screw in REM sleep.', MEASURE),
-  wakePower: p('rat.theta.wake_power', 500, 'µV²', 'The same in active wake: through a long wake, when the rat is up and about.', MEASURE),
+  width: p('rat.theta.width', 0.8, 'Hz', 'How widely theta’s power is spread about its frequency, as a standard deviation.', RECORDINGS),
+  remPower: p('rat.theta.rem_power', 520, 'µV²', 'The power of theta under the parietal screw in REM sleep.', RECORDINGS),
+  wakePower: p(
+    'rat.theta.wake_power',
+    400,
+    'µV²',
+    'The same in active wake: through a long wake, when the rat is up and about.',
+    RECORDINGS
+  ),
   intermediate: p(
     'rat.theta.intermediate',
     0.5,
@@ -246,7 +252,7 @@ export const theta = group({
     0.3,
     '',
     'Theta under the frontal screw, as a share of the parietal’s by size: the hippocampus is further from it.',
-    SHAPE
+    BETWEEN_SCREWS
   )
 });
 
@@ -267,8 +273,8 @@ export const spindles = group({
   ),
   shortest: p('rat.spindle.shortest', 0.4, 's', 'No spindle is shorter than this.', DURAN),
   longest: p('rat.spindle.longest', 2, 's', 'No spindle is longer than this.', DURAN),
-  size: p('rat.spindle.size', 90, 'µV', 'How high a spindle stands under the frontal screw, at its fullest.', MEASURE),
-  back: p('rat.spindle.back', 0.4, '', 'A spindle under the parietal screw, as a share of the frontal’s.', SHAPE),
+  size: p('rat.spindle.size', 194, 'µV', 'How high a spindle stands under the frontal screw, at its fullest.', RECORDINGS),
+  back: p('rat.spindle.back', 0.4, '', 'A spindle under the parietal screw, as a share of the frontal’s.', BETWEEN_SCREWS),
   trainGap: p(
     'rat.spindle.train_gap',
     1.2,
@@ -281,32 +287,44 @@ export const spindles = group({
 
 /** The neck's muscles, between the two wires in them. */
 export const neck = group({
-  active: p('rat.emg.active', 25, 'µV', 'The spread of the neck’s activity through a long wake, when the rat is up and about.', MEASURE),
-  quiet: p('rat.emg.quiet', 12, 'µV', 'The same in a brief wake, when the rat is quiet.', MEASURE),
-  nrem: p('rat.emg.nrem', 6, 'µV', 'The same in NREM sleep.', MEASURE),
-  rem: p('rat.emg.rem', 2, 'µV', 'The same in REM sleep, when the neck is slack: it stands for all that the wires pick up then.', MEASURE),
+  active: p(
+    'rat.emg.active',
+    21.5,
+    'µV',
+    'The spread of the neck’s activity through a long wake, when the rat is up and about.',
+    RECORDINGS
+  ),
+  quiet: p('rat.emg.quiet', 12.9, 'µV', 'The same in a brief wake, when the rat is quiet.', RECORDINGS),
+  nrem: p('rat.emg.nrem', 3, 'µV', 'The same in NREM sleep.', RECORDINGS),
+  rem: p(
+    'rat.emg.rem',
+    1.4,
+    'µV',
+    'The same in REM sleep, when the neck is slack: it stands for all that the wires pick up then.',
+    RECORDINGS
+  ),
   moving: p(
     'rat.emg.moving',
-    0.6,
+    0.69,
     '',
     'How much the activity of a rat up and about swells and falls from second to second, as a standard deviation of its logarithm.',
-    SHAPE
+    RECORDINGS
   ),
   twitchesPerMinute: p(
     'rat.emg.twitches_per_minute',
-    8,
+    11,
     '/min',
-    'Short bursts of the neck’s activity in a minute of REM sleep, as the neck twitches. That they come is read; how often is not.',
-    WEI_RULES
+    'Short bursts of the neck’s activity in a minute of REM sleep, as the neck twitches.',
+    RECORDINGS
   ),
   twitchSeconds: p('rat.emg.twitch_seconds', 0.06, 's', 'How long a twitch lasts.', SHAPE),
-  twitchSize: p('rat.emg.twitch_size', 20, 'µV', 'The spread of the neck’s activity at the height of a twitch.', MEASURE),
+  twitchSize: p('rat.emg.twitch_size', 7, 'µV', 'The spread of the neck’s activity at the height of a twitch.', RECORDINGS),
   heart: p(
     'rat.emg.heart',
-    20,
+    8.4,
     'µV',
-    'How high the heartbeat stands in the neck’s wires. It shows when the neck is slack, in REM sleep: that it does is read, how high is not.',
-    MEASURE
+    'How high the heartbeat stands in the neck’s wires, before the implant’s filter. It shows when the neck is slack, in REM sleep.',
+    RECORDINGS
   )
 });
 
