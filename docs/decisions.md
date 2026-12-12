@@ -4814,3 +4814,53 @@ them; the spindles' rate, band and lengths; the neck's order by state, and the h
 the implant's filters and seams; the file's header, and its records read back within a step of the converter. The `rat`
 suite records three days and reads them back from their files with MNE-Python: theta's peaks, spindles as YASA finds
 them, the heart's rate in REM, and the slow waves at lights-on and at the end of the light.
+
+## A rat scored by a laboratory's rules
+
+12 December 2026.
+
+**Decided.** A rat's day is scored a second way, beside its truth: as a laboratory's rules score it, wake, NREM or REM
+for each epoch of four seconds, from what a scorer sees in the recording and never from the rat's hidden state. What
+the rules read is kept a second at a time, as the signals are made: the neck's tone, the power at the parietal screw in
+the slow waves' band (0.5 to 4 Hz) and in theta's (6 to 9 Hz), and the spindles. Each epoch is scored from its own four
+seconds, by the first rule that holds:
+
+- wake where the neck's tone is raised for more than half the epoch;
+- NREM where the slow waves outweigh theta;
+- NREM still, the stage before REM, where theta outweighs them but spindles come;
+- REM where theta outweighs them and the neck is slack for more than half the epoch;
+- wake otherwise.
+
+Raised is over 1.5 times the neck's tone in NREM sleep and slack under 0.6 times it, the lines a scorer draws for each
+animal; theta outweighs the slow waves where its power is the greater. Each epoch keeps the number of its rule.
+
+**Why.** The people's nights are scored by rules from what a scorer sees, and kept beside their truth. A rat's day held
+the same way lets a program that scores rats be tried against both.
+
+**Where the rules come from.** Wake where the EMG is raised for more than half of an epoch of four seconds, NREM where
+it is lower and the power under 4 Hz is high: Miladinović and others (2019), read in full, the rules their scorers used
+(Materials and methods, “Experimental data acquisition”). The bands, delta 0.5 to 4 Hz and theta 6 to 9 Hz, and NREM and
+REM parted among epochs that are not wake by the ratio of delta to theta: Benington and others (1994), read in their
+abstract. REM's EMG, absent but for short bursts and the heartbeat, and the transition before REM, theta with spindles
+of one to three seconds and a low EMG, which counts as NREM where three stages are scored: Wei and others (2019), read
+in full (Background, paragraph 4; Methods, “Statistics”). Where the lines fall is this project's, between the levels the
+rat's signals are made at.
+
+**Also considered.**
+
+- Scoring from the signals themselves, by a spectrum of each epoch. A day's signals take about a minute to make, and
+  its evidence a fraction of a second; over hundreds of epochs of each state, the power the evidence gives each band is
+  within 7 % of the signals'.
+- Lines set from each day's own spread of tone and power, as Wei and others set theirs, from the top and the bottom
+  tenth of each feature over a recording. That reads the whole day, what comes after an epoch included.
+- REM with an intermediate tone of the neck, as Miladinović and others' scorers had it. Wei and others give REM an EMG
+  absent but for short bursts, and the rat's neck is made slack in REM.
+- Five stages, the two kinds of wake and light and deep NREM among them. Most laboratories score three, and keep the
+  rest as marks.
+
+**How it is held.** Unit tests: every epoch a stage and its rule, every rule used in a day, the truth matched in nearly
+every epoch, the stage before REM scored NREM by its own rule, no epoch changed by what comes after it, and the
+evidence within a few per cent of the signals' power and tone. Python tests on hand-made days for each rule and each
+line. The `rat` suite scores twenty days: the second reading gives every epoch the engine's stage and rule, and the
+rules agree with the truth at a kappa of 0.99, against a floor of 0.91, the kappa at which Wei and others' rule-based
+scorer agrees with two experts on wake, NREM and REM.
