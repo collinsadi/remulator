@@ -44,7 +44,9 @@ const AREAS: Readonly<Record<string, string>> = {
   mechanism: 'Groups of neurons',
   contact: 'How an electrode touches the head',
   fit: 'How a band is worn',
-  hair: 'Hair under an electrode'
+  hair: 'Hair under an electrode',
+  motion: 'How the head lies and moves, as a sensor of motion reads it',
+  optics: 'The light at the forehead'
 };
 
 const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();

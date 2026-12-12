@@ -273,5 +273,7 @@ export const STREAM = {
   /** What the way to the recorder does to a device's samples: the packets lost in the air, and how far its clock is off. */
   link: 20,
   /** What the sleeper is living through, which no recording shows outright: one set of draws for each slot of ten seconds. */
-  dreams: 21
+  dreams: 21,
+  /** What a band's other sensors read: how the head settles and is shaken, and the light at the forehead. Keyed by the device where it is the band's own. */
+  sensors: 22
 } as const;

@@ -11,6 +11,7 @@ import './dreams.ts';
 import './spectra.ts';
 import './head.ts';
 import './contact.ts';
+import './sensors.ts';
 
 export { parameters } from './registry.ts';
 export type { Parameter, ParameterSource } from './types.ts';
