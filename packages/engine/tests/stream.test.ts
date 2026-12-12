@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deviceById } from '../src/devices.ts';
-import { createNight } from '../src/night.ts';
+import { createNight, type EngineNight } from '../src/night.ts';
 import {
   decodeBlock,
   encodeBlock,
@@ -12,7 +12,7 @@ import {
 } from '../src/stream/protocol.ts';
 import { nightSource, outcomeAt } from '../src/stream/source.ts';
 import { createStreamer, type StreamState } from '../src/stream/streamer.ts';
-import type { Lens, Night } from '../src/types.ts';
+import type { Lens } from '../src/types.ts';
 import { ordinaryNight } from './fixtures.ts';
 
 const config = ordinaryNight(4);
@@ -29,7 +29,7 @@ const settle = async (): Promise<void> => {
 };
 
 /** A bridge in a test: it hears what the streamer says, and says what it is told to. */
-function bridgeFor(device: string, start: number, of: Night = night) {
+function bridgeFor(device: string, start: number, of: EngineNight = night) {
   const said: (string | ArrayBuffer)[] = [];
   const states: StreamState[] = [];
   const source = nightSource(of, lensOf(device));
@@ -89,8 +89,32 @@ describe('the streams of a device', () => {
         rate: 256,
         unit: 'uV',
         channels: ['TP9', 'AF7', 'AF8', 'TP10'].map((label) => ({ label, unit: 'uV', type: 'EEG' }))
+      },
+      // Then its other sensors, a stream for each of the band's own: motion, light and the battery.
+      {
+        name: 'Motion',
+        type: 'Motion',
+        kind: 'motion',
+        rate: 52,
+        unit: '',
+        channels: [
+          ...['X', 'Y', 'Z'].map((axis) => ({ label: `ACC ${axis}`, unit: 'g', type: 'ACC' })),
+          ...['X', 'Y', 'Z'].map((axis) => ({ label: `GYRO ${axis}`, unit: 'deg/s', type: 'GYRO' }))
+        ]
+      },
+      { name: 'Optics', type: 'PPG', kind: 'optics', rate: 64, unit: 'a.u.', channels: expect.any(Array) },
+      {
+        name: 'Battery',
+        type: 'Battery',
+        kind: 'battery',
+        rate: 1,
+        unit: '%',
+        channels: [{ label: 'Battery', unit: '%', type: 'Battery' }]
       }
     ]);
+    expect(forehead[2]!.channels.map((channel) => channel.label).slice(0, 4)).toEqual(['LO 730', 'RO 730', 'LO 850', 'RO 850']);
+    expect(forehead[2]!.channels.every((channel) => channel.type === 'PPG' && channel.unit === 'a.u.')).toBe(true);
+    expect(forehead[2]!.channels).toHaveLength(16);
     const lab = deviceById('psg');
     const streams = streamsOf(lab);
     // In the order, and with the rates and units, of the streams the engine hands over.
@@ -186,6 +210,24 @@ describe('a stream', () => {
     });
   });
 
+  it('sends a band’s other sensors as the band does: each of its streams at its own rate, to the sample', async () => {
+    const { say, blocks, streamer } = bridgeFor('forehead-4', 3600);
+    say({ type: 'welcome', protocol: STREAM_PROTOCOL, bridge: 'test', lead: 0.25, names: [] });
+    for (const until of [0.4, 2.02, 6]) {
+      say({ type: 'pull', until });
+      await settle();
+    }
+    expect(streamer.state).toMatchObject({ status: 'streaming', sent: 6 });
+    const streams = streamsOf(deviceById('forehead-4'));
+    const streamed = joined(streams, blocks());
+    const whole = night.sensorsFor(lensOf('forehead-4'))!.window({ from: 3600, to: 3606 });
+    streams.slice(1).forEach((stream, i) => {
+      const own = whole.streams.find((one) => sameStream(one, stream))!;
+      expect(streamed[i + 1]![0]!.length, stream.name).toBe(6 * stream.rate);
+      stream.channels.forEach((_, c) => expect(streamed[i + 1]![c], `${stream.name} ${c}`).toEqual(own.data[c]));
+    });
+  });
+
   it('plays a cue at the first whole second not yet sent, and sends the branch of the night from there on', async () => {
     const start = firstOf('N2');
     const { say, blocks, texts, source } = bridgeFor('forehead-4', start);
@@ -239,7 +281,8 @@ describe('a stream', () => {
     say({ type: 'welcome', protocol: STREAM_PROTOCOL, bridge: 'test', lead: 0.25, names: [] });
     say({ type: 'pull', until: 100 });
     await settle();
-    expect(blocks().reduce((sum, block) => sum + block.channels[0]!.length, 0)).toBe(Math.ceil((night.duration - start) * 256));
+    const eeg = blocks().filter((block) => block.stream === 0);
+    expect(eeg.reduce((sum, block) => sum + block.channels[0]!.length, 0)).toBe(Math.ceil((night.duration - start) * 256));
     expect(texts().at(-1)).toEqual({ type: 'end', reason: 'The night is over.' });
     expect(streamer.state).toEqual({ status: 'ended', reason: 'The night is over.' });
   });

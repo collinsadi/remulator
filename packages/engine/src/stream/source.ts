@@ -3,6 +3,7 @@
 // own, with the engine in its Worker; both read what came of a cue the same way.
 
 import { HEARD } from '../score/drivers.ts';
+import type { EngineNight } from '../night.ts';
 import type { Lens, Night } from '../types.ts';
 import type { CueOutcome } from './protocol.ts';
 import type { StreamSource } from './streamer.ts';
@@ -28,10 +29,15 @@ export function outcomeAt(night: Pick<Night, 'events'>, at: number): CueOutcome 
 }
 
 /** A night at hand as a stream's source. Each cue makes the night a branch of itself, from the cue on. */
-export function nightSource(night: Night, lens: Lens): StreamSource & { readonly night: Night } {
+export function nightSource(night: EngineNight, lens: Lens): StreamSource & { readonly night: EngineNight } {
   let now = night;
   return {
-    signals: (range) => Promise.resolve(now.signals(lens, range)),
+    signals(range) {
+      // The device's other sensors too: a stream sends what the device sends.
+      const made = now.signals(lens, range);
+      const others = now.sensorsFor(lens)?.window(range).streams ?? [];
+      return Promise.resolve(others.length > 0 ? { t0: made.t0, streams: [...made.streams, ...others] } : made);
+    },
     play(at, loudnessDb) {
       now = now.branch({ kind: 'sound', at, loudnessDb });
       const outcome = outcomeAt(now, at);

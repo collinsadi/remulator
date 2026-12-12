@@ -8,6 +8,7 @@
 // one stream. Each side refuses a version of this protocol other than its own.
 
 import type { Channel, ChannelKind, Device } from '../lens/device.ts';
+import type { SensorKind, SensorStreamId } from '../sensors/sensor.ts';
 
 /** The version of what is said here. It goes up whenever a message changes. */
 export const STREAM_PROTOCOL = 1;
@@ -26,15 +27,20 @@ export interface StreamChannel {
   type: string;
 }
 
-/** A stream: the channels of a device of one kind, rate and unit, which the engine hands over together. */
+/**
+ * A stream: the channels of a device of one kind, rate and unit, which the engine hands over
+ * together; or one of the streams of its other sensors, as the device sends them.
+ */
 export interface StreamDescription {
-  /** Unique among the device's streams: EEG, EMG, ECG and so on. */
+  /** Unique among the device's streams: EEG, EMG, ECG, Motion and so on. */
   name: string;
   /** What LSL is told the stream holds. */
   type: string;
-  kind: ChannelKind;
+  /** The kind of the channels, or the stream of the other sensors. */
+  kind: ChannelKind | SensorStreamId;
   /** Samples a second. */
   rate: number;
+  /** The unit the channels share: empty when they do not, as in a stream of motion's acceleration and turning. */
   unit: string;
   channels: StreamChannel[];
 }
@@ -101,6 +107,22 @@ const KINDS: Readonly<Record<ChannelKind, { name: string; type: string }>> = {
   position: { name: 'Position', type: 'Position' }
 };
 
+/** What each stream of a device's other sensors is called, and what LSL is told it holds. */
+const SENSOR_STREAMS: Readonly<Record<SensorStreamId, { name: string; type: string }>> = {
+  motion: { name: 'Motion', type: 'Motion' },
+  optics: { name: 'Optics', type: 'PPG' },
+  battery: { name: 'Battery', type: 'Battery' }
+};
+
+/** What each of the other sensors records, as programs that read such bands name it. */
+const SENSOR_TYPES: Readonly<Record<SensorKind, string>> = {
+  acceleration: 'ACC',
+  rotation: 'GYRO',
+  magnetic: 'MAG',
+  optical: 'PPG',
+  battery: 'Battery'
+};
+
 /** What one channel records. A channel on the head that listens beside an eye records the eyes. */
 function typeOf(channel: Channel): string {
   if (channel.kind !== 'head') return KINDS[channel.kind].type;
@@ -108,11 +130,14 @@ function typeOf(channel: Channel): string {
   return atAnEye ? 'EOG' : 'EEG';
 }
 
-/** The stream a block of signals holds for a description: the engine names it by its kind. */
+/** The stream a block of signals holds for a description: the engine names it by its kind, or by the sensors' stream. */
 export const sameStream = (stream: { name: string; rate: number; unit: string }, description: StreamDescription): boolean =>
   stream.name === description.kind && stream.rate === description.rate && stream.unit === description.unit;
 
-/** A device's streams, in the order the engine hands them over: its channels of one kind, rate and unit together. */
+/**
+ * A device's streams, in the order the engine hands them over: its channels of one kind, rate and
+ * unit together; then its other sensors, a stream for each of the device's own.
+ */
 export function streamsOf(device: Device): StreamDescription[] {
   const streams = new Map<string, StreamDescription>();
   for (const channel of device.channels) {
@@ -134,7 +159,19 @@ export function streamsOf(device: Device): StreamDescription[] {
       ? `${stream.name} ${stream.rate} Hz`
       : `${stream.name} ${stream.rate} Hz ${stream.unit}`;
   });
-  return all.map((stream, index) => ({ ...stream, name: named[index]! }));
+  const others = new Map<SensorStreamId, StreamDescription>();
+  for (const sensor of device.sensors ?? []) {
+    const stream = others.get(sensor.stream);
+    const channel = { label: sensor.label, unit: sensor.unit, type: SENSOR_TYPES[sensor.kind] };
+    if (!stream) {
+      const { name, type } = SENSOR_STREAMS[sensor.stream];
+      others.set(sensor.stream, { name, type, kind: sensor.stream, rate: sensor.rate, unit: sensor.unit, channels: [channel] });
+      continue;
+    }
+    if (stream.unit !== sensor.unit) stream.unit = '';
+    stream.channels.push(channel);
+  }
+  return [...all.map((stream, index) => ({ ...stream, name: named[index]! })), ...others.values()];
 }
 
 /** The device, as the hello describes it. */
