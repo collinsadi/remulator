@@ -220,13 +220,14 @@ export default defineConfig(({ mode }) => ({
     chunkSizeWarningLimit: 900,
     // A browser that runs these pages' scripts also knows how to load them ahead.
     modulePreload: { polyfill: false },
-    // The site is two pages: the first, of words, and the Studio. `vite build --mode bench` also
-    // builds the page that measures the glass, the kit on its own, and the page on which built
-    // assets are looked at. None of those three is part of the site.
+    // The site is three pages: the first, of words; the Studio; and Real or Remulator. `vite build
+    // --mode bench` also builds the page that measures the glass, the kit on its own, and the page
+    // on which built assets are looked at. None of those three is part of the site.
     rolldownOptions: {
       input: {
         main: here('./index.html'),
         studio: here('./studio/index.html'),
+        real: here('./real/index.html'),
         ...(mode === 'bench' ? { bench: here('./bench.html'), look: here('./look.html'), kit: here('./src/bench/kit.ts') } : {})
       }
     }

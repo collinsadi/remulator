@@ -7,10 +7,11 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-/** What a page's shell may weigh: the Studio's scripts; and the first page whole, with its stylesheet and its script. */
+/** What a page's shell may weigh: the Studio's scripts, Real or Remulator's; and the first page whole, with its stylesheet and its script. */
 const STUDIO = 'studio/index.html';
+const REAL = 'real/index.html';
 const FIRST = 'index.html';
-const BUDGET_KB = { [STUDIO]: 250, [FIRST]: 10 };
+const BUDGET_KB = { [STUDIO]: 250, [REAL]: 150, [FIRST]: 10 };
 const dist = resolve(process.argv[2] ?? 'dist');
 const manifest = JSON.parse(readFileSync(join(dist, '.vite', 'manifest.json'), 'utf8'));
 const kb = (file) => gzipSync(readFileSync(join(dist, file))).length / 1000;
