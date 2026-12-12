@@ -1840,6 +1840,143 @@ try {
     await theirs.close();
   });
 
+  await step('A mystery sleeper: their night is scored with what they have out of sight, then named, told and graded', async () => {
+    // The visitor's own night is Sam's seventh.
+    const packed = { m: 0, s: 'sam', k: 7, d: 'forehead-4' };
+    const theirs = await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    const solver = await theirs.newPage();
+    solver.on(
+      'console',
+      (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+    );
+    solver.on('pageerror', (error) => problems.push(String(error)));
+    await solver.goto(`${studio}#night=1.${Buffer.from(JSON.stringify(packed)).toString('base64url')}`);
+    await solver.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    const bench = solver.locator('[data-workbench]');
+    const sheet = solver.getByRole('dialog', { name: 'Score' });
+    const bar = solver.locator('[data-score-bar]');
+    const slider = bar.locator('[role="slider"]');
+    const theirNight = async () => {
+      await solver.waitForFunction(() => document.querySelector('[data-score="their-night"]')?.disabled === false, null, {
+        timeout: 30_000
+      });
+      await sheet.locator('[data-score="their-night"]').click();
+      await sheet.waitFor({ state: 'detached' });
+      await bar.waitFor();
+      await solver.waitForFunction(() => document.querySelector('[data-score-bar]')?.contains(document.activeElement));
+    };
+
+    // They are met from the Score sheet: who they are and what they say, and nothing of what they have.
+    await solver.locator('[data-dock] [data-action="score"]').click();
+    await sheet.locator('[data-score="meet"]').click();
+    const card = sheet.locator('[data-case]');
+    await card.waitFor();
+    const met = await solver.evaluate(() => localStorage.getItem('remulator:mystery'));
+    assert.match(met, /^[a-z-]+\.[a-z]+\.\d+$/);
+    const [condition, sleeper, seed] = met.split('.');
+    assert.match(await card.innerText(), /^A mystery sleeper\n+[A-Z][a-z]+, \d+\n+“/);
+    await solver.waitForFunction(() => document.querySelector('[data-score="their-night"]')?.disabled === false, null, { timeout: 30_000 });
+    assert.equal(await bench.getAttribute('data-sleeper'), sleeper);
+    assert.equal(await bench.getAttribute('data-seed'), seed);
+    assert.equal(await bench.getAttribute('data-device'), 'psg');
+    if (shots) {
+      await solver.waitForTimeout(600);
+      await solver.screenshot({ path: `${shots}/mystery-card.png` });
+    }
+    await theirNight();
+
+    // The whole night is theirs to score, from lights out. Nothing on the page names a condition, no link to the night is
+    // offered, and no stage or mark is shown.
+    assert.equal(await slider.getAttribute('aria-valuemax'), '960');
+    assert.equal(await slider.getAttribute('aria-valuenow'), '1');
+    const page = (await solver.locator('body').innerText()).toLowerCase();
+    for (const word of [
+      'apnea',
+      'insomnia',
+      'narcolepsy',
+      'behaviour disorder',
+      'limb movements',
+      'grinding',
+      'sleepwalking',
+      'nightmare',
+      'depression',
+      'jet lag'
+    ])
+      assert.equal(page.includes(word), false, word);
+    assert.equal(await solver.locator('[data-action="link"]').count(), 0);
+    assert.equal(await solver.locator('[data-transport]').count(), 0);
+    assert.equal(await solver.locator('button[data-action="marks"]').isVisible(), false);
+
+    // A few pages are scored; a reload brings the visitor's own night back, and the mystery is there to go on with.
+    for (const key of ['w', 'w', 'w', 'w', '1', '2']) await solver.keyboard.press(key);
+    await solver.waitForFunction(() => document.querySelector('[data-score-bar]')?.getAttribute('data-scored') === '6');
+    await solver.reload();
+    await solver.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    assert.equal(await bench.getAttribute('data-sleeper'), 'sam');
+    assert.equal(await bench.getAttribute('data-seed'), '7');
+    await solver.locator('[data-dock] [data-action="score"]').click();
+    assert.match(await sheet.locator('[data-score="meet"]').innerText(), /^Go on with [A-Z][a-z]+, \d+$/);
+    await sheet.locator('[data-score="meet"]').click();
+    await theirNight();
+    assert.equal(await bar.getAttribute('data-scored'), '6');
+    assert.equal(await slider.getAttribute('aria-valuenow'), '7');
+
+    // Grading asks first what they have, and grades nothing until it is said.
+    await solver.keyboard.press('g');
+    const graded = solver.getByRole('dialog', { name: 'Graded' });
+    await graded.waitFor();
+    assert.equal(await graded.locator('[data-graded]').count(), 0);
+    assert.equal(await graded.locator('[data-condition]').count(), 11);
+    assert.match(await graded.innerText(), /it is not a diagnostic tool/);
+    assert.equal(await graded.locator('[data-name]').isDisabled(), true);
+    // It is said wrongly on purpose: the first that is not theirs.
+    const wrong = await graded
+      .locator('[data-condition]')
+      .evaluateAll((buttons, truth) => buttons.map((button) => button.dataset.condition).find((id) => id !== truth), condition);
+    await graded.locator(`[data-condition="${wrong}"]`).click();
+    if (shots) await solver.screenshot({ path: `${shots}/mystery-naming.png` });
+    await graded.locator('[data-name]').click();
+    const debrief = graded.locator('[data-debrief]');
+    await debrief.waitFor();
+    assert.equal(await debrief.getAttribute('data-truth'), condition);
+    assert.equal(await debrief.getAttribute('data-said'), wrong);
+    assert.equal(await debrief.getAttribute('data-right'), 'false');
+    const told = await debrief.innerText();
+    assert.match(told, /^Not this time\. [A-Z][a-z]+ has .+, set to (moderate|severe)\./);
+    assert.match(told, /would show otherwise\./);
+    assert.match(told, /it is not a diagnostic tool/);
+    assert.ok((await debrief.locator('[data-sign]').count()) >= 1);
+    assert.equal(await graded.locator('[data-graded]').getAttribute('data-pages'), '6');
+    if (shots) {
+      await solver.waitForTimeout(400);
+      await solver.screenshot({ path: `${shots}/mystery-debrief.png` });
+    }
+
+    // A moment that shows it is gone to: the night is on show as it is, with the stage and the marks.
+    const where = Math.floor(Number(await debrief.locator('[data-sign]').first().getAttribute('data-page')));
+    await debrief.locator('[data-sign]').first().getByRole('button', { name: 'Go to it' }).click();
+    await graded.waitFor({ state: 'detached' });
+    await solver.waitForFunction(
+      (wanted) => document.querySelector('[data-score-line]')?.getAttribute('data-epoch') === String(wanted),
+      where
+    );
+    assert.match(await solver.locator('[data-score-line]').innerText(), /^Epoch \d+ · (Not scored\.|You said)/);
+    assert.equal(await solver.locator('button[data-action="marks"]').isVisible(), true);
+
+    // Stopped, their night is the visitor's own, and the mystery is listed as named.
+    await bar.locator('[data-action="stop-scoring"]').click();
+    await solver.locator('[data-transport]').waitFor();
+    assert.equal(await bench.getAttribute('data-seed'), seed);
+    assert.equal(await solver.evaluate(() => localStorage.getItem('remulator:mystery')), null);
+    await solver.locator('[data-dock] [data-action="score"]').click();
+    const more = sheet.getByRole('button', { name: 'More' });
+    if ((await more.getAttribute('aria-expanded')) === 'false') await more.click();
+    assert.match(await sheet.locator('[data-past-mysteries]').innerText(), /You said .+\. It was .+\./);
+    assert.match(await sheet.locator('[data-past-grades]').innerText(), /a mystery · 6 pages/);
+    assert.equal(await sheet.locator('[data-score="meet"]').innerText(), 'Meet them');
+    await theirs.close();
+  });
+
   await step('The built site holds each sleeper’s files, as the pack lists them', async () => {
     const folder = 'app/dist/pack/sleepers/sam';
     const { files } = JSON.parse(readFileSync(`${folder}/contents.json`, 'utf8'));
