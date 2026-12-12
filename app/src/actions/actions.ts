@@ -45,7 +45,12 @@ export const ACTIONS = [
     where: 'dock'
   },
   { id: 'learn', title: 'Take a lesson', words: 'learn lessons teach course study explain', where: 'dock' },
-  { id: 'score', title: 'Score the night yourself', words: 'scoring stages epochs grade kappa practise hypnogram', where: 'dock' },
+  {
+    id: 'score',
+    title: 'Score the night yourself',
+    words: 'scoring stages epochs grade kappa practise hypnogram mystery case condition',
+    where: 'dock'
+  },
   {
     id: 'fitting-room',
     title: 'Go to the fitting room',

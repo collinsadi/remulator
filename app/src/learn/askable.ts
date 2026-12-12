@@ -292,7 +292,7 @@ const WHY: Readonly<Record<ActionId, string>> = {
   learn:
     'Short lessons, each taken over a night: a lesson goes to the thing, in the night on show or in a night of its own, and says what to look at.',
   score:
-    'Scoring is how a sleep record is read: each thirty seconds is given a stage by its waves, the eyes and the chin. Here an hour of the night is scored by hand, then graded against the stages the engine’s own rules gave it.',
+    'Scoring is how a sleep record is read: each thirty seconds is given a stage by its waves, the eyes and the chin. Here an hour of the night is scored by hand, then graded against the stages the engine’s own rules gave it. A mystery sleeper’s night hides what the matter is as well, until it is named.',
   'fitting-room':
     'The sleeper sits up, awake, with the band on, and does what a laboratory asks before every study. It is where a band is seen on the head, and where closing the eyes shows at the back of the head.',
   play: 'The night runs like a recording: the sleeper, the traces and the clock move together.',
