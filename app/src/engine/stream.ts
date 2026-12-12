@@ -170,7 +170,8 @@ export function startLive(options: LiveOptions): LiveStream {
       streamer = createStreamer({
         send: (message) => to.send(message),
         source: {
-          signals: (range) => engine.signals(lens, range),
+          // A stream sends what the device sends: its other sensors too.
+          signals: (range) => engine.signals(lens, range, true),
           async play(at, loudnessDb) {
             const made = await engine.branch({ kind: 'sound', at, loudnessDb });
             view = made.view;

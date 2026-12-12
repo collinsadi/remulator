@@ -138,7 +138,7 @@ describe('the night as files', () => {
     const client = createClient(standIn().port);
     await client.open(config);
     const heard: { done: number; of: number }[] = [];
-    const { file, records } = await client.record(band, 'edf', (done, of) => heard.push({ done, of }));
+    const { file, records } = await client.record(band, { format: 'edf' }, (done, of) => heard.push({ done, of }));
     const direct = recordNight(createNight(config), band, { format: 'edf' });
     expect(records).toBe(direct.records);
     expect(file.size).toBe(direct.bytes);
@@ -170,7 +170,7 @@ describe('the night as files', () => {
   it('stops a file on its way: the engine making it is closed', async () => {
     let closed = false;
     const port: Port = { post: () => undefined, listen: () => undefined, close: () => void (closed = true) };
-    const making = makeRecording(config, band, 'edf', () => undefined, port);
+    const making = makeRecording(config, band, { format: 'edf' }, () => undefined, port);
     making.stop();
     await expect(making.done).rejects.toThrow('closed');
     expect(closed).toBe(true);

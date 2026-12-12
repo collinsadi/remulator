@@ -164,7 +164,10 @@ describe('the live stream from the page', () => {
     // The night the page keeps for the stream has the cue in it, and what followed it was that night's.
     expect(outcomeAt(live.view!, START + 2)).toBe(heard[0]!.outcome);
     const own = cued.signals(BAND, { from: START, to: START + 4 }).streams[0]!.data;
-    const after = wire.blocks().at(-1)!;
+    const after = wire
+      .blocks()
+      .filter((one) => one.stream === 0)
+      .at(-1)!;
     after.channels.forEach((channel, c) =>
       expect(Array.from(channel)).toEqual(Array.from(own[c]!.subarray(after.first, after.first + channel.length)))
     );

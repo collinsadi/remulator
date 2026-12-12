@@ -7,6 +7,12 @@ import type { Lens, NightConfig, RecordingOptions, Score, SignalBlock, TimeRange
 /** The two kinds of recording file: EDF+, of 16 bits a sample, and BDF+, of 24. */
 export type FileFormat = NonNullable<RecordingOptions['format']>;
 
+/** What a file holds: its form, and whether the device's other sensors are written after its channels. */
+export interface FileChoice {
+  format: FileFormat;
+  sensors?: boolean;
+}
+
 /** A night's tables, as CSV: the stage of every epoch, what its recording notes beside the traces, and every event. */
 export interface Tables {
   hypnogram: string;
@@ -19,12 +25,12 @@ export type Request =
   | { id: number; kind: 'open'; config: NightConfig }
   /** The same night with one more event. The answer carries the new score. */
   | { id: number; kind: 'branch'; event: UserEvent }
-  /** What a device records over a stretch of the night that is open. */
-  | { id: number; kind: 'signals'; lens: Lens; range: TimeRange }
+  /** What a device records over a stretch of the night that is open; with `sensors`, what its other sensors read too, as a stream sends them. */
+  | { id: number; kind: 'signals'; lens: Lens; range: TimeRange; sensors?: boolean }
   /** The engine's fingerprint: eight characters that are the same wherever it makes the same nights. */
   | { id: number; kind: 'fingerprint' }
   /** What a device records over the whole night that is open, as a file. Asked of an engine kept for it alone: it is busy until the file is made. */
-  | { id: number; kind: 'record'; lens: Lens; format: FileFormat }
+  | { id: number; kind: 'record'; lens: Lens; format: FileFormat; sensors?: boolean }
   /** The tables of the night that is open. */
   | { id: number; kind: 'tables' };
 

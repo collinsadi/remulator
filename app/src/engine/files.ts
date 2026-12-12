@@ -4,7 +4,7 @@
 
 import type { Lens, NightConfig } from '@remulator/engine';
 import { createClient, workerPort, type Port } from './client';
-import type { FileFormat, Tables } from './protocol';
+import type { FileChoice, Tables } from './protocol';
 
 export interface Making<T> {
   /** What was made. Stopped, it fails with the engine's words for that. */
@@ -30,11 +30,11 @@ function making<T>(port: Port, config: NightConfig, ask: (engine: ReturnType<typ
 export function makeRecording(
   config: NightConfig,
   lens: Lens,
-  format: FileFormat,
+  file: FileChoice,
   onProgress: (done: number, of: number) => void,
   port: Port = workerPort()
 ): Making<Blob> {
-  return making(port, config, async (engine) => (await engine.record(lens, format, onProgress)).file);
+  return making(port, config, async (engine) => (await engine.record(lens, file, onProgress)).file);
 }
 
 /** The night's tables, as CSV. */

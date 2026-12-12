@@ -27,7 +27,7 @@ export function createHost(post: (reply: Reply, transfer: ArrayBuffer[]) => void
   let night: EngineNight | null = null;
 
   function record(open: EngineNight, request: Extract<Request, { kind: 'record' }>): void {
-    const recording = recordNight(open, request.lens, { format: request.format });
+    const recording = recordNight(open, request.lens, { format: request.format, ...(request.sensors ? { sensors: true } : {}) });
     const pieces: Blob[] = [new Blob([recording.header as Uint8Array<ArrayBuffer>])];
     let parts: Uint8Array<ArrayBuffer>[] = [];
     const every = Math.max(1, Math.ceil(recording.records / TELLS));
@@ -74,7 +74,9 @@ export function createHost(post: (reply: Reply, transfer: ArrayBuffer[]) => void
     }
     // The lens keeps what it has made, so the page is sent a copy and the copy's buffers are handed over.
     const made = night.signals(request.lens, request.range);
-    const block = { t0: made.t0, streams: made.streams.map((stream) => ({ ...stream, data: stream.data.map((data) => data.slice()) })) };
+    const others = request.sensors ? (night.sensorsFor(request.lens)?.window(request.range).streams ?? []) : [];
+    const streams = [...made.streams, ...others];
+    const block = { t0: made.t0, streams: streams.map((stream) => ({ ...stream, data: stream.data.map((data) => data.slice()) })) };
     post({ id: request.id, kind: 'signals', block }, buffersOf(block));
   }
 

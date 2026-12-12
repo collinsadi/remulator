@@ -14,7 +14,7 @@ import {
   type TimeRange,
   type UserEvent
 } from '@remulator/engine';
-import type { FileFormat, Reply, Request, Tables } from './protocol.ts';
+import type { FileChoice, Reply, Request, Tables } from './protocol.ts';
 
 /** The way to the engine: a Worker, or anything that stands in for one. */
 export interface Port {
@@ -36,15 +36,15 @@ export interface EngineClient {
   open(config: NightConfig): Promise<OpenNight>;
   /** The open night with one more event. */
   branch(event: UserEvent): Promise<OpenNight>;
-  /** What a device records over a stretch of the open night. */
-  signals(lens: Lens, range: TimeRange): Promise<SignalBlock>;
+  /** What a device records over a stretch of the open night; with `sensors`, what its other sensors read too. */
+  signals(lens: Lens, range: TimeRange, sensors?: boolean): Promise<SignalBlock>;
   /** The engine's fingerprint: the same on every machine that makes the same nights. */
   fingerprint(): Promise<string>;
   /**
    * What a device records over the whole of the open night, as a file. The engine is busy until it
    * is made, so it is asked of an engine kept for it alone. `onProgress` hears how far it has come.
    */
-  record(lens: Lens, format: FileFormat, onProgress?: (done: number, of: number) => void): Promise<{ file: Blob; records: number }>;
+  record(lens: Lens, file: FileChoice, onProgress?: (done: number, of: number) => void): Promise<{ file: Blob; records: number }>;
   /** The tables of the open night, as CSV. */
   tables(): Promise<Tables>;
   /** The night that is open, if any. */
@@ -104,8 +104,8 @@ export function createClient(port: Port): EngineClient {
   return {
     open: (config) => made({ id: next++, kind: 'open', config }),
     branch: (event) => made({ id: next++, kind: 'branch', event }),
-    async signals(lens, range) {
-      const reply = await ask({ id: next++, kind: 'signals', lens, range });
+    async signals(lens, range, sensors) {
+      const reply = await ask({ id: next++, kind: 'signals', lens, range, ...(sensors ? { sensors } : {}) });
       if (reply.kind !== 'signals') throw new EngineError('The engine answered a different question.');
       return reply.block;
     },
@@ -114,10 +114,10 @@ export function createClient(port: Port): EngineClient {
       if (reply.kind !== 'fingerprint') throw new EngineError('The engine answered a different question.');
       return reply.fingerprint;
     },
-    async record(lens, format, onProgress) {
+    async record(lens, { format, sensors }, onProgress) {
       const id = next++;
       if (onProgress) hearing.set(id, onProgress);
-      const reply = await ask({ id, kind: 'record', lens, format });
+      const reply = await ask({ id, kind: 'record', lens, format, ...(sensors ? { sensors } : {}) });
       if (reply.kind !== 'recorded') throw new EngineError('The engine answered a different question.');
       return { file: reply.file, records: reply.records };
     },
