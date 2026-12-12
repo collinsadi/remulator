@@ -316,6 +316,18 @@ async function everyScreen(page, label) {
   await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
   await page.locator('[data-score-bar] button[data-action="hint"]').click();
   await check(page, at('a night being scored, with a hint'));
+  // An event marked from the bar's own button; the form again, with that mark listed in it. The grade then holds the marks.
+  const mark = page.locator('[data-score-bar] button[data-action="mark"]');
+  const marking = page.getByRole('dialog', { name: 'Mark an event' });
+  await mark.click();
+  await marking.waitFor();
+  await marking.locator('[data-mark-it]').click();
+  await marking.waitFor({ state: 'detached' });
+  await mark.click();
+  await marking.locator('[data-page-mark]').waitFor();
+  await page.waitForTimeout(600);
+  await check(page, at('an event being marked, with one on the page'));
+  await shut();
   for (const stage of ['N2', 'N2', 'N3']) await page.locator(`[data-score-bar] [data-say="${stage}"]`).click();
   await page.locator('[data-score-bar] button[data-action="grade"]').click();
   const graded = page.getByRole('dialog', { name: 'Graded' });
