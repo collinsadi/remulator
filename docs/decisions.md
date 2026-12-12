@@ -4157,3 +4157,60 @@ For this, the engine says of each arousal whether its rules count it. An arousal
 - Requiring a mark to cover most of an event. This is fairer for long apneas, but it asks for a precision the page's thirty seconds do not give: an apnea often runs over the page's edge.
 - Grading against every page of the stretch. Events on pages never looked at would count as missed.
 - Spindles and K-complexes as marks. They would be graded against what the engine made, which is more than a scorer can see. The stage already grades them.
+
+## Real or Remulator
+
+11 December 2026.
+
+**Decided.** Real or Remulator is a page of its own, at `/real/`, reached from the Score sheet. It shows two pages of 30
+seconds, scored as one stage, one above the other. One was recorded from a sleeper in a sleep laboratory. The engine made
+the other. The visitor says which is real, and is then told: which one was, and each page's stage. Each pair chosen is
+counted in the browser, in all and by stage. Once there are ten pairs, the count is weighed against a coin, by a
+binomial test at 5 % in each direction. The real page chosen more often than a coin would says that something gives the
+engine away. Chosen less often, it says that the engine's page looked the more real.
+
+**The real pages.** They are twenty pages of one night of the Bitbrain Open Access Sleep dataset (OpenNeuro ds005555,
+version 1.1.3). That dataset is CC0, and its credit is given on the page.
+
+- The night is sub-103: a woman of 25, with all five stages and both eyes recorded. It is the night already used to draw the
+  reference's traces.
+- Four pages of each stage, as the dataset's scorers scored them, were picked at random with a fixed seed. They were picked
+  among the pages in which none of the six channels is flat or at the limits of its range: the reference's own rule. A
+  page with movement or sweat in it is kept, since a scorer sees those too.
+- The six channels are F4, C4, O2 and the two eyes, each against the left mastoid, and the chin: the montage a scorer
+  stages from, as this laboratory recorded it.
+- Each channel is taken through the filters of the engine's copy of that laboratory, as the engine works them out, run
+  from the start of the night. That is a high-pass at 0.15 Hz on the head, and on the chin a high-pass at 10 Hz and a
+  mains notch.
+- The recording keeps each electrode's standing offset: O2 sits about 170 µV off zero, and the left eye about 530 µV.
+  Drawn as recorded, those rows would leave their places on the page and give the real page away at a glance.
+
+The pages ship with the site as 16-bit samples of a tenth of a microvolt: 1.8 MB, fetched only by this page. The tool
+that cut them, `tools/validate/reference/excerpts.py`, fetches the night, checks its licence, and deletes the recording
+once the pages are written.
+
+**The engine's pages.** They come from a night made in the browser when the page opens: Maya, 24, the sleeper of the real
+one's age and sex, in an ordinary night in a quiet, dark room, through the engine's copy of the same laboratory. Each
+pair takes a page of the real page's stage from that night, never its first or last, and none twice while others are
+left. The real pages come in an order of their own, each once before any comes again. Which of the two is shown first is
+drawn for each pair. Both are drawn as the Studio draws a page: the same rows, scales and grid, with the seconds from the
+page's start along its foot. A time of night along the foot would tell the two apart.
+
+Once the page is open it needs no network: the real pages come in one file, and the engine runs in the page.
+
+The page's scripts weigh 142 kB gzipped when it opens, against a budget of 150 kB; the engine's worker, 92 kB, comes
+after. Most of the weight is React and the part of the engine the page shares with the Studio: the catalogue of
+devices, the cast of sleepers, and how a band is worn, from which the page builds its night and names its rows.
+
+**Also considered.**
+
+- Pages made ahead of time and shipped beside the real ones. They would stop being the engine's as soon as the engine
+  changed.
+- Both pages through a scorer's display filters (0.3 to 35 Hz on the head). Run over 30 seconds from rest, those filters
+  leave a swing at each page's start unless seconds before it are kept as well. The engine's laboratory filters are
+  what the Studio shows.
+- The two pages side by side. Each would get half the width, and the seconds a scorer reads would be cramped.
+- Asking the engine's worker for the rows and the sleeper, so that the page carried none of the engine: about 65 kB
+  less at first, for a second way of naming a device and a sleeper.
+- More nights of the dataset, or more pages of this one. Twenty pages are enough to begin with, and each night downloaded
+  is a recording of about 200 MB.
