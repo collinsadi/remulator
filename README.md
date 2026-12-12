@@ -48,14 +48,15 @@ tool, and it gives no medical advice.
   the answers. Without a key the simulator explains itself, as it does everywhere else.
 - **Take it with you.** A link carries a night to someone else, who sees the same one. The Files sheet saves the night
   as files another program opens, made in the browser: what any of the five devices recorded, as EDF+ or BDF+ with the
-  stages and the events noted in it; the hypnogram and the events as CSV; and the scenario, as JSON, which holds what
-  the link holds. From the command line a night is
-  written as EDF+ or BDF+, with the truth of every stage and every event beside it, and a kit is written for someone who
-  scores sleep: three nights with nothing scored in them, forty epochs to print and score blind, and the answers apart.
+  stages and the events noted in it, and the band's other sensors after its channels if asked (how the head moves, and
+  the forehead band's light and battery); the hypnogram and the events as CSV; and the scenario, as JSON, which holds
+  what the link holds. From the command line a night is written as EDF+ or BDF+, with the truth of every stage and
+  every event beside it, and a kit is written for someone who scores sleep: three nights with nothing scored in them,
+  forty epochs to print and score blind, and the answers apart.
 - **Stream it to your own code.** The Live stream sends the night, sample by sample at the device's own pace, to a small
-  program on your computer that republishes it as Lab Streaming Layer, shaped like the device's own streams. A program
-  can send a sound back, and the sleeper hears it. [docs/streaming.md](docs/streaming.md) says how, and what each browser
-  does.
+  program on your computer that republishes it as Lab Streaming Layer, shaped like the device's own streams, its motion
+  and light among them. A program can send a sound back, and the sleeper hears it. [docs/streaming.md](docs/streaming.md)
+  says how, and what each browser does.
 
 ## The Copilot and your key
 
@@ -103,8 +104,8 @@ a lens on that night. The 3D scene, the traces and the exported files are all vi
 - [How it is put together, and what it does](docs/how-it-works.md)
 - [Is it sleep? What was checked, and against what](docs/validation/README.md)
 - The science: [every number and its source](docs/science/parameters.md), [the scoring rules](docs/science/scoring-rules.md),
-  [the devices](docs/science/devices.md), [the head model](docs/science/head-model.md) and
-  [the groups of neurons](docs/science/mechanisms.md)
+  [the devices](docs/science/devices.md), [a band's other sensors](docs/science/sensors.md),
+  [the head model](docs/science/head-model.md) and [the groups of neurons](docs/science/mechanisms.md)
 - [The decisions made along the way, and what is known to be wrong](docs/decisions.md)
 - [What came from elsewhere, with its licence and credit](docs/assets-ledger.md)
 
