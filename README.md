@@ -42,9 +42,37 @@ tool, and it gives no medical advice.
   dream; clicks can be aimed at the slow oscillation.
 - **Turn groups of neurons down or up.** Orexin, the wake groups, the preoptic group, adenosine and the clock, as a teaching
   model that names what it was read in and where the doubt is.
+- **Ask the Copilot.** With a key of your own, a model you choose works the simulator for you: it finds a moment and
+  goes there, explains what is in view from the night's own numbers, tells a dream in the sleeper's voice, and
+  proposes changes to the night that wait for you to accept them. While a night is being scored it gives hints, never
+  the answers. Without a key the simulator explains itself, as it does everywhere else.
 - **Take it with you.** A link carries a night to someone else, who sees the same one. From the command line a night is
   written as EDF+ or BDF+, with the truth of every stage and every event beside it, and a kit is written for someone who
   scores sleep: three nights with nothing scored in them, forty epochs to print and score blind, and the answers apart.
+
+## The Copilot and your key
+
+The Copilot is optional, and does nothing until it is given a key or a server. It reaches a model from your browser,
+with your own key: nothing goes through a server of the site's.
+
+- **Where it goes.** To Anthropic or to OpenRouter, with a key of yours, or to a model served on your own computer by
+  Ollama or LM Studio, with none. The page may reach those and nothing else new.
+- **What is sent.** Your words, the night's settings, and the facts of the stretch in view, with the Copilot's
+  instructions and the app's own reference on stages, rules, devices and conditions. Nothing else: no name, no
+  identifier. Under each answer, "See what was sent" shows the request as it went. What each provider keeps of it is
+  linked where the key is given.
+- **How a key is kept.** In the page's memory for the visit, and gone when the page is closed. Kept in this browser
+  only if you ask, and then locked with AES-256-GCM under a passphrase of yours, which is never stored. "Forget it
+  all" in Settings forgets it with the rest.
+- **What a visit may spend.** A cap you choose, from $0.25 to $5, $1 at first. Before each call the most it could
+  cost is counted, from the provider's published prices, and a call that could pass the cap is not made. What was
+  spent is shown as it is spent.
+- **What it cannot do.** Make a signal, or change the night by itself. Every number in an answer is checked against
+  the numbers the simulator gave it: an answer with one of its own is set aside, and the simulator's own words are
+  shown in its place. A change is a card, before and after, that waits for you.
+
+A key in a browser can be read by anything else running in that page or in that browser profile. Use a key with a
+spending limit set at the provider.
 
 ## Run it locally
 
