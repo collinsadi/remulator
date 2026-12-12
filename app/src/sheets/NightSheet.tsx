@@ -16,6 +16,7 @@ import {
 } from '@/session/setup';
 import { ChoiceRow, PickRow, Row, SliderRow, SwitchRow } from '@/ui/controls';
 import { useFirst } from '@/session/levels';
+import { POSITIONS, RANGES } from '@/session/settings';
 import { Fold, More } from '@/ui/More';
 import {
   CONDITION_WORDS,
@@ -51,13 +52,6 @@ interface NightSheetProps {
   onScore(): void;
 }
 
-const POSITIONS = [
-  { value: 'back', label: 'Back' },
-  { value: 'left', label: 'Left' },
-  { value: 'right', label: 'Right' },
-  { value: 'front', label: 'Front' }
-] as const;
-
 const TIME = 'h-11 rounded-full border border-line bg-track px-4 text-body text-fg tabular-nums [color-scheme:dark]';
 const BUTTON = 'flex h-11 items-center gap-2 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised';
 /** The three words for a condition that is there. */
@@ -73,8 +67,8 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, o
       <input
         type="number"
         aria-label="Night number"
-        min={0}
-        max={4294967295}
+        min={RANGES.nightNumber.from}
+        max={RANGES.nightNumber.to}
         className={`${TIME} w-[140px]`}
         value={setup.seed}
         onChange={(event) => event.target.value !== '' && onChange(withSeed(setup, Number(event.target.value)))}
@@ -197,8 +191,8 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, o
             does="Hours awake beyond a normal day. More of them bring sleep on faster and make the first hours deeper."
             value={night.sleepDebtHours}
             shown={owedWords(night.sleepDebtHours)}
-            min={0}
-            max={36}
+            min={RANGES.sleepOwedH.from}
+            max={RANGES.sleepOwedH.to}
             onChange={(sleepDebtHours) => onChange(withNight(setup, { sleepDebtHours }))}
           />
           <Row
@@ -287,8 +281,8 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, o
                     does={words.does}
                     value={dose}
                     shown={doseWords(words, dose)}
-                    min={0}
-                    max={words.daily ? 2 : 4}
+                    min={RANGES.dose.from}
+                    max={words.daily ? RANGES.dailyDose.to : RANGES.dose.to}
                     onChange={(amount) => onChange(withSubstance(setup, words.id, amount, at))}
                   />
                   {dose > 0 && !words.daily && (
@@ -322,9 +316,9 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, o
               does="A steady noise in the room. Over 35 dB it breaks sleep: more arousals, and more of them become awakenings."
               value={night.room.noiseDb}
               shown={night.room.noiseDb <= 35 ? `Quiet, ${night.room.noiseDb} dB` : `${night.room.noiseDb} dB`}
-              min={30}
-              max={70}
-              step={5}
+              min={RANGES.noiseDb.from}
+              max={RANGES.noiseDb.to}
+              step={RANGES.noiseDb.step}
               onChange={(noiseDb) => onChange(withNight(setup, { room: { ...night.room, noiseDb } }))}
             />
             <SliderRow
@@ -332,9 +326,9 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, o
               does="A light left on. Even a dim one lightens sleep: more arousals, and less deep sleep."
               value={night.room.lightLux}
               shown={night.room.lightLux === 0 ? 'Dark' : `${night.room.lightLux} lux`}
-              min={0}
-              max={40}
-              step={5}
+              min={RANGES.lightLux.from}
+              max={RANGES.lightLux.to}
+              step={RANGES.lightLux.step}
               onChange={(lightLux) => onChange(withNight(setup, { room: { ...night.room, lightLux } }))}
             />
             <SliderRow
@@ -342,8 +336,8 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, o
               does="How warm the room is. Over 24 degrees sleep is broken, with less deep sleep and less REM. A cool room, under bedding, changes nothing."
               value={night.room.temperatureC}
               shown={`${night.room.temperatureC} °C`}
-              min={12}
-              max={34}
+              min={RANGES.warmthC.from}
+              max={RANGES.warmthC.to}
               onChange={(temperatureC) => onChange(withNight(setup, { room: { ...night.room, temperatureC } }))}
             />
           </Fold>

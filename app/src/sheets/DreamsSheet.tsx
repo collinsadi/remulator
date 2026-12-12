@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { EngineClient } from '@/engine/client';
 import { reportWords } from '@/explain/report';
 import { withLoop, withSignal, withWakeEvery, type Setup } from '@/session/setup';
+import { LOOPS, SCHEDULES } from '@/session/settings';
 import { ChoiceRow, Row, SwitchRow } from '@/ui/controls';
 import { Fold } from '@/ui/More';
 import { Sheet } from '@/ui/Sheet';
@@ -30,18 +31,6 @@ interface DreamsSheetProps {
 
 const BUTTON = 'flex h-11 items-center gap-2 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised';
 /** The cues, by what gives them. */
-/** How often the sleeper is woken and asked, as the choice names it. */
-const SCHEDULES = [
-  { value: 'never', label: 'Never' },
-  { value: '20', label: 'Every 20 min' },
-  { value: '40', label: 'Every 40 min' }
-] as const;
-/** Where a click is aimed, as the choice names it. */
-const LOOPS = [
-  { value: 'none', label: 'None' },
-  { value: 'up', label: 'In phase' },
-  { value: 'down', label: 'Out of phase' }
-] as const;
 const CUES = [
   { kind: 'sound', label: 'Sound' },
   { kind: 'light', label: 'Light' },

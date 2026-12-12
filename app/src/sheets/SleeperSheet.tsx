@@ -1,7 +1,8 @@
 // The Sleeper sheet: whose night it is. One of six to start from, and then their traits, each
 // with a line that says what it does to the night.
-import { castMember, type SleeperProfile } from '@remulator/engine';
+import { castMember } from '@remulator/engine';
 import { isChanged, withHairWorn, withProfile, withSleeper, type Setup } from '@/session/setup';
+import { HAIR, RANGES, SEXES } from '@/session/settings';
 import { ChoiceRow, PickRow, SliderRow } from '@/ui/controls';
 import { More } from '@/ui/More';
 import { Sheet } from '@/ui/Sheet';
@@ -13,19 +14,6 @@ interface SleeperSheetProps {
   setup: Setup;
   onChange(setup: Setup): void;
 }
-
-const SEXES = [
-  { value: 'female', label: 'Female' },
-  { value: 'male', label: 'Male' }
-] as const;
-const HAIR: readonly { value: SleeperProfile['hair']['style']; label: string }[] = [
-  { value: 'shaved', label: 'Shaved' },
-  { value: 'short-crop', label: 'Cropped' },
-  { value: 'loose', label: 'Loose' },
-  { value: 'braids', label: 'Braids' },
-  { value: 'cornrows', label: 'Cornrows' },
-  { value: 'locs', label: 'Locs' }
-];
 
 /** How a body clock that runs early or late is said. */
 function clockWords(hours: number): string {
@@ -52,8 +40,8 @@ export function SleeperSheet({ open, onClose, setup, onChange }: SleeperSheetPro
           does="With age deep sleep thins, slow waves and spindles shrink, and the night breaks up more."
           value={profile.age}
           shown={`${profile.age} years`}
-          min={18}
-          max={85}
+          min={RANGES.age.from}
+          max={RANGES.age.to}
           onChange={(age) => onChange(withProfile(setup, { age }))}
         />
         <More>
@@ -69,9 +57,9 @@ export function SleeperSheet({ open, onClose, setup, onChange }: SleeperSheetPro
             does="The distance round the head. It sets how far apart the electrodes sit."
             value={profile.headCircumferenceCm}
             shown={`${profile.headCircumferenceCm} cm`}
-            min={52}
-            max={62}
-            step={0.5}
+            min={RANGES.headCm.from}
+            max={RANGES.headCm.to}
+            step={RANGES.headCm.step}
             onChange={(headCircumferenceCm) => onChange(withProfile(setup, { headCircumferenceCm }))}
           />
           <SliderRow
@@ -79,9 +67,9 @@ export function SleeperSheet({ open, onClose, setup, onChange }: SleeperSheetPro
             does="How much later or earlier than most people's this sleeper's clock runs. With a late clock, sleep comes later at the same bedtime."
             value={profile.chronotypeHours}
             shown={clockWords(profile.chronotypeHours)}
-            min={-2}
-            max={2}
-            step={0.25}
+            min={RANGES.bodyClockH.from}
+            max={RANGES.bodyClockH.to}
+            step={RANGES.bodyClockH.step}
             onChange={(chronotypeHours) => onChange(withProfile(setup, { chronotypeHours }))}
           />
           <PickRow

@@ -10,6 +10,7 @@ import { ELECTRODES } from '@/explain/electrodes';
 import { answerTo, resistance } from '@/learn/askable';
 import { useFirst } from '@/session/levels';
 import { FIT_LIMITS, WORN_AS, withDevice, withFit, wornAs, type Setup, type WornAs } from '@/session/setup';
+import { FIT_STEPS } from '@/session/settings';
 import { PickRow, Row, SliderRow } from '@/ui/controls';
 import { More } from '@/ui/More';
 import { radioKeys, radioStop } from '@/ui/radio-keys';
@@ -107,7 +108,7 @@ export function BandSheet({ open, onClose, setup, onChange, contact, onFittingRo
             shown={tightness(fit.tension)}
             min={FIT_LIMITS.tension[0]}
             max={FIT_LIMITS.tension[1]}
-            step={0.05}
+            step={FIT_STEPS.tension}
             onChange={(tension) => onChange(withFit(setup, { tension }))}
           />
           <SliderRow
