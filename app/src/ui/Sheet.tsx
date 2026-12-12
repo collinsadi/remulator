@@ -1,9 +1,12 @@
 // A sheet: a panel of frost that holds settings. It is a dialog: the page behind it is inert,
-// Escape or a press outside closes it, and focus goes back to what opened it.
+// Escape or a press outside closes it, and focus goes back to what opened it. Under its title, one
+// line says what it is for; where that is longer than the line, and where the sheet has more to say
+// of itself, it is behind a question mark beside the title.
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/react/dialog';
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
+import { Hint, UNSEEN, useFits } from '@/ui/Hint';
 
 interface SheetProps {
   open: boolean;
@@ -11,14 +14,23 @@ interface SheetProps {
   title: string;
   /** One line under the title: what the sheet is for. */
   about: string;
+  /** More about the sheet, behind the question mark beside its title. */
+  note?: ReactNode;
+  /** The line under the title is shown on as many lines as it takes: what the sheet is, where that must always be said. */
+  stays?: boolean;
   /** Where the focus goes as the sheet closes, where that is not back to what opened it. */
   finalFocus?: (() => HTMLElement | null) | undefined;
   children: ReactNode;
 }
 
-export function Sheet({ open, onClose, title, about, finalFocus, children }: SheetProps) {
+export function Sheet({ open, onClose, title, about, note, stays = false, finalFocus, children }: SheetProps) {
+  const [fits, measured] = useFits(about);
+  const shown = stays || fits;
   // Whether the sheet holds more below than it shows: asked whenever it scrolls or changes size.
   const body = useRef<HTMLDivElement>(null);
+  // The focus comes first to the close button, as it did before a question mark stood by the title: on that, the
+  // sheet's note would be shown as the sheet opened from the keyboard, and a first Escape would only put it away.
+  const close = useRef<HTMLButtonElement>(null);
   const [more, setMore] = useState(false);
   const measure = useCallback(() => {
     const element = body.current;
@@ -45,6 +57,7 @@ export function Sheet({ open, onClose, title, about, finalFocus, children }: She
         className="fixed inset-0 z-40 bg-night/40 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
       />
       <DialogContent
+        initialFocus={() => close.current}
         finalFocus={finalFocus ?? 'trigger'}
         data-sheet=""
         data-glass-skip=""
@@ -52,10 +65,25 @@ export function Sheet({ open, onClose, title, about, finalFocus, children }: She
       >
         <header className="flex shrink-0 items-start gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0 flex-1">
-            <DialogTitle className="text-title font-medium">{title}</DialogTitle>
-            <DialogDescription className="mt-0.5 text-small text-fg-2">{about}</DialogDescription>
+            <div className="flex items-center gap-1">
+              <DialogTitle className="text-title font-medium">{title}</DialogTitle>
+              {(!shown || note) && (
+                <Hint about={`About ${title}`} name="sheet">
+                  {!shown && <span className="block">{about}</span>}
+                  {note && <span className={`block ${shown ? '' : 'mt-2'}`}>{note}</span>}
+                </Hint>
+              )}
+            </div>
+            {/* Shown or not, the line is what a screen reader is told of the sheet. */}
+            <DialogDescription
+              ref={measured}
+              className={stays ? 'mt-0.5 text-small text-fg-2' : fits ? 'mt-0.5 truncate text-small text-fg-2' : `${UNSEEN} text-small`}
+            >
+              {about}
+            </DialogDescription>
           </div>
           <DialogClose
+            ref={close}
             aria-label={`Close ${title}`}
             className="grid size-11 shrink-0 place-items-center rounded-full bg-track text-fg hover:bg-track-raised"
           >
