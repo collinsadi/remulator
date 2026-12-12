@@ -19,6 +19,7 @@ import { useBeside } from '@/engine/useBeside';
 import { figuresOf, minutesInWords, type Figure } from '@/explain/figures';
 import { configOf, hoursInBed, withGroup, type Setup } from '@/session/setup';
 import { useFirst } from '@/session/levels';
+import { Said, useSaid } from '@/ui/Hint';
 import { Fold } from '@/ui/More';
 import { radioKeys, radioStop } from '@/ui/radio-keys';
 import { Sheet } from '@/ui/Sheet';
@@ -79,40 +80,57 @@ export function NeuronsSheet({ open, onClose, setup, onChange, own }: NeuronsShe
   const preset = NEURON_PRESETS.find((one) => isNeuronPreset(setup, one));
   // The five strips are folded away for a beginner, who has the nights to start from; set or in reach, they are open.
   const inReach = useFirst('more');
+  const chosen = useSaid({
+    words: preset ? preset.about : BY_HAND,
+    about: 'About this night to start from',
+    look: 'mt-2 text-label text-fg-2',
+    name: 'neurons-about'
+  });
   return (
+    // That it is a teaching model is said wherever the board is, and that it is no diagnosis; what it
+    // leaves out, behind the question mark beside its name.
     <Sheet
       open={open}
       onClose={onClose}
       title="Neurons"
-      about="A teaching model of five groups of neurons that hold a sleeper awake or asleep. Turn one down or up, and the night is made again."
+      about="A teaching model of five groups of neurons that hold sleep on and off."
+      stays
+      note={
+        <>
+          <span className="block">Turn one down or up, and the night is made again.</span>
+          <span className="mt-2 block" data-teaching-model="">
+            {TEACHING_MODEL} Not on this board: {MISSING.map((one) => one.name.replace(/^The /, 'the ')).join('; ')}.
+          </span>
+        </>
+      }
     >
-      <div role="radiogroup" aria-label="Nights to start from" className="flex flex-wrap gap-1.5" onKeyDown={radioKeys}>
-        {NEURON_PRESETS.map((preset, index) => {
-          const chosen = isNeuronPreset(setup, preset);
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              role="radio"
-              aria-checked={chosen}
-              tabIndex={radioStop(
-                chosen,
-                index === 0,
-                NEURON_PRESETS.some((one) => isNeuronPreset(setup, one))
-              )}
-              data-neurons-preset={preset.id}
-              onClick={() => onChange(withNeuronPreset(setup, preset))}
-              className={`h-11 rounded-full px-4 text-small font-medium ${chosen ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
-            >
-              {preset.name}
-            </button>
-          );
-        })}
+      <div className="flex items-start gap-1">
+        <div role="radiogroup" aria-label="Nights to start from" className="flex flex-1 flex-wrap gap-1.5" onKeyDown={radioKeys}>
+          {NEURON_PRESETS.map((preset, index) => {
+            const chosen = isNeuronPreset(setup, preset);
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                role="radio"
+                aria-checked={chosen}
+                tabIndex={radioStop(
+                  chosen,
+                  index === 0,
+                  NEURON_PRESETS.some((one) => isNeuronPreset(setup, one))
+                )}
+                data-neurons-preset={preset.id}
+                onClick={() => onChange(withNeuronPreset(setup, preset))}
+                className={`h-11 rounded-full px-4 text-small font-medium ${chosen ? 'bg-tab-active text-fg' : 'bg-track text-fg-2 hover:text-fg'}`}
+              >
+                {preset.name}
+              </button>
+            );
+          })}
+        </div>
+        {chosen.hint && <span className="flex h-11 shrink-0 items-center">{chosen.hint}</span>}
       </div>
-
-      <p className="mt-2 text-label text-fg-2" data-neurons-about="">
-        {preset ? preset.about : BY_HAND}
-      </p>
+      {chosen.line}
 
       <div className="mt-2" data-neurons-ribbons="">
         <NightRibbon
@@ -153,33 +171,41 @@ export function NeuronsSheet({ open, onClose, setup, onChange, own }: NeuronsShe
           const course = courses[group.id];
           const set = course.set(0);
           return (
-            <div
+            <Said
               key={group.id}
-              className="border-t border-line-subtle py-2.5 first:border-t-0"
-              data-group={group.id}
-              data-level={course.level(0)}
-              data-level-end={course.level(Math.max(0, seconds - 1))}
+              words={stripWords(group, course, seconds)}
+              about={`About ${group.name}`}
+              look="mt-1 text-label text-fg-2"
+              name="strip-says"
             >
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <div className="min-w-[140px] flex-1">
-                  <span className="text-body font-medium text-fg">{group.name}</span>
-                  <span className="ml-2 text-label text-fg-2" title="How firm what is said of this group is">
-                    <span className="sr-only">How firm what is said of it is: </span>
-                    {FIRM_WORDS[group.firm]}
-                  </span>
+              {(hint, line) => (
+                <div
+                  className="border-t border-line-subtle py-2.5 first:border-t-0"
+                  data-group={group.id}
+                  data-level={course.level(0)}
+                  data-level-end={course.level(Math.max(0, seconds - 1))}
+                >
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <div className="flex min-w-[140px] flex-1 flex-wrap items-center gap-x-1">
+                      <span className="text-body font-medium text-fg">{group.name}</span>
+                      {hint}
+                      <span className="ml-1 text-label text-fg-2" title="How firm what is said of this group is">
+                        <span className="sr-only">How firm what is said of it is: </span>
+                        {FIRM_WORDS[group.firm]}
+                      </span>
+                    </div>
+                    <GlassTabs
+                      aria-label={`${group.name}: how much of it`}
+                      options={STOPS}
+                      value={stopOf(set)}
+                      onValueChange={(stop) => onChange(withGroup(setup, group.id satisfies GroupId, levelOf(stop)))}
+                      size="lg"
+                    />
+                  </div>
+                  {line}
                 </div>
-                <GlassTabs
-                  aria-label={`${group.name}: how much of it`}
-                  options={STOPS}
-                  value={stopOf(set)}
-                  onValueChange={(stop) => onChange(withGroup(setup, group.id satisfies GroupId, levelOf(stop)))}
-                  size="lg"
-                />
-              </div>
-              <p className="mt-1 text-label text-fg-2" data-strip-says="">
-                {stripWords(group, course, seconds)}
-              </p>
-            </div>
+              )}
+            </Said>
           );
         })}
         <Fold title="What each strip stands on" set={0}>
@@ -218,11 +244,7 @@ export function NeuronsSheet({ open, onClose, setup, onChange, own }: NeuronsShe
         </Fold>
       </Fold>
 
-      {/* What it is, what it leaves out, and that it is no diagnosis: said wherever the board is. */}
-      <p className="border-t border-line-subtle pt-2.5 text-label text-fg-2" data-teaching-model="">
-        {TEACHING_MODEL} Not on this board: {MISSING.map((one) => one.name.replace(/^The /, 'the ')).join('; ')}.
-      </p>
-      <p className="pt-2 text-label text-fg-2" data-not-a-diagnosis="">
+      <p className="border-t border-line-subtle pt-2.5 text-label text-fg-2" data-not-a-diagnosis="">
         {NOT_A_DIAGNOSIS}
       </p>
     </Sheet>
