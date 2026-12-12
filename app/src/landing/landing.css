@@ -546,9 +546,12 @@ dd {
     transform 0.9s var(--ease-out-soft);
 }
 
+/* It goes to wait at once: faded out over the time it takes to arrive, it would be half there, and
+   unreadable, to anything that read the page in that time. */
 .waits {
   opacity: 0;
   transform: translateY(24px);
+  transition: none;
 }
 
 /* The drawing does not fade in: it waits undrawn, and is drawn when it is scrolled to. */
