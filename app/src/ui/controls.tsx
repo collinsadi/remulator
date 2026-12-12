@@ -1,13 +1,15 @@
 // The controls of a sheet, laid out one way: a name, what the setting stands at, the control, and
-// one line that says what it does to the night. In the glass look the slider and the switch are
+// one line that says what it does to the night. Where those words do not fit on the line, the line
+// goes and a question mark beside the name holds them. In the glass look the slider and the switch are
 // the kit's, given a grey fill of the app's and its dark theme. The kit can only draw those two in
 // WebGL, so in the plain look they are plain ones of the app's own, with the same names, values
 // and keys.
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { GlassTabs, type GlassTabOption } from '@/components/liquid-glass';
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { isPlainLook } from '@/lib/plain-look';
+import { Hint, UNSEEN, useFits, useSaid } from '@/ui/Hint';
 import { radioKeys, radioStop } from '@/ui/radio-keys';
 import { SET_FILL } from '@/lib/surfaces';
 
@@ -30,6 +32,7 @@ export function SliderRow({ label, does, value, shown, min, max, step = 1, onCha
   const id = useId();
   const host = useRef<HTMLDivElement>(null);
   const plain = isPlainLook();
+  const { hint, line } = useSaid({ words: does, about: `About ${label}`, look: 'mt-1.5 text-label text-fg-2' });
   // The kit's slider reads its value out as a bare number. The row says it in words, so the
   // kit's input is told them.
   useEffect(() => {
@@ -39,17 +42,20 @@ export function SliderRow({ label, does, value, shown, min, max, step = 1, onCha
   return (
     <div className={ROW}>
       <div className="flex items-baseline justify-between gap-4">
-        {plain ? (
-          <label htmlFor={id} className={name}>
-            {label}
-          </label>
-        ) : (
-          // The kit's slider carries a label of its own, which is what names it. That one is kept
-          // out of sight, and this one, set as every other row's is, out of hearing.
-          <span className={name} aria-hidden>
-            {label}
-          </span>
-        )}
+        <span className="flex items-center gap-1">
+          {plain ? (
+            <label htmlFor={id} className={name}>
+              {label}
+            </label>
+          ) : (
+            // The kit's slider carries a label of its own, which is what names it. That one is kept
+            // out of sight, and this one, set as every other row's is, out of hearing.
+            <span className={name} aria-hidden>
+              {label}
+            </span>
+          )}
+          {hint}
+        </span>
         <span className="text-small text-fg-soft tabular-nums" aria-hidden>
           {shown}
         </span>
@@ -88,7 +94,7 @@ export function SliderRow({ label, does, value, shown, min, max, step = 1, onCha
           />
         </div>
       )}
-      <p className="mt-1.5 text-label text-fg-2">{does}</p>
+      {line}
     </div>
   );
 }
@@ -108,11 +114,15 @@ interface ChoiceRowProps<T extends string> {
 
 /** A setting that is one of a few named things. */
 export function ChoiceRow<T extends string>({ label, does, value, options, onChange }: ChoiceRowProps<T>) {
+  const { hint, line } = useSaid({ words: does, about: `About ${label}` });
   return (
     <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${ROW}`}>
       <div className="min-w-[180px] flex-1">
-        <div className="text-body font-medium text-fg">{label}</div>
-        <p className="text-label text-fg-2">{does}</p>
+        <div className="flex items-center gap-1 text-body font-medium text-fg">
+          {label}
+          {hint}
+        </div>
+        {line}
       </div>
       <GlassTabs aria-label={label} options={options} value={value} onValueChange={onChange} size="lg" />
     </div>
@@ -128,15 +138,30 @@ interface SwitchRowProps {
 
 /**
  * A setting that is on or off. The whole row is the switch's label, so a press anywhere on it
- * turns the switch: the kit's own is 36 px high at its largest.
+ * turns the switch: the kit's own is 36 px high at its largest. A button inside the label would
+ * be what it names, so its question mark is only to be seen: its words stay in the label, kept out
+ * of sight, for a screen reader, and they are shown while the switch has the keyboard's focus.
  */
 export function SwitchRow({ label, does, checked, onChange }: SwitchRowProps) {
   const id = useId();
+  const [fits, measured] = useFits(does);
+  const [focused, setFocused] = useState(false);
   return (
-    <label className={`flex min-h-12 cursor-pointer items-center justify-between gap-4 ${ROW}`}>
-      <span className="min-w-0">
-        <span className="block text-body font-medium text-fg">{label}</span>
-        <span id={`${id}-does`} className="block text-label text-fg-2">
+    <label
+      className={`flex min-h-12 cursor-pointer items-center justify-between gap-4 ${ROW}`}
+      onFocus={(event) => setFocused(event.target.matches(':focus-visible'))}
+      onBlur={() => setFocused(false)}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1 text-body font-medium text-fg">
+          {label}
+          {!fits && (
+            <Hint about={`About ${label}`} mark shown={focused}>
+              {does}
+            </Hint>
+          )}
+        </span>
+        <span id={`${id}-does`} ref={measured} className={fits ? 'block truncate text-label text-fg-2' : `block ${UNSEEN} text-label`}>
           {does}
         </span>
       </span>
@@ -159,13 +184,17 @@ export function SwitchRow({ label, does, checked, onChange }: SwitchRowProps) {
   );
 }
 
-/** A setting with a control of its own beside its words. */
-export function Row({ label, does, children }: { label: string; does: string; children: ReactNode }) {
+/** A setting with a control of its own beside its words, which `stays` keeps in view whatever their length. */
+export function Row({ label, does, stays = false, children }: { label: string; does: string; stays?: boolean; children: ReactNode }) {
+  const { hint, line } = useSaid({ words: does, about: `About ${label}`, stays });
   return (
     <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${ROW}`}>
       <div className="min-w-[180px] flex-1">
-        <div className="text-body font-medium text-fg">{label}</div>
-        <p className="text-label text-fg-2">{does}</p>
+        <div className="flex items-center gap-1 text-body font-medium text-fg">
+          {label}
+          {hint}
+        </div>
+        {line}
       </div>
       {children}
     </div>
@@ -182,10 +211,14 @@ interface PickRowProps<T extends string> {
 
 /** A setting that is one of several named things, too many to stand side by side on a narrow screen: they wrap. */
 export function PickRow<T extends string>({ label, does, value, options, onChange }: PickRowProps<T>) {
+  const { hint, line } = useSaid({ words: does, about: `About ${label}` });
   return (
     <div className={ROW}>
-      <div className="text-body font-medium text-fg">{label}</div>
-      <p className="text-label text-fg-2">{does}</p>
+      <div className="flex items-center gap-1 text-body font-medium text-fg">
+        {label}
+        {hint}
+      </div>
+      {line}
       <div role="radiogroup" aria-label={label} className="mt-2.5 flex flex-wrap gap-1.5" onKeyDown={radioKeys}>
         {options.map((option, index) => (
           <button
