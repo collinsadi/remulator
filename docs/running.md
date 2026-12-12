@@ -18,6 +18,7 @@ npm run cohort -- --ages 25,70 --nights 5                 # the sleep reports of
 npm run kit -- --out kit/                                 # three nights to score, forty epochs to print, the answers apart
 npm run stream -- --seed 7 --code 042317                  # a night, live, to the bridge: start it first with uv run tools/bridge/bridge.py
 npm run bridge:test                                       # the bridge, streamed to, cued, and read back with Lab Streaming Layer
+npm run rat -- --seed 7 --edf day.edf --hypnogram day.csv # a laboratory rat's day, through a tethered implant
 ```
 
 `npm run night` also takes `--sleeper` (one of the six by name), `--age`, `--sex`, `--bedtime`, `--alarm`, `--fit` (how the device is
@@ -42,6 +43,12 @@ not make the same night.
 `npm run stream` sends a night to the bridge as the Studio's Live stream does, with no browser. The bridge republishes it
 as Lab Streaming Layer; [streaming.md](streaming.md) says how, what a program reads, and how it sends a sound back.
 
+`npm run rat` makes a laboratory rat's day from lights-on, as [rat.md](science/rat.md) tells. `--edf` writes its
+frontal and parietal EEG and its neck's EMG as EDF+, 135 MB a day; `--hypnogram` writes its stages in epochs of four
+seconds; `--truth` writes what no scorer sees, its sleep pressure and how deep its NREM was. `--lights-on` gives the clock
+time of lights-on (07:00 unless it is given), and `--hours` how many hours to make from it, up to 72 (24 unless it is
+given).
+
 `npm run kit` writes a folder for someone who scores sleep, to open without the app: three nights of the laboratory as
 EDF+ with nothing scored in them, a page of forty epochs from them to print and score blind, the answers in a folder of
 their own, and a page that says what is where. It takes about 600 MB and a minute. To read every night of it back with
@@ -61,6 +68,7 @@ npm run validate -- --suite conditions        # sounds in the night, and each co
 npm run validate -- --suite mechanisms        # five groups of neurons, each turned down and up; a quarter of an hour
 npm run validate -- --suite dreams            # what is lived in sleep, by stage and hour, and the trace it leaves
 npm run validate -- --suite sensors           # a band's motion and light read back as the real band's are; half a minute
+npm run validate -- --suite rat               # twenty rats' days against published figures, three read back from files; three minutes
 uv run --project tools/validate python -m remulator_validate.compass --quick
 ```
 
