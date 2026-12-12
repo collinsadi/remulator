@@ -52,6 +52,10 @@ tool, and it gives no medical advice.
   the link holds. From the command line a night is
   written as EDF+ or BDF+, with the truth of every stage and every event beside it, and a kit is written for someone who
   scores sleep: three nights with nothing scored in them, forty epochs to print and score blind, and the answers apart.
+- **Stream it to your own code.** The Live stream sends the night, sample by sample at the device's own pace, to a small
+  program on your computer that republishes it as Lab Streaming Layer, shaped like the device's own streams. A program
+  can send a sound back, and the sleeper hears it. [docs/streaming.md](docs/streaming.md) says how, and what each browser
+  does.
 
 ## The Copilot and your key
 
