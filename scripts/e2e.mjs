@@ -2127,7 +2127,7 @@ try {
     await graded.waitFor();
     assert.equal(await graded.locator('[data-graded]').count(), 0);
     assert.equal(await graded.locator('[data-condition]').count(), 11);
-    assert.match(await graded.innerText(), /it is not a diagnostic tool/);
+    assert.match(await graded.innerText(), /not a diagnostic tool, not medical advice/);
     assert.equal(await graded.locator('[data-name]').isDisabled(), true);
     // It is said wrongly on purpose: the first that is not theirs.
     const wrong = await graded
@@ -2144,7 +2144,7 @@ try {
     const told = await debrief.innerText();
     assert.match(told, /^Not this time\. [A-Z][a-z]+ has .+, set to (moderate|severe)\./);
     assert.match(told, /would show otherwise\./);
-    assert.match(told, /it is not a diagnostic tool/);
+    assert.match(told, /not a diagnostic tool, not medical advice/);
     assert.ok((await debrief.locator('[data-sign]').count()) >= 1);
     assert.equal(await graded.locator('[data-graded]').getAttribute('data-pages'), '6');
     if (shots) {
@@ -2920,8 +2920,9 @@ try {
         const shown = (node) => node.offsetParent !== null && !node.closest('[hidden]') && node.offsetWidth > 2;
         // A group of choices is one thing to set; so is each slider, switch, field and button of its own.
         const groups = [...body.querySelectorAll('[role="radiogroup"]')].filter(shown);
+        // A question mark that holds words sets nothing.
         const alone = [...body.querySelectorAll('button, [role="slider"], [role="switch"], input, select')].filter(
-          (node) => shown(node) && node.type !== 'hidden' && !groups.some((group) => group.contains(node))
+          (node) => shown(node) && node.type !== 'hidden' && !node.matches('[data-hint]') && !groups.some((group) => group.contains(node))
         );
         // Nothing of the sheet lies under its own edge: only the part under its head scrolls.
         return {
@@ -2948,6 +2949,98 @@ try {
     await whole.waitFor({ state: 'detached' });
     await page.setViewportSize({ width: 1440, height: 900 });
   });
+
+  await step(
+    'Words that do not fit on one line are behind a question mark: shown on a hover, kept by a press, put away by Escape',
+    async () => {
+      const page = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
+      page.on(
+        'console',
+        (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+      );
+      page.on('pageerror', (error) => problems.push(String(error)));
+      await page.goto(studio);
+      await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+      const said = async (button) => page.locator(`[id="${await button.getAttribute('aria-describedby')}"]`);
+      const open = async (name) => {
+        await page.getByRole('button', { name, exact: true }).click();
+        const sheet = page.getByRole('dialog', { name });
+        await sheet.waitFor();
+        // The pointer goes to the sheet's title, off any question mark that came to lie under it as the sheet arrived.
+        await sheet.getByRole('heading', { name, exact: true }).hover();
+        await page.waitForTimeout(350);
+        return sheet;
+      };
+      const shut = async (sheet) => {
+        await page.keyboard.press('Escape');
+        await sheet.waitFor({ state: 'detached' });
+      };
+      let sheet = await open('Dreams');
+      const heading = sheet.getByRole('heading', { name: 'Dreams', exact: true });
+      // Words that fit stand on their line, with no question mark.
+      await sheet.getByText('The sleeper is called until they wake, and asked what was going on.').waitFor();
+      assert.equal(await sheet.getByRole('button', { name: 'About Wake and ask' }).count(), 0);
+      // Words that do not are the question mark's description, and are not on the sheet until they are asked for.
+      const schedule = sheet.getByRole('button', { name: 'About Woken on a schedule', exact: true });
+      const words = await said(schedule);
+      assert.match(await words.textContent(), /^As in studies that wake sleepers through the night/);
+      assert.equal(await words.isVisible(), false);
+      // A pointer resting on the question mark shows them, and they go a moment after it has left.
+      await schedule.hover();
+      await words.waitFor({ state: 'visible' });
+      await heading.hover();
+      await words.waitFor({ state: 'hidden' });
+      // A press keeps them. Escape puts them away and leaves the sheet open; so does a press anywhere else.
+      await schedule.click();
+      await heading.hover();
+      await page.waitForTimeout(500);
+      assert.ok(await words.isVisible(), 'the words are kept once the pointer has left');
+      await page.keyboard.press('Escape');
+      await words.waitFor({ state: 'hidden' });
+      assert.ok(await sheet.isVisible(), 'Escape put the words away, not the sheet');
+      await schedule.click();
+      await words.waitFor({ state: 'visible' });
+      await heading.click();
+      await words.waitFor({ state: 'hidden' });
+      // From the keyboard: brought to the question mark, they are shown; taken on from it, they go.
+      await sheet.locator('[data-action="wake-ask"]').focus();
+      await page.keyboard.press('Tab');
+      await words.waitFor({ state: 'visible' });
+      assert.ok(await schedule.evaluate((element) => element === document.activeElement), 'the focus is on the question mark');
+      await page.keyboard.press('Tab');
+      await words.waitFor({ state: 'hidden' });
+      // Beside the title: how the dreams are drawn.
+      const drawn = await said(sheet.getByRole('button', { name: 'About Dreams', exact: true }));
+      assert.match(await drawn.textContent(), /The words of a dream are always invented/);
+      // In a row that is a switch's label the mark is only to be seen. A press on it, or on its words, leaves the switch as it
+      // was, and the words are still the switch's, for a screen reader.
+      const lucid = sheet.getByRole('button', { name: /^Lucid dreams/ });
+      if ((await lucid.getAttribute('aria-expanded')) !== 'true') await lucid.click();
+      const signal = sheet.getByRole('switch', { name: /^Asked to signal a lucid dream.*when they know they are dreaming/ });
+      await signal.waitFor({ state: 'attached', timeout: 5000 });
+      const row = sheet.locator('label').filter({ has: page.getByRole('switch', { name: /^Asked to signal a lucid dream/ }) });
+      const was = await signal.isChecked();
+      await row.locator('[data-hint]').click();
+      await row.locator('[data-hint-words]').waitFor({ state: 'visible' });
+      await row.locator('[data-hint-words]').click();
+      assert.equal(await signal.isChecked(), was);
+      await page.keyboard.press('Escape');
+      await row.locator('[data-hint-words]').waitFor({ state: 'hidden' });
+      await shut(sheet);
+      // On a phone more words are behind a question mark: a row that has room for its words on a laptop has none there.
+      const bedtime = 'Bedtime. Sleep comes sooner at the hour the body clock expects it.';
+      sheet = await open('Night');
+      await sheet.getByText(bedtime).waitFor();
+      assert.equal(await sheet.getByRole('button', { name: 'About Lights out', exact: true }).count(), 0);
+      await shut(sheet);
+      await page.setViewportSize({ width: 390, height: 844 });
+      sheet = await open('Night');
+      await sheet.getByRole('button', { name: 'About Lights out', exact: true }).waitFor();
+      assert.equal((await sheet.locator('p', { hasText: bedtime }).boundingBox())?.height, 0);
+      await shut(sheet);
+      await page.context().close();
+    }
+  );
 
   await step('Each of the six sleepers lies in the bed when chosen, with their own hair, and every band and the kit fit them', async () => {
     const cast = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
@@ -3601,7 +3694,7 @@ try {
       assert.equal(await sheet.locator('[data-night="apnea"]').getAttribute('aria-checked'), 'true');
       assert.match(
         await sheet.locator('[data-not-a-diagnosis]').textContent(),
-        /simulator.*simulated.*not a diagnostic tool.*no medical advice/
+        /simulated.*learning and research.*not a diagnostic tool.*not medical advice/
       );
       assert.equal(await sheet.locator('select[data-condition]').inputValue(), 'obstructive-apnea');
       await sheet.locator('[aria-label="How severe"]').getByRole('radio', { name: 'Moderate', checked: true }).waitFor();
@@ -4068,12 +4161,13 @@ try {
 
       // The sheet says what it is before anything is set: a teaching model, what it leaves out, no dose, no diagnosis.
       let sheet = await open();
-      assert.match(await sheet.getByText(/^A teaching model of five groups/).textContent(), /night is made again/);
+      assert.match(await sheet.getByText(/^A teaching model of five groups/).textContent(), /hold sleep on and off/);
+      assert.match(await sheet.locator('[data-hint-words="sheet"]').textContent(), /night is made again/);
       const about = await sheet.locator('[data-teaching-model]').textContent();
       assert.match(about, /teaching model/);
       assert.match(about, /no dose of anything is shown/);
       assert.match(about, /Not on this board: the parafacial zone; the median preoptic nucleus/);
-      assert.match(await sheet.locator('[data-not-a-diagnosis]').textContent(), /simulated.*not a diagnostic tool.*no medical advice/);
+      assert.match(await sheet.locator('[data-not-a-diagnosis]').textContent(), /simulated.*not a diagnostic tool.*not medical advice/);
       assert.equal(await sheet.locator('[data-neurons-preset]').count(), NEURON_PRESETS.length);
       assert.equal(await sheet.locator('[data-neurons-preset="as-it-is"]').getAttribute('aria-checked'), 'true');
       // With nothing set there is one ribbon, the night's own; each of the five strips is as it is, and says what it does.
