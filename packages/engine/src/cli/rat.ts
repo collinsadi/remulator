@@ -3,20 +3,34 @@
 
 import { closeSync, openSync, writeFileSync, writeSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { createRatSignals, ratDay, ratFile, ratStagesCsv, ratTruthCsv, recordRat } from '../rat/index.ts';
+import {
+  createRatSignals,
+  ratDay,
+  ratEvidence,
+  ratEvidenceJson,
+  ratFile,
+  ratScoredCsv,
+  ratStagesCsv,
+  ratTruthCsv,
+  recordRat,
+  scoreRat
+} from '../rat/index.ts';
 
-const USAGE = `Usage: npm run rat -- --seed <n> [--hypnogram <file.csv>] [--edf <file.edf>]
+const USAGE = `Usage: npm run rat -- --seed <n> [--hypnogram <file.csv>] [--edf <file.edf>] [--scored <file.csv>]
 
 Makes a simulated laboratory rat's day, from lights-on. Its stages go in a CSV file: one row for
 each epoch of four seconds, wake (W), NREM or REM, with the time of day, whether the epoch is in a
 long wake (over five minutes) or in the intermediate stage before REM, and whether the lights are
 on. Its recording goes in an EDF+ file: the frontal and the parietal EEG and the neck's EMG, as a
-tethered implant records them. The same seed gives the same day.
+tethered implant records them. The day can also be scored as a laboratory's rules score it, from
+what a scorer sees in the recording. The same seed gives the same day.
 
   --seed <n>           which rat's day (a whole number)
   --hypnogram <file>   where the stages go, as CSV
   --edf <file>         where the recording goes, as EDF+
   --truth <file>       also, what no scorer sees: the sleep pressure and how deep NREM was, by epoch
+  --scored <file>      the day as the scoring rules score it, by epoch, with the rule that decided each
+  --evidence <file>    what the rules read of the day, a second at a time, with the stages they gave (JSON)
   --lights-on <hh:mm>  the time of day the lights come on (default 07:00)
   --hours <h>          how long a stretch, from lights-on (default 24)`;
 
@@ -27,6 +41,8 @@ try {
       hypnogram: { type: 'string' },
       edf: { type: 'string' },
       truth: { type: 'string' },
+      scored: { type: 'string' },
+      evidence: { type: 'string' },
       'lights-on': { type: 'string', default: '07:00' },
       hours: { type: 'string', default: '24' },
       help: { type: 'boolean' }
@@ -37,7 +53,9 @@ try {
   } else {
     const seed = Number(values.seed);
     if (values.seed === undefined || !Number.isInteger(seed)) throw new RangeError(`--seed is needed: a whole number.\n\n${USAGE}`);
-    if (!values.hypnogram && !values.edf) throw new RangeError(`--hypnogram or --edf is needed: a file to write.\n\n${USAGE}`);
+    if (!values.hypnogram && !values.edf && !values.scored && !values.evidence) {
+      throw new RangeError(`--hypnogram, --edf, --scored or --evidence is needed: a file to write.\n\n${USAGE}`);
+    }
     const lightsOn = values['lights-on'];
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(lightsOn)) throw new RangeError(`--lights-on is a time of day, as 07:00.`);
     const hours = Number(values.hours);
@@ -48,6 +66,12 @@ try {
       console.log(`${values.hypnogram}: a rat's ${hours} hours from lights-on at ${lightsOn}, in epochs of 4 s.`);
     }
     if (values.truth) writeFileSync(values.truth, ratTruthCsv(day));
+    if (values.scored || values.evidence) {
+      const evidence = ratEvidence(createRatSignals(day));
+      const score = scoreRat(evidence);
+      if (values.scored) writeFileSync(values.scored, ratScoredCsv(score));
+      if (values.evidence) writeFileSync(values.evidence, ratEvidenceJson(evidence, score));
+    }
     if (values.edf) {
       const [hh, mm] = lightsOn.split(':').map(Number) as [number, number];
       const file = ratFile(recordRat(createRatSignals(day)), { lightsOn: hh * 60 + mm });
