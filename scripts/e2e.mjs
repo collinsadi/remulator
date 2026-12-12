@@ -4363,6 +4363,14 @@ try {
       assert.equal(read.schema, 1);
       assert.equal(read.model, engine.MODEL_VERSION);
       assert.deepEqual(read.config, JSON.parse(JSON.stringify(configOf(setup))));
+      assert.deepEqual(read.lens, JSON.parse(JSON.stringify(lensOf(setup))));
+      // Read back as the night command reads it, it makes the night on show again: the same truth, by hash.
+      const again = engine.readScenario(scenario.bytes.toString('utf8'));
+      const truthOf = (made) =>
+        createHash('sha256')
+          .update(JSON.stringify(engine.truthOf(made)))
+          .digest('hex');
+      assert.equal(truthOf(engine.createNight(again.config)), truthOf(night));
       assert.ok(read.link.startsWith(`${studio}#`), read.link);
       assert.deepEqual(said, []);
     } finally {
