@@ -6144,6 +6144,481 @@
       },
       "status": "cited",
       "note": "A floor, not a likeness: the rules read what the signals are made from, and should agree with the truth at least as well as a published rule-based scorer of rats agrees with experts. Two raters scoring rats by eye agree at a kappa of 0.89 on the same three states (Neckelmann and others 1994, its abstract). Here the rules' stages are held against the truth over twenty days, in epochs of 4 s."
+    },
+    {
+      "id": "rat.recorded.emg_active",
+      "suite": "rat",
+      "metric": "The spread of the neck's EMG through a long wake, median over epochs, median of the three days",
+      "unit": "µV",
+      "comparison": "between",
+      "range": [14.6, 38.9],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 19.7, 14.6, 38.8. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.emg_quiet",
+      "suite": "rat",
+      "metric": "The spread of the neck's EMG in a brief wake, median over epochs, median of the three days",
+      "unit": "µV",
+      "comparison": "between",
+      "range": [10.4, 16.5],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 10.4, 11.6, 16.4. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.emg_nrem",
+      "suite": "rat",
+      "metric": "The spread of the neck's EMG in NREM sleep, median over epochs, median of the three days",
+      "unit": "µV",
+      "comparison": "between",
+      "range": [2.28, 4.12],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 2.93, 2.28, 4.12. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.emg_rem",
+      "suite": "rat",
+      "metric": "The spread of the neck's EMG in REM sleep, median over epochs, median of the three days",
+      "unit": "µV",
+      "comparison": "between",
+      "range": [1.33, 3.49],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 1.34, 1.71, 3.48. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.emg_moving",
+      "suite": "rat",
+      "metric": "How much the neck's EMG in a long wake swells and falls from second to second, median of the three days",
+      "unit": "spread of its logarithm",
+      "comparison": "between",
+      "range": [0.444, 0.538],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 0.501, 0.445, 0.538. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.heart_share",
+      "suite": "rat",
+      "metric": "Epochs of REM sleep in which the heartbeat stands out of the neck's EMG, median of the three days",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.549, 0.67],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 0.669, 0.549, 0.629. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.heart_height",
+      "suite": "rat",
+      "metric": "How high the heartbeat stands in the neck's EMG in REM sleep, median, median of the three days",
+      "unit": "µV",
+      "comparison": "between",
+      "range": [4.45, 12.5],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 4.45, 6.61, 12.5. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.twitch_rate",
+      "suite": "rat",
+      "metric": "Twitches of the neck in REM sleep: bursts of its EMG over four times the epoch's level, median of the three days",
+      "unit": "a minute",
+      "comparison": "between",
+      "range": [2.99, 18.5],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 2.99, 4.67, 18.5. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.twitch_large",
+      "suite": "rat",
+      "metric": "Large twitches of the neck in REM sleep: bursts of its EMG over six times the epoch's level, median of the three days",
+      "unit": "a minute",
+      "comparison": "between",
+      "range": [0.598, 3.57],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 1.06, 0.599, 3.56. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.twitch_size",
+      "suite": "rat",
+      "metric": "How high a twitch's EMG rises, over 50 ms at its peak, median, median of the three days",
+      "unit": "µV",
+      "comparison": "between",
+      "range": [5.4, 9.32],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 6.35, 5.41, 9.32. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.background_wake",
+      "suite": "rat",
+      "metric": "The EEG's power density at 15 to 25 Hz in a brief wake, the two screws' mean, median of the three days",
+      "unit": "µV²/Hz",
+      "comparison": "between",
+      "range": [27.9, 33.5],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 28.8, 28, 33.4. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.background_sleep",
+      "suite": "rat",
+      "metric": "The EEG's power density at 15 to 25 Hz in REM sleep, the two screws' mean, median of the three days",
+      "unit": "µV²/Hz",
+      "comparison": "between",
+      "range": [33.6, 58.7],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 33.6, 58.7, 40. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.slow_wake",
+      "suite": "rat",
+      "metric": "The EEG's power at 1 to 4 Hz in a brief wake, the two screws' mean, median of the three days",
+      "unit": "µV²",
+      "comparison": "between",
+      "range": [663, 1140],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 738, 664, 1.14e+03. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.slow_nrem",
+      "suite": "rat",
+      "metric": "The EEG's power at 1 to 4 Hz in NREM sleep, at the screw where it is greater, median of the three days",
+      "unit": "µV²",
+      "comparison": "between",
+      "range": [1570, 4140],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 1.58e+03, 2.43e+03, 4.13e+03. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.theta_rem",
+      "suite": "rat",
+      "metric": "The EEG's power at 6 to 9 Hz in REM sleep, at the screw where it is greater, median of the three days",
+      "unit": "µV²",
+      "comparison": "between",
+      "range": [727, 1040],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 1.04e+03, 840, 727. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.theta_active",
+      "suite": "rat",
+      "metric": "The EEG's power at 6 to 9 Hz through a long wake, at the screw where it is greater, median of the three days",
+      "unit": "µV²",
+      "comparison": "between",
+      "range": [727, 843],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 728, 843, 758. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.sigma_nrem",
+      "suite": "rat",
+      "metric": "The EEG's power at 10 to 16 Hz in NREM sleep, at the screw where it is greater, median of the three days",
+      "unit": "µV²",
+      "comparison": "between",
+      "range": [1450, 2370],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 1.84e+03, 2.36e+03, 1.46e+03. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.alike_rem",
+      "suite": "rat",
+      "metric": "How alike the two screws' EEG is at 15 to 25 Hz in REM sleep, median of the three days",
+      "unit": "coherency, real part",
+      "comparison": "between",
+      "range": [-0.0226, 0.393],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 0.391, 0.392, -0.0226. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.alike_quiet",
+      "suite": "rat",
+      "metric": "How alike the two screws' EEG is at 15 to 25 Hz in a brief wake, median of the three days",
+      "unit": "coherency, real part",
+      "comparison": "between",
+      "range": [0.215, 0.474],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 0.41, 0.473, 0.216. The range runs from the least to the greatest."
     }
   ]
 }

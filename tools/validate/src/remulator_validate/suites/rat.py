@@ -8,8 +8,9 @@ bouts of NREM and REM are, how long the NREM-REM cycle usually is, about which h
 each state gathers, how strong the slow waves of NREM are at lights-on and at the end of the
 light, the frequency of theta, the spindles, and the heart's rate. The days are also scored by a
 laboratory's rules, from what a scorer sees, and the rules are applied a second time in other code.
-No recording of a rat has been measured for these rows: each holds a published figure, and each
-paper's own epochs are used where they matter.
+These rows hold published figures, each paper's own epochs used where they matter. The rows
+rat.recorded.* hold the recorded days against three days of real laboratory rats, measured by the
+same code (reference/rats): each between the least and the greatest of the three.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from typing import Any
 
 import numpy as np
 
-from .. import engine
+from .. import engine, rat_measure
 from .registry import REGISTRY, NotRun, RunContext
 
 suite = REGISTRY.suite("rat")
@@ -101,6 +102,7 @@ def _days() -> dict[str, float]:
 @functools.cache
 def _recorded() -> dict[str, float]:
     """Days as the tethered implant records them, read from their files as a laboratory reads its own."""
+    import edfio
     import mne
     import yasa
     from scipy.signal import find_peaks, welch
@@ -112,6 +114,7 @@ def _recorded() -> dict[str, float]:
     spindle_hz: list[float] = []
     nrem_minutes = 0.0
     heart: list[float] = []
+    held: list[dict[str, float]] = []
     frequencies = np.zeros(0)
     for seed in RECORDED:
         with engine.rat_recording(seed) as (path, stages_path):
@@ -165,6 +168,12 @@ def _recorded() -> dict[str, float]:
                 between = between[(between >= 0.12) & (between <= 0.3)]
                 if len(between) >= 10:
                     heart.append(60 / float(np.median(between)))
+            # The day measured as the recorded days of real rats are, by the same code.
+            labels = ("EEG Frontal", "EEG Parietal", "EMG Neck")
+            rail = min(signal.physical_max for signal in edfio.read_edf(path, lazy_load_data=True).signals if signal.label in labels)
+            frontal, parietal, neck = (raw.get_data(picks=[label])[0] * 1e6 for label in labels)
+            measured = rat_measure.measure_day(frontal, parietal, neck, rate, [row["stage"] for row in rows], rail=rail)
+            held.append(rat_measure.held(measured))
     mean = {kind: {channel: np.mean(values, axis=0) for channel, values in by.items()} for kind, by in spectra.items()}
 
     def peak(spectrum: np.ndarray, low: float, high: float) -> float:
@@ -181,6 +190,7 @@ def _recorded() -> dict[str, float]:
         "spindles": float(spindles),
         "heart_rem": float(np.median(heart)) if heart else math.nan,
         "heart_epochs": float(len(heart)),
+        **{f"held.{key}": float(np.median([day[key] for day in held])) for key in rat_measure.HELD},
     }
 
 
@@ -303,6 +313,18 @@ def _heart_rem(context: RunContext) -> float:
     if recorded["heart_epochs"] < 100:
         raise NotRun(f"the heartbeat was clear in only {recorded['heart_epochs']:.0f} epochs of REM")
     return recorded["heart_rem"]
+
+
+def _held(key: str) -> Any:
+    def value(context: RunContext) -> float:
+        return _recorded()[f"held.{key}"]
+
+    return value
+
+
+# The recorded days against real ones: the median of the three, measured as the real days are.
+for _key, (_what, _unit) in rat_measure.HELD.items():
+    suite.row(f"rat.recorded.{_key.replace('.', '_')}", _what)(_held(_key))
 
 
 def _kappa(one: list[str], other: list[str]) -> float:
