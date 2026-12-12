@@ -4595,9 +4595,9 @@ cue and after it, and the cue is in the night made again with it. The end-to-end
 12 December 2026.
 
 **Decided.** The streams are named for Remulator and the device, `Remulator-EEG (forehead-4)`, with the real device's
-types, labels, units, rates and format. `--names openmuse` names the forehead band's EEG as OpenMuse 0.1.8 names the
+types, labels, units, rates and format. `--names openmuse` names the forehead band's streams as OpenMuse 0.1.8 names the
 real band's, `Muse-EEG (simulated)` with its channels labelled `EEG_TP9` to `EEG_TP10`, for code that finds a stream by
-its name.
+its name. Its motion, light and battery are named the same way: `Muse-ACCGYRO`, `Muse-OPTICS` and `Muse-BATTERY`.
 
 **Why.** A stream named as a maker's own, from the first, could be taken for it. Most code finds a stream by its type,
 and needs no option.
@@ -4646,3 +4646,57 @@ computer that can connect, and makes the visitor say which page is theirs.
 **How it is held.** The bridge test refuses a page from another address, a wrong code, a cue with nothing streaming
 and a cue from a web page. The end-to-end run sees a wrong code refused, an address where nothing listens, and, with
 Chrome told to take a copy of the site for a public one, its refusal said before Connect is pressed and again after.
+
+## A band's other sensors
+
+12 December 2026.
+
+**Decided.** The forehead band's motion, light and battery, the dry headband's accelerometer, and the saline headset's
+accelerometer and magnetometer are made from the night, as those devices record them, when a file or a stream asks for
+them.
+
+- **Apart from the electrodes.** They draw on random numbers of their own. A recording of a band's electrodes is the
+  same, to the bit, with them or without them, and a night that does not ask for them costs nothing more.
+- **After the channels.** In a file each sensor is a signal of its own rate, after the channels, so a program that
+  finds the channels by their place finds them where they were.
+- **BDF+ where a sensor needs more than 16 bits.** The forehead band reads its light in 20 bits, as the real band does,
+  and EDF+ holds 16. The command line refuses EDF+ for it, and names the sensor; with `--device all`, each device's file
+  is BDF+ where its sensors need it. The Files sheet turns to BDF+ when the sensors are switched on, and switches them
+  off if EDF+ is chosen.
+- **Always in a stream.** A stream carries them beside the electrodes, as the band's own streams do: one for motion, one
+  for the light and one for the battery. With `--names openmuse` they take the names OpenMuse 0.1.8 gives them.
+- **The battery once a second.** The real band sends it once in five seconds. A file's record is a second long and
+  cannot hold a fifth of a sample, and a stream sends what a file holds.
+- **The light gives the night back.** The red and 730 nm pulses are set against the infrared's so that a pulse
+  oximeter's usual line, 110 − 25·R, gives back the forehead's oxygen. The slow changes of the blood are put into the
+  light by the modified Beer–Lambert law, so the same law reads them out. The forehead's oxygen runs ahead of the
+  laboratory's, which is read at a finger.
+
+**Why.** Programs written for the real band use its motion and light as much as its EEG: to find a turn in bed, to read
+the pulse, to tell how the band sits. A night that has them is one more thing such a program can be tried on.
+
+**Also considered.**
+
+- Making them from the electrodes' random numbers. Every recording made before would have changed.
+- The light in 16 bits, to keep EDF+. The pulse is less than a hundredth of the light, and would be cut into a few
+  steps of the converter.
+- Records of five seconds, to hold the battery at its own rate. Every signal in the file would change with it.
+- The changes of haemoglobin in sleep, in micromoles a litre, from studies of sleepers. No text that could be read gave
+  them as numbers, only as figures, so the sizes are stand-ins, and `docs/science/parameters.md` marks them so.
+- Keeping the sensors' numbers out of the pages that do not use them, such as Real or Remulator. Each parameter names
+  itself as its file is read, as every area's does, so a page that reads the engine carries them all: 6 kB more there,
+  at 148.6 kB of its 150. Keeping them out would take a second way of naming parameters, for one area. The sensors' code
+  itself stays out of such a page. The next area to add parameters will meet that page's budget, and is the time to
+  give such a page a narrower way into the engine.
+
+**How it is held.** Unit tests: gravity in each position; each change of position on the gyroscope, with gravity
+somewhere new after it; a dip of the light with each heartbeat; the oxygen read back by the ratio of ratios; the
+battery; the files, and the electrodes' signals the same with the sensors and without. The `sensors` validation suite
+reads a night of a sleeper with sleep apnea back from its file, as a program for the real band would. The pulse rate is
+read from the light against the heartbeats, within 3 beats a minute. The changes of position are read from the motion,
+95 % of them at least. The falls in oxygen of 3 points or more are read from the
+light as a pulse oximeter reads them, and counted as an index of desaturation counts them: between 0.8 and 1.25 times
+as many as the truth's, and 80 % of the truth's shown. These targets are first numbers, set here. Each fall's depth,
+read one by one against the truth's, was tried first and left out: an oximeter's reading over a few seconds is not the
+truth's lowest point, and the two differed by a point or two. The bridge test finds the three streams, with gravity in
+the accelerometer's. The end-to-end run switches the sensors on in the Files sheet and sees BDF+ and the larger size.
