@@ -40,7 +40,8 @@ tool, and it gives no medical advice.
 - **Turn groups of neurons down or up.** Orexin, the wake groups, the preoptic group, adenosine and the clock, as a teaching
   model that names what it was read in and where the doubt is.
 - **Take it with you.** A link carries a night to someone else, who sees the same one. From the command line a night is
-  written as EDF+ or BDF+, with the truth of every stage and every event beside it.
+  written as EDF+ or BDF+, with the truth of every stage and every event beside it, and a kit is written for someone who
+  scores sleep: three nights with nothing scored in them, forty epochs to print and score blind, and the answers apart.
 
 ## Run it locally
 
