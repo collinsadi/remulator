@@ -1,0 +1,74 @@
+// The command line for a rat's day: a laboratory rat on 12 hours of light and 12 of dark, as its
+// stages in epochs of four seconds, and as a tethered implant records it.
+
+import { closeSync, openSync, writeFileSync, writeSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+import { createRatSignals, ratDay, ratFile, ratStagesCsv, ratTruthCsv, recordRat } from '../rat/index.ts';
+
+const USAGE = `Usage: npm run rat -- --seed <n> [--hypnogram <file.csv>] [--edf <file.edf>]
+
+Makes a simulated laboratory rat's day, from lights-on. Its stages go in a CSV file: one row for
+each epoch of four seconds, wake (W), NREM or REM, with the time of day, whether the epoch is in a
+long wake (over five minutes) or in the intermediate stage before REM, and whether the lights are
+on. Its recording goes in an EDF+ file: the frontal and the parietal EEG and the neck's EMG, as a
+tethered implant records them. The same seed gives the same day.
+
+  --seed <n>           which rat's day (a whole number)
+  --hypnogram <file>   where the stages go, as CSV
+  --edf <file>         where the recording goes, as EDF+
+  --truth <file>       also, what no scorer sees: the sleep pressure and how deep NREM was, by epoch
+  --lights-on <hh:mm>  the time of day the lights come on (default 07:00)
+  --hours <h>          how long a stretch, from lights-on (default 24)`;
+
+try {
+  const { values } = parseArgs({
+    options: {
+      seed: { type: 'string' },
+      hypnogram: { type: 'string' },
+      edf: { type: 'string' },
+      truth: { type: 'string' },
+      'lights-on': { type: 'string', default: '07:00' },
+      hours: { type: 'string', default: '24' },
+      help: { type: 'boolean' }
+    }
+  });
+  if (values.help) {
+    console.log(USAGE);
+  } else {
+    const seed = Number(values.seed);
+    if (values.seed === undefined || !Number.isInteger(seed)) throw new RangeError(`--seed is needed: a whole number.\n\n${USAGE}`);
+    if (!values.hypnogram && !values.edf) throw new RangeError(`--hypnogram or --edf is needed: a file to write.\n\n${USAGE}`);
+    const lightsOn = values['lights-on'];
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(lightsOn)) throw new RangeError(`--lights-on is a time of day, as 07:00.`);
+    const hours = Number(values.hours);
+    if (!(hours > 0 && hours <= 72)) throw new RangeError(`--hours is from above 0 up to 72.`);
+    const day = ratDay(seed, { hours });
+    if (values.hypnogram) {
+      writeFileSync(values.hypnogram, ratStagesCsv(day, lightsOn));
+      console.log(`${values.hypnogram}: a rat's ${hours} hours from lights-on at ${lightsOn}, in epochs of 4 s.`);
+    }
+    if (values.truth) writeFileSync(values.truth, ratTruthCsv(day));
+    if (values.edf) {
+      const [hh, mm] = lightsOn.split(':').map(Number) as [number, number];
+      const file = ratFile(recordRat(createRatSignals(day)), { lightsOn: hh * 60 + mm });
+      const out = openSync(values.edf, 'w');
+      try {
+        writeSync(out, file.header);
+        // A minute of records at a time.
+        for (let first = 0; first < file.records; first += 60) {
+          const parts: Uint8Array[] = [];
+          for (let r = first; r < Math.min(file.records, first + 60); r += 1) parts.push(file.record(r));
+          writeSync(out, Buffer.concat(parts));
+        }
+      } finally {
+        closeSync(out);
+      }
+      console.log(`${values.edf}: the rat's ${hours} hours as a tethered implant records them, ${(file.bytes / 1e6).toFixed(1)} MB.`);
+    }
+  }
+} catch (error) {
+  if (error instanceof RangeError || (error instanceof Error && 'code' in error && error.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION')) {
+    console.error(error.message);
+    process.exitCode = 2;
+  } else throw error;
+}

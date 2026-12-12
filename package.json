@@ -23,6 +23,7 @@
     "night": "node packages/engine/src/cli/night.ts",
     "stream": "node packages/engine/src/cli/stream.ts",
     "kit": "node packages/engine/src/cli/kit.ts",
+    "rat": "node packages/engine/src/cli/rat.ts",
     "cohort": "node packages/engine/src/cli/cohort.ts",
     "parameters": "node packages/engine/src/cli/parameters.ts > docs/science/parameters.md && prettier --write docs/science/parameters.md",
     "devices": "node packages/engine/src/cli/devices.ts > docs/science/devices.md && prettier --write docs/science/devices.md",
