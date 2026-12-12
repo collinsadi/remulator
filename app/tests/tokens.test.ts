@@ -73,6 +73,13 @@ describe('text holds 4.5 to 1 wherever it may stand', () => {
     }
   });
 
+  it('on a track laid over a sheet, where a choice not taken stands, in the whole steps a browser uses', () => {
+    const [red, green, blue] = stack(solid('sheet'), paint('track'));
+    const ground: Rgb = [Math.round(red), Math.round(green), Math.round(blue)];
+    for (const text of ['fg', 'fg-soft', 'fg-2'] as const)
+      expect(ratio(text, ground), `${text} on track on sheet`).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('on frost over the brightest scene', () => {
     const frost = over(paint('frost'), BRIGHTEST);
     for (const text of TEXT) expect(ratio(text, frost), `${text} on frost`).toBeGreaterThanOrEqual(4.5);
@@ -89,6 +96,15 @@ describe('text holds 4.5 to 1 wherever it may stand', () => {
     expect(contrast(solid('on-accent'), solid('accent'))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(solid('on-accent'), solid('accent-hover'))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(solid('fg'), solid('accent'))).toBeLessThan(4.5);
+  });
+});
+
+describe('the first page’s colours', () => {
+  it('are the Studio’s, under the same names', () => {
+    const landing = readFileSync(new URL('../src/landing/landing.css', import.meta.url), 'utf8');
+    const declared = [...landing.matchAll(/--color-([a-z0-9-]+):\s*([^;]+);/g)];
+    expect(declared.length).toBeGreaterThan(0);
+    for (const [, name, value] of declared) expect(value!.trim(), name).toBe(tokens.get(name!));
   });
 });
 

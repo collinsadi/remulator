@@ -18,7 +18,8 @@
   /* Text. */
   --color-fg: #ffffff;
   --color-fg-soft: rgb(255 255 255 / 0.85);
-  --color-fg-2: #9a9a9c;
+  /* A hair lighter than the Night palette's #9a9a9c, which is just short of 4.5 to 1 on a track over a sheet. */
+  --color-fg-2: #9e9ea0;
   --color-fg-3: rgb(255 255 255 / 0.5);
 
   /* Lines and tracks. */
