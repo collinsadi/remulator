@@ -168,6 +168,14 @@ describe('the night command reads its arguments', () => {
     }
   });
 
+  it('takes a device’s other sensors, for a file', () => {
+    const argv = ['--seed', '7', '--device', 'forehead-4', '--out', 'n.bdf'];
+    expect(readArguments([...argv, '--sensors'])).toMatchObject({ sensors: true, format: 'bdf' });
+    expect(readArguments(argv)).not.toHaveProperty('sensors');
+    // A stream sends a band's sensors as the band does: always.
+    expect(() => readArguments(['--seed', '7', '--sensors'], 'stream')).toThrow('--sensors: for writing a night to files');
+  });
+
   it('takes every device at once, into a folder', () => {
     const argv = ['--seed', '7', '--device', 'all', '--out', 'nights/seven'];
     expect(readArguments(argv)).toMatchObject({ device: 'all', out: 'nights/seven', format: 'edf' });

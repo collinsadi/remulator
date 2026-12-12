@@ -26,6 +26,8 @@ export interface NightArguments {
   fit: Partial<FitState>;
   /** The channels to write, by label. Left out, all of the device's. */
   channels?: string[];
+  /** True to write the device's other sensors after its channels. */
+  sensors?: boolean;
   /** False to write only the truth beside where the file would be. */
   signals: boolean;
   /** True to write, beside the truth, what the scoring rules read of the night. */
@@ -103,6 +105,8 @@ With --device all the same night is written through every device, one file each,
                 size=S, M or L; tension=0 (loose) to 1 (tight); height= millimetres above its
                 place; tilt= and turn= in degrees. For example tension=0.1,height=12
   --channels    the channels to write, by label and separated by commas (all if left out)
+  --sensors     also write the device's other sensors after its channels: motion, light and
+                battery, where it has them; BDF+ where they need more than 16 bits
   --truth-only  write the truth and no recording
   --evidence    also write what the scoring rules read of the night
   --sounds      sounds in the room, each as seconds from lights-out, a colon and decibels,
@@ -149,7 +153,7 @@ Everything that makes a night is taken as npm run night takes it: --seed, --slee
 export class UsageError extends Error {}
 
 /** What goes with a file and not with a stream, and the other way about. */
-const FILE_ONLY = ['out', 'bdf', 'channels', 'truth-only', 'evidence', 'threads'] as const;
+const FILE_ONLY = ['out', 'bdf', 'channels', 'sensors', 'truth-only', 'evidence', 'threads'] as const;
 const STREAM_ONLY = ['bridge', 'code', 'from', 'for'] as const;
 
 /** What a scenario holds, and so is not given beside one. */
@@ -270,6 +274,7 @@ export function readArguments(argv: readonly string[], command: 'night' | 'strea
     fit?: string;
     bdf?: boolean;
     channels?: string;
+    sensors?: boolean;
     'truth-only'?: boolean;
     evidence?: boolean;
     sounds?: string;
@@ -305,6 +310,7 @@ export function readArguments(argv: readonly string[], command: 'night' | 'strea
         fit: { type: 'string' },
         bdf: { type: 'boolean' },
         channels: { type: 'string' },
+        sensors: { type: 'boolean' },
         'truth-only': { type: 'boolean' },
         evidence: { type: 'boolean' },
         sounds: { type: 'string' },
@@ -439,6 +445,7 @@ export function readArguments(argv: readonly string[], command: 'night' | 'strea
     fit,
     signals: !values['truth-only'],
     evidence: values.evidence === true,
+    ...(values.sensors ? { sensors: true } : {}),
     sounds,
     conditions,
     substances,

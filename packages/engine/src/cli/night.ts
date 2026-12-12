@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deviceReportOf } from '../export/device-report.ts';
 import { evidenceOf } from '../export/evidence.ts';
-import { recordNight } from '../export/recording.ts';
+import { formatFor, recordNight } from '../export/recording.ts';
 import { truthOf } from '../export/truth.ts';
 import { readArguments, USAGE, UsageError } from './arguments.ts';
 import { makeNight } from './making.ts';
@@ -31,20 +31,23 @@ try {
 
     if (read.signals) {
       for (const device of devices) {
-        const out = everyDevice ? join(read.out, `${device.id}.${read.format}`) : read.out;
+        // Every device in one form, as asked; with their sensors and unasked, each in the form its sensors need.
+        const format = everyDevice && read.sensors && read.format === 'edf' ? formatFor(device.sensors ?? []) : read.format;
+        const out = everyDevice ? join(read.out, `${device.id}.${format}`) : read.out;
         const job: RecordingJob = {
           ...(deviceFile === undefined ? {} : { deviceFile }),
           // Every thread makes the night that was made here: the one after, where that was asked for.
           config: night.config,
           lens: lensOf(device),
-          options: { format: read.format, ...(read.channels ? { channels: read.channels } : {}) }
+          options: { format, ...(read.channels ? { channels: read.channels } : {}), ...(read.sensors ? { sensors: true } : {}) }
         };
         const recording = recordNight(night, job.lens, job.options);
         await writeRecording(out, recording, job, read.threads);
         writeFileSync(`${stem(out)}.device.json`, `${JSON.stringify(deviceReportOf(night, job.lens))}\n`);
         const megabytes = (recording.bytes / 1048576).toFixed(1);
         const hours = Math.round((recording.records / 3600) * 100) / 100;
-        console.log(`${out}: ${recording.channels.length} channels of ${device.name}, ${hours} hours, ${megabytes} MB.`);
+        const others = recording.sensors.length > 0 ? ` and ${recording.sensors.length} sensors` : '';
+        console.log(`${out}: ${recording.channels.length} channels${others} of ${device.name}, ${hours} hours, ${megabytes} MB.`);
       }
     }
     console.log(`${truthPath}: the truth of the night. ${((performance.now() - began) / 1000).toFixed(1)} s.`);
