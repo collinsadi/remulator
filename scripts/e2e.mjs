@@ -4370,8 +4370,27 @@ try {
         return { name: download.suggestedFilename(), bytes: readFileSync(await download.path()) };
       };
 
-      // The smallest of the devices: made while the night plays on, told as it goes, then saved.
+      // A band's other sensors are asked for by a switch. The forehead band's light needs more than
+      // 16 bits: with them the file is BDF+, and choosing EDF+ leaves them out.
+      await sheet.getByRole('radio', { name: 'Forehead band, 4 channels' }).click();
+      const others = sheet.getByRole('switch', { name: /^Its other sensors/ });
+      const megabytes = async () => Number((await sheet.locator('[data-files-size]').textContent()).match(/^About (\d+) MB/)[1]);
+      const without = await megabytes();
+      await others.click();
+      await sheet.getByRole('radio', { name: 'BDF+', checked: true }).waitFor();
+      assert.ok((await megabytes()) > 3 * without, `${await megabytes()} MB with the sensors, ${without} MB without`);
+      if (shots) {
+        // The switch and the format slide to their places before the picture.
+        await sheet.page().waitForTimeout(500);
+        await sheet.screenshot({ path: `${shots}/files-sensors.png` });
+      }
+      await sheet.getByRole('radio', { name: 'EDF+' }).click();
+      await sheet.getByRole('switch', { name: /^Its other sensors/, checked: false }).waitFor();
+      assert.equal(await megabytes(), without);
+
+      // The smallest of the devices, which has no other sensors: made while the night plays on, told as it goes, then saved.
       await sheet.getByRole('radio', { name: 'Frontal band, 2 channels' }).click();
+      assert.equal(await others.count(), 0);
       const recording = saved(() => sheet.locator('[data-files-save="recording"]').click());
       await sheet.getByRole('progressbar', { name: 'Making the recording' }).waitFor();
       const file = await recording;
@@ -4519,8 +4538,12 @@ try {
         // The right one: the night streams from where it is, and the night on show plays on from there at its own pace.
         await sheet.getByRole('textbox', { name: 'Pairing code' }).fill(code);
         await sheet.locator('[data-stream-connect]').click();
-        await saying(mine, 'Streaming as Remulator-EEG (forehead-4).');
-        await printing(`from ${clockText(setup.night.bedtime, 3600)} on the night's clock, as Remulator-EEG (forehead-4).`);
+        // The band's other sensors stream beside its EEG: the sheet counts them, and the bridge names them all.
+        await saying(mine, 'Streaming as Remulator-EEG (forehead-4) and 3 more streams.');
+        await printing(
+          `from ${clockText(setup.night.bedtime, 3600)} on the night's clock, as Remulator-EEG (forehead-4), ` +
+            'Remulator-Motion (forehead-4), Remulator-Optics (forehead-4), Remulator-Battery (forehead-4).'
+        );
         await mine.getByRole('button', { name: 'Pause' }).waitFor();
         await mine.waitForTimeout(2000);
         const playhead = Number(await slider.getAttribute('aria-valuenow'));
