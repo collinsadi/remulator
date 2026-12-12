@@ -83,7 +83,22 @@ export const ACTIONS = [
   { id: 'say-n3', title: 'Score this page N3, deep sleep', words: 'stage three slow wave', key: '3', where: 'transport', scoring: true },
   { id: 'say-r', title: 'Score this page R, REM sleep', words: 'stage dream', key: 'r', where: 'transport', scoring: true },
   { id: 'hint', title: 'A hint for this page', words: 'help clue score', key: 'h', where: 'transport', scoring: true },
-  { id: 'undo', title: 'Take back the last stage said', words: 'undo score mistake', key: 'z', where: 'transport', scoring: true },
+  {
+    id: 'mark-event',
+    title: 'Mark an event on this page',
+    words: 'arousal apnea hypopnea leg movement event drag',
+    key: 'e',
+    where: 'transport',
+    scoring: true
+  },
+  {
+    id: 'undo',
+    title: 'Take back the last stage said or event marked',
+    words: 'undo score mistake',
+    key: 'z',
+    where: 'transport',
+    scoring: true
+  },
   { id: 'grade', title: 'Grade what is scored', words: 'score result kappa agreement', key: 'g', where: 'transport', scoring: true },
   { id: 'stop-scoring', title: 'Stop scoring', words: 'score leave end', where: 'transport', scoring: true },
   { id: 'page', title: 'Page length: 30 s or 10 s', words: 'zoom thirty ten seconds epoch', key: 'p', where: 'deck' },

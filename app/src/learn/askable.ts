@@ -325,7 +325,9 @@ const WHY: Readonly<Record<ActionId, string>> = {
   'say-r':
     'Scores the page on show as R, REM sleep: low waves of mixed speeds, the chin at its slackest, and quick darts of the eyes. The next page follows.',
   hint: 'A hint for the page on show, a step at a time: a question to ask of it, then where to look, then what is there to see. It never names the stage.',
-  undo: 'Takes back the last stage said, and goes back to its page.',
+  'mark-event':
+    'Marks an event on the page on show, as a scorer does: an arousal, an apnea, a hypopnea or a leg movement, from where it begins to where it ends. A drag across the traces does the same. The marks are graded with the stages, against the events the engine counts.',
+  undo: 'Takes back the last stage said or event marked, and goes back to its page.',
   grade:
     'Grades the pages scored against the stages the engine’s own rules gave them: the share that agrees, Cohen’s kappa, which says how much of that is more than chance would give, and each page scored otherwise, with the rule that decided it.',
   'stop-scoring':

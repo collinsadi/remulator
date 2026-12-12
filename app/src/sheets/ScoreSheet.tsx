@@ -138,7 +138,7 @@ export function ScoreSheet({ open, onClose, going, onStart, onGoOn, onStop, myst
       <More>
         <SwitchRow
           label="Single keys"
-          does="W, 1, 2, 3 and R say a page’s stage and go on to the next, H gives a hint, Z takes back the last and G grades, from anywhere on the page. Off, they work while the bar has the focus."
+          does="W, 1, 2, 3 and R say a page’s stage and go on to the next, H gives a hint, E marks an event, Z takes back the last and G grades, from anywhere on the page. Off, they work while the bar has the focus."
           checked={keys}
           onChange={(next) => {
             setSingleKeys(next);
