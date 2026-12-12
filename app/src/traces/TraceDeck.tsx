@@ -30,7 +30,15 @@ interface TraceDeckProps {
   positiveUp?: boolean;
   /** How a second of the night is written as a time of day. With it, the time runs along the bottom of the page. */
   clock?: (second: number) => string;
+  /**
+   * While a night is scored by hand: the events marked on the page, each with its name, and what a
+   * drag across the traces asks to mark, in seconds of the night.
+   */
+  marking?: { marks: readonly { name: string; start: number; end: number }[]; onDrag(start: number, end: number): void } | undefined;
 }
+
+/** The shortest drag that asks for a mark, in seconds: a press that hardly moves is no drag. */
+const SHORTEST_DRAG = 0.3;
 
 /** Something that happened, by the engine's own account. */
 /** The kinds of thing that are marked over the traces: what the cortex made, what the breath did, what the body did, and a sound. */
@@ -142,7 +150,8 @@ export function TraceDeck({
   live = false,
   gain = 1,
   positiveUp = false,
-  clock
+  clock,
+  marking
 }: TraceDeckProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -205,6 +214,17 @@ export function TraceDeck({
   }, [layout, page, size, seconds, rows, from, clock]);
 
   const playhead = time >= from && time <= from + seconds ? layout.left + (time - from) * layout.perSecond : null;
+  // A drag across the traces, in seconds of the night, while it is under way.
+  const [dragged, setDragged] = useState<{ start: number; end: number } | null>(null);
+  const secondAt = (clientX: number): number => {
+    const box = frame.current!.getBoundingClientRect();
+    return Math.min(from + seconds, Math.max(from, from + (clientX - box.left - layout.left) / layout.perSecond));
+  };
+  /** Where a stretch of the page lies across it, in pixels: from the edge of the traces. */
+  const across = (start: number, end: number) => {
+    const left = Math.max(0, (start - from) * layout.perSecond);
+    return { left: layout.left + left, width: Math.max(2, Math.min(seconds, end - from) * layout.perSecond - left) };
+  };
 
   return (
     <div ref={frame} className="relative h-full w-full overflow-hidden bg-night" data-trace-deck="" data-ready={page ? '' : undefined}>
@@ -245,6 +265,52 @@ export function TraceDeck({
           style={{ top: Math.max(0, size.height - FINGER), height: FINGER }}
         />
       </div>
+      {marking && (
+        // A drag across the traces asks to mark what it went over. The bar's own button does the same from the keyboard.
+        <div
+          aria-hidden
+          className="absolute top-0 right-0 bottom-0 cursor-crosshair touch-none"
+          style={{ left: layout.left }}
+          data-mark-layer=""
+          data-from={from}
+          data-per-second={layout.perSecond}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            const at = secondAt(event.clientX);
+            setDragged({ start: at, end: at });
+          }}
+          onPointerMove={(event) => {
+            if (dragged) setDragged({ start: dragged.start, end: secondAt(event.clientX) });
+          }}
+          onPointerUp={(event) => {
+            if (!dragged) return;
+            const end = secondAt(event.clientX);
+            setDragged(null);
+            const [start, stop] = dragged.start <= end ? [dragged.start, end] : [end, dragged.start];
+            if (stop - start >= SHORTEST_DRAG) marking.onDrag(Math.round(start * 10) / 10, Math.round(stop * 10) / 10);
+          }}
+          onPointerCancel={() => setDragged(null)}
+        />
+      )}
+      {marking?.marks.map((mark) => (
+        <div
+          key={`${mark.name} ${mark.start} ${mark.end}`}
+          aria-hidden
+          className="pointer-events-none absolute top-0 bottom-0 border-x border-fg-2 bg-track"
+          style={across(mark.start, mark.end)}
+          data-marked-span={mark.name}
+        >
+          <span className="absolute top-1 left-1 rounded-md bg-tab-active px-1.5 text-label whitespace-nowrap text-fg">{mark.name}</span>
+        </div>
+      ))}
+      {dragged && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-0 bottom-0 border-x border-fg bg-track-raised"
+          style={across(Math.min(dragged.start, dragged.end), Math.max(dragged.start, dragged.end))}
+        />
+      )}
       {marks && marks.length > 0 && (
         <ul
           aria-label="What happened on this page"
