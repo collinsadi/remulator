@@ -4214,3 +4214,20 @@ devices, the cast of sleepers, and how a band is worn, from which the page build
   less at first, for a second way of naming a device and a sleeper.
 - More nights of the dataset, or more pages of this one. Twenty pages are enough to begin with, and each night downloaded
   is a recording of about 200 MB.
+
+## The second grey
+
+12 December 2026.
+
+**Decided.** The second grey of the text is #9e9ea0, a hair lighter than the #9a9a9c of the Night palette it comes
+from. It is the colour of a choice not taken in a row of choices, which stands on a track: white at 10 % over a sheet.
+A browser lays that ground down in whole steps, as #333335, and #9a9a9c on it is 4.49 to 1, just short of the 4.5 to 1
+that text holds everywhere in the Studio. #9e9ea0 is 4.71 to 1 there. A test works every text colour out on that ground
+in whole steps, as a browser does, and another holds the first page's copy of the colours to the Studio's.
+
+**Also considered.**
+
+- The opaque tab colour under a choice not taken. On glass it would lie flat, where the track lets the glass through.
+- The softer white for a choice not taken. It would stand too close to the chosen one, which is white on a lighter
+  pill.
+- Leaving the grey as it was. Short is short, if only by a hundredth, and the accessibility checker measured it so.
