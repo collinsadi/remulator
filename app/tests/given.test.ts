@@ -46,8 +46,11 @@ describe('what a night can be given', () => {
       expect(words.does.length, words.id).toBeLessThan(190);
     }
     for (const words of SUBSTANCE_WORDS) expect(words.at, words.id).toMatch(/^\d\d:\d\d$/);
-    // Wherever a condition is named, the page says what it is.
-    for (const said of ['simulator', 'simulated', 'not a diagnostic tool', 'no medical advice']) expect(NOT_A_DIAGNOSIS).toContain(said);
+    // Wherever a condition is named, the page says what it is, on one line: at 13 px a hundred
+    // characters of the page's type take about 520 px of the 580 a sheet has.
+    for (const said of ['simulated', 'learning and research', 'not a diagnostic tool', 'not medical advice'])
+      expect(NOT_A_DIAGNOSIS).toContain(said);
+    expect(NOT_A_DIAGNOSIS.length).toBeLessThanOrEqual(100);
   });
 
   it('says how severe and how much in words', () => {

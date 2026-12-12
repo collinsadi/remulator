@@ -5,9 +5,8 @@
 import type { Condition, ConditionId, NightSetup, Substance, SubstanceId } from '@remulator/engine';
 import { ORDINARY_NIGHT, type Setup } from '../session/setup.ts';
 
-/** What the page says wherever a condition is named. */
-export const NOT_A_DIAGNOSIS =
-  'Remulator is a simulator for learning and research. Every signal here is simulated: it is not a diagnostic tool, and it gives no medical advice.';
+/** What the page says wherever a condition is named, on one line of a sheet. */
+export const NOT_A_DIAGNOSIS = 'Every signal is simulated, for learning and research: not a diagnostic tool, not medical advice.';
 
 export interface ConditionWords {
   id: ConditionId;
