@@ -4,6 +4,7 @@ The engine is a Node program. Node 24 or later must be on the PATH.
 """
 
 import contextlib
+import csv
 import functools
 import json
 import subprocess
@@ -34,6 +35,37 @@ def _node(script: str, *arguments: str) -> str:
     if done.returncode != 0:
         raise RuntimeError(f"{script} failed: {done.stderr.strip()[-400:]}")
     return done.stdout
+
+
+@contextlib.contextmanager
+def rat_recording(seed: int) -> Iterator[tuple[Path, Path]]:
+    """A rat's day as a tethered implant records it (EDF+) and its stages (CSV), kept only while in use."""
+    with tempfile.TemporaryDirectory() as folder:
+        edf = Path(folder) / f"rat-{seed}.edf"
+        stages = Path(folder) / f"rat-{seed}.csv"
+        _node("rat.ts", "--seed", str(seed), "--edf", str(edf), "--hypnogram", str(stages))
+        yield edf, stages
+
+
+@functools.cache
+def rat_days(seeds: tuple[int, ...]) -> list[dict[str, Any]]:
+    """Rats' days from lights-on, one for each seed: each its stages by epoch of four seconds."""
+    days = []
+    with tempfile.TemporaryDirectory() as folder:
+        for seed in seeds:
+            stages = Path(folder) / f"rat-{seed}.csv"
+            _node("rat.ts", "--seed", str(seed), "--hypnogram", str(stages))
+            with stages.open(newline="") as file:
+                rows = list(csv.DictReader(file))
+            days.append(
+                {
+                    "seed": seed,
+                    "stage": [row["stage"] for row in rows],
+                    "long_wake": [row["long_wake"] == "1" for row in rows],
+                    "light": [row["light"] == "1" for row in rows],
+                }
+            )
+    return days
 
 
 @functools.cache
