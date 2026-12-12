@@ -12,6 +12,7 @@ import { save, sizeInWords } from '@/lib/save';
 import { fileNameOf, scenarioOf } from '@/session/scenario';
 import { configOf, hoursInBed, lensOf, type Setup } from '@/session/setup';
 import { ChoiceRow, PickRow, Row } from '@/ui/controls';
+import { Aside } from '@/ui/Hint';
 import { Sheet } from '@/ui/Sheet';
 
 interface FilesSheetProps {
@@ -164,9 +165,14 @@ export function FilesSheet({ open, onClose, setup, onStream }: FilesSheetProps) 
               Save the recording
             </button>
           )}
-          <span className="min-w-[200px] flex-1 text-label text-fg-2" data-files-size="">
-            About {sizeInWords(sizeOf(deviceId, format, seconds))}, made here. The night goes on playing while it is made.
-          </span>
+          <Aside
+            look="min-w-[200px] flex-1 text-label text-fg-2"
+            more="The night goes on playing while it is made, and it goes on being made with this sheet closed."
+            about="About making it"
+            name="files-size"
+          >
+            About {sizeInWords(sizeOf(deviceId, format, seconds))}, made here.
+          </Aside>
         </div>
         <p role="status" className="text-small text-fg" data-files-said="recording">
           {saidOf(recording, 'recording')}
