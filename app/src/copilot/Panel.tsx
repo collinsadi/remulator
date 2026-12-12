@@ -372,7 +372,11 @@ function EntryView({ entry, onDecide }: { entry: Entry; onDecide(yes: boolean): 
       {entry.story && <p className="text-label font-medium text-amber-text">An invented story, told in the sleeper’s voice</p>}
       {shown && <Words text={entry.text} />}
       {entry.state === 'streaming' && entry.text === '' && <p className="text-small text-fg-2">Working</p>}
-      {entry.note && <p className="text-small text-fg-2">{entry.note}</p>}
+      {entry.note && (
+        <Aside look="text-small text-fg-2" more={entry.more} about="Why it was set aside" name="answer-note">
+          {entry.note}
+        </Aside>
+      )}
       {entry.builtIn && (
         <div className="rounded-2xl border border-line px-4 py-3" data-built-in="">
           <p className="mb-1 text-label text-fg-2">The simulator’s own words</p>

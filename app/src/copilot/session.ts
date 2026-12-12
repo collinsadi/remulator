@@ -10,7 +10,7 @@
 
 import { createBudget, type Budget } from './budget.ts';
 import { NAMES, allowedBy, disclosed, inViewText, recorded, settingsText, systemParts, turnText, type Disclosure } from './context.ts';
-import { ENDING_WORDS, SET_ASIDE, failureWords } from './errors.ts';
+import { ENDING_WORDS, GIVEN_AWAY, failureWords, setAsideFor, type SetAside } from './errors.ts';
 import { createConversation, type Conversation, type Ending, type LoopEvent, type ToolHandler } from './loop.ts';
 import type { Model } from './models.ts';
 import { createGate, type Gate } from './numbers.ts';
@@ -32,6 +32,8 @@ export type Entry =
       state: 'streaming' | 'done' | 'set-aside' | 'stopped' | 'ended' | 'failed';
       /** For an answer that ended early, or was set aside, or failed: why, in a sentence. */
       note: string | null;
+      /** For an answer set aside: the rule it broke, for a question mark beside the note. */
+      more?: string;
       /** The simulator's own words, shown where the answer was set aside. */
       builtIn: string | null;
       /** A dream told in the sleeper's voice: always shown as an invented story. */
@@ -159,19 +161,19 @@ export function createCopilot(options: CopilotOptions): Copilot {
     let shown = before.text;
     let tokens = before.tokens;
     let usd = before.usd;
-    const setAside = (why: string): void => {
+    const setAside = (why: SetAside): void => {
       controller.abort();
-      answerUpdate(answer, { state: 'set-aside', note: why, builtIn: options.builtIn(job) });
+      answerUpdate(answer, { state: 'set-aside', note: why.line, more: why.more, builtIn: options.builtIn(job) });
     };
     const pass = (piece: { show: string; strangers: string[] }): boolean => {
       if (piece.strangers.length) {
-        setAside(SET_ASIDE);
+        setAside(setAsideFor(job === 'dream' ? 'story' : 'facts'));
         return false;
       }
       if (!piece.show) return true;
       const away = givenAway(piece.show, options.stillHidden());
       if (away.length) {
-        setAside('The Copilot’s answer was set aside because it named what is still for you to find.');
+        setAside(GIVEN_AWAY);
         return false;
       }
       shown += piece.show;

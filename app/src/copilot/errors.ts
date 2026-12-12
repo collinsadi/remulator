@@ -61,7 +61,30 @@ export const ENDING_WORDS: Partial<Record<Ending, string>> = {
 };
 
 /** The line shown in place of an answer that used a number the simulator did not give. */
-export const SET_ASIDE = 'The Copilot’s answer was set aside because it used a number the simulator did not give it.';
+/** Why an answer was set aside: a line, and the rule behind it behind a question mark. */
+export interface SetAside {
+  line: string;
+  more: string;
+}
+
+/** An answer, or a dream, that brought something of its own. What it brought is not shown, even here. */
+export function setAsideFor(rule: 'facts' | 'story'): SetAside {
+  return rule === 'story'
+    ? {
+        line: 'Set aside for reading as a measurement.',
+        more: 'A dream is an invented story. One that gives a clock time, a stage of sleep or a reading of the body would pass for a measurement, so the whole of it was set aside.'
+      }
+    : {
+        line: 'Set aside for a number it was not given.',
+        more: 'Every number in an answer must come from what the simulator sent: the settings, the facts in view, the tools’ answers or the reference. This one did not, so the whole answer was set aside, and the simulator’s own words stand in its place.'
+      };
+}
+
+/** An answer that named a stage or an event of a page still to be scored. */
+export const GIVEN_AWAY: SetAside = {
+  line: 'Set aside for naming what is yours to find.',
+  more: 'While you score, the Copilot is not told the stages and events of the pages you have yet to score, and an answer that names one is set aside whole.'
+};
 
 interface ErrorBody {
   error?: { type?: string; message?: string; details?: { error_code?: string } };

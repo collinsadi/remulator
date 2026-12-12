@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNight } from '@remulator/engine';
-import { SET_ASIDE } from '../src/copilot/errors.ts';
+import { GIVEN_AWAY } from '../src/copilot/errors.ts';
 import { modelById } from '../src/copilot/models.ts';
 import { createCopilot, type CopilotOptions, type Entry, type Job } from '../src/copilot/session.ts';
 import { changeTools } from '../src/copilot/tools/change.ts';
@@ -99,7 +99,8 @@ describe('the Copilot for a visit', () => {
     await copilot.ask('How often did they wake?', 'explain');
     expect(answers(copilot.state().entries)[0]).toMatchObject({
       state: 'set-aside',
-      note: SET_ASIDE,
+      note: 'Set aside for a number it was not given.',
+      more: expect.stringMatching(/^Every number in an answer must come from what the simulator sent/),
       builtIn: 'The simulator’s own words for explain.',
       text: ''
     });
@@ -108,7 +109,11 @@ describe('the Copilot for a visit', () => {
   it('sets aside a dream told with a clock time in it', async () => {
     const { copilot } = rig([[say('I dreamt it was 03:00 and I was late.'), end()]]);
     await copilot.ask('Tell the dream.', 'dream');
-    expect(answers(copilot.state().entries)[0]).toMatchObject({ state: 'set-aside', builtIn: 'The simulator’s own words for dream.' });
+    expect(answers(copilot.state().entries)[0]).toMatchObject({
+      state: 'set-aside',
+      note: 'Set aside for reading as a measurement.',
+      builtIn: 'The simulator’s own words for dream.'
+    });
   });
 
   it('sets aside an answer that names what the visitor has yet to find', async () => {
@@ -117,7 +122,7 @@ describe('the Copilot for a visit', () => {
     await copilot.ask('What stage is this?', 'explain');
     const [answer] = answers(copilot.state().entries);
     expect(answer).toMatchObject({ state: 'set-aside', builtIn: 'The simulator’s own words for explain.' });
-    expect(answer!.note).toMatch(/still for you to find/);
+    expect(answer).toMatchObject({ note: GIVEN_AWAY.line, more: GIVEN_AWAY.more });
     expect(answer!.text).toBe('Look at the front of the head.');
   });
 
