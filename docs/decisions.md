@@ -4700,3 +4700,117 @@ as many as the truth's, and 80 % of the truth's shown. These targets are first n
 read one by one against the truth's, was tried first and left out: an oximeter's reading over a few seconds is not the
 truth's lowest point, and the two differed by a point or two. The bridge test finds the three streams, with gravity in
 the accelerometer's. The end-to-end run switches the sensors on in the Files sheet and sees BDF+ and the larger size.
+
+## A laboratory rat's day
+
+12 December 2026.
+
+**Decided.** A seventh sleeper, of another kind: a laboratory rat, an adult male Sprague-Dawley on 12 hours of light and
+12 of dark. Its recording is a day from lights-on, scored in epochs of 4 s as wake, NREM or REM. Its code is reached
+through an entry of its own, which no page of the site imports, and its parameters are named only where a rat is made.
+
+- **Two kinds of wake.** A wake of over five minutes is long: the rat is up and about. Between two long wakes it cycles
+  among brief wake, NREM and REM. The split is Simasko and Mukherjee's (2009), read in their abstract.
+- **REM as a chance** that builds through the NREM since the last REM, is held off by sleep pressure, and is made
+  likeliest late in the light by the clock.
+- **Sleep pressure** rises in wake and falls in NREM. It sets how deep NREM is, lengthens bouts of NREM, and in the light
+  lengthens a stretch of cycling, so the rat sleeps most soon after lights-on. In the dark the clock keeps it up
+  whatever the pressure.
+- **An intermediate stage** is marked in the seconds before REM, longer early in the light.
+
+**Why.** Most of what is known of the brain in sleep comes from rodents recorded through implants. A rat whose day is
+known lets a program for a rat's recordings be tried where the answer is known, as the people's nights let a program
+for a sleep laboratory's be.
+
+**Where the numbers come from.** Read in full: Gradwohl and others (2015), Table 1, for the shares of each state in the
+light and the dark in adult rats; Lo and others (2023), Tables 2 and 3, for the mean bouts of NREM and REM, scored in
+epochs of 12 s. Read in abstracts: Trachsel and others (1991) for the commonest length of the cycle, and Vivaldi and
+others (1994) for the hour about which each state gathers. The means of the bouts and of the stretches are tuned to
+those rows. The figures first used for them, from Simasko and Mukherjee, are not in their abstract, and the text could
+not be opened. Nor are the slow waves and the time constants first used from Vyazovskiy and others (2007) and Franken
+and others (1991) in theirs. For the slow waves, Stenvers and others (2016), read in full, say in words that they are
+highest at the start of the light and lowest at its end; their values are only in a figure. The rows hold those words:
+above the day's mean in NREM in the first hour of the light, below it in the last three. The pressure's time constants
+are tuned to them.
+
+**Also considered.**
+
+- Lo and others' mean bouts of wake as targets: 4.4 min in the light and 9.8 in the dark. Each bout of NREM follows a
+  wake or a REM, so a day has no more bouts of NREM than of wake and REM together. With the same paper's bouts of NREM
+  (1.6 min) and REM (1.4 min) and Gradwohl's share of REM, that holds only if wake is 58 % of the light or more, where
+  Gradwohl gives 43.8 ± 4.6 %. How the paper counted its bouts is not in what was read. The wake's bouts have no
+  target; the rat's page gives them.
+- Vivaldi and others' vector lengths as targets: 0.22 for wake and NREM, 0.36 for REM. They need a stronger contrast
+  between light and dark than Gradwohl's shares, read in full, have. The rat's are 0.13, 0.12 and 0.36, and are given on
+  its page.
+- Weibull distributions for every kind of bout, with shapes first taken from Stephenson and others (2013). Its abstract
+  names exponential, biexponential and power-law fits. Bouts of REM, and of NREM in the dark, are exponential here; NREM
+  in the light is a Weibull of shape 0.86, standing in for two exponentials.
+- Martelli and others' (2012) delta power of NREM over the whole light and the whole dark as targets: 102.4 ± 0.5 % and
+  93.1 ± 1.4 % of the 24-h mean, from their Table 5. The rat's are 88 % and 117 %: its pressure has no clock of its own,
+  and the dark's NREM follows more wake. Building the slow waves over four minutes of each bout instead of half a
+  minute, tried, brings the two near (about 102 % and 98 %) but flattens their fall through the light. Neither that nor
+  a clock acting on the slow waves has a source in what was read. The gap is given on the rat's page.
+- Rows for a brief wake of 39 s on average, and for about 5 long wakes in the light and 18 in the dark. No source that was
+  read gives them.
+- Epochs of 10 or 12 s throughout. Four seconds is the epoch of the open recordings of rats; each row takes its paper's
+  epochs where they matter.
+
+**How it is held.** Unit tests: the same day for the same seed; bouts end to end, never two of a kind in a row; REM only
+out of NREM and into wake; a long wake over five minutes; more sleep and REM in the light; the intermediate stage only
+before REM; NREM deeper at lights-on than at the end of the light; each epoch the state of most of it; the tables of
+stages and of truth; the entry kept apart from the site's. The `rat` validation suite holds twenty days against the rows
+above, and all pass.
+
+## A rat's signals, its implant and its file
+
+12 December 2026.
+
+**Decided.** A rat's day is recorded as a laboratory records one through a tethered implant: the frontal and the parietal
+EEG from screws in the skull, each against one over the cerebellum, and the neck's EMG from two wires in its muscles,
+256 samples a second, written as EDF+.
+
+- **Four seconds at a time.** The signals are made in blocks of one of the rat's epochs. Any block can be made on its
+  own from the seed, and agrees to the bit with the day played through.
+- **The cortex.** Noise shaped for the state: a floor that falls off above a knee, and in NREM slow waves whose power
+  follows its depth. The two screws share part of their background, and the slow waves are smaller at the back.
+- **Theta** in REM, in the intermediate stage at half REM's power, and through a long wake: at 6.8 and 7 Hz, inside the
+  6 to 9 Hz that Wei and others (2019) score as theta, and larger at the back.
+- **Spindles** in NREM: 8.4 a minute (Yang and Eschenko 2026), near 14 Hz (Ficiarà and others 2025), kept within 10 to
+  16 Hz and 0.4 to 2.0 s (Durán and others 2023). In the intermediate stage they come as a train.
+- **The neck**: a tone for each state, swelling and falling while the rat is up and about, slack in REM, where twitches
+  break through and the heartbeat shows.
+- **The heart** at the medians Va and others (2025) give for each state; its beat moves to a new state's rate over
+  seconds.
+- **The implant**: the EEG filtered from 0.1 to 40 Hz and the EMG from 10 Hz, as Ficiarà and others filter them; the EMG
+  up to 100 Hz, what 256 samples a second can hold, and the band Wei and others read it in. The screws are where Wei and
+  others put them.
+- **The file**: records of a second, and the lights going on and off as annotations. It holds no stages: a scorer reads
+  them from the signals. A day is 135 MB, written a minute at a time in under a minute.
+
+**Why.** A laboratory's own programs read EDF from a rat's implant: frontal and parietal EEG and a neck EMG are what most
+of them expect.
+
+**The sizes are stand-ins.** No paper read gives the size of a rat's EEG at a screw, or of its EMG at a wire, state by
+state. The parameters page marks them so. The spindles' size is set so that a detector finds about as many as are made,
+and the heartbeat's height so that it can be found in the slack neck.
+
+**Also considered.**
+
+- The amplifier's own noise, drawn sample by sample over each block and its lead-in: a day took over five times as long
+  to write. The slack neck's figure in REM stands for all that the wires pick up then.
+- Sampling at 1 kHz, as Ficiarà and others did: four times the file, for nothing the rows read.
+- Twitches from a source. Cui and others (2019) place twitch bursts in the REM of infant rats, fading by the third week;
+  in adults, Wei and others' rule names occasional short bursts, and no paper read says how often. Their rate is a
+  stand-in.
+- Theta's frequency from Kaya and others (2026). Its abstract says waking theta slows after sleep and gives no figure;
+  its text could not be opened.
+- A lead-in of eight seconds before each block is filtered, as for the people's devices. The 0.1 Hz filter needs
+  sixteen to forget where it started, to within a step of the converter.
+
+**How it is held.** Unit tests: every state in a part of a day; the same blocks for the same seed; a block alone equal to
+one played through, with no step at the seam; slow waves larger at the front; theta's peaks where the parameters put
+them; the spindles' rate, band and lengths; the neck's order by state, and the heartbeat in REM; twitches only in REM;
+the implant's filters and seams; the file's header, and its records read back within a step of the converter. The `rat`
+suite records three days and reads them back from their files with MNE-Python: theta's peaks, spindles as YASA finds
+them, the heart's rate in REM, and the slow waves at lights-on and at the end of the light.
