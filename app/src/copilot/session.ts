@@ -1,0 +1,302 @@
+// The Copilot for one visit: what was said and answered, the proposals and what became of them,
+// what it has cost, and the way to stop it. It holds no screen: the panel draws it, and the tests
+// drive it with a scripted provider.
+//
+// Each thing the visitor asks is a job, and the job is decided by where it was asked, not guessed
+// from the words: a question typed in the panel goes to the main model; "explain this" and a dream
+// to be told go to the quick one. Every answer passes the check on numbers a sentence at a time,
+// and while something is still for the visitor to find, the scan for what would give it away. An
+// answer that fails either is set aside, and the simulator's own words are shown in its place.
+
+import { createBudget, type Budget } from './budget.ts';
+import { NAMES, allowedBy, disclosed, inViewText, recorded, settingsText, systemParts, turnText, type Disclosure } from './context.ts';
+import { ENDING_WORDS, SET_ASIDE, failureWords } from './errors.ts';
+import { createConversation, type Conversation, type Ending, type LoopEvent, type ToolHandler } from './loop.ts';
+import type { Model } from './models.ts';
+import { createGate, type Gate } from './numbers.ts';
+import { accepted, type Change } from './proposals.ts';
+import { CopilotError, type Provider, type ProviderId } from './providers/types.ts';
+import { givenAway, sightOf, type StillHidden, type World } from './tutor.ts';
+import type { Level } from '../session/levels.ts';
+
+/** Where a request comes from, and so which model answers it and how it is checked. */
+export type Job = 'ask' | 'explain' | 'dream';
+
+export type Entry =
+  | { kind: 'asked'; id: number; words: string; job: Job }
+  | {
+      kind: 'answer';
+      id: number;
+      /** What may be shown of it: only what has passed its checks. */
+      text: string;
+      state: 'streaming' | 'done' | 'set-aside' | 'stopped' | 'ended' | 'failed';
+      /** For an answer that ended early, or was set aside, or failed: why, in a sentence. */
+      note: string | null;
+      /** The simulator's own words, shown where the answer was set aside. */
+      builtIn: string | null;
+      /** A dream told in the sleeper's voice: always shown as an invented story. */
+      story: boolean;
+      tokens: number;
+      /** What it cost, in US dollars; null for a model that has no price. */
+      usd: number | null;
+      /** The request as it left, for "See what was sent". */
+      sent: Disclosure | null;
+    }
+  | { kind: 'proposal'; id: number; change: Change; state: 'waiting' | 'accepted' | 'declined' | 'stale' };
+
+export interface CopilotState {
+  entries: readonly Entry[];
+  busy: boolean;
+  /** What this visit has cost, and the most it may. */
+  spent: number;
+  cap: number;
+}
+
+/** A model as a provider serves it: by the name the provider knows it by, with its prices where they are known. */
+export interface Served {
+  name: string;
+  model: Model | undefined;
+}
+
+export interface CopilotOptions {
+  world: World;
+  /** The provider for the main model and the quick one: the same provider, two models. A server on this computer has one. */
+  provider: Provider;
+  providerName: string;
+  main: Served;
+  quick: Served;
+  cap: number;
+  /** What the visit has spent, where it is counted across more than one conversation. */
+  budget?: Budget;
+  level(): Level;
+  /** What the visitor selected of the traces, if anything. */
+  selection(): { from: number; to: number } | null;
+  /** The device the night is listened to with. */
+  device(): string;
+  /** The simulator's own words: of what is in view, of the dream last told, and the hint for the page being scored. */
+  builtIn(job: Job): string;
+  /** What is still to be found, for the scan: the page in view if it is unscored, with the marks on it, and a mystery. */
+  stillHidden(): StillHidden;
+  /** Takes the visitor's yes to a change: to the night proposed, or a what-if night beside it. */
+  apply(change: { kind: 'go'; setup: Change['to'] } | { kind: 'beside'; name: string; setup: Change['to'] }): void;
+  tools: ToolHandler[];
+}
+
+/** What the app gives the Copilot: the night, the visitor's level and selection, its own words, and the way to make a change. */
+export type Bridge = Pick<CopilotOptions, 'world' | 'level' | 'selection' | 'device' | 'builtIn' | 'stillHidden' | 'apply'>;
+
+export interface Copilot {
+  state(): CopilotState;
+  subscribe(listener: () => void): () => void;
+  /** Asks, as a job; nothing is sent while another answer is on its way, or a proposal waits. */
+  ask(words: string, job: Job): Promise<void>;
+  /** Stops the answer on its way. What was shown of it stays, marked as stopped. */
+  stop(): void;
+  /** The visitor's decision on the proposal that waits. */
+  decide(id: number, yes: boolean): Promise<void>;
+  setCap(cap: number): void;
+}
+
+const MAX_OUTPUT = { ask: 4000, explain: 1200, dream: 1200 } as const;
+
+export function createCopilot(options: CopilotOptions): Copilot {
+  const provider = recorded(options.provider);
+  const budget: Budget = options.budget ?? createBudget(options.cap);
+  budget.setCap(options.cap);
+  const listeners = new Set<() => void>();
+  let entries: Entry[] = [];
+  let busy = false;
+  let next = 1;
+  let running: AbortController | null = null;
+  const system = systemParts();
+  // One conversation for what is asked, and one for the quick jobs: the quick ones do not carry the talk, and each keeps its cache.
+  const talks = new Map<'main' | 'quick', Conversation>();
+  const talkFor = (job: Job): Conversation => {
+    const which = job === 'ask' ? 'main' : 'quick';
+    let talk = talks.get(which);
+    if (!talk) {
+      const served = options[which];
+      talk = createConversation({
+        provider,
+        model: served.model,
+        modelName: served.name,
+        system,
+        tools: options.tools,
+        budget,
+        maxOutputTokens: MAX_OUTPUT[job]
+      });
+      talks.set(which, talk);
+    }
+    return talk;
+  };
+  let waiting: { talk: Conversation; answer: number; job: Job } | null = null;
+
+  // What a screen reads: one object, made again only when something has changed, so that a store
+  // read in a render is the same object until it is told otherwise.
+  let snapshot: CopilotState = { entries, busy, spent: budget.spent().usd, cap: budget.cap() };
+  const emit = (): void => {
+    snapshot = { entries, busy, spent: budget.spent().usd, cap: budget.cap() };
+    for (const listener of listeners) listener();
+  };
+  const update = (id: number, change: (entry: Entry) => Entry): void => {
+    entries = entries.map((entry) => (entry.id === id ? change(entry) : entry));
+    emit();
+  };
+  const answerUpdate = (id: number, change: Partial<Extract<Entry, { kind: 'answer' }>>): void =>
+    update(id, (entry) => (entry.kind === 'answer' ? { ...entry, ...change } : entry));
+
+  /** Plays one stretch of a conversation into an answer: the first ask, or what follows a decision. */
+  async function play(
+    talk: Conversation,
+    events: AsyncGenerator<LoopEvent>,
+    answer: number,
+    job: Job,
+    controller: AbortController
+  ): Promise<void> {
+    const allowed = allowedBy(talk.messages(), NAMES);
+    const gate: Gate = createGate(allowed, job === 'dream' ? 'story' : 'facts', NAMES);
+    const before = entries.find((entry) => entry.id === answer) as Extract<Entry, { kind: 'answer' }>;
+    let shown = before.text;
+    let tokens = before.tokens;
+    let usd = before.usd;
+    const setAside = (why: string): void => {
+      controller.abort();
+      answerUpdate(answer, { state: 'set-aside', note: why, builtIn: options.builtIn(job) });
+    };
+    const pass = (piece: { show: string; strangers: string[] }): boolean => {
+      if (piece.strangers.length) {
+        setAside(SET_ASIDE);
+        return false;
+      }
+      if (!piece.show) return true;
+      const away = givenAway(piece.show, options.stillHidden());
+      if (away.length) {
+        setAside('The Copilot’s answer was set aside because it named what is still for you to find.');
+        return false;
+      }
+      shown += piece.show;
+      answerUpdate(answer, { text: shown });
+      return true;
+    };
+    let ending: Ending = 'failed';
+    let failure: CopilotError | null = null;
+    try {
+      for await (const event of events) {
+        if (event.type === 'text') {
+          if (!pass(gate.push(event.delta))) return;
+        } else if (event.type === 'tool') {
+          // What the tools answered may be spoken of: its numbers are let through from here on.
+          const fresh = allowedBy(talk.messages(), NAMES);
+          for (const number of fresh.numbers) allowed.numbers.add(number);
+          for (const clock of fresh.clocks) allowed.clocks.add(clock);
+        } else if (event.type === 'usage') {
+          const { input, cacheWrite5m, cacheWrite1h, cacheRead, output } = event.usage;
+          tokens += input + cacheWrite5m + cacheWrite1h + cacheRead + output;
+          usd = event.usd === null ? usd : (usd ?? 0) + event.usd;
+          answerUpdate(answer, { usd, tokens });
+        } else if (event.type === 'proposal') {
+          const id = next++;
+          entries = [...entries, { kind: 'proposal', id, change: event.proposal.change as Change, state: 'waiting' }];
+          waiting = { talk, answer, job };
+          emit();
+        } else if (event.type === 'end') {
+          ending = event.ending;
+          failure = event.error ?? null;
+        }
+      }
+    } catch (error) {
+      failure = error instanceof CopilotError ? error : new CopilotError('app_fault', String(error), null);
+    }
+    if (!pass(gate.finish())) return;
+    const last = provider.last();
+    const sent = last ? disclosed(options.providerName, last) : null;
+    if (ending === 'stopped') answerUpdate(answer, { state: 'stopped', note: 'Stopped.', sent });
+    else if (ending === 'done' || ending === 'waiting') answerUpdate(answer, { state: 'done', sent });
+    else if (ending === 'failed')
+      answerUpdate(answer, {
+        state: 'failed',
+        note: failure ? failureWords(failure.kind, provider.id as ProviderId) : null,
+        sent,
+        builtIn: options.builtIn(job)
+      });
+    else answerUpdate(answer, { state: 'ended', note: ENDING_WORDS[ending] ?? null, sent, builtIn: options.builtIn(job) });
+  }
+
+  async function run(talk: Conversation, start: (signal: AbortSignal) => AsyncGenerator<LoopEvent>, job: Job): Promise<void> {
+    const answer = next++;
+    entries = [
+      ...entries,
+      {
+        kind: 'answer',
+        id: answer,
+        text: '',
+        state: 'streaming',
+        note: null,
+        builtIn: null,
+        story: job === 'dream',
+        tokens: 0,
+        usd: null,
+        sent: null
+      }
+    ];
+    busy = true;
+    emit();
+    const controller = new AbortController();
+    running = controller;
+    try {
+      await play(talk, start(controller.signal), answer, job, controller);
+    } finally {
+      running = null;
+      busy = false;
+      emit();
+    }
+  }
+
+  return {
+    state: () => snapshot,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    async ask(words, job) {
+      const said = words.trim();
+      if (!said || busy || waiting) return;
+      const sight = sightOf(options.world);
+      const setup = options.world.setup();
+      const inView = sight
+        ? inViewText(sight, {
+            playhead: options.world.playhead(),
+            selection: options.selection(),
+            lightsOut: options.world.lightsOut(),
+            level: options.level(),
+            device: options.device()
+          })
+        : 'no night is open yet';
+      entries = [...entries, { kind: 'asked', id: next++, words: said, job }];
+      const talk = talkFor(job);
+      const text = turnText({ words: said, settings: settingsText(setup, options.world.mystery()), inView });
+      await run(talk, (signal) => talk.ask(text, signal), job);
+    },
+    stop() {
+      running?.abort();
+    },
+    async decide(id, yes) {
+      const entry = entries.find((one) => one.id === id);
+      if (!entry || entry.kind !== 'proposal' || entry.state !== 'waiting' || !waiting) return;
+      const { talk, job } = waiting;
+      waiting = null;
+      let outcome: 'accepted' | 'declined' | 'stale' = yes ? 'accepted' : 'declined';
+      if (yes) {
+        const made = accepted(entry.change, options.world.setup());
+        if (made.kind === 'stale') outcome = 'stale';
+        else options.apply(made);
+      }
+      update(id, (one) => (one.kind === 'proposal' ? { ...one, state: outcome } : one));
+      await run(talk, (signal) => talk.decide(outcome, signal), job);
+    },
+    setCap(cap) {
+      budget.setCap(cap);
+      emit();
+    }
+  };
+}
