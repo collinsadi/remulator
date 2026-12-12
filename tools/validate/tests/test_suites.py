@@ -8,8 +8,8 @@ from remulator_validate.suites import ALL, REGISTRY, SUITE_NAMES, Registry, Row,
 from remulator_validate.targets import SCHEMA_PATH
 
 
-def test_the_seven_suites_are_registered_in_order():
-    assert SUITE_NAMES == ("night", "lens", "conditions", "mechanisms", "dreams", "scoring", "exports")
+def test_the_eight_suites_are_registered_in_order():
+    assert SUITE_NAMES == ("night", "lens", "conditions", "mechanisms", "dreams", "scoring", "exports", "sensors")
     assert REGISTRY.names() == SUITE_NAMES
 
 

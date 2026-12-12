@@ -171,6 +171,7 @@ def recorded_night(
     conditions: str = "",
     cpap: float | None = None,
     after: float | None = None,
+    sensors: bool = False,
 ) -> Iterator[tuple[Path, dict[str, Any]]]:
     """Write one night to a temporary EDF+ file and yield its path and its truth.
 
@@ -178,10 +179,11 @@ def recorded_night(
     threads make it; left out, the command uses one for each core. `conditions` says what the
     sleeper has, as the command takes it ("obstructive-apnea:0.67"), and `cpap` from which second
     of the night a mask with air under pressure is worn. `after` makes the night the one after a
-    night of that many hours in bed.
+    night of that many hours in bed. `sensors` writes the device's other sensors after its
+    channels, in a BDF+ file.
     """
     with tempfile.TemporaryDirectory(prefix="remulator-night-") as folder:
-        path = Path(folder) / f"night-{seed}.edf"
+        path = Path(folder) / f"night-{seed}.{'bdf' if sensors else 'edf'}"
         arguments = ["--seed", str(seed), "--device", device, "--out", str(path), "--age", str(age), "--sex", sex]
         if channels:
             arguments += ["--channels", ",".join(channels)]
@@ -193,6 +195,8 @@ def recorded_night(
             arguments += ["--cpap", f"{cpap:g}"]
         if after is not None:
             arguments += ["--after", f"{after:g}"]
+        if sensors:
+            arguments += ["--sensors"]
         _node("night.ts", *arguments)
         truth = json.loads(path.with_suffix(".truth.json").read_text(encoding="utf-8"))
         yield path, truth

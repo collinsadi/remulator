@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 # The suites of this tool, in the order they are run and listed.
-SUITE_NAMES = ("night", "lens", "conditions", "mechanisms", "dreams", "scoring", "exports")
+SUITE_NAMES = ("night", "lens", "conditions", "mechanisms", "dreams", "scoring", "exports", "sensors")
 
 # Reserved on the command line to select every suite.
 ALL = "all"

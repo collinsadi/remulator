@@ -1,7 +1,7 @@
 """The suites and the registry that holds them."""
 
 # Importing a suite module adds its rows to the registry.
-from . import conditions, dreams, exports, lens, mechanisms, night, scoring
+from . import conditions, dreams, exports, lens, mechanisms, night, scoring, sensors
 from .registry import ALL, REGISTRY, SUITE_NAMES, NotRun, Registry, Row, RunContext, Suite
 
 __all__ = [
@@ -20,4 +20,5 @@ __all__ = [
     "mechanisms",
     "night",
     "scoring",
+    "sensors",
 ]

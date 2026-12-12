@@ -5487,6 +5487,103 @@
       },
       "status": "starting",
       "note": "No change, as the source found none: the width is this project's own."
+    },
+    {
+      "id": "sensors.pulse.rate_error",
+      "suite": "sensors",
+      "metric": "Pulse rate read from the dips in the forehead's light, against the heart's: median difference",
+      "unit": "beats a minute",
+      "comparison": "<=",
+      "value": 3,
+      "population": {
+        "age": 52,
+        "sexes": "male",
+        "condition": "obstructive sleep apnea, 0.67",
+        "nights": 1,
+        "device": "forehead-4, with its other sensors",
+        "stretches": "30 s each, with no change of position"
+      },
+      "source": {
+        "citation": "Longmore SK et al. 2019. A Comparison of Reflective Photoplethysmography for Detection of Heart Rate, Blood Oxygen Saturation, and Respiration Rate at Various Anatomical Locations. Sensors 19:1874",
+        "where": "Results: the heart rate read by a reflective sensor at the forehead and other sites, against a reference",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6514840/fullTextXML",
+        "read": false,
+        "date": "2026-12-12"
+      },
+      "status": "starting",
+      "note": "The dips in the inner infrared light are counted over each stretch, as a program for the real band would count them, and set against the heartbeats of the truth. A first number, of the size a reflective sensor's rate is held to; the source's own figures are still to be read."
+    },
+    {
+      "id": "sensors.motion.changes_seen",
+      "suite": "sensors",
+      "metric": "Changes of position the motion shows: a burst of turning, and gravity somewhere new after it",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.95,
+      "population": {
+        "age": 52,
+        "sexes": "male",
+        "condition": "obstructive sleep apnea, 0.67",
+        "nights": 1,
+        "device": "forehead-4, with its other sensors"
+      },
+      "source": {
+        "citation": "The night's truth, written beside each recording: each change of position the engine made, when it began and how long it took",
+        "where": "events.positionChanges in the truth written beside each recording, as docs/running.md describes it",
+        "url": "https://github.com/collinsadi/remulator/blob/main/docs/running.md",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "starting",
+      "note": "A change is shown when the gyroscope turns faster than 20 degrees a second during it, and gravity, averaged over 10 s either side, has moved by more than 20 degrees."
+    },
+    {
+      "id": "sensors.oxygen.falls_ratio",
+      "suite": "sensors",
+      "metric": "Falls in oxygen of 3 points or more read from the forehead's light, against the truth's",
+      "unit": "ratio",
+      "comparison": "between",
+      "range": [0.8, 1.25],
+      "population": {
+        "age": 52,
+        "sexes": "male",
+        "condition": "obstructive sleep apnea, 0.67",
+        "nights": 1,
+        "device": "forehead-4, with its other sensors"
+      },
+      "source": {
+        "citation": "American Academy of Sleep Medicine. 2012. Summary of updates in version 2.0 of the AASM Manual for the Scoring of Sleep and Associated Events",
+        "where": "VIII, Part 1, D (p. 11): a hypopnea is scored with a fall of oxygen of 3 % or more, or an arousal",
+        "url": "https://aasm.org/wp-content/uploads/2017/11/Summary-of-Updates-in-v2.0-FINAL.pdf",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "starting",
+      "note": "The oxygen is read as a pulse oximeter reads it: the ratio of the red light's pulse to the infrared's, each against its own light, and the line 110 − 25·R. Its dips of 3 points or more are counted as an index of desaturation counts them, and set against the apneas and hypopneas of the truth whose fall is 3 points or more."
+    },
+    {
+      "id": "sensors.oxygen.falls_shown",
+      "suite": "sensors",
+      "metric": "The truth's falls in oxygen of 3 points or more that the light shows",
+      "unit": "share",
+      "comparison": ">=",
+      "value": 0.8,
+      "population": {
+        "age": 52,
+        "sexes": "male",
+        "condition": "obstructive sleep apnea, 0.67",
+        "nights": 1,
+        "device": "forehead-4, with its other sensors"
+      },
+      "source": {
+        "citation": "American Academy of Sleep Medicine. 2012. Summary of updates in version 2.0 of the AASM Manual for the Scoring of Sleep and Associated Events",
+        "where": "VIII, Part 1, D (p. 11): a hypopnea is scored with a fall of oxygen of 3 % or more, or an arousal",
+        "url": "https://aasm.org/wp-content/uploads/2017/11/Summary-of-Updates-in-v2.0-FINAL.pdf",
+        "read": true,
+        "date": "2026-12-12"
+      },
+      "status": "starting",
+      "note": "A fall is shown when the oxygen read from the light dips by 3 points or more between the event's start and 40 s after its end: a circulation, and more."
     }
   ]
 }
