@@ -40,6 +40,7 @@
     "policy": "npm run build:bench --workspace @remulator/app && node scripts/policy.mjs && npm run build",
     "validate": "uv run --project tools/validate python -m remulator_validate",
     "test:validate": "uv run --project tools/validate pytest -q tools/validate",
+    "bridge:test": "uv run tools/bridge/test_bridge.py",
     "assets": "uv run --project tools/assets python -m remulator_assets",
     "look": "npm run build:bench --workspace @remulator/app && node scripts/look.mjs",
     "pack:proof": "npm run build:bench --workspace @remulator/app && node scripts/pack-proof.mjs",
