@@ -4058,3 +4058,25 @@ The accessibility checker reads the Score sheet, a night being scored with a hin
 - Grading inside the lesson. Score already grades, keeps a stretch half done, and lists past grades; a second way of doing it would differ in small ways.
 
 **How it is held.** A unit test finds the twelve pages on two nights and checks that wake and sleep are both among them. The end-to-end run takes the lesson, scores the twelve pages as wake, grades them, and goes to a page scored otherwise.
+
+## The mystery sleeper
+
+11 December 2026.
+
+**Decided.** The Score sheet introduces a mystery sleeper: someone whose night in the sleep laboratory is shown with its stages, its event marks and its condition out of sight. The visitor scores as much of the night as they like, then grades it. Grading first asks what the sleeper has, from the eleven conditions the engine models. Once that is said, the sheet tells what they have and how severe it is set. It says what else their account of their nights fits, and lists the moments of the night that show the condition, each with a way to go to it. Then it grades the stages scored. The line that the app is a simulator and not a diagnostic tool stands wherever a condition is named: the naming, the debrief, and the list of mysteries named.
+
+**The cases.** There are forty-four: four for each condition, spread over the six sleepers, half moderate and half severe. Each is the first night, counting on from a number, that holds every moment the condition's lesson cannot do without. A test makes all forty-four nights again and finds those moments in each. The moments the lesson shows through another band are left out of the debrief, which keeps to what the laboratory hears.
+
+**What they say.** Each condition has a short account, in the sleeper's words or those of whoever shares the room. It fits that condition and one or two more: tired however long the night, a restless bed, waking at four. The night is what tells them apart. A test checks that no account holds a condition's name or the words it goes by, from a list kept with the conditions. A later writer of case histories is to be checked against the same list.
+
+**Their night, and the visitor's.** While the mystery is unnamed, the sleeper's night is on show in place of the visitor's own. The visitor's night is what is kept for the next visit, and no link to the mystery's night is offered, since a link carries its condition. The setup sheets are held, as they are while any night is scored. Once the condition is named, the mystery's night becomes the visitor's own, as it stands. One left unnamed is kept in this browser, with its pages scored, and the Score sheet offers to go on with it. The next mystery is one not yet named, of a condition met least often so far, chosen at random among those.
+
+**The whole night.** A mystery is scored over the whole night, from lights out to the alarm, rather than over an hour. The moments that show a condition fall anywhere: a sleep-onset REM period within minutes of sleep, an awakening out of REM sleep near dawn, too little REM sleep after a journey east. No single hour holds them all. The visitor is not asked to score every page: the grade covers the pages scored, and a mystery can be named with none.
+
+**Also considered.**
+
+- An hour around the moments that show the condition. It hides what an hour cannot hold, and tells the visitor where to look.
+- The naming apart from the grade, in the Score sheet. Asking at the grade keeps one way to finish, and the stages are not shown before the condition is named, since they show some conditions plainly.
+- A diagnosis-like report: an apnoea index, a limb movement index. It belongs with the event marking that scoring does not yet have.
+
+**How it is held.** Unit tests cover the cases, their nights, the accounts, and the order mysteries are met in. The end-to-end run meets a mystery and finds nothing on the page that names a condition. It scores pages, reloads, and goes on with the same mystery. It names the condition wrongly on purpose, checks what it is told, goes to a moment that shows it, and finds the mystery listed. The accessibility run checks the mystery's card, the naming and the debrief at three window sizes, in both looks.
