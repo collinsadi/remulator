@@ -79,6 +79,7 @@ Not downloaded: sub-1, the only night whose scoring does not begin in wake (it b
 | `survey_nights.py`                 | Tabulates all nights from the dataset's small text files, to choose from.                                                                         |
 | `list_bucket.py`                   | Lists the dataset's files and their sizes in the public bucket.                                                                                   |
 | `band_artifacts.py`                | For the nights it is given: download, measure what the band picks up of the pulse, the breath and each movement, delete.                          |
+| `excerpts.py`                      | For one night: download, check the licence, cut the twenty pages Real or Remulator shows into `app/public/real/`, delete.                         |
 | `check_features.py`                | Checks of the feature code on signals with known answers, and of the whole measurement on a made-up night.                                        |
 | `nights.tsv`                       | The nights, their age and sex, whether they are used, and why.                                                                                    |
 | `out/reference.json`               | Every quantity: the value per night, and the median and range across nights.                                                                      |
@@ -88,7 +89,7 @@ Not downloaded: sub-1, the only night whose scoring does not begin in wake (it b
 | `out/nights/<night>.log`           | What was printed while the night was measured, including the EDF header.                                                                          |
 | `out/rejected/`                    | The same files for nights that were measured and left out.                                                                                        |
 | `out/spectra_c4_by_stage.png`      | Median spectrum per stage at C4, one line per night.                                                                                              |
-| `out/example_traces.png`           | One typical 30-second epoch of each stage from one night. The only recorded samples kept.                                                         |
+| `out/example_traces.png`           | One typical 30-second epoch of each stage from one night, drawn.                                                                                  |
 | `out/night_survey.tsv`             | One row per night of the whole dataset, from its scoring files only.                                                                              |
 | `out/dataset.json`                 | Name, version, DOI and the licence line as read on the last run.                                                                                  |
 
@@ -123,6 +124,11 @@ python plot_traces.py <psg.edf> <events.tsv> <out_prefix>.epochs.csv.gz <out.png
 
 To choose nights again: `python survey_nights.py <work_dir> out/night_survey.tsv --fetch`
 downloads only the scoring and channel lists (about 4 MB), never a signal.
+
+`python excerpts.py` cuts the pages that Real or Remulator shows beside the engine's: four of
+each stage from one night, sub-103 unless another is named, written to `app/public/real/`. It
+downloads the night's laboratory recording and its scoring, and deletes both once the pages are
+written.
 
 Downloads are plain HTTPS requests to the public bucket
 `https://s3.amazonaws.com/openneuro.org/ds005555/` with no custom headers. A
