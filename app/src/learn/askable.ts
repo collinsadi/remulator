@@ -289,6 +289,8 @@ const WHY: Readonly<Record<ActionId, string>> = {
     'The same sleeper and the same settings on a different night. No two nights are alike: the number that makes the night is all that changes.',
   beside:
     'This night beside another that differs in one thing: before the last thing you did, with or without the mask, with nothing given, or the night after. Each is a whole night made by the same engine.',
+  files:
+    'This night as files that another program opens: what a device recorded, as EDF+ or BDF+ with the stages and the events noted in it, the hypnogram and the events as tables, and the scenario that makes the same night again. Each is made here, in the browser.',
   learn:
     'Short lessons, each taken over a night: a lesson goes to the thing, in the night on show or in a night of its own, and says what to look at.',
   score:

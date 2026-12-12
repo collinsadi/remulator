@@ -44,6 +44,12 @@ export const ACTIONS = [
     words: 'side by side what if branch compare mask cpap before after next healthy difference',
     where: 'dock'
   },
+  {
+    id: 'files',
+    title: 'Save this night as files',
+    words: 'export download save file files edf bdf csv json recording hypnogram events scenario mne',
+    where: 'dock'
+  },
   { id: 'learn', title: 'Take a lesson', words: 'learn lessons teach course study explain', where: 'dock' },
   {
     id: 'score',

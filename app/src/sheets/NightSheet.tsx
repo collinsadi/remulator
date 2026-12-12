@@ -1,6 +1,6 @@
 // The Night sheet: when the sleeper goes to bed and gets up, in what state, with what, and in what
 // room. Presets come first; each is only a set of the same settings that can be changed below it.
-import { ArrowRight, Check, CloudMoon, Columns2, Dice5, ListChecks, Waypoints } from 'lucide-react';
+import { ArrowRight, Check, CloudMoon, Columns2, Dice5, Download, ListChecks, Waypoints } from 'lucide-react';
 import { Icon } from '@/components/Icon';
 import {
   hoursInBed,
@@ -50,6 +50,8 @@ interface NightSheetProps {
   onDreams(): void;
   /** Opens the sheet that scores the night by hand. */
   onScore(): void;
+  /** Opens the sheet of the night as files. Left out while something in the night is kept out of sight. */
+  onFiles?: (() => void) | undefined;
 }
 
 const TIME = 'h-11 rounded-full border border-line bg-track px-4 text-body text-fg tabular-nums [color-scheme:dark]';
@@ -57,7 +59,19 @@ const BUTTON = 'flex h-11 items-center gap-2 rounded-full bg-track px-4 text-sma
 /** The three words for a condition that is there. */
 const SEVERE = SEVERITIES.filter((one) => one.severity > 0);
 
-export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, onBeside, onNeurons, onDreams, onScore }: NightSheetProps) {
+export function NightSheet({
+  open,
+  onClose,
+  setup,
+  onChange,
+  freshSeed,
+  after,
+  onBeside,
+  onNeurons,
+  onDreams,
+  onScore,
+  onFiles
+}: NightSheetProps) {
   const { night } = setup;
   const hours = hoursInBed(night);
   // The number that makes the night: among the first rows for an expert, and under "More" for a beginner.
@@ -244,6 +258,17 @@ export function NightSheet({ open, onClose, setup, onChange, freshSeed, after, o
               Open
             </button>
           </Row>
+          {onFiles && (
+            <Row
+              label="Files"
+              does="This night as files for another program: a recording as EDF+ or BDF+, the hypnogram and the events as tables, the scenario."
+            >
+              <button type="button" data-open-files="" onClick={onFiles} className={BUTTON}>
+                <Icon as={Download} />
+                Open
+              </button>
+            </Row>
+          )}
           <ChoiceRow
             label="Falls asleep on"
             does="How the sleeper lies at lights-out. They turn a few times in the night."

@@ -104,6 +104,7 @@ import {
 import { BandSheet } from '@/sheets/BandSheet';
 import { BesideSheet } from '@/sheets/BesideSheet';
 import { DreamsSheet } from '@/sheets/DreamsSheet';
+import { FilesSheet } from '@/sheets/FilesSheet';
 import { LearnSheet } from '@/sheets/LearnSheet';
 import { NeuronsSheet } from '@/sheets/NeuronsSheet';
 import { NightSheet } from '@/sheets/NightSheet';
@@ -150,7 +151,7 @@ const PAGES = [30, 10] as const;
 /** How many times taller than usual the head's channels can be drawn. */
 const GAINS = [0.5, 1, 2, 4] as const;
 
-type SheetId = 'sleeper' | 'band' | 'night' | 'neurons' | 'dreams' | 'learn' | 'score' | 'settings' | 'beside';
+type SheetId = 'sleeper' | 'band' | 'night' | 'neurons' | 'dreams' | 'learn' | 'score' | 'settings' | 'beside' | 'files';
 /** The Copilot's panel, fetched with the rest of the Copilot the first time it is opened. */
 const CopilotPanel = lazy(() => import('@/copilot/Panel'));
 /** What the button that moves the camera says it will do, by where the camera will then stand. */
@@ -534,6 +535,8 @@ export default function Workbench() {
     dreams: setUp ? () => openSheet('dreams') : undefined,
     another: setUp ? () => change(withSeed(own, freshSeed())) : undefined,
     beside: setUp ? () => openBeside() : undefined,
+    // Not while a mystery sleeper is met: the scenario would name them, and what they have.
+    files: setUp && !solving ? () => openSheet('files') : undefined,
     learn: atNight && !scoring ? () => openSheet('learn') : undefined,
     score: atNight && !lesson ? () => openSheet('score') : undefined,
     compare:
@@ -1053,6 +1056,7 @@ export default function Workbench() {
         onNeurons={() => openSheet('neurons')}
         onDreams={() => openSheet('dreams')}
         onScore={() => openSheet('score')}
+        onFiles={solving ? undefined : () => openSheet('files')}
       />
       <NeuronsSheet open={sheet === 'neurons'} onClose={() => setSheet(null)} setup={own} onChange={change} own={shown} />
       <DreamsSheet
@@ -1076,6 +1080,7 @@ export default function Workbench() {
         onPick={setBesidePicked}
         onGo={change}
       />
+      <FilesSheet open={sheet === 'files'} onClose={() => setSheet(null)} setup={own} />
       <LearnSheet open={sheet === 'learn'} onClose={() => setSheet(null)} onTake={take} taking={lesson?.id ?? null} />
       <ScoreSheet
         open={sheet === 'score'}
