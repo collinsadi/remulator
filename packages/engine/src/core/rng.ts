@@ -275,5 +275,7 @@ export const STREAM = {
   /** What the sleeper is living through, which no recording shows outright: one set of draws for each slot of ten seconds. */
   dreams: 21,
   /** What a band's other sensors read: how the head settles and is shaken, and the light at the forehead. Keyed by the device where it is the band's own. */
-  sensors: 22
+  sensors: 22,
+  /** A rat's day: one set of draws for each bout of wake or sleep. */
+  ratDay: 23
 } as const;
