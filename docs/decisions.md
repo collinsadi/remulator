@@ -4122,3 +4122,38 @@ A check in `tools/validate/checks/kit/` reads every night of a kit with MNE-Pyth
 - The answers as EDF+ annotation files. Fewer tools read those than read a table.
 - More nights. Each is about 190 MB; three are enough to stage from and keep the kit near 600 MB.
 - The nights' own scored recordings in the answers. They would double the kit's size for what the tables already hold.
+
+## Marking events while scoring
+
+11 December 2026.
+
+**Decided.** While a night is scored by hand, four kinds of event can be marked: arousals, apneas, hypopneas and leg movements. These are the events a scorer marks on a clinical record. Spindles and K-complexes are not among them: they decide a stage but are not counted as events.
+
+**How a mark is made.**
+
+- Drag across the traces of the page on show. The drag opens a small form that offers the seconds it began and ended at. Choose the kind there, then mark it.
+- The bar's own button, or the E key, opens the same form for the middle of the page. From there the seconds are typed and the kind is chosen with the arrow keys. That is the way for the keyboard and for one press at a time. A drag is never the only way.
+
+M was already the key that shows and hides the engine's marks, so marking took E, for event.
+
+**How marks are shown and kept.**
+
+- A mark is drawn over the traces as a pale band with its name on it. It is a neutral fill, because the one accent colour is kept for the main action.
+- Z takes back the last mark as it takes back the last stage. The form lists the marks on the page, each to be taken off.
+- Marks are kept in the browser with the stretch's stages.
+
+**How marks are graded.** Marks are graded with the stages, against the events the engine counts on the pages that were scored:
+
+- arousals the scoring rules score;
+- breathing that stopped or grew shallow, where a scorer would count it;
+- leg movements.
+
+An event is found when a mark of its kind lies over any part of it. A mark that lies over none is extra. Two marks over one event, one on each side of a page's edge, find it once. The Graded sheet gives, for each kind, how many the engine counts, how many were found, and how many marks lie where it counts none. Each event missed is listed with a way back to its page.
+
+For this, the engine says of each arousal whether its rules count it. An arousal shorter than three seconds, or one that comes too soon after wake, is not marked by a scorer. Grading against every arousal the engine made would count those as missed.
+
+**Also considered.**
+
+- Requiring a mark to cover most of an event. This is fairer for long apneas, but it asks for a precision the page's thirty seconds do not give: an apnea often runs over the page's edge.
+- Grading against every page of the stretch. Events on pages never looked at would count as missed.
+- Spindles and K-complexes as marks. They would be graded against what the engine made, which is more than a scorer can see. The stage already grades them.
