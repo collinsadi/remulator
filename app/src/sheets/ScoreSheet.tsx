@@ -10,6 +10,7 @@ import { namedMysteries, pastGrades } from '@/score/kept';
 import { caseById, whoOf } from '@/score/mystery';
 import { CONDITION_WORDS, NOT_A_DIAGNOSIS } from '@/sheets/given';
 import { SwitchRow } from '@/ui/controls';
+import { Hint } from '@/ui/Hint';
 import { More } from '@/ui/More';
 import { Sheet } from '@/ui/Sheet';
 
@@ -79,7 +80,13 @@ export function ScoreSheet({ open, onClose, going, onStart, onGoOn, onStop, myst
         // Who they are and what they say, and the way to their night: what they have is out of sight until it is named.
         <section className="grid gap-2" data-score-sheet="" data-case="">
           <div className="rounded-tile border border-line bg-tile px-3.5 py-3">
-            <p className="text-label font-medium text-fg-2">A mystery sleeper</p>
+            <p className="flex items-center gap-1 text-label font-medium text-fg-2">
+              A mystery sleeper
+              <Hint about="About their night">
+                Their night in the laboratory, from lights out to the alarm, with its stages, its marks and what they have out of sight.
+                Score as much of it as you like. Grading it asks first what they have.
+              </Hint>
+            </p>
             <h3 className="mt-0.5 text-body font-medium text-fg">{mystery.who}</h3>
             <ul className="mt-1.5 grid gap-1 text-small text-fg-soft" data-says="">
               {mystery.says.map((line) => (
@@ -87,10 +94,6 @@ export function ScoreSheet({ open, onClose, going, onStart, onGoOn, onStop, myst
               ))}
             </ul>
           </div>
-          <p className="px-1 text-label text-fg-2">
-            Their night in the laboratory, from lights out to the alarm, with its stages, its marks and what they have out of sight. Score
-            as much of it as you like. Grading it asks first what they have.
-          </p>
           <button type="button" className={main} onClick={onClose} disabled={!ready} data-score="their-night">
             {ready ? 'Go to their night' : 'Their night is being made'}
           </button>
@@ -109,22 +112,32 @@ export function ScoreSheet({ open, onClose, going, onStart, onGoOn, onStop, myst
               Go on scoring: {going.scored} of {going.pages} pages scored
             </button>
           ) : null}
-          <button type="button" className={going ? other : main} onClick={onStart} disabled={!onStart} data-score="start">
-            {!onStart
-              ? 'The night is being made'
-              : going
-                ? 'Start again: an hour from the page on show'
-                : 'Score an hour, from the page on show'}
-          </button>
-          <p className="px-1 text-label text-fg-2">
-            The laboratory’s rows are on show, and nothing on the page says what the engine scored until the stretch is graded.
-          </p>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              className={`${going ? other : main} min-w-0 flex-1`}
+              onClick={onStart}
+              disabled={!onStart}
+              data-score="start"
+            >
+              {!onStart
+                ? 'The night is being made'
+                : going
+                  ? 'Start again: an hour from the page on show'
+                  : 'Score an hour, from the page on show'}
+            </button>
+            <Hint about="About scoring an hour">
+              The laboratory’s rows are on show, and nothing on the page says what the engine scored until the stretch is graded.
+            </Hint>
+          </div>
           <section className="mt-2 rounded-tile border border-line bg-tile px-3.5 py-3" data-mystery="">
-            <h3 className="text-small font-medium text-fg">A mystery sleeper</h3>
-            <p className="mt-0.5 text-label text-fg-soft">
-              Someone spends a night in the sleep laboratory with something the matter with their sleep. Read their night, score what you
-              like of it, and say what the matter is.
-            </p>
+            <div className="flex items-center gap-1">
+              <h3 className="text-small font-medium text-fg">A mystery sleeper</h3>
+              <Hint about="About the mystery sleeper">
+                Someone spends a night in the sleep laboratory with something the matter with their sleep. Read their night, score what you
+                like of it, and say what the matter is.
+              </Hint>
+            </div>
             <button
               type="button"
               className="mt-2.5 h-11 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised"
@@ -135,11 +148,13 @@ export function ScoreSheet({ open, onClose, going, onStart, onGoOn, onStop, myst
             </button>
           </section>
           <section className="rounded-tile border border-line bg-tile px-3.5 py-3" data-real-or-remulator="">
-            <h3 className="text-small font-medium text-fg">Real or Remulator</h3>
-            <p className="mt-0.5 text-label text-fg-soft">
-              Two pages of 30 seconds of one stage: one recorded from a sleeper in a sleep laboratory, the other made by the engine. Say
-              which is real.
-            </p>
+            <div className="flex items-center gap-1">
+              <h3 className="text-small font-medium text-fg">Real or Remulator</h3>
+              <Hint about="About Real or Remulator">
+                Two pages of 30 seconds of one stage: one recorded from a sleeper in a sleep laboratory, the other made by the engine. Say
+                which is real.
+              </Hint>
+            </div>
             <a
               href="../real/"
               className="mt-2.5 inline-flex h-11 items-center rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised"
