@@ -50,6 +50,12 @@ export const ACTIONS = [
     words: 'export download save file files edf bdf csv json recording hypnogram events scenario mne',
     where: 'dock'
   },
+  {
+    id: 'stream',
+    title: 'Stream this night live to a program on this computer',
+    words: 'live stream lsl lab streaming layer bridge developer detector code cue closed loop websocket localhost real time',
+    where: 'dock'
+  },
   { id: 'learn', title: 'Take a lesson', words: 'learn lessons teach course study explain', where: 'dock' },
   {
     id: 'score',

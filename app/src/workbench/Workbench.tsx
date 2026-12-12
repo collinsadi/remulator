@@ -111,6 +111,7 @@ import { NightSheet } from '@/sheets/NightSheet';
 import { AN_HOUR, ScoreSheet } from '@/sheets/ScoreSheet';
 import { SettingsSheet } from '@/sheets/SettingsSheet';
 import { SleeperSheet } from '@/sheets/SleeperSheet';
+import { StreamSheet } from '@/sheets/StreamSheet';
 import { clockSeconds, clockText, HEAD_HALF_RANGE, pageStart, roundSize, type TraceChannel } from '@/traces/layout';
 import { MARKED, TraceDeck, type TraceMark } from '@/traces/TraceDeck';
 import {
@@ -151,7 +152,7 @@ const PAGES = [30, 10] as const;
 /** How many times taller than usual the head's channels can be drawn. */
 const GAINS = [0.5, 1, 2, 4] as const;
 
-type SheetId = 'sleeper' | 'band' | 'night' | 'neurons' | 'dreams' | 'learn' | 'score' | 'settings' | 'beside' | 'files';
+type SheetId = 'sleeper' | 'band' | 'night' | 'neurons' | 'dreams' | 'learn' | 'score' | 'settings' | 'beside' | 'files' | 'stream';
 /** The Copilot's panel, fetched with the rest of the Copilot the first time it is opened. */
 const CopilotPanel = lazy(() => import('@/copilot/Panel'));
 /** What the button that moves the camera says it will do, by where the camera will then stand. */
@@ -537,6 +538,8 @@ export default function Workbench() {
     beside: setUp ? () => openBeside() : undefined,
     // Not while a mystery sleeper is met: the scenario would name them, and what they have.
     files: setUp && !solving ? () => openSheet('files') : undefined,
+    // Not while a mystery sleeper is met either: the streams would carry who they are.
+    stream: setUp && !solving ? () => openSheet('stream') : undefined,
     learn: atNight && !scoring ? () => openSheet('learn') : undefined,
     score: atNight && !lesson ? () => openSheet('score') : undefined,
     compare:
@@ -1080,7 +1083,22 @@ export default function Workbench() {
         onPick={setBesidePicked}
         onGo={change}
       />
-      <FilesSheet open={sheet === 'files'} onClose={() => setSheet(null)} setup={own} />
+      <FilesSheet open={sheet === 'files'} onClose={() => setSheet(null)} setup={own} onStream={() => openSheet('stream')} />
+      <StreamSheet
+        open={sheet === 'stream'}
+        onClose={() => setSheet(null)}
+        setup={own}
+        moment={readMoment}
+        clock={(second) => clockText(own.night.bedtime, second)}
+        onFollow={(second) => {
+          // The night on show plays from where the stream begins, at its real pace: the two go on in step.
+          steer.current?.seek(second);
+          steer.current?.speed(1);
+          steer.current?.play();
+        }}
+        // A cue the stream played is added to the night on show while that is still the night being streamed.
+        onCue={(streamed, event) => setSetup((now) => (JSON.stringify(now) === JSON.stringify(streamed) ? withEvent(now, event) : now))}
+      />
       <LearnSheet open={sheet === 'learn'} onClose={() => setSheet(null)} onTake={take} taking={lesson?.id ?? null} />
       <ScoreSheet
         open={sheet === 'score'}
@@ -1692,6 +1710,10 @@ function NightDeck({
       speed: (next) => {
         if (still) return 'The night does not play while the band is tried on, or while a stretch is scored by hand.';
         faster(next);
+      },
+      play: () => {
+        if (still) return 'The night does not play while the band is tried on, or while a stretch is scored by hand.';
+        play();
       }
     };
     return () => {

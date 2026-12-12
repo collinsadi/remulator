@@ -2,7 +2,7 @@
 // events noted in it; the hypnogram and the events as tables; and the scenario that makes the
 // same night again. Each is made by an engine of its own, so the night on show plays on, and a
 // recording goes on being made with the sheet closed.
-import { Download, Square } from 'lucide-react';
+import { Cable, Download, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { CATALOGUE, deviceById } from '@remulator/engine';
 import { Icon } from '@/components/Icon';
@@ -19,6 +19,8 @@ interface FilesSheetProps {
   onClose(): void;
   /** The night on show. */
   setup: Setup;
+  /** Opens the live stream, for a program that reads the night as it goes. */
+  onStream(): void;
 }
 
 type Made =
@@ -48,7 +50,7 @@ function saidOf(made: Made, what: string): string {
   return '';
 }
 
-export function FilesSheet({ open, onClose, setup }: FilesSheetProps) {
+export function FilesSheet({ open, onClose, setup, onStream }: FilesSheetProps) {
   // The device is the band on show until another is chosen.
   const [chosen, setChosen] = useState<string | null>(null);
   const [format, setFormat] = useState<FileFormat>('edf');
@@ -200,6 +202,13 @@ export function FilesSheet({ open, onClose, setup }: FilesSheetProps) {
           {table.status === 'making' ? 'Making it…' : saidOf(table, 'table')}
         </p>
       </div>
+
+      <Row label="Live" does="The night as it goes, sample by sample, to a program on this computer.">
+        <button type="button" onClick={onStream} className={BUTTON} data-files-stream="">
+          <Icon as={Cable} />
+          Stream it
+        </button>
+      </Row>
     </Sheet>
   );
 }

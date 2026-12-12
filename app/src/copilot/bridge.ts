@@ -17,10 +17,11 @@ import type { Setup } from '../session/setup.ts';
 
 const EPOCH = 30;
 
-/** How the Copilot moves the night on show: the deck does it, or says why it does not. */
+/** How the Copilot, or a live stream, moves the night on show: the deck does it, or says why it does not. */
 export interface Steer {
   seek(seconds: number): string | void;
   speed(speed: number): string | void;
+  play(): string | void;
 }
 
 /** The workbench as it is at the moment the Copilot asks. */

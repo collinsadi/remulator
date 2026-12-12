@@ -291,6 +291,8 @@ const WHY: Readonly<Record<ActionId, string>> = {
     'This night beside another that differs in one thing: before the last thing you did, with or without the mask, with nothing given, or the night after. Each is a whole night made by the same engine.',
   files:
     'This night as files that another program opens: what a device recorded, as EDF+ or BDF+ with the stages and the events noted in it, the hypnogram and the events as tables, and the scenario that makes the same night again. Each is made here, in the browser.',
+  stream:
+    'The night, sample by sample at the device’s own pace, to the bridge: a small program on this computer that republishes it as Lab Streaming Layer, shaped like the device’s own streams, for code written for the real device. A program can send a sound back through the bridge, and the sleeper hears it.',
   learn:
     'Short lessons, each taken over a night: a lesson goes to the thing, in the night on show or in a night of its own, and says what to look at.',
   score:
