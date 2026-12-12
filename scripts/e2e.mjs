@@ -96,6 +96,66 @@ async function step(name, run) {
   console.log('ok');
 }
 
+/**
+ * A stand-in for a model served on this computer: it answers as the OpenAI chat form does, from a
+ * script, and keeps every request it was sent. Asked to go somewhere it calls jump_to; asked for an
+ * older sleeper it proposes the change; told what a tool answered it says so; asked anything else it
+ * brings a number of its own.
+ */
+async function chatStandIn() {
+  const { createServer } = await import('node:http');
+  const bodies = [];
+  const server = createServer(async (request, response) => {
+    const allow = {
+      'access-control-allow-origin': request.headers.origin ?? '*',
+      'access-control-allow-headers': 'authorization, content-type',
+      'access-control-allow-methods': 'GET, POST'
+    };
+    if (request.method === 'OPTIONS') return response.writeHead(204, allow).end();
+    if (request.url === '/v1/models')
+      return response.writeHead(200, { ...allow, 'content-type': 'application/json' }).end(JSON.stringify({ data: [{ id: 'stand-in' }] }));
+    let text = '';
+    for await (const chunk of request) text += chunk;
+    const body = JSON.parse(text);
+    bodies.push(body);
+    const last = body.messages.at(-1);
+    const asked = body.messages.findLast((message) => message.role === 'user')?.content ?? '';
+    const pieces = [];
+    const say = (content) => pieces.push({ choices: [{ index: 0, delta: { content } }] });
+    const call = (name, input) =>
+      pieces.push({
+        choices: [
+          {
+            index: 0,
+            delta: {
+              tool_calls: [
+                { index: 0, id: `call-${bodies.length}`, type: 'function', function: { name, arguments: JSON.stringify(input) } }
+              ]
+            }
+          }
+        ]
+      });
+    if (last.role === 'tool') say(asked.startsWith('Make') ? 'The sleeper is older now.' : 'This is the night an hour after lights out.');
+    else if (asked.startsWith('Go to')) call('jump_to', { t_s: 3600 });
+    else if (asked.startsWith('Make')) call('propose_changes', { changes: [{ path: 'sleeper.age', value: '70' }] });
+    else say('There were 4321 spindles in this night.');
+    pieces.push({
+      choices: [{ index: 0, delta: {}, finish_reason: last.role !== 'tool' && /^(Go to|Make)/.test(asked) ? 'tool_calls' : 'stop' }]
+    });
+    pieces.push({ choices: [], usage: { prompt_tokens: 1200, completion_tokens: 40 } });
+    response.writeHead(200, { ...allow, 'content-type': 'text/event-stream' });
+    for (const piece of pieces) response.write(`data: ${JSON.stringify(piece)}\n\n`);
+    response.end('data: [DONE]\n\n');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const close = () =>
+    new Promise((resolve) => {
+      server.closeAllConnections();
+      server.close(resolve);
+    });
+  return { origin: `http://127.0.0.1:${server.address().port}`, bodies, close };
+}
+
 const stage = (target = page) => target.locator('[data-stage]');
 /** The buttons along the top of the page, in their order: each by what it does. */
 const barOf = (target = page) =>
@@ -4361,6 +4421,100 @@ try {
     await old.context().close();
   });
 
+  await step(
+    'The Copilot, with a model on this computer: it moves the night, a change waits for Accept, an invented number is set aside',
+    async () => {
+      const standIn = await chatStandIn();
+      const theirs = await visitor({ viewport: { width: 1440, height: 900 } }, 'expert');
+      // Whatever happens, the stand-in and the page are closed: an open server would keep the run from ending.
+      try {
+        const mine = await theirs.newPage();
+        const reached = new Set();
+        const said = [];
+        mine.on('request', (request) => reached.add(new URL(request.url()).origin));
+        mine.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(message.text()));
+        mine.on('pageerror', (error) => said.push(String(error)));
+        await mine.goto(studio);
+        const bench = mine.locator('[data-workbench][data-phase="night"]');
+        await bench.waitFor({ timeout: 60_000 });
+        // An expert's night opens at rest, so the playhead is where the Copilot puts it.
+        await mine.getByRole('button', { name: 'Play' }).waitFor({ timeout: 60_000 });
+        const age = await bench.getAttribute('data-age');
+        const button = mine.getByRole('button', { name: 'Copilot', exact: true });
+        await button.click();
+        const panel = mine.getByRole('complementary', { name: 'Copilot' });
+        // Without a key, it says what one would add, once, and is set up where it stands. Opened, it has the focus, and
+        // Escape closes it.
+        const note = panel.getByText('With a key of your own', { exact: false });
+        await note.waitFor({ timeout: 30_000 });
+        await mine.waitForFunction(() => document.activeElement?.closest('[data-copilot]') !== null);
+        await mine.keyboard.press('Escape');
+        await panel.waitFor({ state: 'detached' });
+        await button.click();
+        await panel.locator('[data-copilot-setup]').waitFor();
+        assert.equal(await note.count(), 0);
+        await panel.getByRole('radio', { name: 'This computer' }).click();
+        await panel.getByRole('textbox', { name: 'Address' }).fill(`${standIn.origin}/v1`);
+        await panel.getByRole('button', { name: 'Check' }).click();
+        await panel.getByRole('radio', { name: 'stand-in', checked: true }).waitFor();
+        await panel.getByRole('button', { name: 'Done' }).click();
+        assert.equal(
+          await panel.locator('[data-sent-line]').textContent(),
+          'Sent to the server on this computer: your words, the current settings, and the facts for the stretch in view.'
+        );
+        const words = panel.getByRole('textbox', { name: 'Ask about this night' });
+        const ask = async (text) => {
+          await words.fill(text);
+          await panel.getByRole('button', { name: 'Send' }).click();
+        };
+        // It finds and goes: the playhead is where it said.
+        await ask('Go to an hour after lights out.');
+        await panel.locator('[data-answer="done"]').getByText('This is the night an hour after lights out.').waitFor();
+        const at = Number(await mine.locator('[data-transport] [role="slider"]').getAttribute('aria-valuenow'));
+        assert.ok(at >= 3600 && at < 3700, `the playhead is at ${at}`);
+        // A change is a card the app draws, and nothing changes until it is accepted.
+        await ask('Make the sleeper seventy.');
+        const card = panel.locator('[data-proposal="waiting"]');
+        await card.waitFor();
+        assert.match(await card.textContent(), /Age.*70/);
+        assert.equal(await bench.getAttribute('data-age'), age);
+        assert.equal(await words.isDisabled(), true);
+        await card.getByRole('button', { name: 'Accept' }).click();
+        await mine.locator('[data-workbench][data-age="70"]').waitFor();
+        await panel.locator('[data-proposal="accepted"]').waitFor();
+        await panel.getByText('The sleeper is older now.').waitFor();
+        // An answer with a number the simulator did not give is not shown: the simulator's own words stand in its place.
+        await ask('How many spindles were there?');
+        await panel.locator('[data-answer="set-aside"] [data-built-in]').waitFor();
+        assert.equal(await panel.getByText('4321').count(), 0);
+        // What was sent is there to read, as it was sent.
+        const first = panel.locator('[data-answer="done"]').first();
+        await first.getByText('See what was sent').click();
+        assert.match(await first.locator('pre').textContent(), /You:\nGo to an hour after lights out\.\n\n<settings>/);
+        // Each request carried what may be sent, and none of what current models refuse.
+        assert.ok(standIn.bodies.length >= 5);
+        for (const body of standIn.bodies) {
+          for (const field of ['temperature', 'top_p', 'top_k', 'tool_choice']) assert.equal(field in body, false, field);
+          assert.equal(body.model, 'stand-in');
+        }
+        // Escape closes the panel, and the focus goes back to what opened it.
+        await words.focus();
+        await mine.keyboard.press('Escape');
+        await panel.waitFor({ state: 'detached' });
+        await mine.waitForFunction(() => document.activeElement?.getAttribute('data-action') === 'copilot');
+        // It went to the page's own origin and to the stand-in, nowhere else, and said nothing wrong on the way.
+        assert.deepEqual(
+          [...reached].filter((one) => one !== origin && one !== 'null'),
+          [standIn.origin]
+        );
+        assert.deepEqual(said, []);
+      } finally {
+        await theirs.close();
+        await standIn.close();
+      }
+    }
+  );
+
   await step('The first load is the shell alone: the workbench, the glass, the 3D and the engine come after it', async () => {
     const manifest = JSON.parse(readFileSync('app/dist/.vite/manifest.json', 'utf8'));
     // The entry script and all that loads with it at once.
@@ -4376,7 +4530,7 @@ try {
     const later = Object.values(manifest)
       .map((chunk) => chunk.file)
       .filter((file) => file.endsWith('.js') && !shell.has(file));
-    for (const part of ['Workbench', 'stage', 'worker'])
+    for (const part of ['Workbench', 'stage', 'worker', 'Panel', 'anthropic'])
       assert.ok(
         later.some((file) => file.includes(`/${part}-`)),
         `${part} loads later`
