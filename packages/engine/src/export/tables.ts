@@ -6,7 +6,7 @@ import { clockHours } from '../core/time.ts';
 import { EVENT_KINDS, type EngineNight } from '../night.ts';
 import { APNEA, CAUSE, HEARD, POSITIONS } from '../score/drivers.ts';
 import { EYE } from '../score/eyes.ts';
-import { REASONS, STAGE_NAMES } from '../score/labels.ts';
+import { EPOCH, REASONS, STAGE_NAMES } from '../score/labels.ts';
 import type { EventKind } from '../types.ts';
 import { annotationsOf } from './recording.ts';
 
@@ -38,8 +38,8 @@ export function stagesCsv(night: EngineNight): string {
     ['epoch', 'start_s', 'clock', 'stage', 'rule'],
     ...Array.from(stages, (code, epoch) => [
       epoch + 1,
-      epoch * 30,
-      clockAt(bedtime, epoch * 30),
+      epoch * EPOCH,
+      clockAt(bedtime, epoch * EPOCH),
       STAGE_NAMES[code]!,
       REASONS[reasons[epoch]!]!
     ])

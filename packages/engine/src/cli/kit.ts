@@ -24,6 +24,7 @@ import { recordNight } from '../export/recording.ts';
 import { truthOf } from '../export/truth.ts';
 import { fitFor } from '../lens/fit.ts';
 import { createNight, type EngineNight } from '../night.ts';
+import { EPOCH } from '../score/labels.ts';
 import type { Lens } from '../types.ts';
 import type { RecordingJob } from './record-thread.ts';
 import { writeRecording } from './write.ts';
@@ -84,7 +85,7 @@ try {
     const chosen = blindEpochs(made.map(({ night }) => night.score.labels));
     const pages = chosen.map((one, at) => {
       const { night, lens } = made[one.night]!;
-      const block = night.signals(lens, { from: one.epoch * 30, to: one.epoch * 30 + 30 });
+      const block = night.signals(lens, { from: one.epoch * EPOCH, to: (one.epoch + 1) * EPOCH });
       const channels: PageChannel[] = SHOWN.map((label) => {
         const stream = block.streams.find((each) => each.channels.includes(label));
         if (!stream) throw new Error(`The laboratory has no channel called ${label}.`);

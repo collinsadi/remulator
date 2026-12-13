@@ -30,6 +30,8 @@
 //   holds no control character: the format keeps three for its own use, and readers in wide use stop
 //   at a line feed although the format allows one.
 
+import { PEOPLE } from '../species.ts';
+
 export type EdfFormat = 'edf' | 'bdf';
 
 export interface EdfSignal {
@@ -109,7 +111,7 @@ export interface EdfWriter {
   record(index: number, samples: readonly ArrayLike<number>[], into?: Uint8Array): Uint8Array;
 }
 
-export type SleepStage = 'W' | 'N1' | 'N2' | 'N3' | 'R';
+export type SleepStage = (typeof PEOPLE)['stages'][number]['name'];
 
 /** The standard annotation text for each sleep stage. */
 export const SLEEP_STAGE_TEXT: Readonly<Record<SleepStage, string>> = {
@@ -121,7 +123,7 @@ export const SLEEP_STAGE_TEXT: Readonly<Record<SleepStage, string>> = {
 };
 
 /** The length of a scoring epoch in seconds. */
-export const SLEEP_EPOCH_SECONDS = 30;
+export const SLEEP_EPOCH_SECONDS = PEOPLE.epoch;
 
 /** The annotations of a hypnogram: one of 30 seconds for each epoch, the first at the start of the file. */
 export function sleepStageAnnotations(stages: readonly SleepStage[]): EdfAnnotation[] {

@@ -4,7 +4,7 @@
 // command writes them out.
 
 import { castMember } from '../model/cast.ts';
-import { REASONS, STAGE_NAMES } from '../score/labels.ts';
+import { EPOCH, REASONS, STAGE_NAMES } from '../score/labels.ts';
 import type { Condition, NightConfig } from '../types.ts';
 import { MODEL_VERSION } from '../version.ts';
 import { clockAt, csv } from './tables.ts';
@@ -127,8 +127,8 @@ export function epochsCsv(chosen: readonly BlindEpoch[]): string {
       at + 1,
       KIT_NIGHTS[one.night]!.file,
       one.epoch + 1,
-      one.epoch * 30,
-      clockAt('23:00', one.epoch * 30),
+      one.epoch * EPOCH,
+      clockAt('23:00', one.epoch * EPOCH),
       one.stage,
       REASONS[one.rule]!
     ])
@@ -153,7 +153,7 @@ const RIGHT = 990;
 const TOP = 60;
 const ROW = 80;
 /** The time an epoch spans, in seconds. */
-const SPAN = 30;
+const SPAN = EPOCH;
 
 /** A number for an SVG attribute: to one decimal, with no "-0". */
 const at = (value: number): string => {

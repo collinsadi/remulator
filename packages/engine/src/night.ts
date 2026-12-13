@@ -11,7 +11,7 @@ import { createLens, type Lens as DeviceLens } from './lens/lens.ts';
 import { createSensorLens, type SensorLens } from './sensors/lens.ts';
 import { ANSWERED, reportOf } from './score/dreams.ts';
 import { ACT, APNEA, HEARD, inOrder, WAKE } from './score/drivers.ts';
-import { REASONS, STAGE_NAMES } from './score/labels.ts';
+import { EPOCH, REASONS, STAGE_NAMES } from './score/labels.ts';
 import { buildScore, type Score } from './score/score.ts';
 import { overlapping, type EventTable } from './score/table.ts';
 import { createHead } from './head/sphere.ts';
@@ -171,7 +171,7 @@ function viewOf(score: Score, weights: () => EventWeights): NightView {
   function timeline(): Timeline {
     const run = score.drivers;
     return {
-      epochSeconds: 30,
+      epochSeconds: EPOCH,
       stages: Array.from(score.labels.stages, (stage) => STAGE_NAMES[stage]!),
       rules: Array.from(score.labels.reasons, (reason) => REASONS[reason]!),
       drivers: {

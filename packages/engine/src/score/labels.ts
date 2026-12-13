@@ -9,16 +9,17 @@
 
 import type { SleeperModel } from '../model/sleeper.ts';
 import { muscle, slowWave as sw } from '../params/events.ts';
+import { PEOPLE, stageNames, stageNumbers } from '../species.ts';
 import type { DriverRun } from './drivers.ts';
 import { EYE, type EyeMovements } from './eyes.ts';
 import type { Tracks } from './tracks.ts';
 import type { SlowWaves, Spindles, VertexWaves } from './waves.ts';
 
-export const EPOCH = 30;
+export const EPOCH = PEOPLE.epoch;
 
 /** Stages, by number. */
-export const STAGE = { W: 0, N1: 1, N2: 2, N3: 3, R: 4 } as const;
-export const STAGE_NAMES = ['W', 'N1', 'N2', 'N3', 'R'] as const;
+export const STAGE = stageNumbers(PEOPLE.stages);
+export const STAGE_NAMES = stageNames(PEOPLE.stages);
 
 /** Why an epoch got its stage. The texts are what the interface and the reports show. */
 export const REASONS = [

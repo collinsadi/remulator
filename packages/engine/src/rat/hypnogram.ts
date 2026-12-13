@@ -4,12 +4,13 @@
 // it ends in.
 
 import { NREM, REM, WAKE } from '../score/drivers.ts';
+import { RAT, stageNames } from '../species.ts';
 import type { RatDay } from './day.ts';
 
 /** The epoch most laboratories that publish open recordings of rats score in. */
-export const RAT_EPOCH = 4;
+export const RAT_EPOCH = RAT.epoch;
 /** The stages, by their codes: the same numbers as the day's states. */
-export const RAT_STAGE_NAMES = ['W', 'NREM', 'REM'] as const;
+export const RAT_STAGE_NAMES = stageNames(RAT.stages);
 
 export interface RatStages {
   epochSeconds: number;

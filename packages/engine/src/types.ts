@@ -3,6 +3,8 @@
 // Time is in seconds from lights-out unless a name says otherwise. Severities and traits given as a
 // share run from 0 to 1.
 
+import type { PEOPLE } from './species.ts';
+
 export type Seconds = number;
 
 export interface TimeRange {
@@ -11,7 +13,7 @@ export interface TimeRange {
 }
 
 /** Sleep stages by their AASM names. */
-export type Stage = 'W' | 'N1' | 'N2' | 'N3' | 'R';
+export type Stage = (typeof PEOPLE)['stages'][number]['name'];
 
 export type BodyPosition = 'back' | 'left' | 'right' | 'front' | 'upright';
 
@@ -229,7 +231,7 @@ export interface SleepEvent {
 }
 
 export interface Timeline {
-  epochSeconds: 30;
+  epochSeconds: (typeof PEOPLE)['epoch'];
   /** One stage for each 30-second epoch. */
   stages: readonly Stage[];
   /** For each epoch, the scoring rule that decided its stage. */

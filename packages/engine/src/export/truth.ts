@@ -5,7 +5,7 @@
 import type { EngineNight } from '../night.ts';
 import { slowWave as sw } from '../params/events.ts';
 import { POSITIONS } from '../score/drivers.ts';
-import { REASONS, STAGE_NAMES } from '../score/labels.ts';
+import { EPOCH, REASONS, STAGE_NAMES } from '../score/labels.ts';
 import { summarize, type NightSummary } from '../score/summary.ts';
 import type { EventTable } from '../score/table.ts';
 import type { Answer, DreamReport, NightConfig } from '../types.ts';
@@ -22,7 +22,7 @@ export interface Truth {
   config: NightConfig;
   seconds: number;
   summary: NightSummary;
-  epochSeconds: 30;
+  epochSeconds: typeof EPOCH;
   /** One for each epoch. */
   stages: string[];
   /** What the scoring rules counted: enough for anyone to apply the rules again to the events below. */
@@ -83,12 +83,12 @@ export function truthOf(night: EngineNight): Truth {
     config: night.config,
     seconds: score.seconds,
     summary: summarize(score),
-    epochSeconds: 30,
+    epochSeconds: EPOCH,
     scoring: { slowWaveMicrovolts: 75, slowWaveReadsLarger: sw.readsLarger, slowWaveShare: 0.2 },
     stages: Array.from(score.labels.stages, (stage) => STAGE_NAMES[stage]!),
     rules: Array.from(score.labels.reasons),
     ruleTexts: [...REASONS],
-    positions: Array.from({ length: epochs }, (_, epoch) => POSITIONS[run.position[epoch * 30]!]!),
+    positions: Array.from({ length: epochs }, (_, epoch) => POSITIONS[run.position[epoch * EPOCH]!]!),
     minutes: { depth: perMinute(run.depth), tone: perMinute(score.tracks.tone) },
     events: {
       slowWaves: tableOf(score.slowWaves),

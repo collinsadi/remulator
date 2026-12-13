@@ -5,7 +5,7 @@
 
 import type { EngineNight } from '../night.ts';
 import { muscle, slowWave as sw } from '../params/events.ts';
-import { STAGE_NAMES } from '../score/labels.ts';
+import { EPOCH, STAGE_NAMES } from '../score/labels.ts';
 import type { EventTable } from '../score/table.ts';
 import { MODEL_VERSION } from '../version.ts';
 
@@ -19,7 +19,7 @@ export interface EvidenceTable {
 export interface Evidence {
   model: number;
   seconds: number;
-  epochSeconds: 30;
+  epochSeconds: typeof EPOCH;
   /** What the engine decided: the stage of each epoch and the number of the rule that decided it. */
   stages: string[];
   rules: number[];
@@ -54,7 +54,7 @@ export function evidenceOf(night: EngineNight): Evidence {
   return {
     model: MODEL_VERSION,
     seconds: score.seconds,
-    epochSeconds: 30,
+    epochSeconds: EPOCH,
     stages: Array.from(score.labels.stages, (stage) => STAGE_NAMES[stage]!),
     rules: Array.from(score.labels.reasons),
     arousalScored: Array.from(score.labels.arousalScored.subarray(0, run.arousals.count)),
