@@ -15,6 +15,7 @@ import {
   attribute,
   float,
   floor,
+  fwidth,
   mix,
   normalGeometry,
   normalLocal,
@@ -115,6 +116,8 @@ const COLOURS = {
   seam: [0.28, 0.12, 0.12],
   acrylic: [0.82, 0.6, 0.57]
 } as const;
+/** How far apart the rings of scales on the tail are, metres. */
+const TAIL_RINGS = 0.0011;
 /** Where the coat stops: points whose hair is shorter than this are bare. Metres. */
 const BARE_UNDER = 0.0004;
 /** How far from the middle of its room a hair may be rooted, as a share of the room. */
@@ -271,7 +274,13 @@ export async function loadRat(tier: Pick<Tier, 'hair'>, address = RAT_FILE): Pro
   {
     const bare = float(1).sub(smoothstep(BARE_UNDER, BARE_UNDER * 4, fur));
     const tail = smoothstep(-0.045, -0.075, positionGeometry.z);
-    const naked = mix(vec3(...COLOURS.skin), vec3(...COLOURS.tail), tail);
+    // The tail is ringed with scales, about a millimetre apart: a faint groove between each two, which fades
+    // where the rings come closer than a few pixels, so that far off they do not crawl.
+    const along = positionGeometry.z.div(TAIL_RINGS);
+    const groove = smoothstep(0.7, 1, along.fract().sub(0.5).abs().mul(2));
+    const seen = float(1).sub(fwidth(along).mul(3)).clamp(0, 1);
+    const ringed = float(1).sub(groove.mul(seen).mul(tail).mul(0.22));
+    const naked = mix(vec3(...COLOURS.skin), vec3(...COLOURS.tail), tail).mul(ringed);
     const colour = mix(vec3(...COLOURS.coat).mul(COLOURS.roots * 0.92), naked, bare);
     skinMaterial.colorNode = colour;
     skinMaterial.emissiveNode = colour.mul(below);
