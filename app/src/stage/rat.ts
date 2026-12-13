@@ -193,7 +193,7 @@ function between(colour: THREE.Color, light: { lit: readonly number[]; dark: rea
  * so far apart on the pad; the longest, at the back, and the shortest, at the front; and how far
  * each bends over its length.
  */
-const WHISKERS = { rows: 5, arcs: 6, apart: 0.0011, longest: 0.05, shortest: 0.013, bends: 0.2, segments: 8 } as const;
+const WHISKERS = { rows: 5, arcs: 6, apart: 0.0011, longest: 0.055, shortest: 0.015, bends: 0.16, segments: 8 } as const;
 /** How far a twitch turns the head down, and the whiskers forward, in radians, for a twitch of the usual size. */
 const TWITCH = { nods: 0.09, flicks: 0.14 } as const;
 /** The cap of a tethered implant: its radius and height, how far it sits down into the fur; and the plug on it, so wide, deep and tall. */
@@ -382,7 +382,7 @@ export async function loadRat(tier: Pick<Tier, 'hair'>, address = RAT_FILE): Pro
   whiskerMaterial.name = 'rat-whiskers';
   const whiskerLight = uniform(new THREE.Color(...WHISKER_LIGHT.lit));
   whiskerMaterial.colorNode = vec3(...COLOURS.coat).mul(whiskerLight);
-  whiskerMaterial.opacityNode = (attribute('fade', 'float') as unknown as THREE.Node<'float'>).mul(0.7);
+  whiskerMaterial.opacityNode = (attribute('fade', 'float') as unknown as THREE.Node<'float'>).mul(0.85);
   const pads: { group: THREE.Group; up: THREE.Vector3; side: number }[] = [];
   for (const pad of head.whiskers) {
     const { out, up: upward, forward } = frameAt(pad.facing);
@@ -397,8 +397,8 @@ export async function loadRat(tier: Pick<Tier, 'hair'>, address = RAT_FILE): Pro
         const base = new THREE.Vector3()
           .addScaledVector(upward, fromMiddle * WHISKERS.apart)
           .addScaledVector(forward, (arc - (WHISKERS.arcs - 1) / 2) * WHISKERS.apart);
-        const round = (-40 + (arc * 70) / (WHISKERS.arcs - 1)) * (Math.PI / 180);
-        const rise = (fromMiddle * 13 - 8) * (Math.PI / 180);
+        const round = (-25 + (arc * 70) / (WHISKERS.arcs - 1)) * (Math.PI / 180);
+        const rise = (fromMiddle * 12 + 2) * (Math.PI / 180);
         way
           .copy(out)
           .multiplyScalar(Math.cos(round))
@@ -408,8 +408,8 @@ export async function loadRat(tier: Pick<Tier, 'hair'>, address = RAT_FILE): Pro
           .normalize();
         bend
           .copy(forward)
-          .addScaledVector(upward, -0.6)
-          .addScaledVector(way, -forward.dot(way) + 0.6 * upward.dot(way))
+          .addScaledVector(upward, -0.25)
+          .addScaledVector(way, -forward.dot(way) + 0.25 * upward.dot(way))
           .normalize();
         const long =
           (WHISKERS.longest + ((WHISKERS.shortest - WHISKERS.longest) * arc) / (WHISKERS.arcs - 1)) * (1 - Math.abs(fromMiddle) * 0.1);
@@ -421,7 +421,7 @@ export async function loadRat(tier: Pick<Tier, 'hair'>, address = RAT_FILE): Pro
         for (let piece = 0; piece < WHISKERS.segments; piece++) {
           const [from, to] = [piece / WHISKERS.segments, (piece + 1) / WHISKERS.segments];
           points.push(...at(from).toArray(), ...at(to).toArray());
-          fades.push(1 - from * 0.9, 1 - to * 0.9);
+          fades.push(1 - from * 0.75, 1 - to * 0.75);
         }
       }
     }
