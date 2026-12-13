@@ -54,7 +54,7 @@ robust deviations from its state's, is left out of every measure. Of the rest:
   epoch's median, and above six).
 
 `rats.json` keeps every measure of each day with the median, the least and the greatest of the three; the spectra; the
-nineteen measures a simulated rat is held to, under `held`; and each state's share of the light and of the dark over all
+twenty measures a simulated rat is held to, under `held`; and each state's share of the light and of the dark over all
 forty days, from the scoring alone.
 
 ## Files

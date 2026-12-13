@@ -90,6 +90,46 @@ def broken(
     return out
 
 
+def _epochs(
+    frontal: np.ndarray, parietal: np.ndarray, neck: np.ndarray, rate: int, stages: Sequence[str], rail: float | None
+) -> dict[str, Any]:
+    """A day cut into epochs: each EEG channel's rows and their transforms, the neck's rows, the class of
+    each epoch, and which are broken."""
+    size = EPOCH * rate
+    count = min(len(stages), len(frontal) // size, len(parietal) // size, len(neck) // size)
+    classes = classes_of(list(stages)[:count])
+    f_rows = np.asarray(frontal[: count * size], dtype=np.float64).reshape(count, size)
+    p_rows = np.asarray(parietal[: count * size], dtype=np.float64).reshape(count, size)
+    raw_neck = np.asarray(neck[: count * size], dtype=np.float64)
+    frequencies = np.fft.rfftfreq(size, 1 / rate)
+    f_spec = _spectra(f_rows, rate)
+    p_spec = _spectra(p_rows, rate)
+    f_density = _density(f_spec)
+    p_density = _density(p_spec)
+    wide = (frequencies >= 1) & (frequencies < 25)
+    step = frequencies[1]
+    power = {"frontal": f_density[:, wide].sum(axis=1) * step, "parietal": p_density[:, wide].sum(axis=1) * step}
+    skip = broken(f_rows, p_rows, raw_neck.reshape(count, size), rail, classes, power)
+    return {
+        "count": count,
+        "classes": classes,
+        "raw_neck": raw_neck,
+        "frequencies": frequencies,
+        "f_spec": f_spec,
+        "p_spec": p_spec,
+        "f_density": f_density,
+        "p_density": p_density,
+        "skip": skip,
+    }
+
+
+def left_out(
+    frontal: np.ndarray, parietal: np.ndarray, neck: np.ndarray, rate: int, stages: Sequence[str], rail: float | None = None
+) -> np.ndarray:
+    """Which epochs of a day are broken, one a row, as `measure_day` finds them and leaves them out."""
+    return _epochs(frontal, parietal, neck, rate, stages, rail)["skip"]
+
+
 def measure_day(
     frontal: np.ndarray,
     parietal: np.ndarray,
@@ -102,23 +142,13 @@ def measure_day(
     spread of its neck's EMG, for each class of epoch. Signals in microvolts; `rail` is the edge of
     the range the recording keeps, where it is known."""
     size = EPOCH * rate
-    count = min(len(stages), len(frontal) // size, len(parietal) // size, len(neck) // size)
-    classes = classes_of(list(stages)[:count])
-    f_rows = np.asarray(frontal[: count * size], dtype=np.float64).reshape(count, size)
-    p_rows = np.asarray(parietal[: count * size], dtype=np.float64).reshape(count, size)
-    sos = butter(4, EMG_BAND, btype="band", fs=rate, output="sos")
-    raw_neck = np.asarray(neck[: count * size], dtype=np.float64)
-    n_rows = sosfiltfilt(sos, raw_neck).reshape(count, size)
-
-    frequencies = np.fft.rfftfreq(size, 1 / rate)
+    cut = _epochs(frontal, parietal, neck, rate, stages, rail)
+    count, classes, skip = cut["count"], cut["classes"], cut["skip"]
+    f_spec, p_spec, f_density, p_density = cut["f_spec"], cut["p_spec"], cut["f_density"], cut["p_density"]
+    frequencies = cut["frequencies"]
     step = frequencies[1]
-    f_spec = _spectra(f_rows, rate)
-    p_spec = _spectra(p_rows, rate)
-    f_density = _density(f_spec)
-    p_density = _density(p_spec)
-    wide = (frequencies >= 1) & (frequencies < 25)
-    power = {"frontal": f_density[:, wide].sum(axis=1) * step, "parietal": p_density[:, wide].sum(axis=1) * step}
-    skip = broken(f_rows, p_rows, raw_neck.reshape(count, size), rail, classes, power)
+    sos = butter(4, EMG_BAND, btype="band", fs=rate, output="sos")
+    n_rows = sosfiltfilt(sos, cut["raw_neck"]).reshape(count, size)
 
     kept = frequencies <= TOP + 1e-9
     fast = (frequencies >= BANDS["fast"][0]) & (frequencies < BANDS["fast"][1])
@@ -202,6 +232,7 @@ HELD = {
     "sigma.nrem": ("The EEG's power at 10 to 16 Hz in NREM sleep, at the screw where it is greater", "µV²"),
     "alike.rem": ("How alike the two screws' EEG is at 15 to 25 Hz in REM sleep", "coherency, real part"),
     "alike.quiet": ("How alike the two screws' EEG is at 15 to 25 Hz in a brief wake", "coherency, real part"),
+    "broken": ("Epochs left out as broken: cut off at the edge of the range, flat, or far from the power of their class", "share"),
 }
 """The measures a simulated rat is held to, each against the recorded days: what it is, and its unit.
 
@@ -243,6 +274,7 @@ def held(out: dict[str, Any]) -> dict[str, float]:
         "sigma.nrem": greater("nrem", "sigma"),
         "alike.rem": out["alike"]["rem"],
         "alike.quiet": out["alike"]["quiet"],
+        "broken": out["broken"] / (out["broken"] + sum(out["epochs"].values())),
     }
 
 

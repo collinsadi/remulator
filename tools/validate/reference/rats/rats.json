@@ -1,7 +1,7 @@
 {
   "schema": "rat-reference-1",
   "title": "Reference measurements of recorded days of laboratory rats",
-  "created": "2026-12-12",
+  "created": "2026-12-13",
   "dataset": {
     "name": "EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs)",
     "authors": "Ellen JG, Dash MB",
@@ -275,6 +275,18 @@
       "median": 0.41012,
       "least": 0.21573,
       "greatest": 0.47349
+    },
+    "broken": {
+      "what": "Epochs left out as broken: cut off at the edge of the range, flat, or far from the power of their class",
+      "unit": "share",
+      "days": {
+        "NachoGouda_180708": 0.11866,
+        "Manchego_180620": 0.02338,
+        "bobmarley_102819": 0.009537
+      },
+      "median": 0.02338,
+      "least": 0.009537,
+      "greatest": 0.11866
     }
   },
   "measures": {

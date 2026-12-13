@@ -94,6 +94,9 @@ def test_broken_epochs_are_left_out() -> None:
     out = rm.measure_day(frontal, parietal_, signals["neck"], RATE, ["NREM"] * epochs, rail=500)
     assert out["broken"] == 3
     assert out["epochs"]["nrem"] == epochs - 3
+    # The same epochs, for a reader that measures the day otherwise, and their share of the day.
+    skip = rm.left_out(frontal, parietal_, signals["neck"], RATE, ["NREM"] * epochs, rail=500)
+    assert np.flatnonzero(skip).tolist() == [10, 20, 30]
 
 
 def test_a_moving_rat_spreads_its_emg_from_second_to_second() -> None:

@@ -6619,6 +6619,31 @@
       },
       "status": "cited",
       "note": "The three recorded days give 0.41, 0.473, 0.216. The range runs from the least to the greatest."
+    },
+    {
+      "id": "rat.recorded.broken",
+      "suite": "rat",
+      "metric": "Epochs left out as broken: cut off at the edge of the range, flat, or far from the power of their class, median of the three days",
+      "unit": "share",
+      "comparison": "between",
+      "range": [0.00953, 0.119],
+      "population": {
+        "species": "rat",
+        "strain": "Sprague-Dawley",
+        "sex": "male",
+        "light_dark": "12:12",
+        "days": 3,
+        "implant": "rat-tethered"
+      },
+      "source": {
+        "citation": "Ellen JG, Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle (includes manual identification of behavioral state in 4s epochs). Zenodo, doi:10.5281/zenodo.5227351 (CC BY 4.0), measured with this tool",
+        "where": "Three baseline days of three male Sprague-Dawley rats (NachoGouda_180708, Manchego_180620, bobmarley_102819), measured by tools/validate/reference/rats as the simulated days are; see docs/decisions.md",
+        "url": "https://doi.org/10.5281/zenodo.5227351",
+        "read": true,
+        "date": "2026-12-13"
+      },
+      "status": "cited",
+      "note": "The three recorded days give 0.119, 0.0234, 0.00954. The range runs from the least to the greatest."
     }
   ]
 }
