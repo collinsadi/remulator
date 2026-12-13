@@ -61,6 +61,13 @@ data, as a person's device is (`packages/engine/src/rat/implants/tethered.json`)
 EDF+, in records of a second: the three signals, and the lights going on and off as annotations. A day is 135 MB. Any
 four seconds can be made on their own, and agree with the day played through.
 
+A rat on a tether pulls on it at times while it is up and about, and the screws see a slow swing: a tug. Tugs come in a
+long wake only, about 53 an hour of it, likelier in a second in which the neck is busier. Each lasts one to three
+seconds, as the transients of a tethered rat do (Kalinichev and others 2026), and swings at 1 to 4 Hz at both screws;
+most go past the amplifier's range of ±1000 µV and are cut off there. Their size and how often they come are not
+published: their rate is set so that the share of epochs a detector leaves out as broken falls among the recorded
+days'. The neck's wires are left alone, and an implant that is not tethered has no tugs.
+
 ## How it is scored
 
 Twice. **The truth:** each epoch of four seconds takes the state the rat was in for most of it; where two states share
@@ -112,7 +119,7 @@ and others 2025), and the slow waves of NREM: above the day's mean in the first 
 last three, as Stenvers and others (2016) describe them. The twenty days are also scored by the rules, and scored again
 in Python. The report is in
 [`docs/validation/rat/`](../validation/rat/report.md). These rows hold published figures, and those read only in an
-abstract are marked so. Nineteen more hold the three recorded days against recorded days of real rats.
+abstract are marked so. Twenty more hold the three recorded days against recorded days of real rats.
 
 ## Held against recorded days
 
@@ -123,9 +130,10 @@ middle of the dataset's forty by its shares of each state. They were downloaded,
 in [`tools/validate/reference/rats/`](../../tools/validate/reference/rats/README.md).
 
 The same code measures a real day and a simulated one. Each epoch is a long wake, a brief wake, NREM or REM, by its stage
-alone, and an epoch with a clipped, flat or wild channel is left out. Then come each screw's power in four bands, how
-alike the two screws are, the spread of the neck's EMG, and in REM the heartbeat and the twitches. Nineteen of these are
-rows: for each, the median of the rat's three recorded days lies between the least and the greatest of the real three.
+alone, and an epoch with a clipped, flat or wild channel is left out. Then come the share so left out, each screw's
+power in four bands, how alike the two screws are, the spread of the neck's EMG, and in REM the heartbeat and the
+twitches. Twenty of these are rows: for each, the median of the rat's three recorded days lies between the least and
+the greatest of the real three.
 
 | Measure                                                                  | Real days                                        | The rat                      |
 | ------------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------- |
@@ -135,8 +143,9 @@ rows: for each, the median of the rat's three recorded days lies between the lea
 | The EEG's background at 15 to 25 Hz in a brief wake and in REM           | 28.0–33.4 and 33.6–58.7 µV²/Hz                   | 29.7 and 41.6 µV²/Hz         |
 | Epochs of REM in which the heartbeat shows, and its height               | 0.55–0.67 of them; 4.5–12.5 µV                   | 0.62; 5.7 µV                 |
 | Twitches a minute of REM, over four and over six times the epoch's level | 3.0–18.5 and 0.6–3.6                             | 5.0 and 1.6                  |
+| Epochs left out as broken: a channel clipped, flat or wild               | 0.95 to 11.9 %                                   | 2.3 %                        |
 
-All nineteen are in the report. Set from them: the background of wake and of sleep, each a level and a knee fitted to
+All twenty are in the report. Set from them: the background of wake and of sleep, each a level and a knee fitted to
 the days' median spectra; the power of the slow waves, of theta and of the spindles; how alike the two screws are; the
 neck's tone in each state and how much an active rat's swells; the heartbeat's height; and the twitches' rate and size.
 Each is marked on the parameters page as tuned to these rows.

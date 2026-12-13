@@ -26,8 +26,8 @@ This folder holds the reports, one for each suite of checks. In short:
   days are read back from their files for theta, spindles, the heart's rate in REM and the slow waves of NREM. The days
   are also scored by a laboratory's rules, against their truth, and the rules are applied a second time in Python. The
   size of the rat's signals is held against three recorded days of real rats, measured by the same code: the spread of
-  the neck's EMG in each state, the EEG's power in its bands, the heartbeat and the twitches, in nineteen rows. All 42
-  rows pass. Some of the figures were taken from abstracts, and are marked so; the slow waves' rows hold only what their
+  the neck's EMG in each state, the EEG's power in its bands, the heartbeat, the twitches and the share of epochs left
+  out as broken, in twenty rows. All 43 rows pass. Some of the figures were taken from abstracts, and are marked so; the slow waves' rows hold only what their
   source says in words.
 - A simulated band is set beside a simulated laboratory and asked for what eight real nights recorded with both show, in nine rows.
   Seven pass: the size of slow waves at the forehead and across it, the spindle band, the fast activity, the alpha rhythm, the band's own slow
