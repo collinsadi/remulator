@@ -15,11 +15,12 @@ describe('the sleepers as the site is sent them', () => {
     expect(packFaults(packed, lock)).toEqual([]);
   });
 
-  it('are those the stage can ask for, and no others', () => {
+  it('are those the stages can ask for, and no others: the people the Studio offers, and the rat in its cage', () => {
     const { sleepers } = JSON.parse(readFileSync(lock, 'utf8')) as { sleepers: Record<string, unknown> };
     const built = /export const BUILT: readonly string\[\] = \[([^\]]+)\]/.exec(readFileSync(join(root, 'app/src/stage/asked.ts'), 'utf8'));
     const asked = built![1]!.split(',').map((name) => name.trim().replace(/'/g, ''));
-    expect([...asked].sort()).toEqual(Object.keys(sleepers).sort());
+    const rat = /pack\/sleepers\/([a-z]+)\/sleeper\.gltf/.exec(readFileSync(join(root, 'app/src/stage/rat.ts'), 'utf8'));
+    expect([...asked, rat![1]!].sort()).toEqual(Object.keys(sleepers).sort());
   });
 
   it('are refused with one changed byte, and with a file gone', () => {
