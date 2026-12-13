@@ -126,7 +126,7 @@ millimetres from bregma or which muscle the wires are in, their filters, and a f
 against the reference unless its channel names another screw to be read `against`. To record a day through one that is
 not in the engine: `npm run rat -- --seed 7 --edf day.edf --implant-file mine.json`. To add it to the engine: put the
 file beside the others, read it in `packages/engine/src/rat/implant.ts` with them, run `npm run devices`, and run
-`npm run check`.
+`npm run check`. The Studio offers it on the rat's Implant sheet from then on.
 
 ### A lesson
 

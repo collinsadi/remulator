@@ -2,7 +2,7 @@
 
 Remulator has a sleeper of another kind: a laboratory rat, an adult male Sprague-Dawley, kept on 12 hours of light and 12
 of dark. It is made from the command line: its day, its stages, and its recording through a tethered implant or a
-telemetered one. The rat in the Studio is still to come.
+telemetered one. The Studio shows its day on a bench of its own.
 
 A rat is not a small person. It is nocturnal, and sleeps about half of the day in hundreds of short bouts, most of them in
 the light. There is no one sleep period to call a night, so a rat's recording is a day, counted from lights-on.
@@ -113,6 +113,17 @@ npm run rat -- --seed 7 --edf day.edf --hypnogram day.csv --truth truth.csv --sc
 whether it is in a long wake, in the intermediate stage, and in the light. `truth.csv` has what no scorer sees: the sleep
 pressure and how deep NREM was. `scored.csv` has the stage the rules give each epoch, and the number of the rule. The
 same seed gives the same day.
+
+## In the Studio
+
+The rat is the card set apart below the six people on the Studio's Sleeper sheet, and its day has a bench of its own.
+Its ribbon is the 24 hours from lights-on, in rows of wake, REM and NREM as the rules score them, with the hours of
+light on a lighter ground, and the rule that scored the epoch on show is written over the traces. Its page of traces is
+one epoch of four seconds, longer at the faster speeds, with the spindles, the neck's twitches and a tether's tugs
+marked over it; the EEG is drawn with positive up, as rodent recordings are shown, and can be drawn smaller or larger.
+The Day sheet gives another day, its number and when the lights come on; the Implant sheet the tethered implant or the
+telemetered one; the Files sheet the recording as EDF+ and the three tables above, made in the browser. A link to a day
+opens the same day at the same moment. Until the rat and its cage are drawn, the day is shown in a plain dark room.
 
 ## Checks
 

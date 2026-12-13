@@ -42,6 +42,9 @@ tool, and it gives no medical advice.
   dream; clicks can be aimed at the slow oscillation.
 - **Turn groups of neurons down or up.** Orexin, the wake groups, the preoptic group, adenosine and the clock, as a teaching
   model that names what it was read in and where the doubt is.
+- **Follow a laboratory rat's day.** Beside the six people, a rat that sleeps in hundreds of short bouts, most of them
+  in the light: its 24 hours from lights-on, what a tethered or a telemetered implant records of it four seconds at a
+  time, and the recording and its stages as files. The rat itself is not drawn yet.
 - **Ask the Copilot.** With a key of your own, a model you choose works the simulator for you: it finds a moment and
   goes there, explains what is in view from the night's own numbers, tells a dream in the sleeper's voice, and
   proposes changes to the night that wait for you to accept them. While a night is being scored it gives hints, never
