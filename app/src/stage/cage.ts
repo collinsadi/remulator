@@ -484,12 +484,15 @@ export function buildCage(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine): 
   let cableGone: () => void;
   {
     const black = made(new THREE.MeshStandardNodeMaterial({ color: 0x1c1c1e, roughness: 0.55, metalness: 0 }));
+    // The post stands behind the cage's far end, clear of it: through the clear tub it would be seen as a second cable.
     const behind = -(halfWide + TUB.flare + TUB.lip + 0.05);
+    const aside = -(halfLong + TUB.flare + TUB.lip + 0.04);
     const top = lidY + SWIVEL.above + SWIVEL.high + 0.012;
     const post = mesh(new THREE.CylinderGeometry(0.008, 0.008, top + 0.02, 12), steel);
-    post.position.set(0, (top + 0.02) / 2, behind);
-    const arm = mesh(new THREE.CylinderGeometry(0.006, 0.006, -behind, 12).rotateX(Math.PI / 2), steel);
-    arm.position.set(0, top, behind / 2);
+    post.position.set(aside, (top + 0.02) / 2, behind);
+    const arm = mesh(new THREE.CylinderGeometry(0.006, 0.006, Math.hypot(aside, behind), 12), steel);
+    arm.position.set(aside / 2, top, behind / 2);
+    arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-aside, 0, -behind).normalize());
     const swivel = mesh(new THREE.CylinderGeometry(SWIVEL.radius, SWIVEL.radius, SWIVEL.high, 24), black);
     swivel.position.set(0, lidY + SWIVEL.above + SWIVEL.high / 2, 0);
     const hanger = mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.012, 8), steel);
