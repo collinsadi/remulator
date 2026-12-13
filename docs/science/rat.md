@@ -141,10 +141,11 @@ it. The room's lamps light the cage while the day's lights are on. While they ar
 laboratory looks in on its rats at night: a rat sees little of dim red light.
 
 The rat in the cage is as its day has it at the playhead. In a long wake it is up on its feet with its eyes open;
-woken for a moment, it opens its eyes where it lies. In NREM sleep it lies curled up, its legs folded under it and its
-tail around it; in REM sleep it lies slack, sunk to one side, and its head and whiskers twitch as its neck's EMG does.
-Its flank rises and falls with each of its breaths. It is an albino rat, white with ruby eyes, as Sprague-Dawley rats
-are. Its body is the skin and skeleton of DeepMind's virtual rodent (Merel and others 2020), posed here, with its coat,
+woken for a moment, it opens its eyes where it lies, and the stage is said as "Awake, briefly". In NREM sleep it lies
+curled up low on its belly, its legs folded under it, its head down and round against its flank and its tail around
+it; in REM sleep it lies slack, sunk a little to one side, its head dropped to the floor, and its head and whiskers
+twitch as its neck's EMG does. Its flank rises and falls with each of its breaths. It is an albino rat, white with ruby
+eyes, and pink where it is bare, as Sprague-Dawley rats are. Its body is the skin and skeleton of DeepMind's virtual rodent (Merel and others 2020), posed here, with its coat,
 eyes and whiskers drawn on it by rule.
 
 ## Checks
