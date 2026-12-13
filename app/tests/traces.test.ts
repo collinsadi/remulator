@@ -138,4 +138,45 @@ describe('the ribbon of the night', () => {
     // An hour of the clock is a faint line down the whole ribbon, three quarters of the way along here.
     expect(filled).toContainEqual({ colour: 'rule', x: 300, y: 0, width: 1, height: 50 });
   });
+
+  it('draws a rat’s day in its own rows, with the hours of light on a lighter ground', async () => {
+    const { drawRibbon } = await import('../src/transport/ribbon.ts');
+    const filled: { colour: string; x: number; y: number; width: number; height: number }[] = [];
+    const context = {
+      fillStyle: '',
+      fillRect(x: number, y: number, width: number, height: number) {
+        filled.push({ colour: this.fillStyle, x, y, width, height });
+      }
+    };
+    const colours = { ground: 'ground', rule: 'rule', cue: 'cue', lit: 'lit', stage: { W: 'w', NREM: 'nrem', REM: 'rem' } };
+    const stages = ['W', 'NREM', 'NREM', 'REM', 'W', 'NREM', 'REM', 'W'];
+    drawRibbon(
+      context as unknown as CanvasRenderingContext2D,
+      stages,
+      400,
+      60,
+      colours,
+      [],
+      32,
+      [],
+      ['W', 'REM', 'NREM'],
+      [1, 1, 1, 1, 0, 0, 0, 0]
+    );
+
+    // The lights are on for the first half: one stretch of lit ground, under everything else.
+    expect(filled.filter((mark) => mark.colour === 'lit')).toEqual([{ colour: 'lit', x: 0, y: 0, width: 200, height: 60 }]);
+    expect(filled.findIndex((mark) => mark.colour === 'lit')).toBe(1);
+    // Wake at the top, then REM, then NREM at the bottom; a run of one stage is one mark.
+    const marks = filled.filter((mark) => ['w', 'nrem', 'rem'].includes(mark.colour));
+    expect(marks.map((mark) => [mark.colour, Math.floor(mark.y / 20)])).toEqual([
+      ['w', 0],
+      ['nrem', 2],
+      ['rem', 1],
+      ['w', 0],
+      ['nrem', 2],
+      ['rem', 1],
+      ['w', 0]
+    ]);
+    expect(marks[1]).toMatchObject({ x: 50, width: 100 });
+  });
 });
