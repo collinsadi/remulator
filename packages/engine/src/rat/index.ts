@@ -15,7 +15,15 @@ export {
   type RatSecond,
   type RatSignals
 } from './signals.ts';
-export { recordRat, tetheredImplant, type RatChannel, type RatImplant, type RatRecording } from './implant.ts';
+export {
+  RAT_IMPLANTS,
+  ratImplantById,
+  recordRat,
+  tetheredImplant,
+  type RatChannel,
+  type RatImplant,
+  type RatRecording
+} from './implant.ts';
 export { RAT_TOPICS, ratImplantFromFile } from './implant-file.ts';
 export { ratTugs, type RatTugs } from './tether.ts';
 export { ratFile, type RatFile, type RatFileOptions } from './file.ts';

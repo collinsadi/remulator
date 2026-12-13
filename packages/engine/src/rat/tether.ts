@@ -11,7 +11,7 @@ import { cos, exp, sin, TAU } from '../core/maths.ts';
 import { normal, stream, STREAM, uniform } from '../core/rng.ts';
 import { neck as np, tether as tp } from '../params/rat.ts';
 import { addEvent, createTable, overlapping, type EventTable } from '../score/table.ts';
-import type { RatSignals } from './signals.ts';
+import type { RatBlock, RatSignals } from './signals.ts';
 import { RAT_BLOCK, RAT_FS } from './signals.ts';
 
 /** A day's tugs: when each starts and how long it lasts, in seconds; its size at the frontal screw, in µV, and against it at the parietal; its two swings' rates, in hertz, and phases. */
@@ -50,13 +50,17 @@ export function ratTugs(signals: RatSignals, tethered = true): RatTugs {
   return tugs;
 }
 
-/** Adds the tugs over block `index` to one screw's signal for it, the parietal's at its own size. */
-export function addTugs(out: Float32Array, index: number, tugs: RatTugs, parietal: boolean): void {
+/**
+ * Adds the tugs over block `index` to a screw's signal for it, the parietal's at its own size. A
+ * screw read against another screw sees the difference of the two: what they share cancels.
+ */
+export function addTugs(out: Float32Array, index: number, tugs: RatTugs, screw: keyof RatBlock, against?: keyof RatBlock): void {
   const from = index * RAT_BLOCK;
   const [first, end] = overlapping(tugs, from / RAT_FS, (from + RAT_BLOCK) / RAT_FS);
   const { start, duration, size, parietal: atBack, slowHz, fastHz, slowPhase, fastPhase } = tugs.columns;
   for (let k = first; k < end; k += 1) {
-    const height = size[k]! * NORM * (parietal ? atBack[k]! : 1);
+    const at = (source: keyof RatBlock | undefined): number => (source === 'parietal' ? atBack[k]! : source === 'frontal' ? 1 : 0);
+    const height = size[k]! * NORM * (at(screw) - at(against));
     const length = duration[k]!;
     const begin = Math.max(0, Math.ceil(start[k]! * RAT_FS) - from);
     const stop = Math.min(RAT_BLOCK, Math.ceil((start[k]! + length) * RAT_FS) - from);

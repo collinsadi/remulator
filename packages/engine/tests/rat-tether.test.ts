@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { tether as tp } from '../src/params/rat.ts';
 import { ratImplantFromFile } from '../src/rat/implant-file.ts';
 import tethered from '../src/rat/implants/tethered.json' with { type: 'json' };
-import { createRatSignals, ratDay, ratFile, ratTugs, recordRat, RAT_BLOCK, RAT_FS, tetheredImplant } from '../src/rat/index.ts';
+import {
+  createRatSignals,
+  ratDay,
+  ratFile,
+  ratImplantById,
+  ratTugs,
+  recordRat,
+  RAT_BLOCK,
+  RAT_FS,
+  tetheredImplant
+} from '../src/rat/index.ts';
 
 const SECONDS = RAT_BLOCK / RAT_FS;
 const most = (a: Float32Array, b: Float32Array): number => a.reduce((top, value, n) => Math.max(top, Math.abs(value - b[n]!)), 0);
@@ -74,6 +84,7 @@ describe('a tether’s tugs', () => {
   it('are none for an implant that is not tethered', () => {
     const radio = ratImplantFromFile({ ...structuredClone(tethered), link: 'radio' });
     expect(recordRat(signals, radio).tugs.count).toBe(0);
+    expect(recordRat(signals, ratImplantById('rat-telemetered')).tugs.count).toBe(0);
     expect(recordRat(signals).tugs.count).toBe(tugs.count);
   });
 });

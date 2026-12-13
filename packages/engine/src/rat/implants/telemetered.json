@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "id": "rat-telemetered",
+  "name": "A telemetered implant",
+  "about": "A transmitter under the skin with two pairs of leads: one to two screws over the cortex, read one against the other, and one to wires in the neck muscles. It sends by radio to a plate under the cage.",
+  "link": "radio",
+  "rate": 256,
+  "screw": "Steel skull screws",
+  "wires": "Two stainless steel wires in the neck muscles",
+  "channels": [
+    {
+      "label": "EEG Fr-Par",
+      "kind": "eeg",
+      "over": "frontal",
+      "ahead": 1.1,
+      "side": 1.1,
+      "against": { "over": "parietal", "ahead": -3, "side": 1.5 },
+      "highPassHz": 1,
+      "lowPassHz": 40,
+      "range": 1250
+    },
+    { "label": "EMG Neck", "kind": "emg", "over": "neck", "highPassHz": 10, "lowPassHz": 50, "range": 1250 }
+  ],
+  "facts": [
+    {
+      "about": "Where the screws are",
+      "covers": ["places"],
+      "says": "Over the frontal cortex 1.1 mm ahead of bregma and 1.1 mm to the side, and over the parietal cortex 3 mm behind it and 1.5 mm to the side.",
+      "source": "Gradwohl G, Berdugo-Boura N, Segev Y, Tarasiuk A. 2015. PLoS One 10(4):e0125509. Methods, “Surgery”",
+      "url": "https://doi.org/10.1371/journal.pone.0125509",
+      "status": "read"
+    },
+    {
+      "about": "What the EEG is read against",
+      "covers": ["reference"],
+      "says": "No reference is named. The transmitter has two channels, one of them the neck's, so the EEG is taken as the two screws read one against the other.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Where the EMG is taken",
+      "covers": ["muscle"],
+      "says": "In the muscles of the back of the neck.",
+      "source": "Gradwohl G, Berdugo-Boura N, Segev Y, Tarasiuk A. 2015. PLoS One 10(4):e0125509. Methods, “Surgery”",
+      "url": "https://doi.org/10.1371/journal.pone.0125509",
+      "status": "read"
+    },
+    {
+      "about": "What the electrodes are",
+      "covers": ["electrode"],
+      "says": "Screws of steel through the skull to the dura, and wires of steel in the neck: a stand-in for what an implant is made of.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Sampling",
+      "covers": ["rate"],
+      "says": "256 samples a second, the rate the engine makes a rat's signals at, beside the 250 at which this transmitter is sampled.",
+      "source": "Lundt A, Wormuth C, Siwek ME, and others. 2016. Neural Plast 2016:8213878. 2.3, “Radiotelemetry System”, paragraph 4",
+      "url": "https://doi.org/10.1155/2016/8213878",
+      "status": "read"
+    },
+    {
+      "about": "What the transmitter passes",
+      "covers": ["filters", "range"],
+      "says": "From 1 to 50 Hz, and plus and minus 1.25 mV, on each of its two channels.",
+      "source": "Lundt A, Wormuth C, Siwek ME, and others. 2016. Neural Plast 2016:8213878. 2.3, “Radiotelemetry System”, paragraph 4",
+      "url": "https://doi.org/10.1155/2016/8213878",
+      "status": "read"
+    },
+    {
+      "about": "The laboratory's filters",
+      "covers": ["filters"],
+      "says": "The EEG filtered from 0.5 to 40 Hz and the EMG from 10 Hz. With what the transmitter passes, that leaves the EEG from 1 to 40 Hz and the EMG from 10 to 50 Hz.",
+      "source": "Gradwohl G, Berdugo-Boura N, Segev Y, Tarasiuk A. 2015. PLoS One 10(4):e0125509. Methods, “Sleep-wake recording”",
+      "url": "https://doi.org/10.1371/journal.pone.0125509",
+      "status": "read"
+    },
+    {
+      "about": "How it is wired",
+      "covers": ["link"],
+      "says": "By radio, from a transmitter of 3.9 g to a plate under the cage, with a battery warranted for a month and a half. No cable: no tugs.",
+      "source": "Lundt A, Wormuth C, Siwek ME, and others. 2016. Neural Plast 2016:8213878. 2.3, “Radiotelemetry System”, paragraph 4",
+      "url": "https://doi.org/10.1155/2016/8213878",
+      "status": "read"
+    }
+  ]
+}

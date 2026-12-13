@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { fft, fftPlan } from '../src/core/fft.ts';
 import { RAT_TOPICS, ratImplantFromFile } from '../src/rat/implant-file.ts';
+import telemeteredFile from '../src/rat/implants/telemetered.json' with { type: 'json' };
 import tethered from '../src/rat/implants/tethered.json' with { type: 'json' };
-import { createRatSignals, ratDay, ratFile, recordRat, RAT_BLOCK, RAT_FS, tetheredImplant } from '../src/rat/index.ts';
+import {
+  createRatSignals,
+  ratDay,
+  ratFile,
+  RAT_IMPLANTS,
+  ratImplantById,
+  recordRat,
+  RAT_BLOCK,
+  RAT_FS,
+  tetheredImplant
+} from '../src/rat/index.ts';
 
 const day = ratDay(7, { hours: 1 });
 const recording = recordRat(createRatSignals(day));
@@ -110,10 +121,12 @@ describe('a rat’s implant as a file', () => {
     }
   };
 
-  it('gives every part of its description a source, or calls it a stand-in', () => {
-    const covered = new Set(tetheredImplant().facts.flatMap((fact) => fact.covers));
-    expect([...covered].sort()).toEqual([...RAT_TOPICS].sort());
-    for (const fact of tetheredImplant().facts) if (fact.status === 'read') expect(fact.source).toBeTruthy();
+  it('gives every part of each implant’s description a source, or calls it a stand-in', () => {
+    for (const implant of Object.values(RAT_IMPLANTS)) {
+      const covered = new Set(implant.facts.flatMap((fact) => fact.covers));
+      expect([...covered].sort(), implant.id).toEqual([...RAT_TOPICS].sort());
+      for (const fact of implant.facts) if (fact.status === 'read') expect(fact.source, implant.id).toBeTruthy();
+    }
   });
 
   it('is refused with every fault it has, in one message', () => {
@@ -132,10 +145,24 @@ describe('a rat’s implant as a file', () => {
       '"link" must be tether or radio',
       '"ahead"',
       '"lowPassHz"',
-      'no "ahead" or "side"',
+      'no "ahead", "side" or "against"',
       'No fact covers "range"'
     ])
       expect(said).toContain(part);
+  });
+
+  it('reads a screw against another where its channel says so, and asks for a reference only where one is used', () => {
+    const said = faultsOf((file) => {
+      const [frontal, , neck] = file.channels as Record<string, unknown>[];
+      frontal!.against = { over: 'frontal', ahead: 2, side: 2 };
+      neck!.against = { over: 'parietal', ahead: -2, side: 2 };
+      delete file.reference;
+    });
+    expect(said).toContain('"against" must give the other screw it is read against');
+    expect(said).toContain('wires in a muscle have no "ahead", "side" or "against"');
+    expect(said).toContain('"reference" must say what a screw is read against');
+    expect(ratImplantById('rat-telemetered').channels[0]!.minus).toBe('parietal');
+    expect(() => ratImplantById('rat-wireless')).toThrow('The implants are rat-tethered and rat-telemetered.');
   });
 
   it('refuses an EMG over the cortex, two channels of one label, and a figure read without its source', () => {
@@ -149,5 +176,48 @@ describe('a rat’s implant as a file', () => {
     expect(said).toContain('Two channels share the label "EEG Frontal"');
     expect(said).toContain('a figure that was read needs a "source"');
     expect(faultsOf(() => undefined)).toBe('');
+  });
+});
+
+describe('a telemetered implant', () => {
+  const telemetered = ratImplantById('rat-telemetered');
+  const signals = createRatSignals(day);
+
+  it('records one EEG between the two screws and the neck, through what its transmitter passes', () => {
+    expect(telemetered.link).toBe('radio');
+    expect(telemetered.channels.map((c) => c.label)).toEqual(['EEG Fr-Par', 'EMG Neck']);
+    const [eeg, neck] = telemetered.channels;
+    expect([eeg!.source, eeg!.minus]).toEqual(['frontal', 'parietal']);
+    expect([eeg!.highPassHz, eeg!.lowPassHz, eeg!.range]).toEqual([1, 40, 1250]);
+    expect([neck!.highPassHz, neck!.lowPassHz, neck!.range]).toEqual([10, 50, 1250]);
+    expect(eeg!.transducer).toBe('Steel skull screws at AP +1.1 ML 1.1 mm against one at AP -3 ML 1.5 mm');
+  });
+
+  it('gives the frontal screw less the parietal, as the two read apart through the same filters give it', () => {
+    const file = structuredClone(telemeteredFile) as Record<string, unknown>;
+    const place = { highPassHz: 1, lowPassHz: 40, range: 1250 };
+    file.channels = [
+      { label: 'F', kind: 'eeg', over: 'frontal', ahead: 1.1, side: 1.1, ...place },
+      { label: 'P', kind: 'eeg', over: 'parietal', ahead: -3, side: 1.5, ...place },
+      { label: 'F-P', kind: 'eeg', over: 'frontal', ahead: 1.1, side: 1.1, against: { over: 'parietal', ahead: -3, side: 1.5 }, ...place }
+    ];
+    file.reference = 'over the cerebellum';
+    const [frontal, parietal, apart] = recordRat(signals, ratImplantFromFile(file)).block(100);
+    let most = 0;
+    for (let n = 0; n < RAT_BLOCK; n += 1) most = Math.max(most, Math.abs(apart![n]! - (frontal![n]! - parietal![n]!)));
+    expect(most).toBeLessThan(1e-3);
+    expect(Math.max(...apart!.map(Math.abs))).toBeGreaterThan(1);
+  });
+
+  it('has no tugs, and its file names it and its filters', () => {
+    const through = recordRat(signals, telemetered);
+    expect(through.tugs.count).toBe(0);
+    const { header } = ratFile(through, { lightsOn: 7 * 60 });
+    expect(text(header, 88, 80)).toMatch(/ rat-telemetered_model_\d+$/);
+    const signalCount = Number(text(header, 252, 4));
+    expect(signalCount).toBe(3);
+    expect([0, 1, 2].map((i) => text(header, 256 + 16 * i, 16))).toEqual(['EEG Fr-Par', 'EMG Neck', 'EDF Annotations']);
+    const prefilter = (i: number): string => text(header, 256 + signalCount * (16 + 80 + 8 + 8 + 8 + 8 + 8) + 80 * i, 80);
+    expect([prefilter(0), prefilter(1)]).toEqual(['HP:1Hz LP:40Hz', 'HP:10Hz LP:50Hz']);
   });
 });

@@ -13,7 +13,7 @@ import { RAT_FS } from './signals.ts';
 export const RAT_TOPICS = ['places', 'reference', 'muscle', 'electrode', 'rate', 'filters', 'range', 'link'] as const;
 
 const TOP = ['schema', 'id', 'name', 'about', 'link', 'rate', 'screw', 'reference', 'wires', 'channels', 'facts'];
-const CHANNEL = ['label', 'kind', 'over', 'ahead', 'side', 'highPassHz', 'lowPassHz', 'range'];
+const CHANNEL = ['label', 'kind', 'over', 'ahead', 'side', 'against', 'highPassHz', 'lowPassHz', 'range'];
 const STATUSES: readonly FactStatus[] = ['read', 'secondary', 'stand-in', 'not-published'];
 /** What each kind of channel can be over. */
 const OVER = { eeg: ['frontal', 'parietal'], emg: ['neck'] } as const;
@@ -24,9 +24,8 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const isText = (value: unknown, most: number): value is string => typeof value === 'string' && value.length > 0 && value.length <= most;
 
-/** A screw's place, as a file's header names it. */
-const screwAt = (screw: string, ahead: number, side: number, reference: string): string =>
-  `${screw} at AP ${ahead > 0 ? '+' : ''}${ahead} ML ${side} mm; reference ${reference}`;
+/** A screw's place from bregma, as a file's header names it. */
+const placed = (ahead: number, side: number): string => `AP ${ahead > 0 ? '+' : ''}${ahead} ML ${side} mm`;
 
 /** Makes an implant from a file of data, after checking it. */
 export function ratImplantFromFile(data: unknown): RatImplant {
@@ -42,13 +41,24 @@ export function ratImplantFromFile(data: unknown): RatImplant {
   if (!isText(file.about, 240)) fault('"about" must say what the implant is, in up to 240 characters.');
   if (file.link !== 'tether' && file.link !== 'radio') fault('"link" must be tether or radio.');
   if (file.rate !== RAT_FS) fault(`"rate" must be ${RAT_FS}: the samples a second the engine makes a rat's signals at.`);
-  for (const key of ['screw', 'reference', 'wires'])
-    if (!isText(file[key], 60)) fault(`"${key}" must say what it is, in up to 60 characters.`);
+  for (const key of ['screw', 'wires']) if (!isText(file[key], 60)) fault(`"${key}" must say what it is, in up to 60 characters.`);
+  const given = Array.isArray(file.channels) ? file.channels : [];
+  // A screw is read against the reference unless its channel names another screw to be read against.
+  const referenced = given.some((entry: unknown) => isObject(entry) && entry.kind === 'eeg' && entry.against === undefined);
+  if ((referenced || file.reference !== undefined) && !isText(file.reference, 60))
+    fault('"reference" must say what a screw is read against, in up to 60 characters.');
+
+  /** Checks a screw's place on the skull. */
+  const place = (at: string, what: string, where: Record<string, unknown>): void => {
+    if (!(isNumber(where.ahead) && Math.abs(where.ahead) <= SKULL.ahead))
+      fault(`${at}: "ahead" must be how far ahead of bregma ${what} is, in millimetres, up to ${SKULL.ahead} either way.`);
+    if (!(isNumber(where.side) && where.side > 0 && where.side <= SKULL.side))
+      fault(`${at}: "side" must be how far to the side of the midline ${what} is, in millimetres, above 0 and up to ${SKULL.side}.`);
+  };
 
   // ---------------------------------------------------------------- the channels
 
   const channels: RatChannel[] = [];
-  const given = Array.isArray(file.channels) ? file.channels : [];
   if (given.length === 0) fault('"channels" must list at least one channel.');
   given.forEach((entry: unknown, index) => {
     if (!isObject(entry) || !isText(entry.label, 16)) return fault(`Channel ${index + 1} needs a "label" of up to 16 characters.`);
@@ -58,24 +68,33 @@ export function ratImplantFromFile(data: unknown): RatImplant {
     if (kind !== 'eeg' && kind !== 'emg') return fault(`${at}: "kind" must be eeg or emg.`);
     const over = OVER[kind] as readonly unknown[];
     if (!over.includes(entry.over)) fault(`${at}: "over" must be ${over.join(' or ')} for an ${kind.toUpperCase()} channel.`);
+    let minus: RatChannel['minus'];
+    let transducer = String(file.wires);
     if (kind === 'eeg') {
-      if (!(isNumber(entry.ahead) && Math.abs(entry.ahead) <= SKULL.ahead))
-        fault(`${at}: "ahead" must be how far ahead of bregma the screw is, in millimetres, up to ${SKULL.ahead} either way.`);
-      if (!(isNumber(entry.side) && entry.side > 0 && entry.side <= SKULL.side))
-        fault(`${at}: "side" must be how far to the side of the midline the screw is, in millimetres, above 0 and up to ${SKULL.side}.`);
-    } else if (entry.ahead !== undefined || entry.side !== undefined) fault(`${at}: wires in a muscle have no "ahead" or "side".`);
+      place(at, 'the screw', entry);
+      transducer = `${String(file.screw)} at ${placed(entry.ahead as number, entry.side as number)}`;
+      const other = entry.against;
+      if (other === undefined) transducer += `; reference ${String(file.reference)}`;
+      else if (!(isObject(other) && (OVER.eeg as readonly unknown[]).includes(other.over) && other.over !== entry.over)) {
+        fault(
+          `${at}: "against" must give the other screw it is read against: "over" ${OVER.eeg.join(' or ')}, not its own, with its "ahead" and "side".`
+        );
+      } else {
+        place(at, 'the screw it is read against', other);
+        minus = other.over as RatChannel['minus'];
+        transducer += ` against one at ${placed(other.ahead as number, other.side as number)}`;
+      }
+    } else if (entry.ahead !== undefined || entry.side !== undefined || entry.against !== undefined)
+      fault(`${at}: wires in a muscle have no "ahead", "side" or "against".`);
     const [high, low] = [entry.highPassHz, entry.lowPassHz];
     if (!(isNumber(high) && high > 0)) fault(`${at}: "highPassHz" must be a number above 0.`);
     if (!(isNumber(low) && isNumber(high) && low > high && low < RAT_FS / 2))
       fault(`${at}: "lowPassHz" must be above "highPassHz" and under ${RAT_FS / 2}, half the samples a second.`);
     if (!(isNumber(entry.range) && entry.range > 0)) fault(`${at}: "range" must be the microvolts the channel holds either way from zero.`);
-    const transducer =
-      kind === 'eeg'
-        ? screwAt(String(file.screw), entry.ahead as number, entry.side as number, String(file.reference))
-        : String(file.wires);
     channels.push({
       label: entry.label,
       source: entry.over as RatChannel['source'],
+      ...(minus ? { minus } : {}),
       kind,
       transducer,
       highPassHz: high as number,

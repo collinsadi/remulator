@@ -12,6 +12,7 @@
 import type { DeviceFact } from '../lens/device-file.ts';
 import { filter, highPass, lowPass, type Section } from '../lens/filters.ts';
 import { ratImplantFromFile } from './implant-file.ts';
+import telemetered from './implants/telemetered.json' with { type: 'json' };
 import tethered from './implants/tethered.json' with { type: 'json' };
 import type { RatBlock, RatSignals } from './signals.ts';
 import { addTugs, ratTugs, type RatTugs } from './tether.ts';
@@ -22,6 +23,8 @@ export interface RatChannel {
   label: string;
   /** What it records: the cortex under a screw, or the neck. */
   source: keyof RatBlock;
+  /** For a screw read against another screw rather than the reference: the cortex under that one, taken away. */
+  minus?: 'frontal' | 'parietal';
   kind: 'eeg' | 'emg';
   /** The sensor, for a file. */
   transducer: string;
@@ -45,12 +48,24 @@ export interface RatImplant {
   facts: readonly DeviceFact[];
 }
 
-/** The tethered implant: frontal and parietal EEG and the neck's EMG. It is a file of data, `implants/tethered.json`. */
-const TETHERED = ratImplantFromFile(tethered);
+/** The implants the engine knows, by id: each a file of data in `implants/`. */
+export const RAT_IMPLANTS: Readonly<Record<string, RatImplant>> = Object.fromEntries(
+  [tethered, telemetered].map((file) => {
+    const implant = ratImplantFromFile(file);
+    return [implant.id, implant] as const;
+  })
+);
+
+/** An implant the engine knows, by its id. */
+export function ratImplantById(id: string): RatImplant {
+  const implant = RAT_IMPLANTS[id];
+  if (!implant) throw new RangeError(`No implant "${id}". The implants are ${Object.keys(RAT_IMPLANTS).join(' and ')}.`);
+  return implant;
+}
 
 /** The tethered implant: frontal and parietal EEG and the neck's EMG. */
 export function tetheredImplant(): RatImplant {
-  return TETHERED;
+  return ratImplantById('rat-tethered');
 }
 
 export interface RatRecording {
@@ -92,10 +107,18 @@ export function recordRat(signals: RatSignals, implant: RatImplant = tetheredImp
     const span = (index - first + 1) * RAT_BLOCK;
     return implant.channels.map((channel, c) => {
       const run = new Float32Array(span);
-      for (let b = first; b <= index; b += 1) run.set(sourceOf(b)[channel.source], (b - first) * RAT_BLOCK);
+      for (let b = first; b <= index; b += 1) {
+        const at = (b - first) * RAT_BLOCK;
+        run.set(sourceOf(b)[channel.source], at);
+        // A screw read against another screw: the cortex under that one is taken away.
+        if (channel.minus !== undefined) {
+          const minus = sourceOf(b)[channel.minus];
+          for (let n = 0; n < RAT_BLOCK; n += 1) run[at + n] = run[at + n]! - minus[n]!;
+        }
+      }
       filter(chains[c]!, run);
       const out = run.slice(span - RAT_BLOCK);
-      if (channel.kind === 'eeg') addTugs(out, index, tugs, channel.source === 'parietal');
+      if (channel.kind === 'eeg') addTugs(out, index, tugs, channel.source, channel.minus);
       return out;
     });
   }
