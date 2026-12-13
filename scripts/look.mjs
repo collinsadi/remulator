@@ -8,6 +8,7 @@
 //   npm run look -- --out folder --webgl              the same, drawn with WebGL 2
 //   npm run look -- --out folder --at 'asset=heads/middle.gltf&view=90,0,0.4' --name ear
 //                                                     one picture of an address given here
+//   npm run look -- --out folder --cage               the shots of the rat's cage: lit, dark, on its receiver, nearer
 //   HEADLESS=1 npm run look -- --out folder
 //
 // The pictures are for judging the assets and are kept wherever --out says: they are not part of
@@ -48,6 +49,16 @@ const SHOTS = {
   'sites-head-turned': 'sites=1&view=20,10,0.8&turn=40,-10'
 };
 
+/** The rat's cage, by name: each is what follows `cage` in an address of the look page. The camera is turned from where the bench puts it. */
+const CAGE_SHOTS = {
+  'cage-lit': '',
+  'cage-dark': '&light=0',
+  'cage-receiver': '&tether=0',
+  'cage-near': '&turn=-12,14,1.9',
+  'cage-side': '&turn=58,-10,1',
+  'cage-above': '&turn=0,40,1.25'
+};
+
 const { values } = parseArgs({
   options: {
     out: { type: 'string' },
@@ -55,6 +66,7 @@ const { values } = parseArgs({
     only: { type: 'string' },
     asset: { type: 'string', default: 'heads/middle.gltf' },
     at: { type: 'string' },
+    cage: { type: 'boolean', default: false },
     name: { type: 'string', default: 'shot' }
   }
 });
@@ -79,7 +91,9 @@ try {
     if (message.type() === 'error' || message.type() === 'warning') said.push(message.text());
   });
   page.on('pageerror', (error) => said.push(String(error)));
-  const listed = Object.entries(SHOTS).map(([name, rest]) => [name, `asset=${values.asset}&${rest}`]);
+  const listed = values.cage
+    ? Object.entries(CAGE_SHOTS).map(([name, rest]) => [name, `cage${rest}`])
+    : Object.entries(SHOTS).map(([name, rest]) => [name, `asset=${values.asset}&${rest}`]);
   for (const [name, address] of values.at ? [[values.name, values.at]] : listed) {
     if (values.only && !name.includes(values.only)) continue;
     said.length = 0;
