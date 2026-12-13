@@ -302,8 +302,26 @@ async function everyScreen(page, label) {
   await check(page, at('the Dreams sheet, woken and asked, with its fold open'));
   await shut();
   await page.locator('[data-deck][aria-busy="false"]').waitFor({ timeout: 60_000 });
-  await open('Settings');
+  sheet = await open('Settings');
   await check(page, at('Settings'));
+  // The question asked before everything kept is forgotten, looked at and stepped back from.
+  const more = sheet.getByRole('button', { name: 'More' });
+  if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+  await sheet.getByRole('button', { name: 'Forget it all' }).click();
+  const question = page.getByRole('alertdialog', { name: 'Forget it all?' });
+  await question.waitFor();
+  await page.waitForTimeout(350);
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((moving) => Number.isFinite(moving.effect?.getComputedTiming().endTime))
+        .map((moving) => moving.finished.catch(() => undefined))
+    )
+  );
+  await check(page, at('Settings, asking before it forgets'));
+  await page.keyboard.press('Escape');
+  await question.waitFor({ state: 'detached' });
   await shut();
   // Learn: the list of lessons, a lesson at one of its steps, and what follows its last step.
   sheet = await open('Learn');

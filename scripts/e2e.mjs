@@ -4992,6 +4992,78 @@ try {
     }
   );
 
+  await step('Forgetting is asked first: Escape and Cancel keep everything, and the answer that agrees forgets it', async () => {
+    const asked = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
+    asked.on(
+      'console',
+      (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+    );
+    asked.on('pageerror', (error) => problems.push(String(error)));
+    await asked.goto(studio);
+    // The night is shown at once, and kept as it goes.
+    await asked.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await asked.getByRole('button', { name: 'Settings', exact: true }).click();
+    const settings = asked.getByRole('dialog', { name: 'Settings' });
+    await settings.waitFor();
+    const more = settings.getByRole('button', { name: 'More' });
+    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+    const forget = settings.getByRole('button', { name: 'Forget it all' });
+    const question = asked.getByRole('alertdialog', { name: 'Forget it all?' });
+    const kept = () => asked.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('remulator:')));
+    const focused = () => asked.evaluate(() => document.activeElement?.textContent?.trim());
+    const held = await kept();
+    assert.ok(held.includes('remulator:level'), `the visitor has something kept: ${held.join(', ')}`);
+    const stillKept = async () => {
+      const now = await kept();
+      assert.deepEqual(
+        held.filter((key) => !now.includes(key)),
+        [],
+        'nothing is forgotten'
+      );
+    };
+    // Opened from the keyboard, the question starts on Cancel; Escape steps back to the sheet, and the focus to the button.
+    await forget.focus();
+    await asked.keyboard.press('Enter');
+    await question.waitFor();
+    assert.equal(await focused(), 'Cancel');
+    // Each keeps the place and the ground the page gives it, over the UI library's reset of a popup's: the sheet stands
+    // in from the edges, and the question in the middle of the page, on a ground of its own, its words in from its edge.
+    await asked.waitForTimeout(700);
+    const sheetBox = await settings.boundingBox();
+    assert.ok(sheetBox.x > 100 && sheetBox.width < 900, `the sheet in its place: ${JSON.stringify(sheetBox)}`);
+    const pane = await question.boundingBox();
+    assert.ok(
+      Math.abs(pane.x + pane.width / 2 - 720) < 4 && Math.abs(pane.y + pane.height / 2 - 450) < 4,
+      `the question in the middle: ${JSON.stringify(pane)}`
+    );
+    const titleBox = await question.getByRole('heading', { name: 'Forget it all?' }).boundingBox();
+    assert.ok(titleBox.x - pane.x >= 16, `its words in from its edge: ${titleBox.x - pane.x} px`);
+    await asked.keyboard.press('Escape');
+    await question.waitFor({ state: 'detached' });
+    assert.ok(await settings.isVisible(), 'the sheet stays');
+    assert.equal(await focused(), 'Forget it all');
+    await stillKept();
+    // Cancel keeps everything too.
+    await forget.click();
+    await question.getByRole('button', { name: 'Cancel' }).click();
+    await question.waitFor({ state: 'detached' });
+    await stillKept();
+    // The answer that agrees forgets it all: the button says so, keeps the focus, and asks nothing more.
+    await forget.click();
+    await question.getByRole('button', { name: 'Forget it all' }).click();
+    await question.waitFor({ state: 'detached' });
+    await settings.getByRole('status').filter({ hasText: 'The next visit starts from the first steps.' }).waitFor();
+    assert.deepEqual(await kept(), []);
+    const done = settings.getByRole('button', { name: 'Forgotten' });
+    assert.equal(await done.getAttribute('aria-disabled'), 'true');
+    assert.equal(await focused(), 'Forgotten');
+    // (A pointer is refused by an unavailable button: the key that has the focus presses it.)
+    await asked.keyboard.press('Enter');
+    await asked.waitForTimeout(300);
+    assert.equal(await question.count(), 0);
+    await asked.context().close();
+  });
+
   await step('The first load is the shell alone: the workbench, the glass, the 3D and the engine come after it', async () => {
     const manifest = JSON.parse(readFileSync('app/dist/.vite/manifest.json', 'utf8'));
     // The entry script and all that loads with it at once.
