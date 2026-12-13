@@ -5245,6 +5245,21 @@ the camera is turned, the window changes, or the lights go on or off.
   where it is seen edge-on, with the room's bright parts in it. Nothing bends the light through it, on either renderer.
   The bright parts are a small scene of the room's lamps, made into the scene's environment once, as the stage starts;
   it is the first environment on the site, and the cage's alone. In the dark, it is not seen.
+- **The bedding.** A layer that fills the floor to the walls, a little deeper along them, with its edge down to the
+  floor, so that through the walls it is seen as a layer and not as a mat that floats. Its chips are pale and dry, and
+  differ little enough in colour that, from the bench's distance, they do not make a pattern.
+- **The lid, the hopper and the bottle.** The lid's wires are steel, and so thin from the bench that a sharp highlight
+  on each would come and go across the lid in bands: a highlight is spread by how far a wire's surface turns within a
+  pixel, as a camera would blur it. The hopper's ends are sheet steel; its pellets are dull, rough and a pale greyish
+  brown, as pressed chow is. The bottle lies in a wire cradle on the lid, all but full of water, its spout through the
+  lid.
+- **The swivel's post** stands behind the cage's far end, and its arm reaches over the middle of the lid. Behind the
+  middle, the post was seen through the clear tub beside the cable, as a second cable.
+- **The shelf** is brushed steel, and the lamp's highlight on it is a soft sheen: polished, it was a pool of light
+  beside the cage, brighter than the cage.
+- **Nearer.** As a hand brings the camera nearer, what it looks at comes down from the middle of the cage, level with
+  the lid, to the middle of a rat curled up on the bedding, 7 cm up, and the camera comes down with it. Looking at the
+  middle of the cage from near, the lid's wires filled the picture and the rat was cut off at its foot.
 - **What it does not do yet.** The rat. Until it is drawn, the cable's end lies on the bedding, and a line under the
   cage says that the rat is not drawn yet.
 
@@ -5274,28 +5289,35 @@ two device pixels for each CSS pixel. The look page draws it as the bench does, 
 **Decided.** The rat is drawn in its cage as its day has it at the playhead (`app/src/rat/shown.ts`): up on its feet in
 a long wake, its eyes open; its eyes open where it lies in a brief wake; curled up in NREM sleep; slack in REM sleep, its
 head and whiskers twitching with the twitches the day gives its neck's EMG; and its flank rising and falling with each
-breath the day has it draw. It is an albino rat, white with ruby eyes and pink ears, paws and tail, as Sprague-Dawley
-rats are.
+breath the day has it draw. It is an albino rat, white with ruby eyes, and pink where it is bare: its nose, ears, paws
+and tail, as Sprague-Dawley rats are.
 
 - **Its body.** The skin and skeleton of the virtual rodent in DeepMind's dm_control (Merel J and others, 2020, Deep
   neuroethology of a virtual rodent, ICLR), under Apache-2.0: 65 joints, each with hinges and their ranges, and a skin
   of about 5,400 points bound to them. This project's own code builds it into the file the stage reads
   (`tools/assets/src/remulator_assets/rodent.py`); none of dm_control's code is run or copied. The file is sent to the
   rat's bench alone.
-- **Its poses.** Three, each a set of hinge angles within the skeleton's ranges: crouched, awake; curled up, asleep,
-  the back rounded, the legs folded under it and the head turned in; and slack, as curled but sunk to one side with
-  the head dropped. A walking rat's tail does not bend as far as a sleeping rat's lies, so a sleeping rat's tail is laid
+- **Its poses.** Three, each a set of hinge angles within the skeleton's ranges: crouched, awake; curled up low on its
+  belly, asleep, its legs folded under it, its forepaws tucked in and its head down and round against its flank; and
+  slack, as curled but sunk a little to its left side, its back flatter and its head dropped to the floor. Asleep, it
+  is 7 to 8 cm high, as a curled rat is, where awake it is 13. A walking rat's tail does not bend as far as a sleeping rat's lies, so a sleeping rat's tail is laid
   along a path on the floor around its outline, each joint turned the least way that keeps it on the path. The rat goes
   from pose to pose over a second and a half, and at once where less motion is asked for.
 - **Its coat.** The skin drawn again in layers, a little further out and further back along the way the hair lies,
   each only where a hair passes through it, as the people's hair is drawn. How long it is at each point is in the
-  file: about 8 mm on the back, short about the eyes, which stand out of it as a rat's do, all but bare on the ears,
-  paws and tail, and bare at the nose. The layers take no shadow: the lamp's shadow is coarser than the coat is deep,
-  and flecked it. A layer finds its hairs in rooms 0.6 mm wide, each with one hair rooted somewhere in it: no hair
+  file: about 8 mm on the back, short about the eyes, which stand out of it as a rat's do, all but bare on the ears and
+  tail, and bare on the paws and the tip of the nose. The layers take no shadow: the lamp's shadow is coarser than the
+  coat is deep, and flecked it. A layer's hairs are there or not, by a plain test of their opacity. A layer finds its hairs in rooms 0.6 mm wide, each with one hair rooted somewhere in it: no hair
   reaches half a room from its root, so only the eight rooms nearest a point can hold one that reaches it, and only
   they are looked in, with one hash for each.
-- **Its implant.** A tethered implant is a cap of acrylic on the skull with a plug on it, and the cable comes down to
-  the plug wherever the head is. A telemetered implant is under the skin, and nothing of it is seen.
+- **Its place.** Near the middle of the bedding, turned toward the left wall, where the tub is longest: asleep, its
+  nose is 6 cm from the front wall, and awake 8 cm, and its tail lies on the bedding. Turned more toward the front and
+  nearer it, its whiskers went through the front wall.
+- **Its face.** Eyes 6 mm across that stand out of the head, the lids parting along them; whiskers as long as its head
+  at the back of the pad, fanned out and forward; and a tail ringed with scales, the rings fading where they come too
+  close together to be drawn.
+- **Its implant.** A tethered implant is a mound of acrylic over most of the crown, about 14 mm across and 18 mm long,
+  with a plug on it, and the cable comes down to the plug wherever the head is. A telemetered implant is under the skin, and nothing of it is seen.
 - **The camera.** Lower than the cage alone had it: 18 degrees above what it looks at, where it was 28. From higher,
   the lid's bars stood between the camera and a rat lying under them.
 - **Its frames.** While the day plays, the rat breathes and the cage draws a frame each time the page does. Paused,
@@ -5311,6 +5333,11 @@ rats are.
 **Also considered.**
 
 - A rat asleep on its side. Seen through the tub, it looked dead: a sleeping rat curls up.
+- The first poses, which turned the legs' hinges the way that, from a walking rat's rest, straightens them. The rat
+  asleep stood on its legs, 11 cm high, its back arched: as a rat in pain holds itself, and not as one asleep.
+- The coat's opacity smoothed over each pixel (alpha to coverage), as the people's hair has it. three.js smooths the
+  test by how fast the opacity changes across a pixel, which over a whole layer is not at all, and leaves the layer's
+  opacity in the picture: in Chrome on an Apple GPU the coat came out flecked grey, pixel by pixel.
 - Laying the tail by its hinges, each turned to bring it nearest the floor. Within a walking rat's ranges, a curled
   rat's tail stood up off the floor.
 - The coat lit by the lamps alone. Where they did not reach, it went black; it takes the room's light, as the skin
