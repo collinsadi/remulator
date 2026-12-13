@@ -4966,3 +4966,63 @@ scoring keys the species'. And by hash, before the change and after it: the Stud
 saves it, two of its recordings, its hypnogram, events, truth and timeline; the night command's laboratory recording with
 its evidence, and a band's other sensors in 24 bits; the scoring kit, every file of it; and a rat's day, its stages,
 truth, scoring, evidence and four hours of its recording. Each is the same, to the byte.
+
+## The UI library's styles under the page policy
+
+13 December 2026.
+
+**Decided.** The Studio and the glass bench carry `<meta property="csp-nonce" />`, with no nonce. Given that tag, the UI
+library under the dialogs adds its styles as constructed style sheets, which the page policy does not govern, in place
+of `<style>` elements, which it does. The policy still allows only the glass kit's own style blocks, by hash: one block,
+recollected by `npm run policy`.
+
+The page's stylesheet names the library's layer before anything else: `@layer ui-sdk;`. Constructed sheets come after
+every stylesheet of the page, and a layer is stronger the later it is first named. Without that line, the library's
+reset of a popup's place, size, padding and ground would win over the classes that give a sheet and a dialog their own,
+and the sheets lost their place in the first try. With it, the library's styles stay under the page's own, as they were
+when the library put its `<style>` first in the page.
+
+The library's styles cannot be allowed by hash. One of its blocks resets the browser's look for each kind of popup the
+page has opened, and it grows as a new kind is used, in the order each was first used. A question in a dialog of a new
+kind gave the block new contents, and the policy refused them. Any order of opening a sheet, a menu and a question could
+do the same.
+
+The walk that collects the hashes opens the Studio's first visit, every sheet and its folds. It had stopped at the
+Studio's old address, so it now goes to `/studio/` and answers the question of level first.
+
+**Also considered.**
+
+- A hash for each set of contents the block can have. They depend on the order things are opened in, so they cannot all
+  be known.
+- `'unsafe-inline'` for styles. Any style put into the page would then apply.
+- Opening every kind of popup in a fixed order as the page starts, so that the block is always the same. That would
+  depend on how the library works inside, which it does not promise.
+
+**How it is held.** Unit tests: both pages carry the tag, the stylesheet names the library's layer before Tailwind,
+and the policy allows no inline style but by hash. The end-to-end run opens Settings and its question on the built site,
+where the policy applies: the sheet stands in its place and the question in the middle of the page, and the run ends
+with no message from the page. The library needs the browser's popovers, and every browser that has those also has
+constructed style sheets.
+
+## A question before forgetting
+
+13 December 2026.
+
+**Decided.** "Forget it all", in Settings, asks first: "Forget it all?" It cannot be undone. The question is the glass
+kit's alert dialog. Its focus starts on Cancel, and Escape answers Cancel. Either way the focus goes back to the button,
+which reads "Forgotten" once the page has forgotten and asks nothing more.
+
+The dialog is made the app's own by classes alone, since the kit is never edited:
+
+- the main action is clay, as the app's main actions are, in place of the kit's blue;
+- both answers have the app's focus ring, since the kit's own ring is given no line style and does not show;
+- the page goes darker behind the question than the kit's own dim, which barely shows on a dark page.
+
+**Also considered.**
+
+- A second press of the same button to confirm. It is easily pressed twice.
+- The browser's own `confirm()`. It cannot take the app's look, and it stops the page while it waits.
+
+**How it is held.** The end-to-end run: from the keyboard the question starts on Cancel; Escape and Cancel keep every
+stored key; the answer that agrees removes them all; and the focus is back on the button, which then asks nothing more.
+The accessibility checker looks at the question open.
