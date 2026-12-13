@@ -56,5 +56,10 @@ export const CREDITS: readonly Credit[] = [
     credit: 'GNM semantic sampler, © 2026 Google LLC; genome, © 2026 The Genome Authors; Apache License 2.0'
   },
   { what: "The sleepers' bodies", licence: 'CC0 1.0', credit: 'MakeHuman, by the MakeHuman team' },
-  { what: 'What the sleepers wear', licence: 'CC0 1.0', credit: 'MakeHuman, by the MakeHuman team' }
+  { what: 'What the sleepers wear', licence: 'CC0 1.0', credit: 'MakeHuman, by the MakeHuman team' },
+  {
+    what: 'The laboratory rat',
+    licence: 'Apache-2.0',
+    credit: "dm_control's virtual rodent, © 2020 The dm_control Authors, Apache License 2.0"
+  }
 ];
