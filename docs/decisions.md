@@ -5260,3 +5260,73 @@ telemetered one. The cost of a frame of the cage, lit, near and dark, in the com
 December 2026, with other work running on the same laptop, every frame of the empty cage came in time in all three, at
 two device pixels for each CSS pixel. The look page draws it as the bench does, in six shots
 (`npm run look -- --cage`). The accessibility checker reads the scene as a named region that the keys turn.
+
+## The rat in its cage
+
+13 December 2026.
+
+**Decided.** The rat is drawn in its cage as its day has it at the playhead (`app/src/rat/shown.ts`): up on its feet in
+a long wake, its eyes open; its eyes open where it lies in a brief wake; curled up in NREM sleep; slack in REM sleep, its
+head and whiskers twitching with the twitches the day gives its neck's EMG; and its flank rising and falling with each
+breath the day has it draw. It is an albino rat, white with ruby eyes and pink ears, paws and tail, as Sprague-Dawley
+rats are.
+
+- **Its body.** The skin and skeleton of the virtual rodent in DeepMind's dm_control (Merel J and others, 2020, Deep
+  neuroethology of a virtual rodent, ICLR), under Apache-2.0: 65 joints, each with hinges and their ranges, and a skin
+  of about 5,400 points bound to them. This project's own code builds it into the file the stage reads
+  (`tools/assets/src/remulator_assets/rodent.py`); none of dm_control's code is run or copied. The file is sent to the
+  rat's bench alone.
+- **Its poses.** Three, each a set of hinge angles within the skeleton's ranges: crouched, awake; curled up, asleep,
+  the back rounded, the legs folded under it and the head turned in; and slack, as curled but sunk to one side with
+  the head dropped. A walking rat's tail does not bend as far as a sleeping rat's lies, so a sleeping rat's tail is laid
+  along a path on the floor around its outline, each joint turned the least way that keeps it on the path. The rat goes
+  from pose to pose over a second and a half, and at once where less motion is asked for.
+- **Its coat.** The skin drawn again in layers, a little further out and further back along the way the hair lies,
+  each only where a hair passes through it, as the people's hair is drawn. How long it is at each point is in the
+  file: about 8 mm on the back, short about the eyes, which stand out of it as a rat's do, all but bare on the ears,
+  paws and tail, and bare at the nose. The layers take no shadow: the lamp's shadow is coarser than the coat is deep,
+  and flecked it. A layer finds its hairs in rooms 0.6 mm wide, each with one hair rooted somewhere in it: no hair
+  reaches half a room from its root, so only the eight rooms nearest a point can hold one that reaches it, and only
+  they are looked in, with one hash for each.
+- **Its implant.** A tethered implant is a cap of acrylic on the skull with a plug on it, and the cable comes down to
+  the plug wherever the head is. A telemetered implant is under the skin, and nothing of it is seen.
+- **The camera.** Lower than the cage alone had it: 18 degrees above what it looks at, where it was 28. From higher,
+  the lid's bars stood between the camera and a rat lying under them.
+- **Its frames.** While the day plays, the rat breathes and the cage draws a frame each time the page does. Paused,
+  the rat is still and the cage draws nothing.
+- **Its breath.** The day draws its breaths once, as a count for each second, at the rates read for each state
+  (Roberts and Huckstepp 2023; Stephenson and others 2001 and Kinkead and others 2009, their abstracts), with stand-ins
+  where none was read. The page keeps the count and the neck's twitches, and works out the chest at any moment without
+  asking the engine. The recording is unchanged: the breaths are drawn, not recorded.
+- **Light from below.** The cage's room is dark below it, and the rat's underside was drawn black. The light the
+  bedding sends back up is given to the rat alone, and follows the room's lamps and the red lamp; nothing else in the
+  cage is lit by it. The whiskers are lines, which take no light: they take the lamps' colour in the same way.
+
+**Also considered.**
+
+- A rat asleep on its side. Seen through the tub, it looked dead: a sleeping rat curls up.
+- Laying the tail by its hinges, each turned to bring it nearest the floor. Within a walking rat's ranges, a curled
+  rat's tail stood up off the floor.
+- The coat lit by the lamps alone. Where they did not reach, it went black; it takes the room's light, as the skin
+  does.
+- The bedding's light from below for the whole cage. It would change the cage's look, which was settled, to mend the
+  rat's.
+- Finding the coat's hairs with three.js's Worley noise, which looks in the 27 rooms about a point and works out six
+  hashes for each. It finds the same hairs at many times the cost: with it, 35 frames in a hundred came late from the
+  camera's place and 47 near to.
+
+**Measured.** On 13 December 2026, on an Apple M4 laptop without a fan with other work running on it, one run after
+another (`npm run cost`): with the rat in it, the cage drew every frame in time from the camera's place and in the dark,
+and 97 in a hundred near to, at 1.7 device pixels for each CSS pixel; with the coat's hairs found by Worley noise, 35,
+47 and 3 in a hundred came late, at 1.44; the empty cage drew every frame in time, at 2. A minute of a rat's day played
+(`npm run soak -- --rat`): 99.9 frames in a hundred in time, no piece of work on the page's thread over 50 ms, and
+nothing drawn while it was paused.
+
+**How it is held.** Unit tests: the rat's two files read, and files that are not the rat refused; each pose set on the
+floor, and a sleeping rat's tail on the floor around it, clear of its body; its coat bare at the nose and short about
+the eyes and on the ears; the places on its head; the file the stage reads (`tools/assets/tests/test_rodent.py`). The
+breaths' rate in each state and how far it wanders, a chest that moves smoothly, and twitches only in REM
+(`packages/engine/tests/rat-body.test.ts`). The rat's pose, eyes, chest and twitch at each moment of a day the engine
+made (`app/tests/rat-shown.test.ts`). End to end: the rat in its cage when a day opens, breathing while the day plays,
+and slack with its eyes shut in REM. The look page draws it in six more shots (`npm run look -- --cage`), the cost of a
+frame of the cage is measured with the rat in it, and `npm run soak -- --rat` plays a minute of its day.
