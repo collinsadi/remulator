@@ -5026,3 +5026,33 @@ The dialog is made the app's own by classes alone, since the kit is never edited
 **How it is held.** The end-to-end run: from the keyboard the question starts on Cancel; Escape and Cancel keep every
 stored key; the answer that agrees removes them all; and the focus is back on the button, which then asks nothing more.
 The accessibility checker looks at the question open.
+
+## A rat's implant as a file of data
+
+13 December 2026.
+
+**Decided.** A rat's implant is a file of data, as a person's device is: its channels, where each screw is on the skull
+in millimetres from bregma or which muscle its wires are in, each channel's filters and range, how it reaches the
+amplifier, and a fact for each part of that, with its source or called a stand-in. The tethered implant is
+`packages/engine/src/rat/implants/tethered.json`. The engine checks a file as it reads it, and refuses it with every
+fault it has in one message. The implant's eight rows leave the parameters page; its figures are listed with their
+sources on the devices page, after the people's devices. `npm run rat -- --implant-file <file.json>` records a day
+through an implant of one's own.
+
+**Why.** An implant is equipment, chosen and described as a device is, and not a part of the rat. Another kind, such as
+a telemeter, differs in how it reaches the amplifier and in what it samples, and would be a second file rather than a
+second set of parameters. The people's devices already work so, and their page already says where each figure was found.
+
+**Also considered.**
+
+- Keeping the figures as parameters, with a group for each implant: the parameters page would hold equipment beside the
+  rat's body, and each implant would repeat its sources.
+- One schema for both kinds of file. An implant has no electrode impedance, band, sensors or cues, and its places are
+  millimetres from bregma rather than sites of the 10–20 system. The two share the form of their facts and the way
+  their faults are told.
+
+**How it is held.** A day's recording through the file is the same, to the byte, as before the implant was a file.
+Unit tests: the tethered implant's channels, filters and headers as the file gives them; every part of its description
+covered by a fact, and every figure that was read given its source; a file with six faults refused with all six in one
+message; an EMG over the cortex, two channels with one label, and a figure read without its source, each refused. The
+devices page is checked against the files, the implant's among them.
