@@ -5,7 +5,7 @@
 // cycles among brief wake, NREM and REM. These numbers are read only where a rat is made: the pages
 // that do not make one do not carry them.
 
-import { group, p, read, tuned, unread } from './registry.ts';
+import { group, p, range, read, tuned, unread } from './registry.ts';
 
 // ---------------------------------------------------------------- the day
 
@@ -322,6 +322,51 @@ export const heart = group({
   wakeDark: p('rat.heart.wake_dark', 365, '/min', 'The heart’s rate in wake, in the dark.', VA),
   settle: p('rat.heart.settle', 8, 's', 'How long the heart takes to settle at a new state’s rate: its time constant.', SHAPE),
   spread: p('rat.heart.spread', 0.015, '', 'How far one beat is from where the rate puts it, as a share of the time between beats.', SHAPE)
+});
+
+const TUGS = tuned(
+  'the share of epochs a detector leaves out as broken, against three recorded days of laboratory rats (row rat.recorded.broken)'
+);
+const KALINICHEV = read(
+  'Kalinichev M, Gruner JA, Flik G, and others. 2026. Negative allosteric modulator of the metabotropic glutamate receptor 7 ADX71743 increases wakefulness, reduces sleep, and alters stress-induced changes in the brain neurotransmitter levels. Int J Neuropsychopharmacol 29(6):pyag025',
+  'Materials and methods, “Analysis of EEG frequency changes”, paragraph 1: in rats recorded through a cable and a commutator, head movement or a passing fault in a connection gave large transients of voltage, normally a few seconds long, which were left out of the spectra. Read here as one to three seconds',
+  'https://doi.org/10.1093/ijnp/pyag025'
+);
+
+/** A tether's tugs: a rat up and about pulls on its cable at times, and the screws see a slow swing that can go past the amplifier's range. */
+export const tether = group({
+  perHour: p(
+    'rat.tether.tugs_per_hour',
+    53,
+    '/h',
+    'How often a rat tugs on its cable, an hour of long wake. A tug is likelier in a second in which the neck is busier.',
+    TUGS
+  ),
+  seconds: range('rat.tether.tug_seconds', 1, 3, 's', 'How long a tug lasts, drawn evenly from this range.', KALINICHEV),
+  size: p(
+    'rat.tether.tug_size',
+    1500,
+    'µV',
+    'How far a tug swings at the frontal screw, at its height: the median of a spread. Most go past the amplifier’s range and are cut off there.',
+    SHAPE
+  ),
+  sizeSpread: p('rat.tether.size_spread', 0.5, '', 'How far a tug’s size spreads, as a standard deviation of its logarithm.', SHAPE),
+  swingHz: range(
+    'rat.tether.swing_hz',
+    1,
+    4,
+    'Hz',
+    'How fast a tug swings: two swings, each drawn evenly from this range, the second at half the size of the first.',
+    SHAPE
+  ),
+  parietal: range(
+    'rat.tether.parietal',
+    0.6,
+    1.2,
+    '',
+    'How large a tug is at the parietal screw, against the frontal, drawn evenly from this range.',
+    SHAPE
+  )
 });
 
 const LINES = unread(

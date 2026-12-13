@@ -283,5 +283,7 @@ export const STREAM = {
   /** The background of a rat's cortex: one stream of noise for each screw's patch. */
   ratCortex: 25,
   /** The noise of a rat's neck muscle. */
-  ratMuscle: 26
+  ratMuscle: 26,
+  /** A rat's tether: one set of draws for each second of a long wake, for a tug that may start in it. */
+  ratTether: 27
 } as const;

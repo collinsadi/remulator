@@ -1,6 +1,7 @@
 // The implant a rat is recorded through, as its file describes it (`implants/`): screws through the
 // skull to the dura, each read against another screw, and wires in the muscles of the neck, brought
-// to an amplifier that filters and samples them.
+// to an amplifier that filters and samples them. A tethered implant's cable is tugged at times while
+// the rat is up and about (`tether.ts`).
 //
 // Every block is filtered from rest over a lead-in of the four blocks before it, as the person's
 // lens does over two, so that any block can be made on its own and agrees with playing through.
@@ -13,6 +14,7 @@ import { filter, highPass, lowPass, type Section } from '../lens/filters.ts';
 import { ratImplantFromFile } from './implant-file.ts';
 import tethered from './implants/tethered.json' with { type: 'json' };
 import type { RatBlock, RatSignals } from './signals.ts';
+import { addTugs, ratTugs, type RatTugs } from './tether.ts';
 import { RAT_BLOCK } from './signals.ts';
 
 export interface RatChannel {
@@ -54,6 +56,8 @@ export function tetheredImplant(): RatImplant {
 export interface RatRecording {
   readonly implant: RatImplant;
   readonly signals: RatSignals;
+  /** The tether's tugs, which the screws' signals hold: none for an implant that is not tethered. */
+  readonly tugs: RatTugs;
   /** How many blocks the recording holds: four seconds each. */
   readonly blocks: number;
   /** Each channel over block `index`, in microvolts, as the implant's amplifier gives it. */
@@ -69,6 +73,7 @@ export function recordRat(signals: RatSignals, implant: RatImplant = tetheredImp
     ...highPass(channel.highPassHz, implant.rate, channel.highPassHz < 1 ? 1 : 2),
     ...lowPass(channel.lowPassHz, implant.rate, 2)
   ]);
+  const tugs = ratTugs(signals, implant.link === 'tether');
   const made = new Map<number, RatBlock>();
   const sourceOf = (index: number): RatBlock => {
     let block = made.get(index);
@@ -89,9 +94,11 @@ export function recordRat(signals: RatSignals, implant: RatImplant = tetheredImp
       const run = new Float32Array(span);
       for (let b = first; b <= index; b += 1) run.set(sourceOf(b)[channel.source], (b - first) * RAT_BLOCK);
       filter(chains[c]!, run);
-      return run.slice(span - RAT_BLOCK);
+      const out = run.slice(span - RAT_BLOCK);
+      if (channel.kind === 'eeg') addTugs(out, index, tugs, channel.source === 'parietal');
+      return out;
     });
   }
 
-  return { implant, signals, blocks: signals.blocks, block };
+  return { implant, signals, tugs, blocks: signals.blocks, block };
 }
