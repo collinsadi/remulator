@@ -52,7 +52,8 @@ const SHOTS = {
 
 /**
  * The rat's cage, by name: each is what follows `cage` in an address of the look page. The camera is turned from where
- * the bench puts it. The rat is curled up asleep in each but where a shot says otherwise.
+ * the bench puts it, as a hand may turn it: the rat's own shots are as near as a hand may bring it. The rat is curled up
+ * asleep in each but where a shot says otherwise.
  */
 const CAGE_SHOTS = {
   'cage-lit': '',
@@ -62,11 +63,11 @@ const CAGE_SHOTS = {
   'cage-side': '&turn=58,-10,1',
   'cage-above': '&turn=0,40,1.25',
   'cage-empty': '&rat=none',
-  'rat-curled': '&turn=-14,10,2.4',
-  'rat-awake': '&rat=awake&turn=-14,10,2.4',
-  'rat-slack': '&rat=slack&turn=-14,10,2.4',
-  'rat-face': '&rat=awake&turn=-40,4,3',
-  'rat-dark': '&light=0&rat=slack&turn=-14,10,2.4'
+  'rat-curled': '&turn=-14,10,2',
+  'rat-awake': '&rat=awake&turn=-14,10,2',
+  'rat-slack': '&rat=slack&turn=-14,10,2',
+  'rat-face': '&rat=awake&turn=-40,4,2',
+  'rat-dark': '&light=0&rat=slack&turn=-14,10,2'
 };
 
 const { values } = parseArgs({

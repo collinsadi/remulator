@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { BEDDING, RECEIVER, TUB, beddingAt, buildCage, withinFloor } from '../src/stage/cage.ts';
 import { CAGE_LIMITS, cageOn } from '../src/stage/cage-stage.ts';
-import { held, seenAt } from '../src/stage/framing.ts';
+import { held, seenAt, turned } from '../src/stage/framing.ts';
 import type { Free } from '../src/stage/framing.ts';
 
 const FOV = 26;
@@ -149,5 +149,23 @@ describe("the camera on the rat's cage", () => {
     }
     expect(held({ round: 0, high: 90, near: 1 }, framing, CAGE_LIMITS).high).toBeLessThan(90);
     expect(held({ round: 0, high: 0, near: 99 }, framing, CAGE_LIMITS).near).toBeLessThanOrEqual(CAGE_LIMITS.near[1]);
+  });
+
+  it('looks lower as it is brought nearer: as near as it goes, at the rat lying on the bedding, and not at the lid', () => {
+    const framing = cageOn({ top: 0, bottom: 0.43 }, FOV, 1.6);
+    const along = (at: { from: readonly number[]; aim: readonly number[] }): number[] => {
+      const line = at.aim.map((value, axis) => value - at.from[axis]!);
+      const length = Math.hypot(...line);
+      return line.map((value) => value / length);
+    };
+    const nearest = turned(framing, held({ round: 0, high: 0, near: 99 }, framing, CAGE_LIMITS), CAGE_LIMITS);
+    // The middle of a rat curled up on the bedding: its back is about 8 cm over the tub's floor.
+    expect(nearest.aim[1]).toBeCloseTo(0.07, 3);
+    expect(nearest.aim[1]).toBeGreaterThan(BEDDING.deep);
+    // It comes down with what it looks at, and looks along the same line.
+    along(nearest).forEach((value, axis) => expect(value).toBeCloseTo(along(framing)[axis]!, 9));
+    // Halfway nearer, it is halfway down; put back, or drawn back, it looks at the middle of the cage.
+    expect(turned(framing, { round: 0, high: 0, near: 1.5 }, CAGE_LIMITS).aim[1]).toBeCloseTo(0.11, 9);
+    expect(turned(framing, { round: 0, high: 0, near: 0.8 }, CAGE_LIMITS).aim).toEqual(framing.aim);
   });
 });

@@ -320,6 +320,11 @@ export interface Limits {
    * camera drawn back from a sitter's head takes in the sitter, and not the air over them.
    */
   drops?: number;
+  /**
+   * Metres that what it looks at comes down by as the camera is brought as near as it goes: a camera brought close to a
+   * cage looks at the rat lying in it, and not at the lid over it.
+   */
+  sinks?: number;
 }
 
 /** The fitting room's wall is a circle, a little under six metres across the floor from the stool at its nearest. */
@@ -384,8 +389,14 @@ export function turned(framing: Framing, orbit: Orbit, limits?: Limits): Framing
     const share = (framing.aim[0] - limits.inside) / (framing.aim[0] - from[0]);
     for (const axis of [0, 1, 2] as const) from[axis] = framing.aim[axis] + (from[axis] - framing.aim[axis]) * share;
   }
-  // Drawn back, the camera comes down with what it looks at, by as much as it has been drawn back of all it can be.
-  const down = limits?.drops && orbit.near < 1 ? (limits.drops * (1 / orbit.near - 1)) / (1 / limits.near[0] - 1) : 0;
+  // Drawn back, the camera comes down with what it looks at, by as much as it has been drawn back of all it can be;
+  // where what it looks at sinks, brought nearer, by as much as it has been brought nearer of all it can be.
+  const down =
+    limits?.drops && orbit.near < 1
+      ? (limits.drops * (1 / orbit.near - 1)) / (1 / limits.near[0] - 1)
+      : limits?.sinks && orbit.near > 1
+        ? limits.sinks * Math.min(1, (orbit.near - 1) / (limits.near[1] - 1))
+        : 0;
   return { ...framing, from: [from[0], from[1] - down, from[2]], aim: [framing.aim[0], framing.aim[1] - down, framing.aim[2]] };
 }
 

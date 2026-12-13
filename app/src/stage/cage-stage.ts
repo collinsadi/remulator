@@ -32,9 +32,11 @@ const AIM: readonly [number, number, number] = [0, 0.15, 0];
 const SUBJECT = { across: 0.62, tall: 0.48, fill: 0.86 } as const;
 /**
  * How far the camera may be turned by hand: round the front of the cage, and never behind it, where
- * the wall is; from nearly level with it to nearly straight down into it; and nearer or further.
+ * the wall is; from nearly level with it to nearly straight down into it; and nearer or further. Brought
+ * as near as it goes, it looks at the middle of a rat lying curled on the bedding, 7 cm up, and not at
+ * the lid over it.
  */
-export const CAGE_LIMITS: Limits = { round: [-75, 75], high: [4, 80], near: [0.6, 2], closest: 0.4, farthest: 4.5 };
+export const CAGE_LIMITS: Limits = { round: [-75, 75], high: [4, 80], near: [0.6, 2], closest: 0.4, farthest: 4.5, sinks: 0.08 };
 /** How fast the camera closes on a place it is sent to, and on where a hand turns it: it closes most of what is left in so many seconds. */
 const CLOSES_IN = 0.16;
 const FOLLOWS_IN = 0.06;
