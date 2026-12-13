@@ -43,6 +43,12 @@ export const CREDITS: readonly Credit[] = [
     licence: 'CC0',
     credit: 'The Bitbrain Open Access Sleep dataset, Bitbrain and OpenNeuro'
   },
+  {
+    what: 'Measurements of three recorded days of laboratory rats, which the simulated rat is checked against',
+    licence: 'CC BY 4.0',
+    credit:
+      'Ellen JG and Dash MB, EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle, Zenodo, doi 10.5281/zenodo.5227351, under https://creativecommons.org/licenses/by/4.0/'
+  },
   { what: "The sleepers' heads", licence: 'Apache-2.0', credit: 'GNM Head, © 2026 Google LLC, Apache License 2.0' },
   {
     what: "The numbers of each sleeper's head",
