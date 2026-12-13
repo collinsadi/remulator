@@ -29,7 +29,7 @@ export function App() {
   useEffect(() => keepOnShow(bench.rat), [bench.rat]);
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-screen">
-      {/* Until a rat and its cage are drawn, its day is shown in a plain dark room: the bedroom is not set out for it. */}
+      {/* A person's night is seen in the people's rooms. A rat's day has a stage of its own, on its bench. */}
       {!bench.rat && <StageView seated />}
       {/* What the page is waiting for is said over the scene, whatever it is: nothing takes long with nothing said. */}
       <Waiting />

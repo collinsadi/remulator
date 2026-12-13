@@ -2,7 +2,7 @@
 // implant's traces a page at a time, and the sheets that set the day up. It has an engine of its own, in a Worker of
 // its own, so nothing of a person's night is loaded with it.
 //
-// Until the rat and its cage are drawn, the day is shown in a plain dark room.
+// Its cage is drawn above the day, on a stage of its own. The rat itself is not drawn yet.
 import { RAT } from '@remulator/engine';
 import { RAT_REASONS } from '@remulator/engine/rat';
 import { Cpu, FileDown, Link2, Minus, Plus, Rat, Settings, SunMoon, X } from 'lucide-react';
@@ -23,6 +23,8 @@ import { clockText, pageStart, roundSize, SKULL_HALF_RANGE, type TraceChannel } 
 import { TraceDeck, type TraceMark, type TraceSource } from '@/traces/TraceDeck';
 import { Dock, type DockItem } from '@/ui/Dock';
 import { DeckSkeleton, ErrorBox } from '@/ui/States';
+import { useCovered } from '@/workbench/useCovered';
+import { CageView } from './CageView';
 import { DaySheet } from './DaySheet';
 import { ImplantSheet } from './ImplantSheet';
 import { dayLinkOf, FIRST_DAY, openDayLink } from './link';
@@ -146,6 +148,16 @@ export default function RatBench({ onPerson }: RatBenchProps) {
     };
   }, [setup]);
 
+  // The cage is drawn in the part of the window the day leaves free above it: lit while the day's lights are on at the
+  // playhead, and as the day on show has its implant. Until a day is here, as one begins.
+  const deck = useRef<HTMLElement>(null);
+  useCovered(deck);
+  const shown = state.status === 'ready' ? state : null;
+  const lit = shown
+    ? shown.day.light[Math.min(shown.day.light.length - 1, Math.floor(time / shown.day.epochSeconds))] === 1
+    : time < DAY / 2;
+  const tethered = (shown?.setup ?? setup).implant === 'rat-tethered';
+
   /** Puts the day's link in the address bar and, where the browser allows, on the clipboard. */
   const share = (): void => {
     const link = dayLinkOf(setup, moment.current);
@@ -160,6 +172,7 @@ export default function RatBench({ onPerson }: RatBenchProps) {
 
   return (
     <>
+      <CageView lit={lit} tethered={tethered} />
       <div
         className="pointer-events-none absolute top-0 right-0 z-10 flex max-w-full flex-wrap items-center justify-end gap-2.5 p-5 *:pointer-events-auto"
         data-bar=""
@@ -208,12 +221,8 @@ export default function RatBench({ onPerson }: RatBenchProps) {
       {/* What the page is, for whoever reads it by its headings. */}
       <h1 className="sr-only">A laboratory rat’s day</h1>
 
-      {/* Over the plain room, where the rat will be. */}
-      <p className="pointer-events-none absolute inset-x-0 top-[88px] z-[5] px-5 text-center text-small text-fg-2" data-rat-room="">
-        The rat and its cage are not drawn yet. Its day is, below.
-      </p>
-
       <section
+        ref={deck}
         aria-label="The day"
         className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] *:pointer-events-auto sm:p-5"
         data-rat-bench=""
@@ -221,6 +230,12 @@ export default function RatBench({ onPerson }: RatBenchProps) {
         data-implant={setup.implant}
         data-lights-on={setup.lightsOn}
       >
+        {/* Under the cage, which is drawn above the day: on an opaque ground of its own, as the bench's other words are over the scene. */}
+        <p className="flex justify-center" data-rat-room="">
+          <span className="rounded-full bg-night px-3.5 py-1 text-center text-small text-fg-2">
+            The rat is not drawn yet: its cage is empty. Its day is, below.
+          </span>
+        </p>
         {state.status === 'ready' ? (
           <DayDeck
             day={state.day}
