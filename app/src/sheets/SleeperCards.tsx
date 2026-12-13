@@ -1,4 +1,4 @@
-// The six sleepers, as cards to choose one from.
+// The six sleepers, as cards to choose one from; and, set apart below them where it is offered, a laboratory rat.
 import { CAST } from '@remulator/engine';
 import { Check } from 'lucide-react';
 import { radioKeys, radioStop } from '@/ui/radio-keys';
@@ -19,10 +19,22 @@ interface SleeperCardsProps {
    * for whoever shows the cards to say.
    */
   brief?: boolean;
+  /**
+   * A seventh card, set apart: a laboratory rat, whose day is shown on a bench of its own. Pressing it goes there, so
+   * it stands outside the six's group, and an arrow key never reaches it. Where the rat is on show, `chosen` names
+   * none of the six.
+   */
+  rat?: { chosen: boolean; onChoose(): void } | undefined;
 }
 
-export function SleeperCards({ chosen, onChoose, arrows = 'choose', brief = false }: SleeperCardsProps) {
-  return (
+const CARD = 'flex flex-col rounded-tile border p-3 text-left';
+const PICKED = 'border-accent bg-tile-raised';
+const UNPICKED = 'border-line bg-tile hover:bg-tile-raised';
+
+export function SleeperCards({ chosen, onChoose, arrows = 'choose', brief = false, rat }: SleeperCardsProps) {
+  // While the rat is chosen none of the six is, and the Tab key stops at the first of them.
+  const anyChosen = CAST.some((one) => one.id === chosen);
+  const six = (
     <div
       role="radiogroup"
       aria-label="The six sleepers"
@@ -37,10 +49,10 @@ export function SleeperCards({ chosen, onChoose, arrows = 'choose', brief = fals
             type="button"
             role="radio"
             aria-checked={picked}
-            tabIndex={radioStop(picked, index === 0, true)}
+            tabIndex={radioStop(picked, index === 0, anyChosen)}
             data-sleeper={one.id}
             onClick={() => onChoose(one.id)}
-            className={`flex flex-col rounded-tile border p-3 text-left ${brief ? 'min-h-14 max-sm:px-2.5 sm:min-h-[116px]' : 'min-h-[116px]'} ${picked ? 'border-accent bg-tile-raised' : 'border-line bg-tile hover:bg-tile-raised'}`}
+            className={`${CARD} ${brief ? 'min-h-14 max-sm:px-2.5 sm:min-h-[116px]' : 'min-h-[116px]'} ${picked ? PICKED : UNPICKED}`}
           >
             <span className="flex items-baseline justify-between gap-2">
               <span className="flex items-center gap-1.5 text-body font-medium text-fg">
@@ -54,6 +66,28 @@ export function SleeperCards({ chosen, onChoose, arrows = 'choose', brief = fals
           </button>
         );
       })}
+    </div>
+  );
+  if (!rat) return six;
+  return (
+    <div className="flex flex-col gap-2">
+      {six}
+      <button
+        type="button"
+        aria-current={rat.chosen ? 'true' : undefined}
+        data-rat-card=""
+        onClick={rat.onChoose}
+        className={`${CARD} mt-2 ${rat.chosen ? PICKED : UNPICKED}`}
+      >
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-body font-medium text-fg">
+            A laboratory rat
+            {rat.chosen && <Check aria-hidden className="size-4 text-accent" strokeWidth={2.5} />}
+          </span>
+          <span className="text-small text-fg-2 tabular-nums">24 h</span>
+        </span>
+        <span className="mt-1 text-label text-fg-2">A day and a night in a cage, recorded through screws in the skull.</span>
+      </button>
     </div>
   );
 }

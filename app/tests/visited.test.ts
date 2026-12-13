@@ -2,9 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   forgetEverything,
   hasAsked,
+  keepDay,
+  keepOnShow,
+  lastDay,
   learned,
   markLearned,
   keepNoteClosed,
+  ratWasOnShow,
   keepSingleKeysAsTheyWere,
   markAsked,
   noteClosed,
@@ -25,6 +29,40 @@ class Kept {
     delete (this as unknown as Record<string, string>)[key];
   }
 }
+
+describe('a rat’s day, kept for the next visit', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', new Kept());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is kept as the link that reopens it, beside the night', () => {
+    expect(lastDay()).toBeNull();
+    keepDay('#day=1.abc');
+    expect(lastDay()).toBe('#day=1.abc');
+    expect(localStorage.getItem('remulator:night')).toBeNull();
+  });
+
+  it('opens the next visit only while it was the last on show', () => {
+    expect(ratWasOnShow()).toBe(false);
+    keepOnShow(true);
+    expect(ratWasOnShow()).toBe(true);
+    // A person's night put back on show leaves nothing kept of which was on show.
+    keepOnShow(false);
+    expect(ratWasOnShow()).toBe(false);
+    expect(Object.keys(localStorage)).toEqual([]);
+  });
+
+  it('is forgotten with everything else', () => {
+    keepDay('#day=1.abc');
+    keepOnShow(true);
+    forgetEverything();
+    expect(lastDay()).toBeNull();
+    expect(ratWasOnShow()).toBe(false);
+  });
+});
 
 describe('a standing note that the visitor has closed', () => {
   beforeEach(() => {

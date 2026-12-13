@@ -1,0 +1,168 @@
+// A rat's day as a ribbon with its playhead, and the controls that move through it: as a person's night has them, with
+// the hours of light drawn along the day and said at the playhead, and nothing to make happen in the cage.
+import { RAT } from '@remulator/engine';
+import { ChevronsRight, Moon, Pause, Play, Sun } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Icon } from '@/components/Icon';
+import { SceneGlass } from '@/glass/SceneGlass';
+import { GLASS_TINT } from '@/lib/surfaces';
+import { SPEEDS } from '@/session/clock';
+import { drawRibbon, ribbonColours, timeAt } from '@/transport/ribbon';
+
+interface RatTransportProps {
+  /** The stage of each epoch, by name. */
+  stages: readonly string[];
+  /** 1 for each epoch in which the lights are on. */
+  light: ArrayLike<number>;
+  /** The seconds of the day at which a clock hour falls: each gets a faint line on the ribbon. */
+  hours: readonly number[];
+  duration: number;
+  time: number;
+  playing: boolean;
+  speed: number;
+  /** The time of day at the playhead, whether the lights are on there, and the stage there. */
+  clock: string;
+  lit: boolean;
+  stage: string;
+  onPlay(): void;
+  onPause(): void;
+  onSpeed(speed: number): void;
+  onSeek(time: number): void;
+  /** Jumps to the start of the next REM period. Left out when there is none ahead. */
+  onNextRem?: () => void;
+}
+
+/** A rat's stages in its own plain words, by name. */
+const PLAIN: Readonly<Record<string, string>> = Object.fromEntries(RAT.stages.map(({ name, plain }) => [name, plain]));
+
+export function RatTransport({
+  stages,
+  light,
+  hours,
+  duration,
+  time,
+  playing,
+  speed,
+  clock,
+  lit,
+  stage,
+  onPlay,
+  onPause,
+  onSpeed,
+  onSeek,
+  onNextRem
+}: RatTransportProps) {
+  const frame = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [width, setWidth] = useState(0);
+  const height = 44;
+
+  useEffect(() => {
+    const element = frame.current!;
+    const observer = new ResizeObserver(() => setWidth(element.clientWidth));
+    observer.observe(element);
+    setWidth(element.clientWidth);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const element = canvas.current!;
+    if (width === 0) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    element.width = Math.round(width * ratio);
+    element.height = Math.round(height * ratio);
+    const context = element.getContext('2d', { alpha: false })!;
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    drawRibbon(context, stages, width, height, ribbonColours(element, RAT), [], duration, hours, RAT.rows, light);
+  }, [stages, light, duration, width, hours]);
+
+  const seekFrom = (clientX: number): void => {
+    const box = frame.current!.getBoundingClientRect();
+    onSeek(timeAt(clientX - box.left, box.width, duration));
+  };
+  const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]!;
+  const row = 'grid size-11 shrink-0 place-items-center rounded-full bg-track text-fg hover:bg-track-raised';
+  const plain = PLAIN[stage] ?? stage;
+  return (
+    <SceneGlass
+      tint={GLASS_TINT.words}
+      className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-2 rounded-[30px] p-2"
+      data-transport=""
+    >
+      <button type="button" className={row} aria-label={playing ? 'Pause' : 'Play'} data-action="play" onClick={playing ? onPause : onPlay}>
+        <Icon as={playing ? Pause : Play} />
+      </button>
+      <button
+        type="button"
+        className="h-11 w-[68px] shrink-0 rounded-full bg-track text-center text-small font-medium text-fg tabular-nums hover:bg-track-raised"
+        aria-label={`Speed: ${speed} times. Change to ${nextSpeed} times`}
+        title="How fast the day plays"
+        data-action="speed"
+        onClick={() => onSpeed(nextSpeed)}
+      >
+        {speed}×
+      </button>
+      <div
+        ref={frame}
+        role="slider"
+        tabIndex={0}
+        aria-label="Place in the day"
+        aria-valuemin={0}
+        aria-valuemax={Math.round(duration)}
+        aria-valuenow={Math.round(time)}
+        // While the day plays the words give the speed and the stage, and change only when either does. At rest they
+        // give the time on the clock as well. The light is said either way: the ribbon shows it by its ground alone.
+        aria-valuetext={`${playing ? `Playing at ${speed} times` : clock}, ${plain}, lights ${lit ? 'on' : 'off'}`}
+        className="relative order-last h-11 min-w-0 basis-full cursor-pointer overflow-hidden rounded-[14px] sm:order-none sm:flex-1 sm:basis-0"
+        data-day-ribbon=""
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          seekFrom(event.clientX);
+        }}
+        onPointerMove={(event) => {
+          if (event.buttons === 1) seekFrom(event.clientX);
+        }}
+        onKeyDown={(event) => {
+          // An arrow is an epoch; with Shift, five minutes; a page, an hour.
+          const step = event.key.startsWith('Page') ? 3600 : event.shiftKey ? 300 : RAT.epoch;
+          if (event.key === 'ArrowRight' || event.key === 'PageDown') onSeek(Math.min(duration, time + step));
+          else if (event.key === 'ArrowLeft' || event.key === 'PageUp') onSeek(Math.max(0, time - step));
+          else if (event.key === 'Home') onSeek(0);
+          else if (event.key === 'End') onSeek(duration);
+          else return;
+          event.preventDefault();
+        }}
+      >
+        <canvas ref={canvas} aria-hidden className="block h-full w-full" data-glass-skip="" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-fg"
+          style={{ left: `${(time / duration) * 100}%` }}
+        />
+      </div>
+      {/* Words sit on an opaque ground of their own, as the ribbon does: the time of day, the light, and the stage. */}
+      <p
+        className="ml-auto flex h-11 w-[148px] shrink-0 flex-col justify-center rounded-[14px] bg-night px-3 text-left text-label leading-[17px] tabular-nums sm:ml-0"
+        data-stage-said="words"
+      >
+        <span className="flex items-center gap-1.5 font-medium text-fg">
+          {clock}
+          <Icon as={lit ? Sun : Moon} size={13} className="text-fg-2" />
+          <span className="sr-only">{lit ? 'Lights on' : 'Lights off'}</span>
+        </span>
+        <span className="truncate text-fg-2">{plain}</span>
+      </p>
+      <button
+        type="button"
+        className={`${row} disabled:opacity-40`}
+        aria-label="Next REM period"
+        title="Go to the next REM period"
+        data-action="next-rem"
+        disabled={!onNextRem}
+        onClick={onNextRem}
+      >
+        <Icon as={ChevronsRight} />
+      </button>
+    </SceneGlass>
+  );
+}

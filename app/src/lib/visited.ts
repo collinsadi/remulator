@@ -7,6 +7,8 @@ import { first, forgetLevel, keptLevel } from '../session/levels';
 const STORAGE_KEY = 'remulator:visited';
 const GUIDED_KEY = 'remulator:guided';
 const NIGHT_KEY = 'remulator:night';
+const DAY_KEY = 'remulator:day';
+const SHOWING_KEY = 'remulator:showing';
 const KEYS_KEY = 'remulator:single-keys';
 const NOTE_KEY = 'remulator:note:';
 const ASKED_KEY = 'remulator:asked';
@@ -61,6 +63,43 @@ export function keepNight(link: string): void {
     localStorage.setItem(NIGHT_KEY, link);
   } catch {
     // Nothing to keep it in.
+  }
+}
+
+/** A rat's day as it was left on the last visit, as the link that reopens it. Null if none was kept. */
+export function lastDay(): string | null {
+  try {
+    return localStorage.getItem(DAY_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps the rat's day on show, as the link that reopens it, for the next visit. */
+export function keepDay(link: string): void {
+  try {
+    localStorage.setItem(DAY_KEY, link);
+  } catch {
+    // Nothing to keep it in.
+  }
+}
+
+/** True when the last visit left a rat's day on show, not a person's night: the next opens with the day. */
+export function ratWasOnShow(): boolean {
+  try {
+    return localStorage.getItem(SHOWING_KEY) === 'rat';
+  } catch {
+    return false;
+  }
+}
+
+/** Keeps which is on show, a rat's day or a person's night, for the next visit. */
+export function keepOnShow(rat: boolean): void {
+  try {
+    if (rat) localStorage.setItem(SHOWING_KEY, 'rat');
+    else localStorage.removeItem(SHOWING_KEY);
+  } catch {
+    // Nothing to keep it in: the next visit opens with a person's night.
   }
 }
 
@@ -172,7 +211,7 @@ export function alsoForget(drop: () => void): void {
   alsoForgotten.add(drop);
 }
 
-/** Forgets everything the page has kept: that a night was started here, that the guide was seen, the night as it was left, the look chosen for the controls, the notes that were closed. */
+/** Forgets everything the page has kept: that a night was started here, that the guide was seen, the night and the rat's day as they were left, the look chosen for the controls, the notes that were closed. */
 export function forgetEverything(): void {
   try {
     for (const key of Object.keys(localStorage)) if (key.startsWith('remulator:')) localStorage.removeItem(key);

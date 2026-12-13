@@ -19,7 +19,15 @@ describe('what each level is shown first', () => {
   it('is asked of the table and of nothing else: only the setting itself knows the level', () => {
     // Every file of the app that names the level outright, and is not one of the few that set it.
     const knows = /\b(useLevel|keptLevel|setLevel|forgetLevel)\b/;
-    const may = ['session/levels.ts', 'sheets/SettingsSheet.tsx', 'workbench/FirstNight.tsx', 'workbench/Workbench.tsx', 'lib/visited.ts'];
+    const may = [
+      'session/levels.ts',
+      'sheets/SettingsSheet.tsx',
+      'workbench/FirstNight.tsx',
+      'workbench/Workbench.tsx',
+      // A rat's bench sets the level from its Settings sheet, as a person's does.
+      'rat/RatBench.tsx',
+      'lib/visited.ts'
+    ];
     const found: string[] = [];
     const walk = (folder: string): void => {
       for (const name of readdirSync(folder)) {

@@ -21,15 +21,17 @@ interface DockProps<Id extends string> {
   /** The items that are not to be opened for now, and why, as each of them says it. */
   held?: readonly Id[];
   why?: string;
+  /** What the dock sets up, for a screen reader. */
+  label?: string;
 }
 
-export function Dock<Id extends string>({ items, open, onOpen, held = [], why }: DockProps<Id>) {
+export function Dock<Id extends string>({ items, open, onOpen, held = [], why, label = "The night's setup" }: DockProps<Id>) {
   return (
     <SceneGlass
       tint={GLASS_TINT.words}
       className="flex items-center gap-1 rounded-full p-1.5 sm:max-md:gap-0.5"
       role="group"
-      aria-label="The night's setup"
+      aria-label={label}
       data-dock=""
     >
       {items.map((item) => (
