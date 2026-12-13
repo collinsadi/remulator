@@ -2,7 +2,7 @@ import { ratBodyAt } from '@remulator/engine/rat';
 import { describe, expect, it } from 'vitest';
 import { makeRatDay } from '../src/engine/rat-host.ts';
 import { FIRST_DAY } from '../src/rat/link.ts';
-import { ratShownAt, type RatShownFrom } from '../src/rat/shown.ts';
+import { ratShownAt, ratStageWords, type RatShownFrom } from '../src/rat/shown.ts';
 
 const [W, NREM, REM] = [0, 1, 2];
 
@@ -48,6 +48,13 @@ describe('the rat in its cage, at a moment of its day', () => {
     expect(Math.max(...awake)).toBeGreaterThan(0.95);
     expect(Math.max(...asleep)).toBeLessThan(Math.max(...awake));
     expect(Math.max(...asleep)).toBeGreaterThan(0.5);
+  });
+
+  it('says a brief wake as one, and a long wake, NREM and REM sleep as they are', () => {
+    expect(ratStageWords('W', true)).toBe('Awake');
+    expect(ratStageWords('W', false)).toBe('Awake, briefly');
+    expect(ratStageWords('NREM', false)).toBe('NREM sleep');
+    expect(ratStageWords('REM', false)).toBe('REM sleep');
   });
 
   it('is shown before the day and after it as at its first and last moments', () => {

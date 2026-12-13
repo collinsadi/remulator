@@ -2,6 +2,7 @@
 // eyes open; woken for a moment, it opens its eyes where it lies. Asleep it lies curled up, and in REM
 // sleep slack, its neck twitching as the day's EMG does. Its chest rises and falls with the breaths the
 // day has it draw, shallower in sleep.
+import { RAT } from '@remulator/engine';
 import { ratBodyAt } from '@remulator/engine/rat';
 import type { RatDayView } from '../engine/rat-protocol';
 import type { RatShown } from '../stage/rat';
@@ -9,6 +10,18 @@ import type { RatShown } from '../stage/rat';
 /** The day's stages, as its tables number them. */
 const NREM = 1;
 const REM = 2;
+
+/** A rat's stages in its own plain words, by name. */
+const PLAIN: Readonly<Record<string, string>> = Object.fromEntries(RAT.stages.map(({ name, plain }) => [name, plain]));
+
+/**
+ * The stage said at the playhead, in a rat's plain words. A wake that is not a long one is said to be brief: the rat
+ * wakes to it where it lies, and in the cage only its eyes, which are small, say so.
+ */
+export function ratStageWords(name: string, longWake: boolean): string {
+  const plain = PLAIN[name] ?? name;
+  return name === 'W' && !longWake ? `${plain}, briefly` : plain;
+}
 
 /** What of a day the rat is shown by. */
 export type RatShownFrom = Pick<RatDayView, 'epochSeconds' | 'stages' | 'longWake' | 'body'>;

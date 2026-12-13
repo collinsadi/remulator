@@ -8,6 +8,7 @@ import { SceneGlass } from '@/glass/SceneGlass';
 import { GLASS_TINT } from '@/lib/surfaces';
 import { SPEEDS } from '@/session/clock';
 import { drawRibbon, ribbonColours, timeAt } from '@/transport/ribbon';
+import { ratStageWords } from './shown';
 
 interface RatTransportProps {
   /** The stage of each epoch, by name. */
@@ -24,6 +25,8 @@ interface RatTransportProps {
   clock: string;
   lit: boolean;
   stage: string;
+  /** Whether a wake at the playhead is a brief one, which the rat wakes to where it lies; said, as its eyes are small. */
+  brief?: boolean;
   onPlay(): void;
   onPause(): void;
   onSpeed(speed: number): void;
@@ -31,9 +34,6 @@ interface RatTransportProps {
   /** Jumps to the start of the next REM period. Left out when there is none ahead. */
   onNextRem?: () => void;
 }
-
-/** A rat's stages in its own plain words, by name. */
-const PLAIN: Readonly<Record<string, string>> = Object.fromEntries(RAT.stages.map(({ name, plain }) => [name, plain]));
 
 export function RatTransport({
   stages,
@@ -46,6 +46,7 @@ export function RatTransport({
   clock,
   lit,
   stage,
+  brief = false,
   onPlay,
   onPause,
   onSpeed,
@@ -83,7 +84,7 @@ export function RatTransport({
   };
   const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]!;
   const row = 'grid size-11 shrink-0 place-items-center rounded-full bg-track text-fg hover:bg-track-raised';
-  const plain = PLAIN[stage] ?? stage;
+  const plain = ratStageWords(stage, !brief);
   return (
     <SceneGlass
       tint={GLASS_TINT.words}

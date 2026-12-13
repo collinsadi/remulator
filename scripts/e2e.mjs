@@ -5153,7 +5153,7 @@ try {
     // From lights-on, with the lights on: a page of four seconds of three channels.
     assert.match(await ratTraces(), /^Traces of the 3 channels of a tethered implant, from 07:00:00 to 07:00:04$/);
     assert.equal(await ratSlider().getAttribute('aria-valuenow'), '0');
-    assert.match(await ratSlider().getAttribute('aria-valuetext'), /^07:00:00, (Awake|NREM sleep|REM sleep), lights on$/);
+    assert.match(await ratSlider().getAttribute('aria-valuetext'), /^07:00:00, (Awake|Awake, briefly|NREM sleep|REM sleep), lights on$/);
     // The line over the traces gives the epoch by the number the day's tables give it, and the rule that scored it.
     assert.match(await rat.locator('[data-epoch-line]').textContent(), /^Epoch 1 of 21,600 · (W|NREM|REM): .+$/);
     // The EEG is drawn smaller and larger, as on a person's bench, and its scale bar says so.

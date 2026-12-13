@@ -452,6 +452,7 @@ function DayDeck({ day, setup, settled, client, time, playing, speed, onPlay, on
         clock={clockAt(time)}
         lit={day.light[epoch] === 1}
         stage={names[epoch] ?? 'W'}
+        brief={day.longWake[epoch] !== 1}
         onPlay={onPlay}
         onPause={onPause}
         onSpeed={onSpeed}
