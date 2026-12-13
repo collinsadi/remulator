@@ -5130,3 +5130,60 @@ file gives 256, and its fact on the rate says so.
 between the screws equal to the frontal less the parietal, each read through the same filters, to a thousandth of a
 microvolt; no tugs; the labels and filters in the file's header; and the checker's faults for `against`. The devices page
 lists both implants.
+
+## A rat's day in the Studio, on a bench of its own
+
+13 December 2026.
+
+**Decided.** A laboratory rat is chosen in the Studio on the Sleeper sheet, from a card set apart below the six
+people, and its day is shown on a bench of its own. The bench has an engine of its own, in a Worker of its own, which
+reads the engine's rat entry (`@remulator/engine/rat`); a person's engine is not started for it, and a person's bench
+and engine are as they were.
+
+- **The day.** A ribbon of the 24 hours from lights-on, its rows wake, REM and NREM, with the hours of light on a
+  lighter ground; a page of traces of one epoch, four seconds, longer at the faster speeds as a person's is; play,
+  speed, the next REM period and the keys of a person's ribbon. The page marks the spindles, the neck's twitches and
+  a tether's tugs. Over the traces, the epoch by the number the day's tables give it, and the rule that scored it.
+- **Whose stages.** The ribbon, the stage said, the next REM period and the day's shares are the stages the rules give
+  the signals, as a person's hypnogram is. The simulator's own stages, which no laboratory has, are in the day's
+  tables, beside the rules' and the rule that gave each.
+- **Its scales.** A screw's EEG is drawn 250 µV to half a row and the neck's EMG 60 µV, from the day's own swings. On
+  a page of four seconds the EEG's largest swing is about 140 µV awake and in REM, and 260 µV in NREM sleep (340 µV on
+  one page in ten, with the spindles); the neck's is about 55 µV awake and 10 µV asleep. So a rat's NREM sleep fills
+  its row and its wake and REM about half of it. The height of the traces is changed as on a person's bench, from half
+  to four times, and reaches a rat's EEG as it does a person's; the neck keeps its scale, as the chin does. 250 and not
+  200 gives each height a scale bar of its own (500, 200, 100 and 50 µV), as a person's 75 does. Positive is up, as
+  rodent recordings are shown; a person's EEG keeps negative up.
+- **Its sheets.** Sleeper (the seven cards, and the day's shares asleep in the light and in the dark), Day (another
+  day, its number, when the lights come on), Implant (tethered or telemetered, each channel with its filters and range)
+  and Files (the recording as EDF+, its size said before it is made, and the three tables). Settings are the app's.
+- **The room.** Until the rat and its cage are drawn, the bedroom is not set out: the day is shown in a plain dark room,
+  with a line that says so.
+- **The link.** A day's link has a form of its own, `#day=1.`, so a person's links are read as they were. The day on
+  show is kept between visits as its link, and so is which bench was out; both are forgotten with everything else, and
+  a day forgotten is not kept again as the page is left.
+- **What it does not do yet.** The rat's things are not asked about: its labels and marks are drawn and listed, and
+  pressing them does nothing, rather than answering in a person's words. The Copilot is not offered on the rat's bench;
+  its reference says where the rat is.
+
+**Also considered.**
+
+- One bench for both, switching by species. A person's bench is made of a band, a fitting room, dreams, neurons,
+  lessons and scoring by hand, none of which a rat has; a bench of its own leaves all of them as they were.
+- Negative up, as a person's EEG. Rodent recordings are shown with positive up.
+- The person's chin scale, 40 µV, for the neck. Awake, a rat's neck swings past it into the EEG's rows.
+- 200 µV, nearer a person's look, with deep sleep past its row. Its half and its whole round to the same scale bar.
+- A scale wide enough for every NREM page, 350 µV or more. Its wake and REM would be drawn a third of a row high, and
+  the height control already gives 500 µV to whoever wants the spindles whole.
+- Pages of ten or thirty seconds. A rat is scored in epochs of four seconds, and a page is one.
+- The simulator's own stages on the ribbon. The line over the traces would then give a rule for a stage the ribbon
+  does not show, on the epochs where the two differ, and a person's bench shows the rules' stages.
+
+**How it is held.** Unit tests: the rat's engine through its Worker's protocol, a stretch equal to the engine's own
+blocks with its marks, the file byte for byte and its size known before it is made, the tables; a day's link both
+ways; the ribbon's rows and light; a rat's scales, its EEG positive up and a scale bar for each height; the kept day;
+the day's shares. End to end: the rat chosen below the six, its day in a plain room, the height of its traces, played,
+its next REM period, a spindle and a twitch marked, the lights off at twelve hours, its link opening the same day to the
+pixel, another day and the other implant, a table saved, the day kept for the next visit, a person chosen back, and the
+day forgotten. The accessibility checker on the bench and each of its sheets, at both sizes and in both looks, and the
+day reached, followed and set up with the keys alone.
