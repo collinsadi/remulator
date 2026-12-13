@@ -5100,3 +5100,33 @@ hold no tugs, and a tug comes in a long wake, which the neck's tone calls wake a
 for the same seed; both screws swung, the largest past the range, the neck untouched; held at the edge of the range in
 the file; a block made alone equal to one played through, over a tug that runs across a seam; none for an implant that
 is not tethered. The row `rat.recorded.broken`.
+
+## A telemetered implant
+
+13 December 2026.
+
+**Decided.** A rat can be recorded through a second implant, `rat-telemetered`: a transmitter under the skin, which sends
+by radio to a plate under the cage. It is a file of data beside the tethered one, and differs from it in four ways.
+
+- Its one EEG channel reads the frontal screw against the parietal one, with no reference: the transmitter has two
+  channels, and the neck has the other. A file says so with `against` on the channel, naming the other screw and where
+  it is. The engine takes the one screw's signal less the other's before the filters, as a differential amplifier does.
+- Its screws are where Gradwohl and others (2015) put them: 1.1 mm ahead of bregma and 1.1 mm to the side, and 3 mm
+  behind it and 1.5 mm to the side.
+- The transmitter passes 1 to 50 Hz within ±1.25 mV (Lundt and others 2016), and a laboratory's filters (Gradwohl and
+  others 2015) leave 1 to 40 Hz of the EEG and 10 to 50 Hz of the neck's EMG.
+- It has no tugs, since it has no cable.
+
+The engine makes a rat's signals at 256 samples a second, and the transmitter Lundt describes is sampled at 250. The
+file gives 256, and its fact on the rate says so.
+
+**Also considered.**
+
+- A frontal and a parietal channel, each read against a reference, as the tethered implant has them. The transmitter
+  has two channels, and one of them is the neck's.
+- 250 samples a second. A rat's signals are made at 256, and another rate would need them resampled.
+
+**How it is held.** Unit tests: the channels, their filters, ranges and screws as the file gives them; the channel
+between the screws equal to the frontal less the parietal, each read through the same filters, to a thousandth of a
+microvolt; no tugs; the labels and filters in the file's header; and the checker's faults for `against`. The devices page
+lists both implants.
