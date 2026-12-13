@@ -7,7 +7,8 @@ the Studio is still to come.
 A rat is not a small person. It is nocturnal, and sleeps about half of the day in hundreds of short bouts, most of them in
 the light. There is no one sleep period to call a night, so a rat's recording is a day, counted from lights-on.
 Laboratories score it in three states, wake, NREM and REM, in short epochs: four seconds here, the epoch of the open
-recordings of rats.
+recordings of rats. The epoch, the three stages and what a rat's recording is counted from are the rat's, as a species
+beside people (`packages/engine/src/species.ts`).
 
 ## How a day is made
 

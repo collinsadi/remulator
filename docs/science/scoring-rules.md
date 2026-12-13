@@ -10,7 +10,8 @@ quoted for this project.** Every rule below is written in this project's own wor
 each names the source it was read in. None of the manual's text, tables or figures is in this repository. Where the open sources
 leave a clause unconfirmed, this page says so.
 
-The code is `packages/engine/src/score/labels.ts`.
+The code is `packages/engine/src/score/labels.ts`. The epoch's length and the stages, with the key that scores each by
+hand and the colour it is drawn in, are people's, in `packages/engine/src/species.ts`.
 
 ## The sources
 
