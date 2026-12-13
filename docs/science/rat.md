@@ -35,6 +35,13 @@ after the long wakes of the dark, and smallest at the end of the light.
 hippocampus, are marked as the intermediate stage: a stage of the rat's own, longer early in the light. Each wake is
 marked brief or long.
 
+**Breaths.** The rat breathes 87 times a minute awake, as adult rats awake in the light do in a plethysmograph (Roberts
+and Huckstepp 2023); less often in NREM sleep and as often in REM, with breaths smaller asleep (Stephenson and others
+2001, its abstract); and its breaths vary least in NREM (Kinkead and others 2009, its abstract) and most in REM. How
+much less often, how much smaller and how much more they vary are not in what was read: they are stand-ins, in those
+directions. The rate settles to each state's over some seconds. The breaths are not in the recording: they move the
+rat's flank in its cage.
+
 ## Its signals
 
 Three signals are made from the day, 256 samples a second, four seconds at a time.
@@ -128,10 +135,17 @@ long it lasts; a control held, or asked about with a question mark, says what it
 the same day at the same moment.
 
 Above the day stands its cage, drawn in the browser: a clear tub of aspen chips under a wire lid that holds the food
-and the water bottle. A tethered implant's cable comes down through the lid from a swivel on an arm above; a
-telemetered implant has no cable, and the tub stands on the receiver that hears it. The room's lamps light the cage
-while the day's lights are on. While they are off, a dim red lamp does, as a laboratory looks in on its rats at night:
-a rat sees little of dim red light. The rat itself is not drawn yet.
+and the water bottle. A tethered implant's cable comes down through the lid from a swivel on an arm above, to a plug on
+a cap of acrylic on the rat's head; a telemetered implant has no cable, and the tub stands on the receiver that hears
+it. The room's lamps light the cage while the day's lights are on. While they are off, a dim red lamp does, as a
+laboratory looks in on its rats at night: a rat sees little of dim red light.
+
+The rat in the cage is as its day has it at the playhead. In a long wake it is up on its feet with its eyes open;
+woken for a moment, it opens its eyes where it lies. In NREM sleep it lies curled up, its legs folded under it and its
+tail around it; in REM sleep it lies slack, sunk to one side, and its head and whiskers twitch as its neck's EMG does.
+Its flank rises and falls with each of its breaths. It is an albino rat, white with ruby eyes, as Sprague-Dawley rats
+are. Its body is the skin and skeleton of DeepMind's virtual rodent (Merel and others 2020), posed here, with its coat,
+eyes and whiskers drawn on it by rule.
 
 ## Checks
 
@@ -218,6 +232,10 @@ What three days cannot settle is kept, and said:
   through the light, and no source read gives either. The pressure's time constants and that build are tuned to the two
   rows.
 - **The intermediate stage's length** is from a paper located but not yet read (Topchiy and Kocsis 2025).
+- **How a rat breathes asleep.** How much less often it breathes in NREM, how much smaller its breaths are in NREM and in
+  REM, and how much their rate wanders in each state are stand-ins in the directions that two abstracts give (Stephenson
+  and others 2001; Kinkead and others 2009); neither text could be opened. The breaths only move the rat that is drawn:
+  nothing is measured from them.
 - **Theta and sleep.** Waking theta slows after sleep, and REM's does not (Kaya and others 2026, its abstract). The rat's
   theta keeps one frequency in each state.
 - **The heart.** The rates by state are from female Wistar rats (Va and others 2025), the only ones by state that were
