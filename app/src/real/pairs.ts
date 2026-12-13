@@ -2,9 +2,9 @@
 // sleep laboratory; the engine made the other, through its copy of the same laboratory. Which is real
 // is said once the visitor has chosen. What was chosen is counted in this browser, and nowhere else.
 
-import { AS_DESIGNED, castMember, type Lens, type NightConfig, type Stage } from '@remulator/engine';
+import { AS_DESIGNED, castMember, PEOPLE, stageNames, type Lens, type NightConfig, type Stage } from '@remulator/engine';
 
-export const STAGES: readonly Stage[] = ['W', 'N1', 'N2', 'N3', 'R'];
+export const STAGES: readonly Stage[] = stageNames(PEOPLE.stages);
 
 /** The real pages as the site is sent them: what they are, where they come from, and the samples of each. */
 export interface Excerpts {

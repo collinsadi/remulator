@@ -9,6 +9,8 @@
 
 import {
   DEVICES,
+  PEOPLE,
+  stageNames,
   type Channel,
   type ContactState,
   type Device,
@@ -60,7 +62,7 @@ export interface AskedAt {
 
 // ---------------------------------------------------------------- how a thing says what it is
 
-const STAGES: readonly Stage[] = ['W', 'N1', 'N2', 'N3', 'R'];
+const STAGES: readonly Stage[] = stageNames(PEOPLE.stages);
 const CONTACTS: readonly ContactState[] = ['good', 'fair', 'poor', 'off'];
 
 /** The text a thing on the page carries to say what it is: "stage:N2", "event:spindle:41", "channel:forehead-4:AF7". */

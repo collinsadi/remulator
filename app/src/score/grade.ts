@@ -2,10 +2,10 @@
 // how much agrees, Cohen's kappa, a table of what was said for what, and each page that differs,
 // with the rule that scored it. One grading, for Score and for the lessons' checks.
 
-import type { Stage } from '@remulator/engine';
+import { PEOPLE, stageNames, type Stage } from '@remulator/engine';
 
 /** The five stages, in the order a table lists them. */
-export const STAGES: readonly Stage[] = ['W', 'N1', 'N2', 'N3', 'R'];
+export const STAGES: readonly Stage[] = stageNames(PEOPLE.stages);
 
 /** A page scored otherwise than the engine scored it. */
 export interface Miss {

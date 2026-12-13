@@ -3,6 +3,7 @@
 // lists the grades of the stretches finished. It also introduces a mystery sleeper: someone whose
 // night in the laboratory is scored without knowing what the matter is, and who is then named; and
 // leads to Real or Remulator, a page of its own.
+import { PEOPLE } from '@remulator/engine';
 import { useState } from 'react';
 import { setSingleKeys, singleKeysOn } from '@/lib/visited';
 import { kappaWords } from '@/score/grade';
@@ -15,7 +16,7 @@ import { More } from '@/ui/More';
 import { Sheet } from '@/ui/Sheet';
 
 /** How many pages a stretch begun from the sheet holds: an hour. */
-export const AN_HOUR = 120;
+export const AN_HOUR = 3600 / PEOPLE.epoch;
 
 /** A mystery sleeper, as the sheet introduces them. */
 export interface MysteryCard {

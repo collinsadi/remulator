@@ -2,13 +2,14 @@
 // it begins and ends. A drag across the traces opens it with what was dragged over; the bar's
 // button and the E key open it for the page on show, to be marked from the keyboard. The marks
 // already on the page are listed, each to be taken off.
+import { PEOPLE } from '@remulator/engine';
 import { useState } from 'react';
 import { MARKABLE, MARK_LOOK_FOR, MARK_NAMES, type Mark, type Markable } from '@/score/marks';
 import { PickRow, Row } from '@/ui/controls';
 import { Sheet } from '@/ui/Sheet';
 
 /** The seconds of a page. */
-const PAGE = 30;
+const PAGE = PEOPLE.epoch;
 
 interface MarkFormProps {
   open: boolean;
@@ -97,7 +98,7 @@ function Fields({ page, span, onMark }: { page: number; span: { start: number; e
         options={MARKABLE.map((one) => ({ value: one, label: MARK_NAMES[one] }))}
         onChange={(next) => setKind(next)}
       />
-      <Row label="Where on the page" does="From the left edge of the page, which is 0, to its right edge, which is 30.">
+      <Row label="Where on the page" does={`From the left edge of the page, which is 0, to its right edge, which is ${PAGE}.`}>
         <div className="flex items-center gap-2 text-label text-fg-2">
           <input
             type="number"

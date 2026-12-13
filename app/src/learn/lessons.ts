@@ -12,6 +12,7 @@ import {
   CATALOGUE,
   GROUPS,
   HEARD,
+  PEOPLE,
   REASONS,
   TEACHING_MODEL,
   parameters,
@@ -120,7 +121,7 @@ export type PartId = keyof typeof PARTS;
 
 /** Seconds of the night shown before a moment's event, so that it is seen to arrive. */
 const LEAD = 4;
-const EPOCH = 30;
+const EPOCH = PEOPLE.epoch;
 /**
  * Where the night is put for something that begins at a second: a little before it, so that it is
  * seen to arrive, and never on the page before the one it is on.

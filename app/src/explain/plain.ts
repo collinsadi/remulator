@@ -1,16 +1,10 @@
 // The night in plain words, for a visitor who has not read a sleep recording: the stages by what
 // they are, and each scoring rule as what is happening. The laboratory's own words are a press
 // away, and are what an expert is shown first.
-import { REASONS, type Stage } from '@remulator/engine';
+import { PEOPLE, REASONS, type Stage } from '@remulator/engine';
 
 /** A stage in plain words. Its letter is written after it. */
-export const PLAIN_STAGES: Readonly<Record<Stage, string>> = {
-  W: 'Awake',
-  N1: 'Light sleep',
-  N2: 'Settled sleep',
-  N3: 'Deep sleep',
-  R: 'REM sleep'
-};
+export const PLAIN_STAGES = Object.fromEntries(PEOPLE.stages.map(({ name, plain }) => [name, plain])) as Readonly<Record<Stage, string>>;
 
 /** A stage as a beginner is shown it: "Deep sleep (N3)". */
 export const stageInWords = (stage: Stage): string => `${PLAIN_STAGES[stage]} (${stage})`;

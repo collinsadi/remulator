@@ -3,7 +3,7 @@
 // being met and those named. Nothing of it leaves the browser, and clearing the saved data in
 // Settings clears it.
 
-import type { Stage } from '@remulator/engine';
+import { PEOPLE, stageNames, type Stage } from '@remulator/engine';
 import { markOf, type Mark } from './marks';
 
 const PAGES_KEY = 'remulator:score:';
@@ -12,7 +12,7 @@ const MYSTERY_KEY = 'remulator:mystery';
 const NAMED_KEY = 'remulator:mysteries';
 /** How many past grades are kept: the most recent. */
 const KEPT_GRADES = 20;
-const STAGES: readonly Stage[] = ['W', 'N1', 'N2', 'N3', 'R'];
+const STAGES: readonly Stage[] = stageNames(PEOPLE.stages);
 
 /** A stretch of a night being scored: the pages it runs over, and the stage said of each page scored so far. */
 export interface Stretch {

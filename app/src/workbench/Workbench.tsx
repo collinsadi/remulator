@@ -7,6 +7,7 @@ import {
   emptyBrain,
   landings,
   MODEL_VERSION,
+  PEOPLE,
   scalpRadiusOf,
   sizeFor,
   type ConditionId,
@@ -147,6 +148,8 @@ import { useNarrow } from './useNarrow';
 import { useNight } from './useNight';
 import { useWindowHeight } from './useWindowHeight';
 
+/** The seconds of an epoch: what a page is while the night is scored. */
+const EPOCH = PEOPLE.epoch;
 /** The lengths of a page of traces: thirty seconds to stage by, ten to look closely. */
 const PAGES = [30, 10] as const;
 /** How many times taller than usual the head's channels can be drawn. */
@@ -183,7 +186,7 @@ const HELD_WHILE_SCORING: readonly SheetId[] = ['sleeper', 'band', 'night', 'neu
 type Taken = { epoch: number; before: Stage | undefined } | { mark: Mark };
 /** The page of what was done last, to go back to as it is taken back. */
 const pageOfTaken = (one: Taken | undefined): number | null =>
-  one === undefined ? null : 'mark' in one ? Math.floor(one.mark.start / 30) : one.epoch;
+  one === undefined ? null : 'mark' in one ? Math.floor(one.mark.start / EPOCH) : one.epoch;
 
 /** A stretch being scored by hand, under the name of the night it is of, with what was said in the order it was said. */
 interface Scored {
@@ -611,7 +614,7 @@ export default function Workbench() {
   const startScoring = made
     ? (): void => {
         const pages = made.view.timeline().stages.length;
-        const first = Math.min(Math.floor(moment.current / 30), Math.max(0, pages - AN_HOUR));
+        const first = Math.min(Math.floor(moment.current / EPOCH), Math.max(0, pages - AN_HOUR));
         beginScoring({ from: first, to: Math.min(pages, first + AN_HOUR), said: {} }, first);
       }
     : undefined;
@@ -1419,7 +1422,7 @@ function NightDeck({
   // Played fast, a page of thirty seconds would flick past: the page then holds minutes, drawn
   // close, and goes back to its own length as soon as the night is paused.
   // A step of a lesson may ask for a page of its own length: ten seconds, to see the shape of a wave.
-  const pageLength = score ? 30 : (shown?.with?.pageSeconds ?? pageSeconds);
+  const pageLength = score ? EPOCH : (shown?.with?.pageSeconds ?? pageSeconds);
   const shownSeconds = !playing || speed < 30 ? pageLength : speed < 120 ? 120 : speed < 600 ? 600 : 1800;
   const from = pageStart(Math.min(time, view.duration - 1e-3), shownSeconds);
   const device = deviceById(lens.device);
@@ -1463,7 +1466,7 @@ function NightDeck({
   }, [bedtime, view.duration]);
   // The time of day at a second of the night, for the ruler under the traces.
   const clockAt = useCallback((second: number): string => clockText(bedtime, second), [bedtime]);
-  const epoch = Math.min(timeline.stages.length - 1, Math.floor(time / 30));
+  const epoch = Math.min(timeline.stages.length - 1, Math.floor(time / EPOCH));
   const stage = timeline.stages[epoch] ?? 'W';
   const nextRem = nextStart(timeline.stages, 'R', time);
 
@@ -1481,7 +1484,7 @@ function NightDeck({
   const told = useMemo(
     () =>
       pageSummary(
-        timeline.stages.slice(Math.floor(from / 30), Math.ceil((from + shownSeconds) / 30)),
+        timeline.stages.slice(Math.floor(from / EPOCH), Math.ceil((from + shownSeconds) / EPOCH)),
         view.events({ from, to: from + shownSeconds }),
         stagesInWords ? stageInWords : (stage) => stage
       ),
@@ -1541,7 +1544,7 @@ function NightDeck({
     setCarried(null);
     clock.current.pause();
     clock.current.setSpeed(1);
-    clock.current.seek(start.epoch * 30);
+    clock.current.seek(start.epoch * EPOCH);
     setSpeed(1);
     setPlaying(false);
     setTime(clock.current.time);
@@ -1560,7 +1563,7 @@ function NightDeck({
   const scoredPages = said.filter(Boolean).length;
   // The events marked on the page on show: any part of them on it.
   const pageMarks = useMemo(
-    () => (score?.stretch.marks ?? []).filter((mark) => mark.start < from + 30 && mark.end > from),
+    () => (score?.stretch.marks ?? []).filter((mark) => mark.start < from + EPOCH && mark.end > from),
     [score?.stretch.marks, from]
   );
   /** Opens the form that marks an event on the page on show: over its middle ten seconds, until it is told otherwise. */
@@ -1570,7 +1573,7 @@ function NightDeck({
     if (!stretch) return;
     settle();
     clock.current.pause();
-    clock.current.seek((stretch.from + Math.min(pages - 1, Math.max(0, page))) * 30);
+    clock.current.seek((stretch.from + Math.min(pages - 1, Math.max(0, page))) * EPOCH);
     setPlaying(false);
     setTime(clock.current.time);
   };
@@ -1599,9 +1602,9 @@ function NightDeck({
           );
           setGraded(result);
           // The events marked are graded against those the engine counts on the pages scored.
-          const range = { from: score.stretch.from * 30, to: score.stretch.to * 30 };
+          const range = { from: score.stretch.from * EPOCH, to: score.stretch.to * EPOCH };
           const onScored = countedOf(view.events(range, [...MARKABLE])).filter(
-            (event) => score.stretch.said[Math.floor(event.start / 30)] !== undefined
+            (event) => score.stretch.said[Math.floor(event.start / EPOCH)] !== undefined
           );
           const marks = score.stretch.marks ?? [];
           setMarksGraded(marks.length > 0 ? gradeMarks(onScored, marks) : null);
@@ -2028,7 +2031,7 @@ function NightDeck({
           graded={graded}
           marks={marksGraded}
           mystery={score.mystery}
-          clockOf={(page) => clockAt(page * 30)}
+          clockOf={(page) => clockAt(page * EPOCH)}
           onGoTo={(page) => {
             setGrading(false);
             toPage(page - score.stretch.from);

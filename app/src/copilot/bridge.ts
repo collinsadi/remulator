@@ -2,6 +2,7 @@
 // find in it, the simulator's own words for what is in view, and the way a change the visitor has
 // accepted is made. Each is read from the workbench at the moment it is asked, through `live`.
 
+import { PEOPLE } from '@remulator/engine';
 import type { Bridge, Job } from './session.ts';
 import type { StillHidden, World } from './tutor.ts';
 import type { EngineClient, OpenNight } from '../engine/client.ts';
@@ -15,7 +16,7 @@ import { MARKABLE } from '../score/marks.ts';
 import type { Level } from '../session/levels.ts';
 import type { Setup } from '../session/setup.ts';
 
-const EPOCH = 30;
+const EPOCH = PEOPLE.epoch;
 
 /** How the Copilot, or a live stream, moves the night on show: the deck does it, or says why it does not. */
 export interface Steer {

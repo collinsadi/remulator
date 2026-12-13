@@ -2,14 +2,14 @@
 // and deep sleep at the bottom, as a hypnogram is drawn. The stage is carried by where a mark sits
 // as well as by its colour.
 
-export type StageName = 'W' | 'N1' | 'N2' | 'N3' | 'R';
+import { PEOPLE, type Stage } from '@remulator/engine';
 
 /** The rows of the ribbon, from the top. */
-export const RIBBON_ROWS: readonly StageName[] = ['W', 'R', 'N1', 'N2', 'N3'];
+export const RIBBON_ROWS: readonly Stage[] = PEOPLE.rows;
 
 export interface RibbonColours {
   ground: string;
-  stage: Readonly<Record<StageName, string>>;
+  stage: Readonly<Record<Stage, string>>;
   /** The faint lines between the rows. */
   rule: string;
   /** Something the visitor did to the night. */
@@ -24,13 +24,7 @@ export function ribbonColours(element: Element): RibbonColours {
     ground: token('--color-night'),
     rule: token('--color-line-subtle'),
     cue: token('--color-cue'),
-    stage: {
-      W: token('--color-stage-wake'),
-      R: token('--color-stage-rem'),
-      N1: token('--color-stage-n1'),
-      N2: token('--color-stage-n2'),
-      N3: token('--color-stage-n3')
-    }
+    stage: Object.fromEntries(PEOPLE.stages.map(({ name, colour }) => [name, token(`--color-stage-${colour}`)])) as Record<Stage, string>
   };
 }
 
@@ -54,7 +48,7 @@ export function drawRibbon(
   height: number,
   colours: RibbonColours,
   ticks: readonly RibbonTick[] = [],
-  duration = stages.length * 30,
+  duration = stages.length * PEOPLE.epoch,
   hours: readonly number[] = []
 ): void {
   ctx.fillStyle = colours.ground;
@@ -86,7 +80,7 @@ function drawStages(ctx: Context, stages: readonly string[], width: number, rowH
   let from = 0;
   for (let epoch = 1; epoch <= stages.length; epoch += 1) {
     if (epoch < stages.length && stages[epoch] === stages[from]) continue;
-    const stage = stages[from] as StageName;
+    const stage = stages[from] as Stage;
     const row = RIBBON_ROWS.indexOf(stage);
     if (row >= 0) {
       ctx.fillStyle = colours.stage[stage];
@@ -103,7 +97,7 @@ export function timeAt(x: number, width: number, duration: number): number {
 }
 
 /** The start of the next stretch of a stage after a moment, or null if there is none. */
-export function nextStart(stages: readonly string[], stage: string, after: number, epochSeconds = 30): number | null {
+export function nextStart(stages: readonly string[], stage: string, after: number, epochSeconds: number = PEOPLE.epoch): number | null {
   let epoch = Math.floor(after / epochSeconds) + 1;
   // Out of the stretch the moment is in, if it is in one.
   while (epoch < stages.length && stages[epoch] === stage && stages[epoch - 1] === stage) epoch += 1;

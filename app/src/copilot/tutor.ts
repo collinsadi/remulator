@@ -5,13 +5,24 @@
 // tools read the night only through this view, so what the visitor has yet to find is never sent,
 // and a model cannot repeat what it was never sent.
 
-import type { ConditionId, EventKind, Lens, NightView, Score, SignalBlock, SleepEvent, Stage, TimeRange } from '@remulator/engine';
+import {
+  PEOPLE,
+  type ConditionId,
+  type EventKind,
+  type Lens,
+  type NightView,
+  type Score,
+  type SignalBlock,
+  type SleepEvent,
+  type Stage,
+  type TimeRange
+} from '@remulator/engine';
 import type { PastGrade } from '../score/kept.ts';
 import type { Grade } from '../score/grade.ts';
 import type { Setup } from '../session/setup.ts';
 import { CONDITION_WORDS } from '../sheets/given.ts';
 
-const EPOCH = 30;
+const EPOCH = PEOPLE.epoch;
 
 /** What the tools see of the app: the open night, where it is being looked at, and how fast it plays. */
 export interface World {

@@ -5,11 +5,11 @@
 // provider's strict mode asks. The limits are checked here instead, where a refusal names the field
 // and what it may be, so the model can put its input right.
 
-import { EVENT_KINDS, type EventKind } from '@remulator/engine';
+import { EVENT_KINDS, PEOPLE, stageNames, type EventKind } from '@remulator/engine';
 import type { ToolOutcome } from '../loop.ts';
 
-export const EPOCH = 30;
-export const STAGES = ['W', 'N1', 'N2', 'N3', 'R'] as const;
+export const EPOCH = PEOPLE.epoch;
+export const STAGES = stageNames(PEOPLE.stages);
 
 /** Events a tool may name. Breaths and heartbeats are left out: there are thousands, and they mark no moment. */
 export const SEARCHABLE: readonly EventKind[] = EVENT_KINDS.filter((kind) => kind !== 'breath' && kind !== 'heartbeat');
