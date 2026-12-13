@@ -1,7 +1,7 @@
 // The command line for a rat's day: a laboratory rat on 12 hours of light and 12 of dark, as its
 // stages in epochs of four seconds, and as a tethered implant records it.
 
-import { closeSync, openSync, writeFileSync, writeSync } from 'node:fs';
+import { closeSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import {
   createRatSignals,
@@ -9,11 +9,13 @@ import {
   ratEvidence,
   ratEvidenceJson,
   ratFile,
+  ratImplantFromFile,
   ratScoredCsv,
   ratStagesCsv,
   ratTruthCsv,
   recordRat,
-  scoreRat
+  scoreRat,
+  type RatImplant
 } from '../rat/index.ts';
 
 const USAGE = `Usage: npm run rat -- --seed <n> [--hypnogram <file.csv>] [--edf <file.edf>] [--scored <file.csv>]
@@ -32,7 +34,8 @@ what a scorer sees in the recording. The same seed gives the same day.
   --scored <file>      the day as the scoring rules score it, by epoch, with the rule that decided each
   --evidence <file>    what the rules read of the day, a second at a time, with the stages they gave (JSON)
   --lights-on <hh:mm>  the time of day the lights come on (default 07:00)
-  --hours <h>          how long a stretch, from lights-on (default 24)`;
+  --hours <h>          how long a stretch, from lights-on (default 24)
+  --implant-file <f>   records through an implant of your own, described in a file (as JSON)`;
 
 try {
   const { values } = parseArgs({
@@ -45,6 +48,7 @@ try {
       evidence: { type: 'string' },
       'lights-on': { type: 'string', default: '07:00' },
       hours: { type: 'string', default: '24' },
+      'implant-file': { type: 'string' },
       help: { type: 'boolean' }
     }
   });
@@ -60,6 +64,20 @@ try {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(lightsOn)) throw new RangeError(`--lights-on is a time of day, as 07:00.`);
     const hours = Number(values.hours);
     if (!(hours > 0 && hours <= 72)) throw new RangeError(`--hours is from above 0 up to 72.`);
+    // An implant of the caller's own is read from its file and checked before the day is made.
+    let implant: RatImplant | undefined;
+    if (values['implant-file'] !== undefined) {
+      let data: unknown;
+      try {
+        data = JSON.parse(readFileSync(values['implant-file'], 'utf8'));
+      } catch (error) {
+        throw new RangeError(
+          `--implant-file: ${values['implant-file']} could not be read as JSON (${error instanceof Error ? error.message : String(error)}).`,
+          { cause: error }
+        );
+      }
+      implant = ratImplantFromFile(data);
+    }
     const day = ratDay(seed, { hours });
     if (values.hypnogram) {
       writeFileSync(values.hypnogram, ratStagesCsv(day, lightsOn));
@@ -74,7 +92,7 @@ try {
     }
     if (values.edf) {
       const [hh, mm] = lightsOn.split(':').map(Number) as [number, number];
-      const file = ratFile(recordRat(createRatSignals(day)), { lightsOn: hh * 60 + mm });
+      const file = ratFile(recordRat(createRatSignals(day), implant), { lightsOn: hh * 60 + mm });
       const out = openSync(values.edf, 'w');
       try {
         writeSync(out, file.header);
@@ -87,7 +105,8 @@ try {
       } finally {
         closeSync(out);
       }
-      console.log(`${values.edf}: the rat's ${hours} hours as a tethered implant records them, ${(file.bytes / 1e6).toFixed(1)} MB.`);
+      const through = implant ? `the implant ${implant.id}` : 'a tethered implant';
+      console.log(`${values.edf}: the rat's ${hours} hours as ${through} records them, ${(file.bytes / 1e6).toFixed(1)} MB.`);
     }
   }
 } catch (error) {
