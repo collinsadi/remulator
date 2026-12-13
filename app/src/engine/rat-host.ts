@@ -5,6 +5,7 @@ import {
   createRatSignals,
   RAT_BLOCK,
   RAT_FS,
+  ratBodySource,
   ratDay,
   ratEvidence,
   ratFile,
@@ -80,7 +81,8 @@ export function makeRatDay(setup: RatDaySetup, hours = 24): { open: OpenDay; vie
       rate: implant.rate,
       channels: implant.channels.map(({ label, kind, range }) => ({ label, kind, range }))
     },
-    fileBytes: ratFile(recording, { lightsOn: minutesOf(setup.lightsOn)! }).bytes
+    fileBytes: ratFile(recording, { lightsOn: minutesOf(setup.lightsOn)! }).bytes,
+    body: ratBodySource(signals.events)
   };
   return { open: { setup, day, recording, score }, view };
 }

@@ -3,7 +3,7 @@
 // under the number the question came with; a file, which takes a while, says how far it has come before it answers.
 
 import type { SignalBlock, TimeRange } from '@remulator/engine';
-import type { RatMark } from '@remulator/engine/rat';
+import type { RatBodySource, RatMark } from '@remulator/engine/rat';
 
 export type { RatMark };
 
@@ -44,6 +44,8 @@ export interface RatDayView {
   implant: { id: string; name: string; link: 'tether' | 'radio'; rate: number; channels: readonly RatTraceChannel[] };
   /** How large the day's recording is as a file, in bytes: known before a byte of it is made. */
   fileBytes: number;
+  /** What the page keeps to draw the rat's body at any moment: its breaths, counted, and the twitches of its neck. */
+  body: RatBodySource;
 }
 
 /** The day's tables, as CSV: the stages as a laboratory writes them, what the simulator knows of each second, and the rules' stages. */
