@@ -430,27 +430,49 @@ export function buildCage(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine): 
     body.renderOrder = 2;
     const watery = made(
       new THREE.MeshPhysicalNodeMaterial({
-        color: 0xcfe3ea,
+        color: 0xb9d6e4,
         roughness: 0.05,
         metalness: 0,
         transparent: true,
-        opacity: 0.35,
+        opacity: 0.5,
         depthWrite: false
       })
     );
-    // The water lies toward the cap: the bottle is a little over half full.
-    const water = mesh(new THREE.CylinderGeometry(BOTTLE.radius * 0.93, BOTTLE.radius * 0.93, shoulder * 0.55, 32), watery, false);
-    water.position.y = shoulder - (shoulder * 0.55) / 2;
+    // The water fills it but for a little at the top.
+    const full = shoulder * 0.86;
+    const water = mesh(new THREE.CylinderGeometry(BOTTLE.radius * 0.93, BOTTLE.radius * 0.93, full, 32), watery, false);
+    water.position.y = shoulder - full / 2;
     water.renderOrder = 1;
     const cap = mesh(new THREE.CylinderGeometry(BOTTLE.radius * 0.62, BOTTLE.radius * 0.62, 0.018, 24), wire);
     cap.position.y = BOTTLE.long + 0.009;
     const spout = mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.05, 12), wire);
     spout.position.y = BOTTLE.long + 0.018 + 0.025;
-    bottle.add(body, water, cap, spout);
+    // It lies in a cradle: two wires along its underside, and a hoop at its upper end.
+    const rail = new THREE.CylinderGeometry(LID.wire, LID.wire, shoulder, 6);
+    for (const side of [-1, 1]) {
+      const along = mesh(rail.clone(), wire);
+      along.position.set(-(BOTTLE.radius + LID.wire), shoulder / 2, side * BOTTLE.radius * 0.55);
+      bottle.add(along);
+    }
+    rail.dispose();
+    const hoop = mesh(
+      new THREE.TorusGeometry(BOTTLE.radius + LID.wire, LID.wire, 6, 32, Math.PI).rotateX(Math.PI / 2).rotateY(-Math.PI / 2),
+      wire
+    );
+    hoop.position.y = 0.014;
+    bottle.add(body, water, cap, spout, hoop);
     // Its length points toward the near end of the cage and down: so its body lies clear of the lid, and the spout reaches in.
     bottle.rotation.z = Math.PI / 2 + BOTTLE.slope;
     const lowest = shoulder * Math.sin(BOTTLE.slope) + BOTTLE.radius * Math.cos(BOTTLE.slope);
     bottle.position.set(BOTTLE.base, lidY + LID.frame + lowest, BOTTLE.back);
+    // The cradle's upper end stands on the lid on two legs.
+    bottle.updateMatrix();
+    for (const side of [-1, 1]) {
+      const foot = new THREE.Vector3(-(BOTTLE.radius + LID.wire), 0.014, side * BOTTLE.radius * 0.55).applyMatrix4(bottle.matrix);
+      const leg = mesh(new THREE.CylinderGeometry(LID.wire, LID.wire, foot.y - lidY, 6), wire);
+      leg.position.set(foot.x, (foot.y + lidY) / 2, foot.z);
+      held.add(leg);
+    }
   }
 
   // For a tethered implant: an arm from a post behind the cage, a swivel hanging from it over the middle of
