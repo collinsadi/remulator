@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEAD_HALF_RANGE, layoutTraces, roundSize, SKULL_HALF_RANGE } from '../src/traces/layout.ts';
+import { HEAD_HALF_RANGE, layoutTraces, NECK_HALF_RANGE, roundSize, SKULL_HALF_RANGE } from '../src/traces/layout.ts';
 
 describe('a page of a rat’s traces', () => {
   it('draws a rat’s EEG positive up, at its own scale, with the viewer’s gain, and its neck at a scale of its own', () => {
@@ -8,7 +8,10 @@ describe('a page of a rat’s traces', () => {
       { label: 'EMG Neck', kind: 'neck', unit: 'uV', rate: 256 }
     ];
     const layout = layoutTraces(rat, 1000, 200, 4);
-    expect(layout.rows.map((row) => row.halfRange)).toEqual([SKULL_HALF_RANGE, 60]);
+    expect(layout.rows.map((row) => row.halfRange)).toEqual([SKULL_HALF_RANGE, NECK_HALF_RANGE]);
+    // The neck's largest swing awake, about 55 µV, keeps to its own row: it reaches less than half a row each way.
+    const neck = layout.rows[1]!;
+    expect(Math.abs(55 * neck.scale)).toBeLessThan(neck.height / 2);
     // Rodent recordings are shown with positive up, as the rest of a page is.
     expect(layout.rows[0]!.scale).toBeLessThan(0);
     const louder = layoutTraces(rat, 1000, 200, 4, { 'EEG Frontal': 2 });

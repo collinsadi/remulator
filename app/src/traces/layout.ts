@@ -51,13 +51,19 @@ export const HEAD_HALF_RANGE = 75;
  */
 export const SKULL_HALF_RANGE = 250;
 
+/**
+ * What half a row stands for on a rat's neck, in microvolts. Awake it swings further than a person's chin, about 55 µV at
+ * a page's largest, and its swings are dense: drawn as far as the next row, they would cover it. At this scale they keep
+ * to their own row, and the twitches of REM still show against a neck that is all but still.
+ */
+export const NECK_HALF_RANGE = 100;
+
 /** What half a row stands for, by kind of channel, in the channel's own unit, before the viewer's gain. */
 const HALF_RANGE: Readonly<Record<string, number>> = {
   head: HEAD_HALF_RANGE,
   muscle: 40,
   skull: SKULL_HALF_RANGE,
-  // A rat's neck awake swings further than a person's chin, about 55 µV at a page's largest, and is all but still asleep.
-  neck: 60,
+  neck: NECK_HALF_RANGE,
   heart: 1.2,
   airflow: 1.4,
   'nasal-pressure': 1.6,
