@@ -5088,8 +5088,26 @@ try {
   let rat = null;
   const ratSlider = () => rat.locator('[data-transport] [role="slider"]');
   const ratTraces = () => rat.locator('[data-trace-deck] canvas').getAttribute('aria-label');
+  /** What the rat's cage shows: how far its room's lights are on, and whether the implant's cable hangs into it. */
+  const cageShows = () =>
+    rat.evaluate(() => {
+      const { lit, tethered } = document.querySelector('[data-cage] canvas[data-own-context]').stage.showing;
+      return { lit, tethered };
+    });
+  const cageFrames = () => rat.evaluate(() => document.querySelector('[data-cage] canvas[data-own-context]').stage.framesDrawn);
+  /** Waits until the cage has drawn nothing for a while, and gives back how many frames it had drawn by then. */
+  const cageAtRest = async () => {
+    let before = -1;
+    for (let tries = 0; tries < 20; tries += 1) {
+      const now = await cageFrames();
+      if (now === before) return now;
+      before = now;
+      await rat.waitForTimeout(400);
+    }
+    return before;
+  };
 
-  await step('A laboratory rat is offered below the six, and its day comes on a bench of its own, in a plain room', async () => {
+  await step('A laboratory rat is offered below the six, and its day comes on a bench of its own, under its cage', async () => {
     const theirs = await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, acceptDownloads: true }, 'expert');
     rat = listened(await theirs.newPage(), ratSaid);
     await rat.goto(studio);
@@ -5107,9 +5125,17 @@ try {
     await rat.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
     assert.equal(await bench.getAttribute('data-seed'), '1');
     assert.equal(await bench.getAttribute('data-implant'), 'rat-tethered');
-    // No bedroom is set out for it, and the room says why; the address no longer names the night.
+    // Its cage is drawn above the day by a stage of its own: the people's rooms are not set out for it. It is lit, for a
+    // day that begins at lights-on, and has the tethered implant's cable. The line under it says the rat is not drawn
+    // yet; the address no longer names the night.
     assert.equal(await rat.locator('[data-stage]').count(), 0);
-    assert.match(await rat.locator('[data-rat-room]').textContent(), /cage are not drawn yet/);
+    await rat.locator('[data-cage="live"]').waitFor({ timeout: 30_000 });
+    assert.deepEqual(await cageShows(), { lit: 1, tethered: true });
+    assert.match(await rat.locator('[data-rat-room]').textContent(), /rat is not drawn yet/);
+    // At rest, the cage draws nothing.
+    const still = await cageAtRest();
+    await rat.waitForTimeout(1000);
+    assert.equal(await cageFrames(), still, 'the cage draws nothing at rest');
     assert.equal(await rat.getByRole('heading', { level: 1 }).textContent(), 'A laboratory rat’s day');
     assert.equal(new URL(rat.url()).hash, '');
     // From lights-on, with the lights on: a page of four seconds of three channels.
@@ -5196,6 +5222,8 @@ try {
       assert.equal(await ratSlider().getAttribute('aria-valuenow'), '43200');
       assert.match(await ratSlider().getAttribute('aria-valuetext'), /^19:00:00, .+, lights off$/);
       assert.match(await rat.locator('[data-epoch-line]').textContent(), /^Epoch 10,801 of 21,600 · (W|NREM|REM): /);
+      // And in the cage, the room's lamps go out over a moment, and the red lamp comes on.
+      await rat.waitForFunction(() => document.querySelector('[data-cage] canvas[data-own-context]')?.stage?.showing.lit === 0);
       if (shots) await rat.screenshot({ path: `${shots}/rat-bench-dark.png` });
       assert.deepEqual(ratSaid, []);
     }
@@ -5311,6 +5339,8 @@ try {
         document.querySelector('[data-trace-deck] canvas')?.getAttribute('aria-label') ?? ''
       )
     );
+    // The cage has no cable now: it stands on the receiver that hears the implant.
+    await rat.waitForFunction(() => document.querySelector('[data-cage] canvas[data-own-context]')?.stage?.showing.tethered === false);
 
     // Its size said before it is made, and a table saved: a row an epoch, with the time of day and the light.
     await rat.locator('[data-dock] [data-action="files"]').click();
