@@ -5157,8 +5157,8 @@ and engine are as they were.
 - **Its sheets.** Sleeper (the seven cards, and the day's shares asleep in the light and in the dark), Day (another
   day, its number, when the lights come on), Implant (tethered or telemetered, each channel with its filters and range)
   and Files (the recording as EDF+, its size said before it is made, and the three tables). Settings are the app's.
-- **The room.** Until the rat and its cage are drawn, the bedroom is not set out: the day is shown in a plain dark room,
-  with a line that says so.
+- **The room.** The bedroom is not set out for a rat. Until its cage was drawn, the day was shown in a plain dark room,
+  with a line that said so; the cage is drawn now, on a stage of its own (below).
 - **The link.** A day's link has a form of its own, `#day=1.`, so a person's links are read as they were. The day on
   show is kept between visits as its link, and so is which bench was out; both are forgotten with everything else, and
   a day forgotten is not kept again as the page is left.
@@ -5181,7 +5181,7 @@ and engine are as they were.
 **How it is held.** Unit tests: the rat's engine through its Worker's protocol, a stretch equal to the engine's own
 blocks with its marks, the file byte for byte and its size known before it is made, the tables; a day's link both
 ways; the ribbon's rows and light; a rat's scales, its EEG positive up and a scale bar for each height; the kept day;
-the day's shares. End to end: the rat chosen below the six, its day in a plain room, the height of its traces, played,
+the day's shares. End to end: the rat chosen below the six, its day on a bench of its own, the height of its traces, played,
 its next REM period, a spindle and a twitch marked, the lights off at twelve hours, its link opening the same day to the
 pixel, another day and the other implant, a table saved, the day kept for the next visit, a person chosen back, and the
 day forgotten. The accessibility checker on the bench and each of its sheets, at both sizes and in both looks, and the
@@ -5220,3 +5220,43 @@ and length, texts read back as the same thing and nothing else taken for one, an
 head in what a rat's stage, channel or mark is said to be. End to end: the stage, the neck's label and a twitch pressed,
 and Play asked about with the question mark, the focus given back. The accessibility checker with a rat's stage and a
 channel answered, and the keyboard run asking about the stage from the keys.
+
+## A rat's cage, on a stage of its own
+
+13 December 2026.
+
+**Decided.** A rat's bench draws the rat's cage above its day, on a stage of its own (`app/src/stage/cage-stage.ts`),
+from a cage built by rule (`app/src/stage/cage.ts`): a clear tub of aspen chips on a steel shelf, under a wire lid with
+a hopper of food and a water bottle. A tethered implant's cable comes down through the lid from a swivel on an arm; a
+telemetered implant's receiver lies under the tub. The room is dark and plain, as the fitting room is: one soft lamp
+from the upper left while the day's lights are on, a lamp behind the cage to draw its clear edges, and a dim red lamp
+while they are off. The stage shares what is not a person's with the people's: the tiers, the camera's limits and its
+easing, the hand that turns it, the frames' pace, and the copy of the scene the glass reads. The cage is put in the
+part of the window the day leaves free, as a sleeper is. Nothing in it moves by itself, so it draws a frame only when
+the camera is turned, the window changes, or the lights go on or off.
+
+- **The clear tub.** It is drawn as clear plastic is seen: nearly gone where it is looked through straight, and plain
+  where it is seen edge-on, with the room's bright parts in it. Nothing bends the light through it, on either renderer.
+  The bright parts are a small scene of the room's lamps, made into the scene's environment once, as the stage starts;
+  it is the first environment on the site, and the cage's alone. In the dark, it is not seen.
+- **What it does not do yet.** The rat. Until it is drawn, the cable's end lies on the bedding, and a line under the
+  cage says that the rat is not drawn yet.
+
+**Also considered.**
+
+- A third room in the people's stage. That stage is built about a person: the pose chooses the room, the still is of a
+  sleeper seated, and the scene waits for a sleeper's files. A third room would run through all of it, and through the
+  people's pictures; a stage of its own leaves them as they are.
+- A tub that bends the light through it, on WebGPU. It would cost more on each frame, and the two renderers would draw
+  it differently.
+- A white room, as a laboratory's is. The site's rooms are dark, and the glass over them is made for a dark scene: in a
+  white one the cage would be lost in its own room.
+- A cage made in a 3D program and fetched as a file. Built by rule, it is a few kilobytes of code, needs no file and has
+  no licence to keep track of.
+
+**How it is held.** End to end: the cage live under a rat's day, lit at lights-on, with the tethered implant's cable,
+drawing nothing at rest; its lamps out and the red lamp on at twelve hours; on its receiver once the implant is the
+telemetered one. The cost of a frame of the cage, lit, near and dark, in the command that measures each room: on 13
+December 2026, with other work running on the same laptop, every frame of the empty cage came in time in all three, at
+two device pixels for each CSS pixel. The look page draws it as the bench does, in six shots
+(`npm run look -- --cage`). The accessibility checker reads the scene as a named region that the keys turn.
