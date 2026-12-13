@@ -48,7 +48,8 @@ frontal and parietal EEG and its neck's EMG as EDF+, 135 MB a day; `--hypnogram`
 seconds; `--truth` writes what no scorer sees, its sleep pressure and how deep its NREM was. `--scored` writes the day
 as a laboratory's rules score it, each epoch with the rule that decided it, and `--evidence` what those rules read of
 it, a second at a time, as JSON. `--lights-on` gives the clock time of lights-on (07:00 unless it is given), and
-`--hours` how many hours to make from it, up to 72 (24 unless it is given).
+`--hours` how many hours to make from it, up to 72 (24 unless it is given). `--implant-file` records the day through an
+implant of one's own, described in a file as the tethered one is (`packages/engine/src/rat/implants/tethered.json`).
 
 `npm run kit` writes a folder for someone who scores sleep, to open without the app: three nights of the laboratory as
 EDF+ with nothing scored in them, a page of forty epochs from them to print and score blind, the answers in a folder of

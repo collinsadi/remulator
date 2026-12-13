@@ -55,9 +55,11 @@ How large each of these is, state by state, is set against three recorded days o
 ## The implant and its file
 
 The implant's amplifier filters the EEG from 0.1 to 40 Hz and the EMG from 10 to 100 Hz, and samples both 256 times a
-second. The screws are 2 mm ahead of bregma and 2 mm behind it, each 2 mm from the midline. A day is written as EDF+,
-in records of a second: the three signals, and the lights going on and off as annotations. A day is 135 MB. Any four
-seconds can be made on their own, and agree with the day played through.
+second. The screws are 2 mm ahead of bregma and 2 mm behind it, each 2 mm from the midline. The implant is a file of
+data, as a person's device is (`packages/engine/src/rat/implants/tethered.json`), and
+[devices.md](devices.md#implants-for-a-rat) lists it with where each of its figures was found. A day is written as
+EDF+, in records of a second: the three signals, and the lights going on and off as annotations. A day is 135 MB. Any
+four seconds can be made on their own, and agree with the day played through.
 
 ## How it is scored
 
