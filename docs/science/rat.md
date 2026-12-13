@@ -125,7 +125,13 @@ The Day sheet gives another day, its number and when the lights come on; the Imp
 telemetered one; the Files sheet the recording as EDF+ and the three tables above, made in the browser. Pressed, the
 stage, a channel's label or a mark says what it is in a rat's words, a mark with its time on the day's clock and how
 long it lasts; a control held, or asked about with a question mark, says what it does to a day. A link to a day opens
-the same day at the same moment. Until the rat and its cage are drawn, the day is shown in a plain dark room.
+the same day at the same moment.
+
+Above the day stands its cage, drawn in the browser: a clear tub of aspen chips under a wire lid that holds the food
+and the water bottle. A tethered implant's cable comes down through the lid from a swivel on an arm above; a
+telemetered implant has no cable, and the tub stands on the receiver that hears it. The room's lamps light the cage
+while the day's lights are on. While they are off, a dim red lamp does, as a laboratory looks in on its rats at night:
+a rat sees little of dim red light. The rat itself is not drawn yet.
 
 ## Checks
 
