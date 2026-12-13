@@ -42,8 +42,13 @@ const CLOSES_IN = 0.16;
 const FOLLOWS_IN = 0.06;
 /** How fast the room's light follows the clock: a lamp switched on or off comes to most of its new light in so many seconds. */
 const SWITCHES_IN = 0.25;
-/** Where the rat is in the cage: over which point of the bedding, which way it faces (degrees round from the front toward the right), and how far it sinks into the bedding. */
-const NEST = { x: -0.02, z: 0.01, faces: -35, sinks: -0.002 } as const;
+/**
+ * Where the rat is in the cage: over which point of the bedding, which way it faces (degrees round from the front toward
+ * the right), and how far it sinks into the bedding. Turned toward the left wall, where the tub is longest, and so far in
+ * from the front that its nose is 6 cm from the wall asleep and 8 cm awake: its whiskers, 5.5 cm long, stay in the tub,
+ * and awake its tail lies on the bedding.
+ */
+const NEST = { x: -0.03, z: -0.03, faces: -50, sinks: -0.002 } as const;
 
 /** The free part of the window, until the bench says which it is: the upper half. */
 const AT_FIRST_FREE: Free = { top: 0, bottom: 0.5 };
