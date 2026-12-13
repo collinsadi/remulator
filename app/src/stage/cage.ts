@@ -225,7 +225,8 @@ export function buildCage(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine): 
 
   // The shelf, of brushed steel, its grain along its length: long, as a rack's shelf is, and holding this cage alone.
   const steel = made(new THREE.MeshStandardNodeMaterial({ color: 0xb4b8bd, roughness: 0.4, metalness: 0.9 }));
-  steel.roughnessNode = float(0.34).add(mx_noise_float(positionWorld.mul(vec3(4, 1, 900))).mul(0.08));
+  // Brushed, and not polished: the lamp's highlight on the shelf is a soft sheen, and not a pool of light beside the cage.
+  steel.roughnessNode = float(0.5).add(mx_noise_float(positionWorld.mul(vec3(4, 1, 900))).mul(0.08));
   const shelf = mesh(new THREE.BoxGeometry(3, 0.025, 0.62), steel, false);
   shelf.position.set(0, -0.0125, -0.04);
 
@@ -268,7 +269,7 @@ export function buildCage(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine): 
   const chips = made(new THREE.MeshStandardNodeMaterial({ color: 0xcfb98c, roughness: 0.95, metalness: 0 }));
   const grain = mx_noise_float(positionWorld.xz.mul(140));
   const flake = smoothstep(0.15, 0.5, mx_noise_float(positionWorld.xz.mul(55).add(grain.mul(0.4))));
-  chips.colorNode = materialColor.mul(mix(float(0.62), float(1.08), flake)).mul(float(0.92).add(grain.mul(0.08)));
+  chips.colorNode = materialColor.mul(mix(float(0.72), float(1.06), flake)).mul(float(0.92).add(grain.mul(0.08)));
   const across = 96;
   const lying = kept(
     new THREE.PlaneGeometry(TUB.long - 2 * BEDDING.inset, TUB.wide - 2 * BEDDING.inset, across, Math.round((across * TUB.wide) / TUB.long))
