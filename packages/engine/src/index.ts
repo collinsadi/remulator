@@ -10,6 +10,8 @@ export { bodyAt } from './body.ts';
 export { breathFullness } from './synth/body-sources.ts';
 export { APNEA, CAUSE, HEARD } from './score/drivers.ts';
 export { REASONS } from './score/labels.ts';
+export { PEOPLE, RAT, SPECIES, stageNames, stageNumbers } from './species.ts';
+export type { Species, SpeciesStage, StageNames, StageNumbers } from './species.ts';
 export type { EngineNight } from './night.ts';
 export { CATALOGUE, DEVICES, deviceById } from './devices.ts';
 export { AS_DESIGNED, fitFor, isWorn, landing, SIZES, sizeFor } from './lens/fit.ts';
