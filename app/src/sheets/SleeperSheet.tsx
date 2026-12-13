@@ -1,5 +1,5 @@
 // The Sleeper sheet: whose night it is. One of six to start from, and then their traits, each
-// with a line that says what it does to the night.
+// with a line that says what it does to the night. Below the six, set apart, a laboratory rat.
 import { castMember } from '@remulator/engine';
 import { isChanged, withHairWorn, withProfile, withSleeper, type Setup } from '@/session/setup';
 import { HAIR, RANGES, SEXES } from '@/session/settings';
@@ -13,6 +13,8 @@ interface SleeperSheetProps {
   onClose(): void;
   setup: Setup;
   onChange(setup: Setup): void;
+  /** Puts a laboratory rat's day on show in place of the night. Left out, the rat is not offered. */
+  onRat?: (() => void) | undefined;
 }
 
 /** How a body clock that runs early or late is said. */
@@ -23,7 +25,7 @@ function clockWords(hours: number): string {
   return `${amount} ${hours > 0 ? 'late' : 'early'}`;
 }
 
-export function SleeperSheet({ open, onClose, setup, onChange }: SleeperSheetProps) {
+export function SleeperSheet({ open, onClose, setup, onChange, onRat }: SleeperSheetProps) {
   const { profile } = setup;
   return (
     <Sheet
@@ -32,7 +34,11 @@ export function SleeperSheet({ open, onClose, setup, onChange }: SleeperSheetPro
       title="Sleeper"
       about="Whose night it is. Start from one of the six, then change anything about them."
     >
-      <SleeperCards chosen={setup.sleeperId} onChoose={(id) => onChange(withSleeper(setup, id))} />
+      <SleeperCards
+        chosen={setup.sleeperId}
+        onChoose={(id) => onChange(withSleeper(setup, id))}
+        rat={onRat && { chosen: false, onChoose: onRat }}
+      />
 
       <div className="mt-2">
         <SliderRow

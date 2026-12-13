@@ -222,11 +222,21 @@ const FIRST_SPEED = 30;
 const CARRY_MS = 1400;
 
 /** The workbench: the night's setup, its ribbon and a page of its traces, over the scene. */
-export default function Workbench() {
+interface WorkbenchProps {
+  /** The sleeper to begin with, chosen on the rat's bench: the night as it was left, with them in it. */
+  sleeper?: string | undefined;
+  /** Puts a laboratory rat's day on show in place of the night. */
+  onRat?: (() => void) | undefined;
+}
+
+export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
   // A link to a night opens that night, and skips the steps of a first visit. Without one, a
   // visitor who has been here before finds the night as they left it.
   const [opened] = useState(() => openLink(location.hash) ?? (hasVisited() ? openLink(lastNight() ?? '') : null));
-  const [own, setSetup] = useState<Setup>(() => opened?.setup ?? firstSetup());
+  const [own, setSetup] = useState<Setup>(() => {
+    const start = opened?.setup ?? firstSetup();
+    return sleeper === undefined || sleeper === start.sleeperId ? start : withSleeper(start, sleeper);
+  });
   // A lesson that is being taken. Its steps are found in the night on show or, where that night lacks what the
   // lesson shows, in a night of the lesson's own. A link to a lesson opens it in that night, as does a lesson
   // whose thing no ordinary night holds. The visitor's own night is kept, and is back when the lesson is left.
@@ -1038,7 +1048,7 @@ export default function Workbench() {
         )}
       </section>
 
-      <SleeperSheet open={sheet === 'sleeper'} onClose={() => setSheet(null)} setup={own} onChange={change} />
+      <SleeperSheet open={sheet === 'sleeper'} onClose={() => setSheet(null)} setup={own} onChange={change} onRat={onRat} />
       <BandSheet
         open={sheet === 'band'}
         onClose={() => setSheet(null)}
