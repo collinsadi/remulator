@@ -2118,7 +2118,9 @@ try {
     const met = await solver.evaluate(() => localStorage.getItem('remulator:mystery'));
     assert.match(met, /^[a-z-]+\.[a-z]+\.\d+$/);
     const [condition, sleeper, seed] = met.split('.');
-    assert.match(await card.innerText(), /^A mystery sleeper\n+[A-Z][a-z]+, \d+\n+“/);
+    // Who they are, then what is said: in their own words, or with whoever says it named first (whoever shares the room,
+    // their doctor).
+    assert.match(await card.innerText(), /^A mystery sleeper\n+[A-Z][a-z]+, \d+\n+(?:[A-Z][^:\n“]*: )?“/);
     await solver.waitForFunction(() => document.querySelector('[data-score="their-night"]')?.disabled === false, null, { timeout: 30_000 });
     assert.equal(await bench.getAttribute('data-sleeper'), sleeper);
     assert.equal(await bench.getAttribute('data-seed'), seed);

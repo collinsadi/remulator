@@ -64,6 +64,8 @@ describe('the mystery sleepers', () => {
       expect(new Set(fits).size, id).toBe(fits.length);
       expect(says.length, id).toBeGreaterThan(0);
       for (const line of says) expect(givesAway(line), line).toBe(false);
+      // Each is said in someone's words: the sleeper's own, or with whoever says it named first.
+      for (const line of says) expect(line, id).toMatch(/^(?:(?:Whoever shares the room|Their doctor): )?“[^“”]+”$/);
     }
     // Every condition's own name gives it away, as do the words it goes by.
     for (const { name } of CONDITION_WORDS) expect(givesAway(name), name).toBe(true);
