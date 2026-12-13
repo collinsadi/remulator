@@ -1,12 +1,13 @@
-// The rat's cage, behind its day: a live scene, drawn by a stage of its own that loads apart from
-// the bench. Until it is here, and wherever it cannot be drawn, the room is plain and dark, and
-// nothing else is the worse for it.
+// The rat's cage, behind its day, with the rat in it as it is at the playhead: a live scene, drawn by a
+// stage of its own that loads apart from the bench. Until it is here, and wherever it cannot be drawn,
+// the room is plain and dark, and nothing else is the worse for it.
 import { useEffect, useId, useRef, useState } from 'react';
 import { lookAgain } from '@/glass/look';
 import { keepTier, keptTier, onTier } from '@/lib/tier';
 import { drawsAgainBy, onLook, sceneDrew } from '@/stage/activity';
 import { onFree } from '@/stage/asked';
 import type { CageStage } from '@/stage/cage-stage';
+import type { RatShown } from '@/stage/rat';
 import { handOn } from '@/stage/hand';
 
 /** How many times the scene is made again after the GPU was taken from the page. After that the room stays plain. */
@@ -20,9 +21,11 @@ interface CageViewProps {
   lit: boolean;
   /** Whether the rat's implant is tethered, its cable hanging into the cage; if not, its receiver is under the cage. */
   tethered: boolean;
+  /** How the rat is at the playhead; with none, the cage is empty. */
+  rat: RatShown | null;
 }
 
-export function CageView({ lit, tethered }: CageViewProps) {
+export function CageView({ lit, tethered, rat }: CageViewProps) {
   const scene = useRef<HTMLDivElement>(null);
   const canvas = useRef<CageCanvas>(null);
   const copy = useRef<HTMLCanvasElement>(null);
@@ -47,13 +50,17 @@ export function CageView({ lit, tethered }: CageViewProps) {
   );
 
   // What the cage is to show, now and whenever its stage is made.
-  const asked = useRef({ lit, tethered });
+  const asked = useRef({ lit, tethered, rat });
   const stage = useRef<CageStage | null>(null);
   useEffect(() => {
-    asked.current = { lit, tethered };
+    asked.current = { ...asked.current, lit, tethered };
     stage.current?.setLight(lit ? 1 : 0);
     stage.current?.setTethered(tethered);
   }, [lit, tethered]);
+  useEffect(() => {
+    asked.current = { ...asked.current, rat };
+    stage.current?.setRat(rat);
+  }, [rat]);
 
   useEffect(() => {
     const element = canvas.current!;
@@ -87,6 +94,7 @@ export function CageView({ lit, tethered }: CageViewProps) {
         element.stage = one;
         one.setTethered(asked.current.tethered);
         one.setLight(asked.current.lit ? 1 : 0, true);
+        one.setRat(asked.current.rat, true);
         // The glass over the scene is asked to look each time a look is due, and the scene to draw a frame for a look it is owed.
         stops.push(one.onFrame(sceneDrew), onLook(lookAgain));
         drawsAgainBy(() => one.look());

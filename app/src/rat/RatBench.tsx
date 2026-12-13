@@ -2,7 +2,7 @@
 // implant's traces a page at a time, and the sheets that set the day up. It has an engine of its own, in a Worker of
 // its own, so nothing of a person's night is loaded with it.
 //
-// Its cage is drawn above the day, on a stage of its own. The rat itself is not drawn yet.
+// Its cage is drawn above the day, on a stage of its own, with the rat in it as it is at the playhead.
 import { RAT } from '@remulator/engine';
 import { RAT_REASONS } from '@remulator/engine/rat';
 import { Cpu, FileDown, Link2, Minus, Plus, Rat, Settings, SunMoon, X } from 'lucide-react';
@@ -32,6 +32,7 @@ import { RatFilesSheet } from './RatFilesSheet';
 import { RatSleeperSheet } from './RatSleeperSheet';
 import { dayShares } from './shares';
 import { RatTransport } from './RatTransport';
+import { ratShownAt } from './shown';
 
 interface RatBenchProps {
   /** Puts a person's night on show in place of the day, with this sleeper. */
@@ -157,6 +158,9 @@ export default function RatBench({ onPerson }: RatBenchProps) {
     ? shown.day.light[Math.min(shown.day.light.length - 1, Math.floor(time / shown.day.epochSeconds))] === 1
     : time < DAY / 2;
   const tethered = (shown?.setup ?? setup).implant === 'rat-tethered';
+  // The rat, as it is at the playhead: none until a day is here.
+  const day = shown?.day ?? null;
+  const rat = useMemo(() => (day ? ratShownAt(day, time) : null), [day, time]);
 
   /** Puts the day's link in the address bar and, where the browser allows, on the clipboard. */
   const share = (): void => {
@@ -172,7 +176,7 @@ export default function RatBench({ onPerson }: RatBenchProps) {
 
   return (
     <>
-      <CageView lit={lit} tethered={tethered} />
+      <CageView lit={lit} tethered={tethered} rat={rat} />
       <div
         className="pointer-events-none absolute top-0 right-0 z-10 flex max-w-full flex-wrap items-center justify-end gap-2.5 p-5 *:pointer-events-auto"
         data-bar=""
@@ -230,12 +234,6 @@ export default function RatBench({ onPerson }: RatBenchProps) {
         data-implant={setup.implant}
         data-lights-on={setup.lightsOn}
       >
-        {/* Under the cage, which is drawn above the day: on an opaque ground of its own, as the bench's other words are over the scene. */}
-        <p className="flex justify-center" data-rat-room="">
-          <span className="rounded-full bg-night px-3.5 py-1 text-center text-small text-fg-2">
-            The rat is not drawn yet: its cage is empty. Its day is, below.
-          </span>
-        </p>
         {state.status === 'ready' ? (
           <DayDeck
             day={state.day}
