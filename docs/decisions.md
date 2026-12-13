@@ -5143,16 +5143,20 @@ and engine are as they were.
 - **The day.** A ribbon of the 24 hours from lights-on, its rows wake, REM and NREM, with the hours of light on a
   lighter ground; a page of traces of one epoch, four seconds, longer at the faster speeds as a person's is; play,
   speed, the next REM period and the keys of a person's ribbon. The page marks the spindles, the neck's twitches and
-  a tether's tugs. Over the traces, the epoch by the number the day's tables give it, and the rule that scored it.
+  a tether's tugs. Over the traces, the epoch by the number the day's tables give it, and the rule that scored it. The
+  stage said is "Awake, briefly" in a brief wake, which the rat wakes to where it lies: in the cage only its eyes
+  change, and they are small.
 - **Whose stages.** The ribbon, the stage said, the next REM period and the day's shares are the stages the rules give
   the signals, as a person's hypnogram is. The simulator's own stages, which no laboratory has, are in the day's
   tables, beside the rules' and the rule that gave each.
-- **Its scales.** A screw's EEG is drawn 250 µV to half a row and the neck's EMG 60 µV, from the day's own swings. On
+- **Its scales.** A screw's EEG is drawn 250 µV to half a row and the neck's EMG 100 µV, from the day's own swings. On
   a page of four seconds the EEG's largest swing is about 140 µV awake and in REM, and 260 µV in NREM sleep (340 µV on
   one page in ten, with the spindles); the neck's is about 55 µV awake and 10 µV asleep. So a rat's NREM sleep fills
   its row and its wake and REM about half of it. The height of the traces is changed as on a person's bench, from half
-  to four times, and reaches a rat's EEG as it does a person's; the neck keeps its scale, as the chin does. 250 and not
-  200 gives each height a scale bar of its own (500, 200, 100 and 50 µV), as a person's 75 does. Positive is up, as
+  to four times, and reaches a rat's EEG as it does a person's; the neck keeps its scale, as the chin does. A row's half
+  is drawn three-quarters of a row high, so that a trace's largest swings may cross into the next row; the neck's are
+  dense, and at 100 µV keep to its own. 250 and not 200 gives each height a scale bar of its own (500, 200, 100 and 50
+  µV), as a person's 75 does. Positive is up, as
   rodent recordings are shown; a person's EEG keeps negative up.
 - **Its sheets.** Sleeper (the seven cards, and the day's shares asleep in the light and in the dark), Day (another
   day, its number, when the lights come on), Implant (tethered or telemetered, each channel with its filters and range)
@@ -5171,6 +5175,8 @@ and engine are as they were.
   lessons and scoring by hand, none of which a rat has; a bench of its own leaves all of them as they were.
 - Negative up, as a person's EEG. Rodent recordings are shown with positive up.
 - The person's chin scale, 40 µV, for the neck. Awake, a rat's neck swings past it into the EEG's rows.
+- 60 µV for the neck, a little over its largest swing awake. Drawn three-quarters of a row each way, its swings reached
+  half into the parietal row, and on a phone covered it.
 - 200 µV, nearer a person's look, with deep sleep past its row. Its half and its whole round to the same scale bar.
 - A scale wide enough for every NREM page, 350 µV or more. Its wake and REM would be drawn a third of a row high, and
   the height control already gives 500 µV to whoever wants the spindles whole.
