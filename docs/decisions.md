@@ -5348,12 +5348,14 @@ and tail, as Sprague-Dawley rats are.
   hashes for each. It finds the same hairs at many times the cost: with it, 35 frames in a hundred came late from the
   camera's place and 47 near to.
 
-**Measured.** On 13 December 2026, on an Apple M4 laptop without a fan with other work running on it, one run after
-another (`npm run cost`): with the rat in it, the cage drew every frame in time from the camera's place and in the dark,
-and 97 in a hundred near to, at 1.7 device pixels for each CSS pixel; with the coat's hairs found by Worley noise, 35,
-47 and 3 in a hundred came late, at 1.44; the empty cage drew every frame in time, at 2. A minute of a rat's day played
-(`npm run soak -- --rat`): 99.9 frames in a hundred in time, no piece of work on the page's thread over 50 ms, and
-nothing drawn while it was paused.
+**Measured.** On 13 December 2026, on an Apple M4 laptop without a fan. Rested first, with the cage and the rat as they
+are drawn now (`npm run cost`): every frame in time from the camera's place, near to and in the dark, at two device
+pixels for each CSS pixel, as in each of the people's rooms. A minute of a rat's day played, rested too
+(`npm run soak -- --rat`): every frame in time, none dropped, no piece of work on the page's thread over 50 ms, and
+nothing drawn while it was paused. Earlier, with the rat as it was first drawn and other work running on the laptop, one
+run after another: the cage drew every frame in time from the camera's place and in the dark, and 97 in a hundred near
+to, at 1.7 device pixels; with the coat's hairs found by Worley noise, 35, 47 and 3 in a hundred came late, at 1.44; the
+empty cage drew every frame in time, at 2; a minute of a rat's day, 99.9 frames in a hundred in time.
 
 **How it is held.** Unit tests: the rat's two files read, and files that are not the rat refused; each pose set on the
 floor, and a sleeping rat's tail on the floor around it, clear of its body; its coat bare at the nose and short about
