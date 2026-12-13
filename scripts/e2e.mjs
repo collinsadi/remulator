@@ -5095,6 +5095,17 @@ try {
       return { lit, tethered };
     });
   const cageFrames = () => rat.evaluate(() => document.querySelector('[data-cage] canvas[data-own-context]').stage.framesDrawn);
+  /** How the rat in the cage is shown: its pose, how open its eyes are and how full its chest; or null for an empty cage. */
+  const ratShown = () => rat.evaluate(() => document.querySelector('[data-cage] canvas[data-own-context]').stage.showing.rat);
+  /** Waits until the rat in the cage is in a pose, with its eyes so far open. */
+  const ratPosed = (pose, eyes) =>
+    rat.waitForFunction(
+      ([pose, eyes]) => {
+        const shown = document.querySelector('[data-cage] canvas[data-own-context]')?.stage?.showing.rat;
+        return shown?.pose === pose && shown.eyes === eyes;
+      },
+      [pose, eyes]
+    );
   /** Waits until the cage has drawn nothing for a while, and gives back how many frames it had drawn by then. */
   const cageAtRest = async () => {
     let before = -1;
@@ -5126,12 +5137,13 @@ try {
     assert.equal(await bench.getAttribute('data-seed'), '1');
     assert.equal(await bench.getAttribute('data-implant'), 'rat-tethered');
     // Its cage is drawn above the day by a stage of its own: the people's rooms are not set out for it. It is lit, for a
-    // day that begins at lights-on, and has the tethered implant's cable. The line under it says the rat is not drawn
-    // yet; the address no longer names the night.
+    // day that begins at lights-on, and has the tethered implant's cable. The rat is in it, as it is at the playhead;
+    // the address no longer names the night.
     assert.equal(await rat.locator('[data-stage]').count(), 0);
     await rat.locator('[data-cage="live"]').waitFor({ timeout: 30_000 });
     assert.deepEqual(await cageShows(), { lit: 1, tethered: true });
-    assert.match(await rat.locator('[data-rat-room]').textContent(), /rat is not drawn yet/);
+    await rat.waitForFunction(() => document.querySelector('[data-cage] canvas[data-own-context]')?.stage?.showing.rat);
+    assert.ok(['awake', 'curled', 'slack'].includes((await ratShown()).pose));
     // At rest, the cage draws nothing.
     const still = await cageAtRest();
     await rat.waitForTimeout(1000);
@@ -5185,10 +5197,19 @@ try {
     async () => {
       await rat.getByRole('button', { name: 'Play' }).click();
       await rat.waitForTimeout(1500);
+      // Playing, the rat breathes: its chest is not as full from one moment to the next.
+      const chests = [];
+      for (let look = 0; look < 5; look += 1) {
+        chests.push((await ratShown()).chest);
+        await rat.waitForTimeout(130);
+      }
+      assert.ok(new Set(chests).size > 1, `the rat breathes: ${chests}`);
       await rat.getByRole('button', { name: 'Pause' }).click();
       assert.ok(Number(await ratSlider().getAttribute('aria-valuenow')) > 0, 'the day moved on');
       await rat.locator('[data-action="next-rem"]').click();
       assert.match(await ratSlider().getAttribute('aria-valuetext'), /, REM sleep, lights (on|off)$/);
+      // In REM sleep the rat lies slack, its eyes shut.
+      await ratPosed('slack', 0);
       const rem = Number(await ratSlider().getAttribute('aria-valuenow'));
       assert.equal(rem % 4, 0, 'a REM period begins with an epoch');
       // Back through the NREM before it, an epoch at a time, a spindle is marked; on through the REM, a twitch of the neck.
