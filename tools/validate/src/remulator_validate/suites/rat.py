@@ -126,11 +126,19 @@ def _recorded() -> dict[str, float]:
             count = min(len(rows), raw.n_times // epoch)
             stage = np.array([row["stage"] for row in rows[:count]])
             long_wake = np.array([row["long_wake"] == "1" for row in rows[:count]])
+            # Epochs that are broken (cut off, flat, or far from their class's power) are left out of
+            # every row, as a laboratory leaves out what it marks as artefact.
+            labels = ("EEG Frontal", "EEG Parietal", "EMG Neck")
+            rail = min(signal.physical_max for signal in edfio.read_edf(path, lazy_load_data=True).signals if signal.label in labels)
+            frontal, parietal, neck = (raw.get_data(picks=[label])[0] * 1e6 for label in labels)
+            skip = np.zeros(count, dtype=bool)
+            marked = rat_measure.left_out(frontal, parietal, neck, rate, stage.tolist(), rail=rail)
+            skip[: len(marked)] = marked[:count]
             kinds = {
-                "active": (stage == "W") & long_wake,
-                "quiet": (stage == "W") & ~long_wake,
-                "nrem": stage == "NREM",
-                "rem": stage == "REM",
+                "active": (stage == "W") & long_wake & ~skip,
+                "quiet": (stage == "W") & ~long_wake & ~skip,
+                "nrem": (stage == "NREM") & ~skip,
+                "rem": (stage == "REM") & ~skip,
             }
             for channel, label in (("frontal", "EEG Frontal"), ("parietal", "EEG Parietal")):
                 signal = raw.get_data(picks=[label])[0, : count * epoch] * 1e6
@@ -149,7 +157,7 @@ def _recorded() -> dict[str, float]:
                 lights_on.extend((100 * swa[nrem & first] / whole).tolist())
                 end_of_light.extend((100 * swa[nrem & last] / whole).tolist())
                 # Spindles, as a detector finds them in NREM, in the band and lengths of a rat's.
-                hypno = np.repeat(np.where(nrem, 2, np.where(stage == "REM", 4, 0)), epoch)
+                hypno = np.repeat(np.where(nrem, 2, np.where(kinds["rem"], 4, 0)), epoch)
                 found = yasa.spindles_detect(signal, rate, hypno=hypno, include=(2,), freq_sp=(10, 16), duration=(0.4, 2.0), verbose="error")
                 if found is not None:
                     summary = found.summary()
@@ -159,7 +167,6 @@ def _recorded() -> dict[str, float]:
             # The heart's rate in REM, from the heartbeat that shows in the slack neck: in each epoch,
             # the peaks that stand well out of the neck's spread, and the median time between those
             # that are a heartbeat apart (from 200 to 500 a minute).
-            neck = raw.get_data(picks=["EMG Neck"])[0, : count * epoch] * 1e6
             for e in np.flatnonzero(kinds["rem"]):
                 x = neck[e * epoch : (e + 1) * epoch]
                 spread = 1.4826 * np.median(np.abs(x - np.median(x)))
@@ -169,9 +176,6 @@ def _recorded() -> dict[str, float]:
                 if len(between) >= 10:
                     heart.append(60 / float(np.median(between)))
             # The day measured as the recorded days of real rats are, by the same code.
-            labels = ("EEG Frontal", "EEG Parietal", "EMG Neck")
-            rail = min(signal.physical_max for signal in edfio.read_edf(path, lazy_load_data=True).signals if signal.label in labels)
-            frontal, parietal, neck = (raw.get_data(picks=[label])[0] * 1e6 for label in labels)
             measured = rat_measure.measure_day(frontal, parietal, neck, rate, [row["stage"] for row in rows], rail=rail)
             held.append(rat_measure.held(measured))
     mean = {kind: {channel: np.mean(values, axis=0) for channel, values in by.items()} for kind, by in spectra.items()}
