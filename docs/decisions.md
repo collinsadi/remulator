@@ -4918,3 +4918,51 @@ power of white noise, a sine's theta, coherency, the EMG's spread, broken epochs
 lines. The `rat` suite's nineteen rows `rat.recorded.*`, each between the least and the greatest of the days. The
 engine's tests of the rat's signals ask for the contrasts the days show: NREM's slow waves at least twice those of wake,
 and REM's theta at least 1.5 times NREM's.
+
+## A species as data
+
+12 December 2026.
+
+**Decided.** What sets one kind of sleeper apart from another, as a laboratory records and scores it, is data in one
+place, `packages/engine/src/species.ts`:
+
+- the length of an epoch;
+- the stages, in the order of their numbers, each with its name, its plain words, the key that scores a page as it by
+  hand, and the colour it is drawn in;
+- the order a hypnogram draws them in, from the top;
+- the page where the rules that give them are stated;
+- the shortest beat of the heart a reader takes as it is;
+- what a recording is counted from, and for how long;
+- whether a sleeper of it dreams, and whether it can be fitted with a band.
+
+People are the first species: epochs of 30 seconds and five stages, W, N1, N2, N3 and R, a recording counted from
+lights-out for the time in bed. A laboratory rat is the second: epochs of four seconds and three stages, W, NREM and REM,
+numbered as the states of its day, a recording counted from lights-on for a day. Whatever read an epoch's length or the
+stages from a number or a list of its own, in the engine and on the site, reads them from there.
+
+**Why.** The rat is to come into the Studio, which was written for people: the epoch's 30 seconds were written out as a
+number across the engine and the site, and the list of the five stages was copied into several files. With each in one
+place, the same code can draw and score a rat's day, given its species.
+
+**The heartbeat's guard.** A reader that turns the time between two beats into a rate takes no beat as shorter than a
+guard: 0.3 seconds for people, as before, which is 200 a minute; 0.1 seconds for a rat, which is 600 a minute. The guard
+makes no claim about the body. It keeps a beat read wrongly from giving a rate past what the heart can do, and a unit
+test holds it far above the rates the engine's hearts are set at: 55 to 64 a minute for people at rest, 316 to 365 for a
+rat.
+
+**Also considered.**
+
+- A species as an object with methods, its scoring among them. The two scorings share no code: each stays in its own
+  module, and the species names the page where its rules are stated.
+- The actions that score a page made from the species. The list of actions is written out and typed by its names; a
+  unit test holds its scoring keys to the species' instead.
+- A colour of the rat's own for NREM. It is drawn in N2's until the rat comes into the Studio.
+- The words of the people's pages ("a page of 30 seconds") made from the species too. They are about people; the rat's
+  pages will be written in its own words.
+
+**How it is held.** Unit tests: people's epoch and stages and the rat's as the species gives them; each stage of a
+species with a name and a key of its own and a row of the hypnogram; every stage's colour a token the page has; the
+scoring keys the species'. And by hash, before the change and after it: the Studio's first night as its Files sheet
+saves it, two of its recordings, its hypnogram, events, truth and timeline; the night command's laboratory recording with
+its evidence, and a band's other sensors in 24 bits; the scoring kit, every file of it; and a rat's day, its stages,
+truth, scoring, evidence and four hours of its recording. Each is the same, to the byte.
