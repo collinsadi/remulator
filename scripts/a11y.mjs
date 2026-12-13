@@ -490,6 +490,17 @@ async function everyScreen(page, label) {
   await page.locator('[data-rat-bench]').waitFor({ timeout: 30_000 });
   await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
   await check(page, at('a rat’s day'));
+  // What its things say they are, in a rat's words: its stage, and a channel of its implant.
+  for (const [thing, name] of [
+    ['[data-stage-said]', 'a rat’s stage, asked'],
+    ['[data-trace-labels] button', 'a rat’s channel, asked']
+  ]) {
+    await page.locator(thing).first().click();
+    await page.locator('[data-answer-to]').waitFor();
+    await check(page, at(name));
+    await page.keyboard.press('Escape');
+    await page.locator('[data-answer-to]').waitFor({ state: 'detached' });
+  }
   for (const name of ['Sleeper', 'Day', 'Implant', 'Files', 'Settings']) {
     await open(name);
     await check(page, at(`a rat’s ${name} sheet`));
@@ -776,6 +787,13 @@ try {
   await tabTo('[data-action="next-rem"]');
   await page.keyboard.press('Enter');
   assert.match(await day.getAttribute('aria-valuetext'), /, REM sleep, lights (on|off)$/);
+  // The stage, asked about from the keys, just before: its answer takes the focus, and Escape gives it back.
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-answer-to="rat-stage:REM"]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('[data-answer-to]').waitFor({ state: 'detached' });
+  assert.ok(await page.evaluate(() => document.activeElement?.matches('[data-stage-said]') ?? false), 'the focus is back on the stage');
   await tabTo('[data-dock] button[data-action="day"]');
   await page.keyboard.press('Enter');
   await page.getByRole('dialog', { name: 'Day' }).waitFor();

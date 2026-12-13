@@ -5201,6 +5201,61 @@ try {
     }
   );
 
+  await step('A laboratory rat’s things say what they are in a rat’s words: its stage, a channel, a mark and a control', async () => {
+    const answer = rat.locator('[data-answer-to]');
+    const put = async () => {
+      await rat.keyboard.press('Escape');
+      await answer.waitFor({ state: 'detached' });
+    };
+    // The stage, pressed, at the start of a REM period.
+    await rat.locator('[data-action="next-rem"]').click();
+    await rat.locator('[data-stage-said]').click();
+    await answer.waitFor();
+    assert.equal(await answer.getAttribute('data-answer-to'), 'rat-stage:REM');
+    assert.equal(await answer.locator('h2').textContent(), 'REM sleep');
+    assert.match(await answer.textContent(), /twitches break through/);
+    await put();
+    // A channel, by its label: the neck, and the implant's own filters.
+    await rat.locator('[data-trace-labels] button[data-ask="rat-channel:rat-tethered:EMG Neck"]').click();
+    await answer.waitFor();
+    assert.match(await answer.textContent(), /muscles of the neck.+Filtered from 10 to 100 Hz\./);
+    await put();
+    // A twitch on the page, by its time on the day's clock and how long it lasts.
+    const twitch = rat.locator('[data-trace-marks] button[data-ask^="rat-mark:twitch:"]').first();
+    await ratSlider().focus();
+    for (let tries = 0; tries < 60 && !(await twitch.isVisible()); tries += 1) {
+      await rat.keyboard.press('ArrowRight');
+      await rat.waitForTimeout(150);
+    }
+    await twitch.click();
+    await answer.waitFor();
+    assert.equal(await answer.locator('h2').textContent(), 'Twitch');
+    assert.match(
+      await answer.locator('[data-answer-here]').textContent(),
+      /^This one\. At \d\d:\d\d:\d\d, (\d+ milliseconds|\d+\.\d seconds) long\.$/
+    );
+    if (shots) await rat.screenshot({ path: `${shots}/rat-asked.png` });
+    await put();
+    // A control, asked about with the question mark while it has the focus: what it does to a day.
+    await rat.locator('[data-action="play"]').focus();
+    await rat.keyboard.press('?');
+    await answer.waitFor();
+    assert.equal(await answer.getAttribute('data-answer-to'), 'rat-control:play');
+    assert.match(await answer.textContent(), /The day runs like a recording/);
+    await put();
+    assert.equal(
+      await rat.locator('[data-action="play"]').evaluate((button) => button === document.activeElement),
+      true,
+      'the focus is back'
+    );
+    // As it was, for the steps that follow: twelve hours from lights-on.
+    await ratSlider().focus();
+    await rat.keyboard.press('Home');
+    for (let hour = 0; hour < 12; hour += 1) await rat.keyboard.press('PageDown');
+    assert.equal(await ratSlider().getAttribute('aria-valuenow'), '43200');
+    assert.deepEqual(ratSaid, []);
+  });
+
   await step('A laboratory rat’s day is linked, and its link opens the same day at the same moment for anyone', async () => {
     await rat.locator('[data-action="link"]').click();
     assert.match(new URL(rat.url()).hash, /^#day=1\./);
