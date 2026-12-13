@@ -139,7 +139,7 @@ const NEAREST_ROOMS = [
  */
 const BREATH = { middle: [0, 0.062, 0.014], reach: [0.034, 0.03, 0.042], rise: 0.0014 } as const;
 /** The eyes: the radius of the ball, how far its middle stands out of the hollow of its socket, and the lid's radius against the ball's. A rat's eyes stand out of its head. */
-const EYE = { radius: 0.0027, out: 0.0021, lid: 1.1 } as const;
+const EYE = { radius: 0.003, out: 0.0024, lid: 1.1 } as const;
 /**
  * The light the bedding sends back up under the rat, in linear light: while the room's lights are on,
  * and by the red lamp alone. The cage's own light from below is the dark of the room; a rat lying on
@@ -341,7 +341,7 @@ export async function loadRat(tier: Pick<Tier, 'hair'>, address = RAT_FILE): Pro
 
   const open = uniform(1);
   const ball = kept(new THREE.SphereGeometry(EYE.radius, 32, 24));
-  const eyeMaterial = kept(new THREE.MeshStandardNodeMaterial({ roughness: 0.08, metalness: 0 }));
+  const eyeMaterial = kept(new THREE.MeshStandardNodeMaterial({ roughness: 0.04, metalness: 0 }));
   eyeMaterial.name = 'rat-eye';
   // Through an albino rat's eye the blood shows: ruby, darker where the pupil is.
   eyeMaterial.colorNode = mix(vec3(...COLOURS.eye), vec3(...COLOURS.pupil), smoothstep(0.75, 0.95, normalGeometry.x));
@@ -351,8 +351,8 @@ export async function loadRat(tier: Pick<Tier, 'hair'>, address = RAT_FILE): Pro
   {
     // The lids part along the eye: what they leave open is an almond, as tall as the eyes are open.
     const n = normalGeometry;
-    const tall = n.y.div(open.mul(0.52).add(0.0001));
-    const long = n.z.div(0.78);
+    const tall = n.y.div(open.mul(0.7).add(0.0001));
+    const long = n.z.div(0.92);
     const almond = tall.mul(tall).add(long.mul(long));
     const parted = step(0.15, n.x).mul(step(almond, 1));
     lidMaterial.opacityNode = float(1).sub(parted);
