@@ -11,6 +11,9 @@ import { Icon } from '@/components/Icon';
 import { createRatClient, ratWorkerPort, type RatClient } from '@/engine/rat-client';
 import type { RatDaySetup, RatDayView } from '@/engine/rat-protocol';
 import { SceneGlassButton } from '@/glass/SceneGlass';
+import { askText, type Asked, type AskedAt } from '@/learn/askable';
+import { AskLayer } from '@/learn/AskLayer';
+import type { RatMarkKind } from '@/learn/rat';
 import { alsoForget, keepDay, lastDay } from '@/lib/visited';
 import { createClock } from '@/session/clock';
 import { setLevel } from '@/session/levels';
@@ -180,7 +183,13 @@ export default function RatBench({ onPerson }: RatBenchProps) {
           </p>
         )}
         {state.status === 'ready' && (
-          <SceneGlassButton aria-label="Copy a link to this day" title="Copy a link to this day" data-action="link" onClick={share}>
+          <SceneGlassButton
+            aria-label="Copy a link to this day"
+            title="Copy a link to this day"
+            data-action="link"
+            data-ask="rat-control:link"
+            onClick={share}
+          >
             <Icon as={Link2} />
           </SceneGlassButton>
         )}
@@ -252,7 +261,13 @@ export default function RatBench({ onPerson }: RatBenchProps) {
           </ErrorBox>
         )}
         <div className="flex justify-center">
-          <Dock<Docked> items={DOCK} open={sheet === 'settings' ? null : sheet} onOpen={setSheet} label="The day's setup" />
+          <Dock<Docked>
+            items={DOCK}
+            open={sheet === 'settings' ? null : sheet}
+            onOpen={setSheet}
+            label="The day's setup"
+            asks={(id) => askText({ about: 'rat-control', id })}
+          />
         </div>
       </section>
 
@@ -335,10 +350,18 @@ function DayDeck({ day, setup, settled, client, time, playing, speed, onPlay, on
         const { block, marks: found } = await client.signals(range);
         setMarks(found.map((mark, id) => ({ id, kind: mark.kind, start: mark.start, duration: mark.duration })));
         return block;
+      },
+      // A channel's label and a mark say what they are when pressed, in a rat's words. A mark is told by its kind, when it
+      // starts and how long it lasts: a page's marks are numbered afresh as it turns.
+      asks: {
+        channel: (label) => askText({ about: 'rat-channel', implant: day.implant.id, label }),
+        mark: (mark) => askText({ about: 'rat-mark', kind: mark.kind as RatMarkKind, start: mark.start, duration: mark.duration })
       }
     }),
     [client, day]
   );
+  // What an answer is told of the moment: where a mark is on the day's clock.
+  const askedAt = useCallback((asked: Asked): AskedAt => (asked.about === 'rat-mark' ? { clock: clockAt } : {}), [clockAt]);
   const summary = `Traces of the ${channels.length} channels of ${day.implant.name.toLowerCase()}, from ${clockAt(from)} to ${clockAt(from + seconds)}`;
   const [gain, setGain] = useState<number>(1);
   const gainAt = GAINS.indexOf(gain as (typeof GAINS)[number]);
@@ -422,6 +445,7 @@ function DayDeck({ day, setup, settled, client, time, playing, speed, onPlay, on
         onSeek={onSeek}
         onNextRem={nextRem === null ? undefined : () => onSeek(nextRem)}
       />
+      <AskLayer at={askedAt} />
     </>
   );
 }

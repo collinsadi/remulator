@@ -2,7 +2,7 @@
 // the hours of light drawn along the day and said at the playhead, and nothing to make happen in the cage.
 import { RAT } from '@remulator/engine';
 import { ChevronsRight, Moon, Pause, Play, Sun } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { SceneGlass } from '@/glass/SceneGlass';
 import { GLASS_TINT } from '@/lib/surfaces';
@@ -53,6 +53,7 @@ export function RatTransport({
   onNextRem
 }: RatTransportProps) {
   const frame = useRef<HTMLDivElement>(null);
+  const asks = useId();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
   const height = 44;
@@ -89,7 +90,14 @@ export function RatTransport({
       className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-2 rounded-[30px] p-2"
       data-transport=""
     >
-      <button type="button" className={row} aria-label={playing ? 'Pause' : 'Play'} data-action="play" onClick={playing ? onPause : onPlay}>
+      <button
+        type="button"
+        className={row}
+        aria-label={playing ? 'Pause' : 'Play'}
+        data-action="play"
+        data-ask="rat-control:play"
+        onClick={playing ? onPause : onPlay}
+      >
         <Icon as={playing ? Pause : Play} />
       </button>
       <button
@@ -98,6 +106,7 @@ export function RatTransport({
         aria-label={`Speed: ${speed} times. Change to ${nextSpeed} times`}
         title="How fast the day plays"
         data-action="speed"
+        data-ask="rat-control:speed"
         onClick={() => onSpeed(nextSpeed)}
       >
         {speed}×
@@ -141,7 +150,13 @@ export function RatTransport({
         />
       </div>
       {/* Words sit on an opaque ground of their own, as the ribbon does: the time of day, the light, and the stage. */}
-      <p
+      {/* Pressed, they say what the stage is. */}
+      <button
+        type="button"
+        data-ask={`rat-stage:${stage}`}
+        data-asks=""
+        // Its name is what it shows; what a press does is said after it.
+        aria-describedby={asks}
         className="ml-auto flex h-11 w-[148px] shrink-0 flex-col justify-center rounded-[14px] bg-night px-3 text-left text-label leading-[17px] tabular-nums sm:ml-0"
         data-stage-said="words"
       >
@@ -151,13 +166,17 @@ export function RatTransport({
           <span className="sr-only">{lit ? 'Lights on' : 'Lights off'}</span>
         </span>
         <span className="truncate text-fg-2">{plain}</span>
-      </p>
+        <span id={asks} hidden>
+          Says what this stage is.
+        </span>
+      </button>
       <button
         type="button"
         className={`${row} disabled:opacity-40`}
         aria-label="Next REM period"
         title="Go to the next REM period"
         data-action="next-rem"
+        data-ask="rat-control:next-rem"
         disabled={!onNextRem}
         onClick={onNextRem}
       >

@@ -23,9 +23,11 @@ interface DockProps<Id extends string> {
   why?: string;
   /** What the dock sets up, for a screen reader. */
   label?: string;
+  /** What each item says it is for, where the bench says it otherwise than by what it does. */
+  asks?(id: Id): string;
 }
 
-export function Dock<Id extends string>({ items, open, onOpen, held = [], why, label = "The night's setup" }: DockProps<Id>) {
+export function Dock<Id extends string>({ items, open, onOpen, held = [], why, label = "The night's setup", asks }: DockProps<Id>) {
   return (
     <SceneGlass
       tint={GLASS_TINT.words}
@@ -41,6 +43,7 @@ export function Dock<Id extends string>({ items, open, onOpen, held = [], why, l
           aria-haspopup="dialog"
           aria-expanded={open === item.id}
           data-action={item.id}
+          data-ask={asks?.(item.id)}
           // One that is held says why, and is still there to be found: it is not taken out of the row.
           disabled={held.includes(item.id)}
           title={held.includes(item.id) ? why : undefined}
