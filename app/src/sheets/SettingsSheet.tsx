@@ -1,6 +1,15 @@
 // The Settings sheet: how the app itself looks and behaves, apart from any one night.
 import { MODEL_VERSION } from '@remulator/engine';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  createConfirm,
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle
+} from '@/components/liquid-glass/glass-dialog';
 import { choosePlainControls, glassCannotBeDrawn } from '@/lib/plain-look';
 import { LICENCES, REPORT, SOURCE } from '@/lib/site';
 import { keepTier, useKeptTier } from '@/lib/tier';
@@ -37,6 +46,12 @@ const LINKS = [
   { name: 'The source', to: SOURCE }
 ] as const;
 
+/**
+ * The app's focus ring, on the buttons of a question asked in the kit's dialog: the kit gives them a ring with no
+ * line style, so none shows.
+ */
+const RING = 'focus-visible:outline-solid! focus-visible:outline-accent! focus-visible:outline-offset-3!';
+
 export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel, onCopilot }: SettingsSheetProps) {
   // The look is decided once, as the page loads: the switch shows what it will be next time.
   const [plain, setPlain] = useState(() => document.documentElement.hasAttribute('data-plain'));
@@ -47,6 +62,10 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel, on
   const [, drawAgain] = useState(0);
   const keys = singleKeysOn();
   const [forgotten, setForgotten] = useState(false);
+  // Forgetting cannot be undone, so it is asked first. Focus comes back to the button either way, which stays
+  // focusable once it reads Forgotten.
+  const [ask] = useState(() => createConfirm());
+  const forget = useRef<HTMLButtonElement>(null);
   // Whether the moving scene could be drawn here: asked of the page each time the sheet is shown.
   const still = open && document.querySelector('[data-stage]')?.getAttribute('data-stage') === 'still';
   // How finely the scene is drawn: what this computer was measured for, until a visitor chooses.
@@ -172,17 +191,37 @@ export function SettingsSheet({ open, onClose, fingerprint, onGuide, onLevel, on
               does="That a night was started here, the night as it was left, that the guide was seen, a note that was closed, that something was asked about, what is chosen on this sheet, how the Copilot is set up, and a key only if you asked for it to be kept, locked. It stays on this computer."
             >
               <button
+                ref={forget}
                 type="button"
-                disabled={forgotten}
-                onClick={() => {
+                aria-disabled={forgotten || undefined}
+                onClick={async () => {
+                  if (forgotten || !(await ask())) return;
                   forgetEverything();
                   setForgotten(true);
                 }}
-                className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised disabled:opacity-50"
+                className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised aria-disabled:cursor-default aria-disabled:bg-track aria-disabled:opacity-50"
               >
                 {forgotten ? 'Forgotten' : 'Forget it all'}
               </button>
             </Row>
+          )}
+          {remembers && (
+            <GlassDialog alert controller={ask.controller}>
+              {/* The page goes darker behind the question than the kit's own dim, which barely shows on a dark page. */}
+              <GlassDialogContent dim={0.6} finalFocus={() => forget.current}>
+                <GlassDialogTitle>Forget it all?</GlassDialogTitle>
+                <GlassDialogDescription>
+                  What this page keeps goes from this computer, the night as it was left and any key with it. It cannot be undone.
+                </GlassDialogDescription>
+                <GlassDialogFooter>
+                  <GlassDialogClose className={RING}>Cancel</GlassDialogClose>
+                  {/* The main action in the app's own colour. */}
+                  <GlassDialogClose value="confirm" className={`bg-accent! text-on-accent! hover:bg-accent-hover! ${RING}`}>
+                    Forget it all
+                  </GlassDialogClose>
+                </GlassDialogFooter>
+              </GlassDialogContent>
+            </GlassDialog>
           )}
           {forgotten && (
             <p className="mt-1 rounded-tile bg-tile px-3 py-2 text-small text-fg-2" role="status">
