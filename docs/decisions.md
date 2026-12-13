@@ -5056,3 +5056,47 @@ Unit tests: the tethered implant's channels, filters and headers as the file giv
 covered by a fact, and every figure that was read given its source; a file with six faults refused with all six in one
 message; an EMG over the cortex, two channels with one label, and a figure read without its source, each refused. The
 devices page is checked against the files, the implant's among them.
+
+## A tether's tugs
+
+13 December 2026.
+
+**Decided.** A rat recorded through a cable pulls on it at times while it is up and about, and the screws see a slow
+swing that can go past the amplifier's range: a tug. Tugs come only in a long wake, about 53 an hour of it, likelier in
+a second in which the neck is busier. Each lasts one to three seconds and is two slow swings of 1 to 4 Hz under a
+window, at both screws, smaller or larger at the parietal; most go past ±1000 µV and are cut off there. The neck's
+wires are left alone. A tug is added to what the amplifier gives, after its filters. Tugs are drawn from a stream of
+their own, so no other draw of the day changes, and an implant that is not tethered has none.
+
+- **A twentieth held measure**: the share of epochs a detector leaves out as broken, because a channel is cut off at the
+  edge of its range, is flat, or is far from the power of its class. The recorded days give 0.119, 0.0234 and 0.00954,
+  and the row `rat.recorded.broken` holds the rat's median between the least and the greatest. The first of those days
+  is high because its frontal channel fails for about three hours. The tugs' rate is set so that the rat's median falls
+  near the middle day's: at 53 an hour it is 0.0232 (48, the first setting, gave 0.0213).
+- **The broken epochs left out of every row.** The suite's own rows (theta's peaks, the slow waves, the spindles, the
+  heart's rate in REM) now leave out the epochs the held measures leave out, as a laboratory leaves out what it marks
+  as artefact.
+
+**Why.** A recorded day without one artefact is too clean. Every day of the recorded dataset has broken epochs: its
+readme puts the epochs marked by eye as artefact at 4.83 % on average, from 0.15 % to 13.48 %, across its days.
+Kalinichev and others (2026) describe what a tether gives a rat's recording: head movement or a passing fault in a
+connection makes large transients of voltage, normally a few seconds long, which they left out of their spectra.
+
+**What is not known.** No source read gives a transient's size, how often they come, or in which states. The size
+and the swings are stand-ins, and the rate is tuned. The scoring is unchanged: the rules read the rat's signals, which
+hold no tugs, and a tug comes in a long wake, which the neck's tone calls wake as a scorer would.
+
+**Also considered.**
+
+- A tug added before the filters, where it enters. Its swings are inside the filters' band, so it would look much the
+  same, and it would leave a tail through the lead-in of every block after it.
+- Tugs at a steady rate through a long wake. They gather where the rat moves, so their rate follows the neck.
+- Unplugging, which the dataset's readme names as the commoner cause of a loss of signal. In an undisturbed day it
+  comes at most once, and it is left out.
+- Marking the tugs in the file. A laboratory's file does not mark its artefacts, and the dataset's scoring gives every
+  epoch a state.
+
+**How it is held.** Unit tests: tugs only in a long wake, at about the rate given, in order of their start; the same
+for the same seed; both screws swung, the largest past the range, the neck untouched; held at the edge of the range in
+the file; a block made alone equal to one played through, over a tug that runs across a seam; none for an implant that
+is not tethered. The row `rat.recorded.broken`.
