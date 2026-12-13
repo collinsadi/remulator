@@ -543,25 +543,25 @@
       }
     },
     "rat": {
-      "bytes": 289909,
+      "bytes": 290833,
       "files": {
         "sleeper.gltf": {
           "bytes": 8625,
-          "sha256": "0e79b275c016949860c9593f37c916da2e94f38041a63ac7f4135f70fc0d5526"
+          "sha256": "8a6c0e8f9ab41dab66b62502a80c3da2a58efa4383fac00690fa7a043c46d368"
         },
         "sleeper.bin": {
-          "bytes": 272040,
-          "sha256": "a556b15499de62252d7b66bca974a405d9c3d2c0376493067a8477d47dff7511"
+          "bytes": 272160,
+          "sha256": "f5d7f851dfdd854a56a4e2a4ac3b03f045ac0cea5921ac63b735080829814899"
         },
         "poses.json": {
-          "bytes": 9244,
-          "sha256": "f7ebc832c2aecda749d0f855e94342bddcc17d00731407d5442726de3e4dbb53"
+          "bytes": 10048,
+          "sha256": "4080633518f60b8786c89fd986b2c6477290c84c13a3ba4fd1c5d8ce43eaa1ee"
         }
       },
       "built": {
         "sleeper.gltf": "36fa48b4c4abb683231adf037e977e4f2eb3873a0b9103fc5cc8822672f5e434",
-        "sleeper.bin": "0320ad7c03d6192bf5233c2ce23b5b7f28df184bbeeb2fd1c1f40d439867df7a",
-        "poses.json": "f7ebc832c2aecda749d0f855e94342bddcc17d00731407d5442726de3e4dbb53"
+        "sleeper.bin": "6583fafffdcda8fc826a6fbc2930d791ea595d97fda3195a78347a931c6704be",
+        "poses.json": "4080633518f60b8786c89fd986b2c6477290c84c13a3ba4fd1c5d8ce43eaa1ee"
       }
     }
   }
