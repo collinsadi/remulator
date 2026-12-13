@@ -16,5 +16,6 @@ export {
   type RatSignals
 } from './signals.ts';
 export { recordRat, tetheredImplant, type RatChannel, type RatImplant, type RatRecording } from './implant.ts';
+export { RAT_TOPICS, ratImplantFromFile } from './implant-file.ts';
 export { ratFile, type RatFile, type RatFileOptions } from './file.ts';
 export { RAT_REASONS, ratEvidence, ratEvidenceJson, ratScoredCsv, scoreRat, type RatEvidence, type RatScore } from './score.ts';

@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "id": "rat-tethered",
+  "name": "A tethered implant",
+  "about": "Two screws through the skull over the frontal and the parietal cortex, each read against a third over the cerebellum, and two wires in the muscles of the neck, wired to an amplifier by a cable.",
+  "link": "tether",
+  "rate": 256,
+  "screw": "Steel skull screw",
+  "reference": "over the cerebellum",
+  "wires": "Two stainless steel wires in the neck muscles",
+  "channels": [
+    { "label": "EEG Frontal", "kind": "eeg", "over": "frontal", "ahead": 2, "side": 2, "highPassHz": 0.1, "lowPassHz": 40, "range": 1000 },
+    {
+      "label": "EEG Parietal",
+      "kind": "eeg",
+      "over": "parietal",
+      "ahead": -2,
+      "side": 2,
+      "highPassHz": 0.1,
+      "lowPassHz": 40,
+      "range": 1000
+    },
+    { "label": "EMG Neck", "kind": "emg", "over": "neck", "highPassHz": 10, "lowPassHz": 100, "range": 500 }
+  ],
+  "facts": [
+    {
+      "about": "Where the screws are",
+      "covers": ["places"],
+      "says": "Over the frontal cortex 2 mm ahead of bregma and 2 mm to the side, and over the parietal cortex 2 mm behind it and 2 mm to the side.",
+      "source": "Wei TY, Young CP, Liu YT, and others. 2019. Biomed Eng Online 18(1):92. Methods, “Animal preparation and experimental procedure”, paragraph 2",
+      "url": "https://doi.org/10.1186/s12938-019-0712-8",
+      "status": "read"
+    },
+    {
+      "about": "What each screw is read against",
+      "covers": ["reference"],
+      "says": "A third screw over the cerebellum, where the ground is too.",
+      "source": "Ficiarà E, Faniyan OO, Simayi R, and others. 2025. PLoS One 20(5):e0324459. Materials and methods, “Polysomnographic recordings”",
+      "url": "https://doi.org/10.1371/journal.pone.0324459",
+      "status": "read"
+    },
+    {
+      "about": "Where the EMG is taken",
+      "covers": ["muscle"],
+      "says": "In the muscles of the neck, where the three recorded days this simulator is held against took theirs.",
+      "source": "Ellen JG and Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle. Zenodo. The record's readme",
+      "url": "https://doi.org/10.5281/zenodo.5227351",
+      "status": "read"
+    },
+    {
+      "about": "What the electrodes are",
+      "covers": ["electrode"],
+      "says": "Screws of steel through the skull to the dura, and wires of steel in the neck: a stand-in for what an implant is made of.",
+      "status": "stand-in"
+    },
+    {
+      "about": "Sampling",
+      "covers": ["rate"],
+      "says": "256 samples a second, the rate the engine makes a rat's signals at, beside the 250 of the recorded days.",
+      "source": "Ellen JG and Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle. Zenodo. The record's readme",
+      "url": "https://doi.org/10.5281/zenodo.5227351",
+      "status": "read"
+    },
+    {
+      "about": "The EEG's filters",
+      "covers": ["filters"],
+      "says": "The EEG from 0.1 to 40 Hz.",
+      "source": "Ficiarà E, Faniyan OO, Simayi R, and others. 2025. PLoS One 20(5):e0324459. Materials and methods, “Polysomnographic recordings”",
+      "url": "https://doi.org/10.1371/journal.pone.0324459",
+      "status": "read"
+    },
+    {
+      "about": "The EMG's filters",
+      "covers": ["filters"],
+      "says": "The EMG from 10 to 100 Hz: what 256 samples a second can hold, where a laboratory that samples faster lets through up to 500 Hz.",
+      "source": "Wei TY, Young CP, Liu YT, and others. 2019. Biomed Eng Online 18(1):92. Methods, “Feature extraction”, paragraph 4",
+      "url": "https://doi.org/10.1186/s12938-019-0712-8",
+      "status": "read"
+    },
+    {
+      "about": "Range",
+      "covers": ["range"],
+      "says": "Plus and minus 1000 microvolts for the EEG and 500 for the EMG: a stand-in for an amplifier's range.",
+      "status": "stand-in"
+    },
+    {
+      "about": "How it is wired",
+      "covers": ["link"],
+      "says": "By a cable to the amplifier. The rats of the recorded days were at times unplugged from it, as for a cage change.",
+      "source": "Ellen JG and Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle. Zenodo. The record's readme",
+      "url": "https://doi.org/10.5281/zenodo.5227351",
+      "status": "read"
+    }
+  ]
+}

@@ -1,7 +1,6 @@
-// The implant a rat is recorded through: two stainless-steel screws through the skull to the dura,
-// over the frontal and the parietal cortex, each read against a third over the cerebellum; two
-// wires in the muscles of the neck; and a cable to a turning joint above the cage, which brings
-// them to an amplifier that filters and samples them.
+// The implant a rat is recorded through, as its file describes it (`implants/`): screws through the
+// skull to the dura, each read against another screw, and wires in the muscles of the neck, brought
+// to an amplifier that filters and samples them.
 //
 // Every block is filtered from rest over a lead-in of the four blocks before it, as the person's
 // lens does over two, so that any block can be made on its own and agrees with playing through.
@@ -9,10 +8,12 @@
 // started. The amplifier's own noise is not added: what a slack neck reads in REM, the quietest of
 // the signals, is the neck's own figure, and stands for all that the wires pick up then.
 
+import type { DeviceFact } from '../lens/device-file.ts';
 import { filter, highPass, lowPass, type Section } from '../lens/filters.ts';
-import { implant as ip } from '../params/rat.ts';
+import { ratImplantFromFile } from './implant-file.ts';
+import tethered from './implants/tethered.json' with { type: 'json' };
 import type { RatBlock, RatSignals } from './signals.ts';
-import { RAT_BLOCK, RAT_FS } from './signals.ts';
+import { RAT_BLOCK } from './signals.ts';
 
 export interface RatChannel {
   /** Its name in a file: 16 characters at most. */
@@ -31,50 +32,23 @@ export interface RatChannel {
 export interface RatImplant {
   id: string;
   name: string;
+  /** What it is, in a line. */
+  about: string;
+  /** How it reaches the amplifier: by a cable, or by radio. */
+  link: 'tether' | 'radio';
   /** Samples a second. */
   rate: number;
   channels: readonly RatChannel[];
+  /** Where each of its figures was found. */
+  facts: readonly DeviceFact[];
 }
+
+/** The tethered implant: frontal and parietal EEG and the neck's EMG. It is a file of data, `implants/tethered.json`. */
+const TETHERED = ratImplantFromFile(tethered);
 
 /** The tethered implant: frontal and parietal EEG and the neck's EMG. */
 export function tetheredImplant(): RatImplant {
-  // Where each screw is, in millimetres from bregma: ahead (+) or behind (-), and to the side.
-  const screw = (ahead: number, side: number): string =>
-    `Steel skull screw at AP ${ahead > 0 ? '+' : ''}${ahead} ML ${side} mm; reference over the cerebellum`;
-  return {
-    id: 'rat-tethered',
-    name: 'A tethered implant',
-    rate: RAT_FS,
-    channels: [
-      {
-        label: 'EEG Frontal',
-        source: 'frontal',
-        kind: 'eeg',
-        transducer: screw(ip.frontalAhead, ip.frontalSide),
-        highPassHz: ip.eegHighPass,
-        lowPassHz: ip.eegLowPass,
-        range: 1000
-      },
-      {
-        label: 'EEG Parietal',
-        source: 'parietal',
-        kind: 'eeg',
-        transducer: screw(-ip.parietalBehind, ip.parietalSide),
-        highPassHz: ip.eegHighPass,
-        lowPassHz: ip.eegLowPass,
-        range: 1000
-      },
-      {
-        label: 'EMG Neck',
-        source: 'neck',
-        kind: 'emg',
-        transducer: 'Two stainless steel wires in the neck muscles',
-        highPassHz: ip.emgHighPass,
-        lowPassHz: ip.emgLowPass,
-        range: 500
-      }
-    ]
-  };
+  return TETHERED;
 }
 
 export interface RatRecording {

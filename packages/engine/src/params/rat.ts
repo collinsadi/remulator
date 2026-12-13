@@ -1,8 +1,9 @@
-// A laboratory rat: the numbers behind its day of wake and sleep, its signals, and the implant they
-// are recorded through. A rat sleeps about half of a day of 12 hours of light and 12 of dark, most
-// of it in the light, in hundreds of short bouts. Wake is of two kinds: brief, and long (over five
-// minutes); between two long wakes the rat cycles among brief wake, NREM and REM. These numbers are
-// read only where a rat is made: the pages that do not make one do not carry them.
+// A laboratory rat: the numbers behind its day of wake and sleep, and its signals. The implant they
+// are recorded through is a file of data (`rat/implants/`), with its own sources. A rat sleeps about
+// half of a day of 12 hours of light and 12 of dark, most of it in the light, in hundreds of short
+// bouts. Wake is of two kinds: brief, and long (over five minutes); between two long wakes the rat
+// cycles among brief wake, NREM and REM. These numbers are read only where a rat is made: the pages
+// that do not make one do not carry them.
 
 import { group, p, read, tuned, unread } from './registry.ts';
 
@@ -136,16 +137,6 @@ export const day = group({
 
 // ---------------------------------------------------------------- the signals
 
-const WEI_SCREWS = read(
-  'Wei TY, Young CP, Liu YT, and others. 2019. Development of a rule-based automatic five-sleep-stage scoring method for rats. Biomed Eng Online 18(1):92',
-  'Methods, “Animal preparation and experimental procedure”, paragraph 2: screws over the frontal cortex 2.0 mm ahead of bregma and 2.0 mm to the side, and over the parietal cortex 2.0 mm behind it and 2.0 mm to the side',
-  'https://doi.org/10.1186/s12938-019-0712-8'
-);
-const WEI_EMG = read(
-  'Wei TY, Young CP, Liu YT, and others. 2019. Development of a rule-based automatic five-sleep-stage scoring method for rats. Biomed Eng Online 18(1):92',
-  'Methods, “Feature extraction”, paragraph 4: the EMG read in a band of 10–100 Hz',
-  'https://doi.org/10.1186/s12938-019-0712-8'
-);
 const THETA = read(
   'Wei TY, Young CP, Liu YT, and others. 2019. Development of a rule-based automatic five-sleep-stage scoring method for rats. Biomed Eng Online 18(1):92',
   'Background, paragraph 4: theta of 6–9 Hz in wake, and a regular theta in REM; Methods, “Feature extraction”, paragraph 2: theta taken as 6–9 Hz. The value here is this model’s own, within that band',
@@ -164,11 +155,6 @@ const DURAN = read(
 const FICIARA = read(
   'Ficiarà E, Faniyan OO, Simayi R, and others. 2025. Sleep phenotyping in a rat model of susceptibility to substance use disorders. PLoS One 20(5):e0324459',
   'Results, “Sleep spindles”, the caption of Fig 5: the frequency of spindles peaks around 14 Hz in Wistar rats (at 13.3 Hz in msP rats)',
-  'https://doi.org/10.1371/journal.pone.0324459'
-);
-const FICIARA_FILTERS = read(
-  'Ficiarà E, Faniyan OO, Simayi R, and others. 2025. Sleep phenotyping in a rat model of susceptibility to substance use disorders. PLoS One 20(5):e0324459',
-  'Materials and methods, “Polysomnographic recordings”: EEG filtered from 0.1 Hz to 40 Hz and EMG from 10 Hz to 500 Hz, from electrodes over the frontal and the parietal cortex, with reference and ground over the cerebellum',
   'https://doi.org/10.1371/journal.pone.0324459'
 );
 const VA = read(
@@ -336,24 +322,6 @@ export const heart = group({
   wakeDark: p('rat.heart.wake_dark', 365, '/min', 'The heart’s rate in wake, in the dark.', VA),
   settle: p('rat.heart.settle', 8, 's', 'How long the heart takes to settle at a new state’s rate: its time constant.', SHAPE),
   spread: p('rat.heart.spread', 0.015, '', 'How far one beat is from where the rate puts it, as a share of the time between beats.', SHAPE)
-});
-
-/** The implant: where its screws are, and what its amplifier does to the signals before they are kept. */
-export const implant = group({
-  frontalAhead: p('rat.screw.frontal_ahead', 2, 'mm', 'How far ahead of bregma the frontal screw is.', WEI_SCREWS),
-  frontalSide: p('rat.screw.frontal_side', 2, 'mm', 'How far to the side of the midline the frontal screw is.', WEI_SCREWS),
-  parietalBehind: p('rat.screw.parietal_behind', 2, 'mm', 'How far behind bregma the parietal screw is.', WEI_SCREWS),
-  parietalSide: p('rat.screw.parietal_side', 2, 'mm', 'How far to the side of the midline the parietal screw is.', WEI_SCREWS),
-  eegHighPass: p('rat.implant.eeg_high_pass', 0.1, 'Hz', 'The EEG’s filter lets through what is faster than this.', FICIARA_FILTERS),
-  eegLowPass: p('rat.implant.eeg_low_pass', 40, 'Hz', 'The EEG’s filter lets through what is slower than this.', FICIARA_FILTERS),
-  emgHighPass: p('rat.implant.emg_high_pass', 10, 'Hz', 'The EMG’s filter lets through what is faster than this.', FICIARA_FILTERS),
-  emgLowPass: p(
-    'rat.implant.emg_low_pass',
-    100,
-    'Hz',
-    'The EMG’s filter lets through what is slower than this: what 256 samples a second can hold, where a laboratory sampling faster lets through up to 500 Hz.',
-    WEI_EMG
-  )
 });
 
 const LINES = unread(

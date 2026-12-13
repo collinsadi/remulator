@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fft, fftPlan } from '../src/core/fft.ts';
-import { implant as implantParams } from '../src/params/rat.ts';
+import { RAT_TOPICS, ratImplantFromFile } from '../src/rat/implant-file.ts';
+import tethered from '../src/rat/implants/tethered.json' with { type: 'json' };
 import { createRatSignals, ratDay, ratFile, recordRat, RAT_BLOCK, RAT_FS, tetheredImplant } from '../src/rat/index.ts';
 
 const day = ratDay(7, { hours: 1 });
@@ -14,9 +15,13 @@ describe('a rat’s implant', () => {
     const implant = tetheredImplant();
     expect(implant.channels.map((c) => c.label)).toEqual(['EEG Frontal', 'EEG Parietal', 'EMG Neck']);
     expect(implant.rate).toBe(RAT_FS);
-    const [frontal, , neck] = implant.channels;
-    expect([frontal!.highPassHz, frontal!.lowPassHz]).toEqual([implantParams.eegHighPass, implantParams.eegLowPass]);
-    expect([neck!.highPassHz, neck!.lowPassHz]).toEqual([implantParams.emgHighPass, implantParams.emgLowPass]);
+    expect(implant.link).toBe('tether');
+    const [frontal, parietal, neck] = implant.channels;
+    expect([frontal!.highPassHz, frontal!.lowPassHz]).toEqual([0.1, 40]);
+    expect([neck!.highPassHz, neck!.lowPassHz]).toEqual([10, 100]);
+    expect(frontal!.transducer).toBe('Steel skull screw at AP +2 ML 2 mm; reference over the cerebellum');
+    expect(parietal!.transducer).toBe('Steel skull screw at AP -2 ML 2 mm; reference over the cerebellum');
+    expect(neck!.transducer).toBe('Two stainless steel wires in the neck muscles');
   });
 
   it('makes any block alike on its own and after the ones before it', () => {
@@ -70,7 +75,8 @@ describe('a rat’s file', () => {
     const labels = [0, 1, 2, 3].map((i) => text(header, 256 + 16 * i, 16));
     expect(labels).toEqual(['EEG Frontal', 'EEG Parietal', 'EMG Neck', 'EDF Annotations']);
     const prefilter = (i: number): string => text(header, 256 + signals * (16 + 80 + 8 + 8 + 8 + 8 + 8) + 80 * i, 80);
-    expect(prefilter(0)).toBe(`HP:${implantParams.eegHighPass}Hz LP:${implantParams.eegLowPass}Hz`);
+    expect(prefilter(0)).toBe('HP:0.1Hz LP:40Hz');
+    expect(prefilter(2)).toBe('HP:10Hz LP:100Hz');
     expect(file.bytes).toBe(header.length + file.records * file.record(0).length);
   });
 
@@ -89,5 +95,59 @@ describe('a rat’s file', () => {
         }
       }
     }
+  });
+});
+
+describe('a rat’s implant as a file', () => {
+  const faultsOf = (change: (file: Record<string, unknown>) => void): string => {
+    const file = structuredClone(tethered) as Record<string, unknown>;
+    change(file);
+    try {
+      ratImplantFromFile(file);
+      return '';
+    } catch (error) {
+      return (error as Error).message;
+    }
+  };
+
+  it('gives every part of its description a source, or calls it a stand-in', () => {
+    const covered = new Set(tetheredImplant().facts.flatMap((fact) => fact.covers));
+    expect([...covered].sort()).toEqual([...RAT_TOPICS].sort());
+    for (const fact of tetheredImplant().facts) if (fact.status === 'read') expect(fact.source).toBeTruthy();
+  });
+
+  it('is refused with every fault it has, in one message', () => {
+    const said = faultsOf((file) => {
+      file.rate = 500;
+      file.link = 'wifi';
+      const [frontal, , neck] = file.channels as Record<string, unknown>[];
+      frontal!.ahead = 12;
+      frontal!.lowPassHz = 200;
+      neck!.side = 2;
+      file.facts = (file.facts as Record<string, unknown>[]).filter((fact) => !(fact.covers as string[]).includes('range'));
+    });
+    expect(said).toMatch(/^Implant file "rat-tethered" has 6 faults:/);
+    for (const part of [
+      '"rate" must be 256',
+      '"link" must be tether or radio',
+      '"ahead"',
+      '"lowPassHz"',
+      'no "ahead" or "side"',
+      'No fact covers "range"'
+    ])
+      expect(said).toContain(part);
+  });
+
+  it('refuses an EMG over the cortex, two channels of one label, and a figure read without its source', () => {
+    const said = faultsOf((file) => {
+      const channels = file.channels as Record<string, unknown>[];
+      channels[2]!.over = 'frontal';
+      channels[1]!.label = 'EEG Frontal';
+      delete (file.facts as Record<string, unknown>[])[0]!.source;
+    });
+    expect(said).toContain('"over" must be neck for an EMG channel');
+    expect(said).toContain('Two channels share the label "EEG Frontal"');
+    expect(said).toContain('a figure that was read needs a "source"');
+    expect(faultsOf(() => undefined)).toBe('');
   });
 });
