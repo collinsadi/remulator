@@ -27,4 +27,7 @@ export {
 export { RAT_TOPICS, ratImplantFromFile } from './implant-file.ts';
 export { ratTugs, type RatTugs } from './tether.ts';
 export { ratFile, type RatFile, type RatFileOptions } from './file.ts';
+export { ratMarks, type RatMark } from './marks.ts';
+// The version of the model, which a link to a day carries as a link to a night does.
+export { MODEL_VERSION } from '../version.ts';
 export { RAT_REASONS, ratEvidence, ratEvidenceJson, ratScoredCsv, scoreRat, type RatEvidence, type RatScore } from './score.ts';

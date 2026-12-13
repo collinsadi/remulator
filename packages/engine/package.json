@@ -6,7 +6,8 @@
   "description": "The virtual sleeper: a night of sleep as a score, and the signals a device would record from it.",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./rat": "./src/rat/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.cli.json"
