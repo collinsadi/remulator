@@ -83,8 +83,9 @@ interface RingPoint {
 }
 
 /**
- * The points round a rectangle with rounded corners, half so long and half so wide, counter-clockwise
- * seen from above, each with the way the side faces: along a straight side the way that side faces.
+ * The points round a rectangle with rounded corners, half so long and half so wide, from its +X side
+ * to its +Z side and on (clockwise seen from above), each with the way the side faces: along a straight
+ * side the way that side faces.
  */
 function roundedRing(halfLong: number, halfWide: number, radius: number, perCorner = 8): RingPoint[] {
   const points: RingPoint[] = [];
@@ -109,13 +110,14 @@ function band(ring: RingPoint[], below: number, above: number | ((point: RingPoi
   const top = (point: RingPoint): number => (typeof above === 'number' ? above : above(point));
   for (let at = 0; at < ring.length; at += 1) {
     const next = (at + 1) % ring.length;
+    // The ring turns clockwise seen from above, so a face's corners go up before they go along, to turn out.
     const corners: [RingPoint, number][] = [
       [ring[at]!, below],
+      [upper[next]!, top(ring[next]!)],
       [ring[next]!, below],
-      [upper[next]!, top(ring[next]!)],
       [ring[at]!, below],
-      [upper[next]!, top(ring[next]!)],
-      [upper[at]!, top(ring[at]!)]
+      [upper[at]!, top(ring[at]!)],
+      [upper[next]!, top(ring[next]!)]
     ];
     for (const [point, y] of corners) {
       positions.push(point.x, y, point.z);
@@ -259,6 +261,7 @@ export function buildCage(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine): 
   );
   tubFloor.position.y = 0.002;
   // Drawn after what is behind it and in it, as a clear thing is.
+  sides.name = 'tub';
   for (const part of [sides, lip, skirt, tubFloor]) part.renderOrder = 2;
 
   // The bedding: chips of aspen, pale and dry, in a layer that fills the floor to its walls and corners.
@@ -287,6 +290,7 @@ export function buildCage(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine): 
     chips,
     false
   );
+  edge.name = 'bedding edge';
   held.add(bedding, edge);
   // Where the picture is fine enough, the chips on top are each drawn: small, flat, and turned every way.
   if (tier.relief) {

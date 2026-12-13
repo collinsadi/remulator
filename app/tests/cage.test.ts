@@ -47,6 +47,24 @@ describe("the rat's cage", () => {
     }
   });
 
+  it("turns the faces of the tub's walls and of the bedding's edge out, as their normals do: the bedding is seen as a layer through the walls", () => {
+    const cage = buildCage();
+    for (const name of ['tub', 'bedding edge']) {
+      const part = cage.group.getObjectByName(name) as THREE.Mesh;
+      const at = part.geometry.getAttribute('position');
+      const normal = part.geometry.getAttribute('normal');
+      const [a, b, c, n] = [0, 1, 2, 3].map(() => new THREE.Vector3());
+      for (let first = 0; first < at.count; first += 3) {
+        a.fromBufferAttribute(at, first);
+        b.fromBufferAttribute(at, first + 1).sub(a);
+        c.fromBufferAttribute(at, first + 2).sub(a);
+        n.fromBufferAttribute(normal, first);
+        expect(b.cross(c).dot(n), `${name}, face ${first / 3}`).toBeGreaterThan(0);
+      }
+    }
+    cage.dispose();
+  });
+
   it('hangs a cable over itself for a tethered implant, and stands on a receiver for a telemetered one', () => {
     const cage = buildCage();
     const [tether, receiver, held] = ['tether', 'receiver', 'held'].map((name) => cage.group.getObjectByName(name)!);
