@@ -122,8 +122,10 @@ light on a lighter ground, and the rule that scored the epoch on show is written
 one epoch of four seconds, longer at the faster speeds, with the spindles, the neck's twitches and a tether's tugs
 marked over it; the EEG is drawn with positive up, as rodent recordings are shown, and can be drawn smaller or larger.
 The Day sheet gives another day, its number and when the lights come on; the Implant sheet the tethered implant or the
-telemetered one; the Files sheet the recording as EDF+ and the three tables above, made in the browser. A link to a day
-opens the same day at the same moment. Until the rat and its cage are drawn, the day is shown in a plain dark room.
+telemetered one; the Files sheet the recording as EDF+ and the three tables above, made in the browser. Pressed, the
+stage, a channel's label or a mark says what it is in a rat's words, a mark with its time on the day's clock and how
+long it lasts; a control held, or asked about with a question mark, says what it does to a day. A link to a day opens
+the same day at the same moment. Until the rat and its cage are drawn, the day is shown in a plain dark room.
 
 ## Checks
 
