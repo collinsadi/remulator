@@ -196,8 +196,12 @@ function between(colour: THREE.Color, light: { lit: readonly number[]; dark: rea
 const WHISKERS = { rows: 5, arcs: 6, apart: 0.0011, longest: 0.055, shortest: 0.015, bends: 0.16, segments: 8 } as const;
 /** How far a twitch turns the head down, and the whiskers forward, in radians, for a twitch of the usual size. */
 const TWITCH = { nods: 0.09, flicks: 0.14 } as const;
-/** The cap of a tethered implant: its radius and height, how far it sits down into the fur; and the plug on it, so wide, deep and tall. */
-const CAP = { radius: 0.0058, high: 0.0052, sinks: 0.002, plug: [0.0075, 0.0055, 0.005] } as const;
+/**
+ * The cap of a tethered implant: its radius across the head, how much longer it is along it, its height, how far it
+ * sits down into the fur; and the plug on it, so wide, deep and tall. Dental acrylic over the screws covers most of
+ * the crown.
+ */
+const CAP = { radius: 0.0068, long: 1.35, high: 0.0058, sinks: 0.002, plug: [0.0075, 0.0055, 0.005] } as const;
 
 /** Reads the rat's file and its poses, and makes the rat. `tier` says how many layers its coat is drawn in. */
 export async function loadRat(tier: Pick<Tier, 'hair'>, address = RAT_FILE): Promise<RatFigure> {
@@ -458,6 +462,8 @@ export async function loadRat(tier: Pick<Tier, 'hair'>, address = RAT_FILE): Pro
     acrylic.name = 'rat-cap';
     acrylic.colorNode = vec3(...COLOURS.acrylic);
     const mound = new THREE.Mesh(kept(new THREE.LatheGeometry(outline, 32)), acrylic);
+    // Its Z is along the head: longer that way, over the screws in front and behind.
+    mound.scale.z = CAP.long;
     mound.castShadow = true;
     const black = kept(new THREE.MeshStandardNodeMaterial({ color: 0x1c1c1e, roughness: 0.5, metalness: 0 }));
     black.name = 'rat-plug';
