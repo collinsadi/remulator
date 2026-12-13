@@ -9,9 +9,11 @@ describe('a page of a rat’s traces', () => {
     ];
     const layout = layoutTraces(rat, 1000, 200, 4);
     expect(layout.rows.map((row) => row.halfRange)).toEqual([SKULL_HALF_RANGE, NECK_HALF_RANGE]);
-    // The neck's largest swing awake, about 55 µV, keeps to its own row: it reaches less than half a row each way.
+    // The neck's largest swing on a page of a long wake, about 75 µV, keeps to its own row: it reaches less than half a
+    // row each way. The largest twitches of REM, about 30 µV, still stand over a tenth of a row high.
     const neck = layout.rows[1]!;
-    expect(Math.abs(55 * neck.scale)).toBeLessThan(neck.height / 2);
+    expect(Math.abs(75 * neck.scale)).toBeLessThan(neck.height / 2);
+    expect(Math.abs(30 * neck.scale)).toBeGreaterThan(neck.height / 10);
     // Rodent recordings are shown with positive up, as the rest of a page is.
     expect(layout.rows[0]!.scale).toBeLessThan(0);
     const louder = layoutTraces(rat, 1000, 200, 4, { 'EEG Frontal': 2 });
