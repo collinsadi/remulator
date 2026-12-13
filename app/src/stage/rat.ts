@@ -304,8 +304,10 @@ export async function loadRat(tier: Pick<Tier, 'hair'>, address = RAT_FILE): Pro
       .mul(mix(float(1), edgeOn, up));
     const under = step(up, COAT.under);
     coat.opacityNode = hairs.max(under).mul(step(BARE_UNDER, fur));
+    // A plain test: each layer's hairs are there or not. With alpha to coverage, three.js smooths the test over
+    // how fast the opacity changes across a pixel, which over a whole layer is not at all, and leaves the layer's
+    // alpha in the picture: in Chrome on an Apple GPU the coat came out flecked grey, pixel by pixel.
     coat.alphaTest = 0.5;
-    coat.alphaToCoverage = true;
     const colour = vec3(...COLOURS.coat).mul(mix(float(COLOURS.roots), float(1), up));
     coat.colorNode = colour;
     coat.emissiveNode = colour.mul(below);
