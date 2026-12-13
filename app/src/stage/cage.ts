@@ -64,6 +64,13 @@ export interface Cage {
   setLight(on: number): void;
   /** Hangs the cable and its swivel over the cage, for a tethered implant; or stands the cage on its receiver, for a telemetered one. */
   setTethered(tethered: boolean): void;
+  /** What stands in the tub is put here: in the tub's measure, its floor at Y = 0, and raised with it onto a receiver. */
+  readonly inside: THREE.Group;
+  /**
+   * Hangs the cable from the swivel down to a plug at `end`, which it leaves the way `out` says; or,
+   * with nothing, lets its end lie on the bedding. In the measure of `inside`.
+   */
+  cableTo(end: THREE.Vector3 | null, out?: THREE.Vector3): void;
   dispose(): void;
 }
 
@@ -432,10 +439,12 @@ export function buildCage(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine): 
   }
 
   // For a tethered implant: an arm from a post behind the cage, a swivel hanging from it over the middle of
-  // the lid, and the cable from the swivel down through the lid. Until the rat is drawn, the cable's end
-  // lies on the bedding.
+  // the lid, and the cable from the swivel down through the lid to the plug on the rat's head. With no
+  // rat to plug into, the cable's end lies on the bedding.
   const tether = new THREE.Group();
   tether.name = 'tether';
+  let cableTo: (end: THREE.Vector3 | null, out?: THREE.Vector3) => void;
+  let cableGone: () => void;
   {
     const black = made(new THREE.MeshStandardNodeMaterial({ color: 0x1c1c1e, roughness: 0.55, metalness: 0 }));
     const behind = -(halfWide + TUB.flare + TUB.lip + 0.05);
@@ -451,17 +460,43 @@ export function buildCage(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine): 
     // Down through a gap between two of the lid's wires, near the middle.
     const gap = firstRow + Math.round((0.004 - firstRow - LID.apart / 2) / LID.apart) * LID.apart + LID.apart / 2;
     const lies = new THREE.Vector3(0.05, beddingAt(0.05, 0.03) + 0.004, 0.03);
-    const path = new THREE.CatmullRomCurve3([
+    const through = [
       new THREE.Vector3(0, lidY + SWIVEL.above, 0),
       new THREE.Vector3(0.002, lidY + SWIVEL.above * 0.45, gap * 0.6),
-      new THREE.Vector3(0.006, lidY, gap),
-      new THREE.Vector3(0.016, lidY - 0.06, gap + 0.004),
-      new THREE.Vector3(0.036, lies.y + 0.025, 0.022),
-      lies
-    ]);
-    const cable = mesh(new THREE.TubeGeometry(path, 96, 0.0022, 8, false), black);
-    const plug = mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.016, 16).rotateZ(Math.PI / 2.4), black);
-    plug.position.copy(lies);
+      new THREE.Vector3(0.006, lidY, gap)
+    ];
+    const cable = new THREE.Mesh(new THREE.BufferGeometry(), black);
+    cable.castShadow = true;
+    cable.receiveShadow = true;
+    // The cable's end: a sleeve over the plug it fits.
+    const plug = mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.012, 16), black);
+    const upright = new THREE.Vector3(0, 1, 0);
+    const hung = { end: new THREE.Vector3(Infinity, 0, 0), out: new THREE.Vector3() };
+    cableTo = (end, out = upright) => {
+      // A rat that has hardly moved does not hang the cable again.
+      if (end ? hung.end.distanceTo(end) < 0.0003 && hung.out.angleTo(out) < 0.01 : hung.end.equals(lies)) return;
+      let path: THREE.Vector3[];
+      if (end) {
+        // The cable hangs: it comes down to the plug, and leaves it partly the way the plug points.
+        const off = end.clone().addScaledVector(out.clone().multiplyScalar(0.5).add(upright).normalize(), 0.03);
+        const sags = through[2]!.clone().lerp(off, 0.5);
+        sags.y -= 0.012;
+        path = [...through, sags, off, end.clone().addScaledVector(out, 0.008)];
+        plug.position.copy(end).addScaledVector(out, 0.008);
+        plug.quaternion.setFromUnitVectors(upright, out);
+        hung.end.copy(end);
+        hung.out.copy(out);
+      } else {
+        path = [...through, new THREE.Vector3(0.016, lidY - 0.06, gap + 0.004), new THREE.Vector3(0.036, lies.y + 0.025, 0.022), lies];
+        plug.position.copy(lies);
+        plug.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2.4);
+        hung.end.copy(lies);
+      }
+      cable.geometry.dispose();
+      cable.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 96, 0.0022, 8, false);
+    };
+    cableGone = () => cable.geometry.dispose();
+    cableTo(null);
     tether.add(post, arm, hanger, swivel, cable, plug);
   }
 
@@ -557,7 +592,10 @@ export function buildCage(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine): 
     },
     setLight,
     setTethered,
+    inside: held,
+    cableTo,
     dispose() {
+      cableGone();
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
       for (const ones of instanced) ones.dispose();

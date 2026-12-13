@@ -82,11 +82,14 @@ describe("the rat's cage", () => {
 });
 
 describe("the camera on the rat's cage", () => {
-  it('looks at it from in front, a little to its right, and above', () => {
+  it('looks at it from in front, a little to its right, and above: low enough to see the rat under the lid', () => {
     const framing = cageOn({ top: 0, bottom: 1 }, FOV, 1.6);
     expect(framing.from[2]).toBeGreaterThan(framing.aim[2]);
     expect(framing.from[0]).toBeGreaterThan(framing.aim[0]);
-    expect(framing.from[1]).toBeGreaterThan(framing.aim[1] + 0.5);
+    const [across, up, back] = [0, 1, 2].map((axis) => framing.from[axis]! - framing.aim[axis]!) as [number, number, number];
+    const high = (Math.atan2(up, Math.hypot(across, back)) * 180) / Math.PI;
+    expect(high).toBeGreaterThan(12);
+    expect(high).toBeLessThan(24);
   });
 
   it('keeps all of it in the part of the window the day leaves free, at the sizes of a laptop, a wide window and a phone', () => {

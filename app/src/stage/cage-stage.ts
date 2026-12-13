@@ -1,15 +1,17 @@
-// The stage of a laboratory rat's day: its cage on a shelf, in a room whose lights are on for the
-// day's hours of light and off for its hours of dark. It is a stage of its own, and small beside the
-// people's: nothing in it moves by itself, so a frame is drawn only when the camera is turned, the
+// The stage of a laboratory rat's day: the rat in its cage on a shelf, in a room whose lights are on
+// for the day's hours of light and off for its hours of dark. It is a stage of its own, and small
+// beside the people's: a frame is drawn only when the rat breathes or moves, the camera is turned, the
 // window changes, or the lights go on or off. It draws as theirs does: with WebGPU where the browser
 // has it and WebGL 2 where it has not, at the tier the machine was given, and with fewer pixels for
 // as long as frames come late.
 import * as THREE from 'three/webgpu';
-import { buildCage, cageSurroundings } from './cage';
+import { beddingAt, buildCage, cageSurroundings } from './cage';
 import { apart, between, held, topFor, turned, UNTURNED } from './framing';
 import type { Framing, Free, Limits, Orbit } from './framing';
 import { measured } from './measure';
 import { AT_FIRST, paced } from './pace';
+import { loadRat } from './rat';
+import type { RatFigure, RatPose, RatShown } from './rat';
 import { TIERS, tierFor } from './tiers';
 import type { TierName } from './tiers';
 
@@ -20,7 +22,7 @@ const RADIANS = Math.PI / 180;
  */
 const LENS = { fov: 26, widest: 2.4 } as const;
 /** Where the camera stands: so many degrees round from the front of the cage toward its right, and above the level of what it looks at. */
-const PLACE = { round: 16, high: 28 } as const;
+const PLACE = { round: 16, high: 18 } as const;
 /** What the camera looks at: the middle of the cage, a little above its bedding. */
 const AIM: readonly [number, number, number] = [0, 0.15, 0];
 /**
@@ -38,6 +40,8 @@ const CLOSES_IN = 0.16;
 const FOLLOWS_IN = 0.06;
 /** How fast the room's light follows the clock: a lamp switched on or off comes to most of its new light in so many seconds. */
 const SWITCHES_IN = 0.25;
+/** Where the rat is in the cage: over which point of the bedding, which way it faces (degrees round from the front toward the right), and how far it sinks into the bedding. */
+const NEST = { x: -0.02, z: 0.01, faces: -35, sinks: -0.002 } as const;
 
 /** The free part of the window, until the bench says which it is: the upper half. */
 const AT_FIRST_FREE: Free = { top: 0, bottom: 0.5 };
@@ -62,8 +66,18 @@ export interface CageStage {
   readonly tier: TierName;
   /** Frames drawn since the stage was made. */
   readonly framesDrawn: number;
-  /** What is shown, for the checks: the room, how many device pixels for one CSS pixel, how far the lights are on, and whether the cage has a tether. */
-  readonly showing: { room: 'cage'; pixels: number; lit: number; tethered: boolean };
+  /**
+   * What is shown, for the checks: the room, how many device pixels for one CSS pixel, how far the
+   * lights are on, whether the cage has a tether, and the rat: its pose, how open its eyes are and how
+   * full its chest, or nothing while it is not there.
+   */
+  readonly showing: {
+    room: 'cage';
+    pixels: number;
+    lit: number;
+    tethered: boolean;
+    rat: { pose: RatPose; eyes: number; chest: number } | null;
+  };
   /** Asks for a frame. Nothing is drawn unless something asks. */
   invalidate(): void;
   /** Keeps the scene drawing, or lets it rest. At rest no frame is drawn. */
@@ -78,8 +92,10 @@ export interface CageStage {
   setFree(free: Free | null): void;
   /** How far the room's lights are on: 1 for the day's light, 0 for its dark. The room follows over a moment; at once with `now`, or where less motion is asked for. */
   setLight(lit: number, now?: boolean): void;
-  /** A tethered implant has its cable and swivel over the cage; a telemetered one, its receiver under it. */
+  /** A tethered implant has its cable and swivel over the cage, and its cap on the rat's head; a telemetered one, its receiver under the cage. */
   setTethered(tethered: boolean): void;
+  /** Shows the rat as it is told, or takes it away. It goes to a new pose over a moment, at once with `now` or where less motion is asked for. */
+  setRat(shown: RatShown | null, now?: boolean): void;
   /** The GPU's time over the frames drawn since this was last asked, in milliseconds: nothing where it is not kept, or the browser will not tell. */
   gpuTime(): Promise<number | null>;
   dispose(): void;
@@ -165,6 +181,24 @@ export async function createCageStage({
   scene.environment = environment.texture;
   const camera = new THREE.PerspectiveCamera(LENS.fov, 1, 0.05, 30);
 
+  // The rat, in its place on the bedding. Where its file does not come, the cage is shown empty.
+  const rat: RatFigure | null = await loadRat(how).catch(() => null);
+  if (rat) {
+    rat.group.position.set(NEST.x, beddingAt(NEST.x, NEST.z) - NEST.sinks, NEST.z);
+    rat.group.rotation.y = NEST.faces * RADIANS;
+    rat.group.visible = false;
+    cage.inside.add(rat.group);
+  }
+  const plugAt = new THREE.Vector3();
+  const plugOut = new THREE.Vector3();
+  /** Hangs the cable to the plug on the rat's cap, where the rat is there and tethered, or lets it lie. */
+  const hangCable = (): void => {
+    if (!rat?.group.visible || !tethered) return cage.cableTo(null);
+    rat.plug(plugAt, plugOut);
+    cage.cableTo(plugAt, plugOut);
+  };
+  let ratAt = 0;
+
   const listeners = new Set<(quick: boolean) => void>();
   let frames = 0;
   let request = 0;
@@ -195,6 +229,8 @@ export async function createCageStage({
   let litTo = 1;
   let switched = 0;
   let tethered = true;
+  // Whether the rat has been told something since the last frame: the cable is hung again after it.
+  let told = false;
 
   const still = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -234,6 +270,7 @@ export async function createCageStage({
 
   function light(): void {
     cage.setLight(lit);
+    rat?.setLight(lit);
     renderer.toneMappingExposure = cage.exposure;
     scene.environmentIntensity = cage.givesBack;
   }
@@ -265,16 +302,27 @@ export async function createCageStage({
       switched = lit === litTo ? 0 : now;
       light();
     }
+    // The rat, on its way to what it was told: a new pose is seen to move, a breath is not.
+    let stirring = false;
+    let breathing = false;
+    if (rat?.group.visible) {
+      const passed = ratAt ? Math.min(0.1, (now - ratAt) / 1000) : 1 / 60;
+      stirring = rat.posing;
+      breathing = rat.step(passed);
+      ratAt = breathing ? now : 0;
+      if (stirring || told) hangCable();
+      told = false;
+    }
     // A frame follows another if it comes within a few of their turns: after a rest, nothing is known.
     const next = paced(pace, drawnAt && now - drawnAt < 100 ? now - drawnAt : null, least());
     drawnAt = now;
     const changed = next.share !== pace.share;
     pace = next;
     if (changed) resize();
-    const quick = rough || travelling || switching;
+    const quick = rough || travelling || switching || stirring;
     rough = false;
     draw(quick);
-    if (framed !== framing || lit !== litTo || moving) schedule(!(framed !== framing || lit !== litTo));
+    if (framed !== framing || lit !== litTo || moving || breathing) schedule(!(framed !== framing || lit !== litTo || stirring));
   }
 
   /** Asks for a frame. `gently` says that nothing in it is seen to move from one frame to the next. */
@@ -298,7 +346,14 @@ export async function createCageStage({
       return frames;
     },
     get showing() {
-      return { room: 'cage' as const, pixels: renderer.getPixelRatio(), lit, tethered };
+      const shown = rat?.group.visible ? rat.shown : null;
+      return {
+        room: 'cage' as const,
+        pixels: renderer.getPixelRatio(),
+        lit,
+        tethered,
+        rat: shown ? { pose: shown.pose, eyes: shown.eyes, chest: shown.chest } : null
+      };
     },
     invalidate: () => schedule(),
     setMotion(on) {
@@ -341,7 +396,19 @@ export async function createCageStage({
       if (next === tethered) return;
       tethered = next;
       cage.setTethered(next);
+      rat?.setCapped(next);
+      hangCable();
       schedule();
+    },
+    setRat(shown, now = false) {
+      if (!rat) return;
+      const was = rat.group.visible ? rat.shown.pose : null;
+      rat.group.visible = shown !== null;
+      if (shown) rat.show(shown, now || was === null || still());
+      told = true;
+      hangCable();
+      // A new pose is seen to move; a breath is not.
+      schedule(shown !== null && was === shown.pose);
     },
     async gpuTime() {
       if (!measure) return null;
@@ -352,6 +419,7 @@ export async function createCageStage({
       cancelAnimationFrame(request);
       watch.disconnect();
       listeners.clear();
+      rat?.dispose();
       cage.dispose();
       environment.dispose();
       renderer.dispose();
