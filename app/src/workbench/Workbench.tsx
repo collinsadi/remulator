@@ -154,6 +154,9 @@ const EPOCH = PEOPLE.epoch;
 const PAGES = [30, 10] as const;
 /** How many times taller than usual the head's channels can be drawn. */
 const GAINS = [0.5, 1, 2, 4] as const;
+/** A button that draws the traces smaller or larger. At its limit it says it is unavailable and keeps the focus. */
+const HEIGHT_BUTTON =
+  'grid size-11 place-items-center rounded-full text-fg hover:bg-track-raised aria-disabled:cursor-default aria-disabled:bg-transparent aria-disabled:opacity-40 sm:size-10';
 
 type SheetId = 'sleeper' | 'band' | 'night' | 'neurons' | 'dreams' | 'learn' | 'score' | 'settings' | 'beside' | 'files' | 'stream';
 /** The Copilot's panel, fetched with the rest of the Copilot the first time it is opened. */
@@ -1938,9 +1941,9 @@ function NightDeck({
                 aria-label="Draw the traces smaller"
                 title="Draw the traces smaller"
                 data-action="smaller"
-                disabled={gainAt <= 0}
-                onClick={() => setGain(GAINS[Math.max(0, gainAt - 1)]!)}
-                className="grid size-11 place-items-center rounded-full text-fg hover:bg-track-raised disabled:opacity-40 sm:size-10"
+                aria-disabled={gainAt <= 0 || undefined}
+                onClick={() => gainAt > 0 && setGain(GAINS[gainAt - 1]!)}
+                className={HEIGHT_BUTTON}
               >
                 <Icon as={Minus} size={16} />
               </button>
@@ -1964,9 +1967,9 @@ function NightDeck({
                 aria-label="Draw the traces larger"
                 title="Draw the traces larger"
                 data-action="larger"
-                disabled={gainAt >= GAINS.length - 1}
-                onClick={() => setGain(GAINS[Math.min(GAINS.length - 1, gainAt + 1)]!)}
-                className="grid size-11 place-items-center rounded-full text-fg hover:bg-track-raised disabled:opacity-40 sm:size-10"
+                aria-disabled={gainAt >= GAINS.length - 1 || undefined}
+                onClick={() => gainAt < GAINS.length - 1 && setGain(GAINS[gainAt + 1]!)}
+                className={HEIGHT_BUTTON}
               >
                 <Icon as={Plus} size={16} />
               </button>

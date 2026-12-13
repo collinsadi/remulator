@@ -1523,6 +1523,17 @@ try {
     await marks.click();
     assert.equal(await page.locator('[data-trace-marks]').count(), 0);
 
+    // At its limit a height button says it is unavailable, and the key that pressed it keeps the focus.
+    const larger = tools.getByRole('button', { name: 'Draw the traces larger' });
+    await larger.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await tools.locator('[data-scale]').textContent(), '10 µV');
+    assert.equal(await larger.getAttribute('aria-disabled'), 'true');
+    await page.keyboard.press('Enter');
+    assert.equal(await tools.locator('[data-scale]').textContent(), '10 µV');
+    assert.ok(await larger.evaluate((button) => button === document.activeElement), 'the focus stays on it');
+    await tools.getByRole('button', { name: 'Draw the traces smaller' }).click();
+
     // As it was, for the steps that follow.
     await marks.click();
     await tools.getByRole('button', { name: 'Draw the traces smaller' }).click();
