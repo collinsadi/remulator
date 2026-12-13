@@ -15,6 +15,8 @@ describe('the reference pack', () => {
     for (const reason of REASONS) expect(pack).toContain(reason);
     for (const device of CATALOGUE) expect(pack).toContain(`### ${device.name} (${device.id})`);
     for (const words of CONDITION_WORDS) expect(pack).toContain(`- ${words.name}: ${words.does}`);
+    // And that a rat's day is shown too, and where.
+    expect(pack).toMatch(/## A laboratory rat\n\n- The Studio also shows a laboratory rat’s day, on a bench of its own/);
   });
 
   it('is long enough to be kept in a provider’s cache, and short enough to cost little', () => {

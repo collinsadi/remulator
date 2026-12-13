@@ -68,7 +68,10 @@ export function referencePack(): string {
     section(
       'What a sleeper can take before the night',
       SUBSTANCE_WORDS.map((words) => `- ${words.name}: ${words.does}`)
-    )
+    ),
+    section('A laboratory rat', [
+      '- The Studio also shows a laboratory rat’s day, on a bench of its own: the card set apart below the six people on the Sleeper sheet. Its day runs 24 hours from lights-on, 12 of light and 12 of dark, scored in epochs of four seconds as wake, NREM or REM, and recorded through a tethered implant (a screw over the frontal cortex, one over the parietal, and the neck) or a telemetered one (one channel between two screws, and the neck). The Copilot is not offered on the rat’s bench.'
+    ])
   ];
   return parts.join('\n');
 }
