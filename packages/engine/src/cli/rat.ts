@@ -1,5 +1,5 @@
 // The command line for a rat's day: a laboratory rat on 12 hours of light and 12 of dark, as its
-// stages in epochs of four seconds, and as a tethered implant records it.
+// stages in epochs of four seconds, and as an implant records it.
 
 import { closeSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -9,6 +9,7 @@ import {
   ratEvidence,
   ratEvidenceJson,
   ratFile,
+  ratImplantById,
   ratImplantFromFile,
   ratScoredCsv,
   ratStagesCsv,
@@ -23,9 +24,10 @@ const USAGE = `Usage: npm run rat -- --seed <n> [--hypnogram <file.csv>] [--edf 
 Makes a simulated laboratory rat's day, from lights-on. Its stages go in a CSV file: one row for
 each epoch of four seconds, wake (W), NREM or REM, with the time of day, whether the epoch is in a
 long wake (over five minutes) or in the intermediate stage before REM, and whether the lights are
-on. Its recording goes in an EDF+ file: the frontal and the parietal EEG and the neck's EMG, as a
-tethered implant records them. The day can also be scored as a laboratory's rules score it, from
-what a scorer sees in the recording. The same seed gives the same day.
+on. Its recording goes in an EDF+ file, as an implant records it: the frontal and the parietal EEG
+and the neck's EMG through a tethered implant, unless another is given. The day can also be scored
+as a laboratory's rules score it, from what a scorer sees in the recording. The same seed gives
+the same day.
 
   --seed <n>           which rat's day (a whole number)
   --hypnogram <file>   where the stages go, as CSV
@@ -35,6 +37,7 @@ what a scorer sees in the recording. The same seed gives the same day.
   --evidence <file>    what the rules read of the day, a second at a time, with the stages they gave (JSON)
   --lights-on <hh:mm>  the time of day the lights come on (default 07:00)
   --hours <h>          how long a stretch, from lights-on (default 24)
+  --implant <id>       the implant that records the day: rat-tethered (the default) or rat-telemetered
   --implant-file <f>   records through an implant of your own, described in a file (as JSON)`;
 
 try {
@@ -48,6 +51,7 @@ try {
       evidence: { type: 'string' },
       'lights-on': { type: 'string', default: '07:00' },
       hours: { type: 'string', default: '24' },
+      implant: { type: 'string' },
       'implant-file': { type: 'string' },
       help: { type: 'boolean' }
     }
@@ -64,8 +68,11 @@ try {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(lightsOn)) throw new RangeError(`--lights-on is a time of day, as 07:00.`);
     const hours = Number(values.hours);
     if (!(hours > 0 && hours <= 72)) throw new RangeError(`--hours is from above 0 up to 72.`);
-    // An implant of the caller's own is read from its file and checked before the day is made.
-    let implant: RatImplant | undefined;
+    // An implant the engine knows, by its id, or one of the caller's own, read from its file and
+    // checked before the day is made.
+    if (values.implant !== undefined && values['implant-file'] !== undefined)
+      throw new RangeError('Give --implant or --implant-file, not both.');
+    let implant: RatImplant | undefined = values.implant === undefined ? undefined : ratImplantById(values.implant);
     if (values['implant-file'] !== undefined) {
       let data: unknown;
       try {
