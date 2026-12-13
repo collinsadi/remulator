@@ -44,10 +44,20 @@ export interface TraceLayout {
 /** What half a row stands for on the head's channels, in microvolts, before the viewer's gain. */
 export const HEAD_HALF_RANGE = 75;
 
+/**
+ * What half a row stands for on a rat's EEG, from screws in the skull, before the viewer's gain. A page's largest swing
+ * is about 140 µV awake and in REM, and 260 µV in NREM sleep: its sleep fills its row, and its wake half of it. Not
+ * 200, so that each of the four heights has a scale bar of its own: 500, 200, 100 and 50 µV.
+ */
+export const SKULL_HALF_RANGE = 250;
+
 /** What half a row stands for, by kind of channel, in the channel's own unit, before the viewer's gain. */
 const HALF_RANGE: Readonly<Record<string, number>> = {
   head: HEAD_HALF_RANGE,
   muscle: 40,
+  skull: SKULL_HALF_RANGE,
+  // A rat's neck awake swings further than a person's chin, about 55 µV at a page's largest, and is all but still asleep.
+  neck: 60,
   heart: 1.2,
   airflow: 1.4,
   'nasal-pressure': 1.6,

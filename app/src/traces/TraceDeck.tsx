@@ -1,13 +1,26 @@
-import type { Lens, SignalBlock } from '@remulator/engine';
+import type { Lens, SignalBlock, TimeRange } from '@remulator/engine';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { EngineClient } from '@/engine/client';
 import { coloursOf } from './colours';
 import { drawTraces } from './draw';
 import { layoutTraces, type TraceChannel } from './layout';
 
-interface TraceDeckProps {
-  client: EngineClient;
-  lens: Lens;
+/** Where a page's signals come from when it is not a person's night: a rat's implant, say. */
+export interface TraceSource {
+  /** The device, as a channel's question names it. */
+  device: string;
+  signals(range: TimeRange): Promise<SignalBlock>;
+  /**
+   * What a channel's label and a mark say they are when pressed, as the texts the page's questions are asked by. Left
+   * out, they are not pressed: the labels are drawn, and the marks are listed for a screen reader.
+   */
+  asks?: { channel(label: string): string; mark(mark: TraceMark): string };
+}
+
+/** A person's night is asked of the engine through a lens; anything else, of a source of its own. */
+type From = { client: EngineClient; lens: Lens; source?: undefined } | { source: TraceSource; client?: undefined; lens?: undefined };
+
+type TraceDeckProps = From & {
   /** The channels to show, in order. */
   channels: readonly TraceChannel[];
   /** Another device's channels of the same stretch, shown under the first for comparison. */
@@ -25,7 +38,7 @@ interface TraceDeckProps {
   marks?: readonly TraceMark[];
   /** True when the page is being lived, not looked back on: what lies after the moment being played is not shown. */
   live?: boolean;
-  /** How many times taller than usual the channels on the head are drawn. */
+  /** How many times taller than usual the EEG is drawn: the channels on a person's head, or from a rat's skull. */
   gain?: number;
   /** True to draw the head's channels with positive up. On a sleep record negative is up. */
   positiveUp?: boolean;
@@ -36,7 +49,7 @@ interface TraceDeckProps {
    * drag across the traces asks to mark, in seconds of the night.
    */
   marking?: { marks: readonly { name: string; start: number; end: number }[]; onDrag(start: number, end: number): void } | undefined;
-}
+};
 
 /** The shortest drag that asks for a mark, in seconds: a press that hardly moves is no drag. */
 const SHORTEST_DRAG = 0.3;
@@ -55,10 +68,12 @@ export const MARKED = [
   'sleep-talking',
   'partial-arousal'
 ] as const;
+/** What is marked on a rat's traces besides its spindles: a twitch of the neck, and a tug on the cable. */
+export const RAT_MARKED = ['twitch', 'tug'] as const;
 
 export interface TraceMark {
   id: number;
-  kind: (typeof MARKED)[number];
+  kind: (typeof MARKED)[number] | (typeof RAT_MARKED)[number];
   start: number;
   duration: number;
 }
@@ -73,7 +88,9 @@ const MARK_WORDS: Readonly<Record<TraceMark['kind'], string>> = {
   'limb-movement': 'Leg movement',
   'teeth-grinding': 'Teeth grinding',
   'sleep-talking': 'Sleep talking',
-  'partial-arousal': 'Rousing out of deep sleep'
+  'partial-arousal': 'Rousing out of deep sleep',
+  twitch: 'Twitch',
+  tug: 'Tug on the cable'
 };
 // A cue has the cue colour and a shape of its own; the rest are told apart by their row and their word. The breath has
 // a row under the cortex's three, and what the body does a row under that.
@@ -89,7 +106,9 @@ const MARK_LOOK: Readonly<Record<TraceMark['kind'], string>> = {
   'limb-movement': BODY,
   'teeth-grinding': BODY,
   'sleep-talking': BODY,
-  'partial-arousal': BODY
+  'partial-arousal': BODY,
+  twitch: BODY,
+  tug: 'top-[6px] h-[5px] rounded-full bg-amber'
 };
 
 /** The room a finger needs to press a thing, in pixels. */
@@ -124,6 +143,7 @@ function inOrder(block: SignalBlock, channels: readonly TraceChannel[]): (Float3
 export function TraceDeck({
   client,
   lens,
+  source,
   channels,
   reference = null,
   from,
@@ -159,12 +179,23 @@ export function TraceDeck({
   // Every row of the page: the device's own channels, then the reference's.
   const rows = useMemo(() => (reference ? [...channels, ...reference.channels] : channels), [channels, reference]);
   const asking = useRef<Promise<void>>(Promise.resolve());
+  // Where the page's own channels come from: the source given, or the night through the lens.
+  const own = useMemo<TraceSource>(
+    () =>
+      source ?? {
+        device: lens!.device,
+        signals: (range) => client!.signals(lens!, range),
+        asks: { channel: (label) => `channel:${lens!.device}:${label}`, mark: (mark) => `event:${mark.kind}:${mark.id}` }
+      },
+    [source, client, lens]
+  );
+  const asks = own.asks;
 
   useEffect(() => {
     let stale = false;
     const range = { from, to: from + seconds };
     const ask = (): Promise<void> =>
-      Promise.all([client.signals(lens, range), reference ? client.signals(reference.lens, range) : null]).then(
+      Promise.all([own.signals(range), reference && client ? client.signals(reference.lens, range) : null]).then(
         ([own, other]) => {
           if (stale) return;
           setPage({ from, seconds, data: [...inOrder(own, channels), ...(other && reference ? inOrder(other, reference.channels) : [])] });
@@ -177,10 +208,10 @@ export function TraceDeck({
     return () => {
       stale = true;
     };
-  }, [client, lens, channels, reference, rows, from, seconds, night]);
+  }, [own, client, channels, reference, rows, from, seconds, night]);
 
   const layout = useMemo(() => {
-    const gains = Object.fromEntries(rows.filter((row) => row.kind === 'head').map((row) => [row.label, gain]));
+    const gains = Object.fromEntries(rows.filter((row) => row.kind === 'head' || row.kind === 'skull').map((row) => [row.label, gain]));
     return layoutTraces(rows, size.width, size.height, seconds, gains, positiveUp);
   }, [rows, size, seconds, gain, positiveUp]);
 
@@ -216,40 +247,49 @@ export function TraceDeck({
       <canvas ref={canvas} role="img" aria-label={summary} className="block h-full w-full" data-glass-skip="" />
       {/* Each row's label says what the channel is when it is pressed: where its two places are, and what that part of the head shows.
           So does the line that says which way is up. Each has a finger's room, and where rows are close a press is taken for the nearest. */}
-      <div
-        role="group"
-        aria-label="The channels on this page"
-        className="absolute top-0 left-0"
-        style={{ width: layout.left }}
-        data-trace-labels=""
-        data-asks-crowded=""
-        onKeyDown={(event) => stepped(event, 'ArrowUp', 'ArrowDown')}
-      >
-        {layout.rows.map((row, index) => {
-          const tall = Math.max(row.height, FINGER);
-          return (
+      {asks && (
+        <div
+          role="group"
+          aria-label="The channels on this page"
+          className="absolute top-0 left-0"
+          style={{ width: layout.left }}
+          data-trace-labels=""
+          data-asks-crowded=""
+          onKeyDown={(event) => stepped(event, 'ArrowUp', 'ArrowDown')}
+        >
+          {layout.rows.map((row, index) => {
+            const tall = Math.max(row.height, FINGER);
+            return (
+              <button
+                key={`${row.channel.reference ? 'beside' : 'own'} ${row.channel.label}`}
+                type="button"
+                data-ask={
+                  row.channel.reference && reference
+                    ? `channel:${reference.lens.device}:${row.channel.label}`
+                    : asks.channel(row.channel.label)
+                }
+                data-asks=""
+                tabIndex={index === 0 ? 0 : -1}
+                aria-label={`${row.channel.label}: say what this channel is`}
+                className="absolute left-0 w-full rounded-md"
+                style={{ top: Math.max(0, Math.min(row.centre - tall / 2, size.height - tall)), height: tall }}
+              />
+            );
+          })}
+          {/* The line is drawn where there are channels on the head, and only there. */}
+          {layout.rows.some((row) => row.channel.kind === 'head') && (
             <button
-              key={`${row.channel.reference ? 'beside' : 'own'} ${row.channel.label}`}
               type="button"
-              data-ask={`channel:${row.channel.reference && reference ? reference.lens.device : lens.device}:${row.channel.label}`}
+              data-ask="control:polarity"
               data-asks=""
-              tabIndex={index === 0 ? 0 : -1}
-              aria-label={`${row.channel.label}: say what this channel is`}
+              tabIndex={-1}
+              aria-label={`${positiveUp ? 'Positive' : 'Negative'} up: say why`}
               className="absolute left-0 w-full rounded-md"
-              style={{ top: Math.max(0, Math.min(row.centre - tall / 2, size.height - tall)), height: tall }}
+              style={{ top: Math.max(0, size.height - FINGER), height: FINGER }}
             />
-          );
-        })}
-        <button
-          type="button"
-          data-ask="control:polarity"
-          data-asks=""
-          tabIndex={-1}
-          aria-label={`${positiveUp ? 'Positive' : 'Negative'} up: say why`}
-          className="absolute left-0 w-full rounded-md"
-          style={{ top: Math.max(0, size.height - FINGER), height: FINGER }}
-        />
-      </div>
+          )}
+        </div>
+      )}
       {marking && (
         // A drag across the traces asks to mark what it went over. The bar's own button does the same from the keyboard.
         <div
@@ -317,15 +357,19 @@ export function TraceDeck({
               data-asks-at=""
             >
               {/* A mark says what it is when it is pressed: what kind of thing, and this one in its own numbers.
-                  It is a few pixels tall, and has a finger's room about it. */}
-              <button
-                type="button"
-                data-ask={`event:${mark.kind}:${mark.id}`}
-                data-asks=""
-                tabIndex={index === 0 ? 0 : -1}
-                aria-label={`${MARK_WORDS[mark.kind]} at ${(mark.start - from).toFixed(1)} seconds: say what it is`}
-                className="absolute top-1/2 left-1/2 size-11 min-w-full -translate-x-1/2 -translate-y-1/2 rounded-md"
-              />
+                  It is a few pixels tall, and has a finger's room about it. Where nothing answers, it is only listed. */}
+              {asks ? (
+                <button
+                  type="button"
+                  data-ask={asks.mark(mark)}
+                  data-asks=""
+                  tabIndex={index === 0 ? 0 : -1}
+                  aria-label={`${MARK_WORDS[mark.kind]} at ${(mark.start - from).toFixed(1)} seconds: say what it is`}
+                  className="absolute top-1/2 left-1/2 size-11 min-w-full -translate-x-1/2 -translate-y-1/2 rounded-md"
+                />
+              ) : (
+                <span className="sr-only">{`${MARK_WORDS[mark.kind]} at ${(mark.start - from).toFixed(1)} seconds`}</span>
+              )}
             </li>
           ))}
         </ul>

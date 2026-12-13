@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { HEAD_HALF_RANGE, layoutTraces, roundSize, SKULL_HALF_RANGE } from '../src/traces/layout.ts';
+
+describe('a page of a rat’s traces', () => {
+  it('draws a rat’s EEG positive up, at its own scale, with the viewer’s gain, and its neck at a scale of its own', () => {
+    const rat = [
+      { label: 'EEG Frontal', kind: 'skull', unit: 'uV', rate: 256 },
+      { label: 'EMG Neck', kind: 'neck', unit: 'uV', rate: 256 }
+    ];
+    const layout = layoutTraces(rat, 1000, 200, 4);
+    expect(layout.rows.map((row) => row.halfRange)).toEqual([SKULL_HALF_RANGE, 60]);
+    // Rodent recordings are shown with positive up, as the rest of a page is.
+    expect(layout.rows[0]!.scale).toBeLessThan(0);
+    const louder = layoutTraces(rat, 1000, 200, 4, { 'EEG Frontal': 2 });
+    expect(louder.rows[0]!.scale).toBeCloseTo(2 * layout.rows[0]!.scale, 9);
+    // Each of the four heights a bench offers has a scale bar of its own, as a person's head has.
+    const sizes = (half: number) => [0.5, 1, 2, 4].map((gain) => roundSize(half / gain));
+    expect(sizes(SKULL_HALF_RANGE)).toEqual([500, 200, 100, 50]);
+    expect(new Set(sizes(HEAD_HALF_RANGE)).size).toBe(4);
+  });
+});
