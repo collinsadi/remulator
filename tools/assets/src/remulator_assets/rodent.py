@@ -571,28 +571,31 @@ def set_down(rat: Rat, turns: np.ndarray) -> np.ndarray:
 
 
 # How long the coat is over each body, metres: an adult rat's back is about 8 mm deep in fur, its
-# legs less, its paws and tail all but bare. And the way it lies: back along the body, down the legs.
+# legs less; its paws and tail are bare, and pink. And the way it lies: back along the body, down the legs.
 _COAT = (
     (("torso", "pelvis", "vertebra_1", "vertebra_2", "vertebra_3", "vertebra_4", "vertebra_5", "vertebra_6", "scapula"), 0.008),
     (("vertebra_cervical", "vertebra_axis", "vertebra_atlant"), 0.007),
     (("upper_arm", "upper_leg"), 0.0065),
     (("lower_leg",), 0.005),
-    (("skull", "lower_arm"), 0.0045),
+    (("skull",), 0.0045),
+    (("lower_arm",), 0.003),
     (("jaw",), 0.0035),
-    (("hand", "foot"), 0.0008),
+    (("hand", "foot"), 0.0),
     (("finger", "toe"), 0.0),
     (("vertebra_C1",), 0.004),
     (("vertebra_C2",), 0.0015),
     (("vertebra_C",), 0.0002),
 )
-# Bare skin at the tip of the nose, for so far behind it, metres; and the ears, which are thin and all but bare.
+# The nose: bare for so far behind its tip, and the coat growing back over so far again, metres; and the ears,
+# which are thin and all but bare.
+_NOSE_BARE = 0.0025
 _NOSE = 0.005
 _EAR_ABOVE = 0.0995
 _EAR_COAT = 0.0002
 # About the eyes the coat is short, so that they stand out of it: this short, so far from an eye's middle,
 # growing back over so far again. Metres.
-_EYE_COAT = 0.0016
-_EYE_SHORT = 0.0045
+_EYE_COAT = 0.0012
+_EYE_SHORT = 0.005
 _EYE_GROWS = 0.005
 
 
@@ -611,7 +614,7 @@ def fur_of(rat: Rat) -> np.ndarray:
     skull = rat.holds[:, rat.joint("skull")]
     tip = rat.points[:, 2].max()
     # Bare at the nose, the coat growing back from it.
-    length *= np.clip((tip - rat.points[:, 2]) / _NOSE, 0.0, 1.0) ** 0.5
+    length *= np.clip((tip - rat.points[:, 2] - _NOSE_BARE) / _NOSE, 0.0, 1.0) ** 0.5
     # The ears: what the skull holds above the crown, off the middle.
     ears = (skull > 0.5) & (rat.points[:, 1] > _EAR_ABOVE) & (np.abs(rat.points[:, 0]) > 0.004)
     length[ears] = np.minimum(length[ears], _EAR_COAT)

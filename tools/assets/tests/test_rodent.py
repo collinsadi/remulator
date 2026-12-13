@@ -192,9 +192,14 @@ def test_a_hinge_a_pose_names_keeps_its_angle_as_the_rest_of_the_tail_is_laid(ra
     assert {"vertebra_C2_extend", "vertebra_C27_extend"} <= set(angles)
 
 
-def test_the_coat_is_bare_at_the_nose_long_on_the_back_and_short_about_the_eyes_and_on_the_ears(rat):
+def test_the_coat_is_bare_at_the_nose_and_paws_long_on_the_back_and_short_about_the_eyes_and_on_the_ears(rat):
     fur = rodent.fur_of(rat)
-    assert fur[rat.points[:, 2].argmax()] == 0.0
+    tip = rat.points[:, 2].max()
+    nose = rat.points[:, 2] > tip - rodent._NOSE_BARE
+    assert nose.sum() > 3 and (fur[nose] == 0.0).all()
+    paws = [rat.joint(name) for name in rat.joints if name.startswith(("hand", "finger", "foot", "toe"))]
+    held = rat.holds[:, paws].sum(axis=1) > 0.97
+    assert held.sum() > 50 and (fur[held] < 0.0004).all()
     assert fur.max() == pytest.approx(0.008, abs=1e-4)
     for at, _ in rodent._sockets(rat):
         near = np.linalg.norm(rat.points - at, axis=1) < rodent._EYE_SHORT
