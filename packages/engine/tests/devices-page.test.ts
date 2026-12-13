@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CATALOGUE, DEVICES, PAIRED_BAND, REFERENCE_LAB } from '../src/devices.ts';
 import { devicesPage } from '../src/lens/device-page.ts';
+import { tetheredImplant } from '../src/rat/implant.ts';
 
 describe('the page of the devices', () => {
   // The page is written from the device files by `npm run devices`.
@@ -22,7 +23,7 @@ describe('the page of the devices', () => {
   it('says what the files say', () => {
     expect(existsSync(page)).toBe(true);
     // If this fails, run `npm run devices`.
-    expect(plain(readFileSync(page, 'utf8'))).toEqual(plain(devicesPage(CATALOGUE, [REFERENCE_LAB, PAIRED_BAND])));
+    expect(plain(readFileSync(page, 'utf8'))).toEqual(plain(devicesPage(CATALOGUE, [REFERENCE_LAB, PAIRED_BAND], [tetheredImplant()])));
   });
 
   it('names every device, every channel and every fact', () => {
@@ -33,5 +34,15 @@ describe('the page of the devices', () => {
       for (const fact of device.facts) expect(text).toContain(fact.says);
     }
     expect(text).toContain('Laid out as the');
+  });
+
+  it('names a rat’s implant after the devices, with its channels and its facts', () => {
+    const implant = tetheredImplant();
+    const text = devicesPage(CATALOGUE, [REFERENCE_LAB, PAIRED_BAND], [implant]);
+    const after = text.slice(text.indexOf('# Implants for a rat'));
+    expect(after).toContain(`## ${implant.name}`);
+    for (const channel of implant.channels) expect(after).toContain(`| ${channel.label} | ${channel.transducer} |`);
+    for (const fact of implant.facts) expect(after).toContain(fact.says);
+    expect(text.indexOf('# Implants for a rat')).toBeGreaterThan(text.indexOf('# Devices for the validation tools'));
   });
 });

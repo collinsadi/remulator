@@ -5,5 +5,6 @@
 
 import { CATALOGUE, PAIRED_BAND, REFERENCE_LAB } from '../devices.ts';
 import { devicesPage } from '../lens/device-page.ts';
+import { tetheredImplant } from '../rat/implant.ts';
 
-process.stdout.write(devicesPage(CATALOGUE, [REFERENCE_LAB, PAIRED_BAND]));
+process.stdout.write(devicesPage(CATALOGUE, [REFERENCE_LAB, PAIRED_BAND], [tetheredImplant()]));

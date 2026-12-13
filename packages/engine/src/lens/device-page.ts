@@ -1,6 +1,7 @@
 // The page of the devices: what each one is, what its channels are, and where every figure in its
 // description was found. Written from the device files themselves, so it cannot fall behind them.
 
+import type { RatImplant } from '../rat/implant.ts';
 import { bitsFor, type Sensor } from '../sensors/sensor.ts';
 import type { Channel, Device } from './device.ts';
 import type { FactStatus } from './device-file.ts';
@@ -106,7 +107,7 @@ function hardwareOf(device: Device): string[] {
 }
 
 /** The page, as Markdown. */
-export function devicesPage(devices: readonly Device[], forTools: readonly Device[]): string {
+export function devicesPage(devices: readonly Device[], forTools: readonly Device[], implants: readonly RatImplant[] = []): string {
   const lines: string[] = [
     '# The devices',
     '',
@@ -169,5 +170,28 @@ export function devicesPage(devices: readonly Device[], forTools: readonly Devic
     ''
   );
   forTools.forEach(section);
+  if (implants.length > 0)
+    lines.push(
+      '# Implants for a rat',
+      '',
+      'A laboratory rat is recorded through an implant: screws through the skull to the dura, and wires in a muscle. An',
+      'implant is a file of data too (`packages/engine/src/rat/implants/`), checked as it is read, and its figures are',
+      'marked as a device’s are.',
+      ''
+    );
+  for (const implant of implants) {
+    lines.push(`## ${implant.name}`, '', `\`${implant.id}\`. ${implant.about}`, '');
+    lines.push('| Channel | Records | Samples a second | Band | Range |', '| --- | --- | --- | --- | --- |');
+    for (const channel of implant.channels)
+      lines.push(
+        `| ${cell(channel.label)} | ${cell(channel.transducer)} | ${implant.rate} | ${channel.highPassHz} to ${channel.lowPassHz} Hz | ±${channel.range} µV |`
+      );
+    lines.push('', '| What | What is known | Source | How it is known |', '| --- | --- | --- | --- |');
+    for (const fact of implant.facts) {
+      const source = fact.source ? `${fact.source}${fact.url ? ` ([link](${fact.url}))` : ''}` : '';
+      lines.push(`| ${cell(fact.about)} | ${cell(fact.says)} | ${cell(source)} | ${STATUS[fact.status]} |`);
+    }
+    lines.push('');
+  }
   return `${lines.join('\n').trimEnd()}\n`;
 }
