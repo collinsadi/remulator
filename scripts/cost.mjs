@@ -2,7 +2,7 @@
 // 1440 × 900 at two device pixels for each CSS pixel. The stage is kept drawing, as it does while
 // a night plays, and the GPU's own time for its frames is read back: every pass of each, the
 // shadows' among them. Beside it, how far apart the frames came. Each room is measured from each
-// of the camera's places, and the bedroom at four hours of a night.
+// of the camera's places, the bedroom at four hours of a night, and the rat's cage lit and dark.
 //
 // A GPU that is asked for one frame now and then runs slowly to save power, and the time it then
 // takes says little: so the stage is kept drawing for a while before anything is counted. And a
@@ -35,11 +35,13 @@ try {
   await page.goto(`${studio}?measure`);
   await page.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
 
+  /** What holds the scene being measured: the people's stage, and then the rat's cage. */
+  let scene = '[data-stage]';
   /** Waits until the stage has drawn nothing for a while: the camera and the light have come to rest. */
   const atRest = async () => {
     let before = -1;
     for (let tries = 0; tries < 40; tries += 1) {
-      const now = await page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.framesDrawn);
+      const now = await page.evaluate((holder) => document.querySelector(`${holder} canvas[data-own-context]`).stage.framesDrawn, scene);
       if (now === before) return;
       before = now;
       await page.waitForTimeout(400);
@@ -52,8 +54,8 @@ try {
    */
   const frame = () =>
     page.evaluate(
-      async ([warm, counted, budget]) => {
-        const stage = document.querySelector('[data-stage] canvas[data-own-context]').stage;
+      async ([warm, counted, budget, holder]) => {
+        const stage = document.querySelector(`${holder} canvas[data-own-context]`).stage;
         const wait = (ms) => new Promise((done) => setTimeout(done, ms));
         stage.setMotion(true);
         await wait(warm);
@@ -78,7 +80,7 @@ try {
           pixels: stage.showing.pixels
         };
       },
-      [WARM, COUNTED, BUDGET]
+      [WARM, COUNTED, BUDGET, scene]
     );
 
   const rows = [];
@@ -92,15 +94,16 @@ try {
       `  ${what.padEnd(40)} ${gpu}   frames ${took.apart.toFixed(1)} ms apart${late}, at ${took.pixels.toFixed(2)} device pixels`
     );
   };
+  /** Sends the camera to one of its places, where the stage has places, and turns it from there as a hand would. */
   const look = (view, turn) =>
     page.evaluate(
-      ([view, turn]) => {
-        const stage = document.querySelector('[data-stage] canvas[data-own-context]').stage;
-        stage.setView(view);
+      ([holder, view, turn]) => {
+        const stage = document.querySelector(`${holder} canvas[data-own-context]`).stage;
+        if (view) stage.setView(view);
         stage.turn(null);
         if (turn) stage.turn(turn);
       },
-      [view, turn ?? null]
+      [scene, view, turn ?? null]
     );
   const info = await page.evaluate(() => {
     const canvas = document.querySelector('[data-stage] canvas[data-own-context]');
@@ -172,6 +175,24 @@ try {
     }
   }
   await look('bed');
+
+  // The rat's cage, on its own bench, chosen as a visitor chooses it: lit, from nearer, and in the dark by the red lamp.
+  await page.locator('[data-dock] [data-action="sleeper"]').click();
+  await page.getByRole('dialog', { name: 'Sleeper' }).locator('[data-rat-card]').click();
+  await page.locator('[data-cage="live"]').waitFor({ timeout: 30_000 });
+  scene = '[data-cage]';
+  const cage = await page.evaluate(() => {
+    const canvas = document.querySelector('[data-cage] canvas[data-own-context]');
+    return `${canvas.width} × ${canvas.height}`;
+  });
+  console.log(`\nThe rat's cage, ${cage} pixels`);
+  await look(null);
+  await measure('cage', 'lit, from its place');
+  await look(null, { near: 2 });
+  await measure('cage', 'lit, as near as it goes');
+  await look(null);
+  await page.evaluate(() => document.querySelector('[data-cage] canvas[data-own-context]').stage.setLight(0, true));
+  await measure('cage', 'in the dark, by the red lamp');
 
   const told = rows.filter((row) => row.took.gpu !== null);
   if (told.length === 0) console.log('\nThis browser will not tell the time its GPU takes: only how the frames came was measured.');
