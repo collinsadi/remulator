@@ -324,6 +324,61 @@ export const heart = group({
   spread: p('rat.heart.spread', 0.015, '', 'How far one beat is from where the rate puts it, as a share of the time between beats.', SHAPE)
 });
 
+const ROBERTS = read(
+  'Roberts R, Huckstepp RTR. 2023. Innate sleep apnea in spontaneously hypertensive rats is associated with microvascular rarefaction and neuronal loss in the preBötzinger complex. Stroke 54(12):3141–3152',
+  'Results, as Europe PMC gives the text: adult male Wistar-Kyoto rats, awake in the light, breathed 87 ± 15 times a minute (n = 9), measured in a plethysmograph while their EEG and EMG were recorded',
+  'https://doi.org/10.1161/STROKEAHA.123.044732'
+);
+const STEPHENSON_BREATH = read(
+  'Stephenson R, Liao KS, Hamrahi H, Horner RL. 2001. Circadian rhythms and sleep have additive effects on respiration in the rat. J Physiol 536(1):225–235',
+  'Abstract, as Europe PMC gives it: six male Sprague-Dawley rats, recorded through a day of 12 hours of light and 12 of dark, breathe less often in NREM sleep than in wake and in REM sleep, and their breaths are smaller from wake to NREM to REM. The numbers by state are not in the abstract, and the text did not open',
+  'https://doi.org/10.1111/j.1469-7793.2001.00225.x'
+);
+const KINKEAD = read(
+  'Kinkead R, Montandon G, Bairam A, Lajeunesse Y, Horner R. 2009. Neonatal maternal separation disrupts regulation of sleep and breathing in adult male rats. Sleep 32(12):1611–1620',
+  'Abstract, as Europe PMC gives it: in adult male Sprague-Dawley rats, how much the rate of breathing and the size of a breath vary falls in sleep',
+  'https://doi.org/10.1093/sleep/32.12.1611'
+);
+const BREATH_AMOUNTS = unread(
+  'No source read here gives how much less often a rat breathes in NREM sleep, how much smaller its breaths are, or how far its rate wanders in each state. These amounts are a stand-in, in the directions the sources read give',
+  'A stand-in'
+);
+
+/**
+ * The breath. The implant does not record it: it is drawn, on the flank of the rat that is seen. A rat breathes
+ * less often in NREM sleep than awake or in REM, and less regularly in REM; its breaths are smaller from wake to
+ * NREM to REM.
+ */
+export const breath = group({
+  wake: p('rat.breath.wake', 87, '/min', 'How often a rat breathes in wake.', ROBERTS),
+  nrem: p('rat.breath.nrem', 76, '/min', 'How often a rat breathes in NREM sleep: less often than in wake.', BREATH_AMOUNTS),
+  rem: p(
+    'rat.breath.rem',
+    87,
+    '/min',
+    'How often a rat breathes in REM sleep: as in wake, and more often than in NREM.',
+    STEPHENSON_BREATH
+  ),
+  settle: p('rat.breath.settle', 8, 's', 'How long the breath takes to settle at a new state’s rate: its time constant.', SHAPE),
+  wanderWake: p(
+    'rat.breath.wander_wake',
+    0.08,
+    '',
+    'How far the rate wanders from second to second in wake, as a share of it.',
+    BREATH_AMOUNTS
+  ),
+  wanderNrem: p('rat.breath.wander_nrem', 0.03, '', 'How far the rate wanders in NREM sleep: less than in wake.', KINKEAD),
+  wanderRem: p('rat.breath.wander_rem', 0.18, '', 'How far the rate wanders in REM sleep: more than in wake.', BREATH_AMOUNTS),
+  depthNrem: p('rat.breath.depth_nrem', 0.9, '', 'How large a breath is in NREM sleep, as a share of one in wake.', BREATH_AMOUNTS),
+  depthRem: p(
+    'rat.breath.depth_rem',
+    0.8,
+    '',
+    'How large a breath is in REM sleep, as a share of one in wake: smaller than in NREM.',
+    STEPHENSON_BREATH
+  )
+});
+
 const TUGS = tuned(
   'the share of epochs a detector leaves out as broken, against three recorded days of laboratory rats (row rat.recorded.broken)'
 );

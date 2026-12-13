@@ -5,6 +5,7 @@
 export { ratDay, type RatDay, type RatDayOptions } from './day.ts';
 export { RAT_EPOCH, RAT_STAGE_NAMES, ratStages, ratStagesCsv, ratTruthCsv, type RatStages } from './hypnogram.ts';
 export { beatsBetween, ratEvents, type RatEvents } from './events.ts';
+export { ratBodyAt, ratBodySource, type RatBody, type RatBodySource } from './body.ts';
 export {
   createRatSignals,
   RAT_BLOCK,

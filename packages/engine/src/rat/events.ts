@@ -1,10 +1,10 @@
 // What happens in a rat's day besides its states: the spindles of its NREM sleep, the twitches of
-// its neck in REM, and its heartbeats. Each is drawn once for the whole day, from the day's seed,
-// so that any stretch of the day's signals can be made on its own.
+// its neck in REM, its heartbeats and its breaths. Each is drawn once for the whole day, from the
+// day's seed, so that any stretch of the day's signals can be made on its own.
 
 import { clamp, exp } from '../core/maths.ts';
 import { exponential, normal, stream, STREAM, uniform, uniformOpen } from '../core/rng.ts';
-import { heart as hp, neck as np, spindles as sp } from '../params/rat.ts';
+import { breath as bp, heart as hp, neck as np, spindles as sp } from '../params/rat.ts';
 import { NREM, REM } from '../score/drivers.ts';
 import { addEvent, createTable, type EventTable } from '../score/table.ts';
 import type { RatDay } from './day.ts';
@@ -19,6 +19,11 @@ export interface RatEvents {
    * many in the whole day. Beat k (from 0) comes where the count passes k, give or take its spread.
    */
   beats: Float64Array;
+  /**
+   * The breaths, counted as the heartbeats are: `breaths[t]` is how many began before second t.
+   * The implant does not record them: they are drawn, on the flank of the rat that is seen.
+   */
+  breaths: Float64Array;
 }
 
 // Which draws of a set are for what: a spindle's set is its number in the day, a twitch's its second.
@@ -27,9 +32,9 @@ const T = { starts: 0, at: 1, length: 2, size: 3 } as const;
 /** A spindle of NREM comes no sooner than this after the last one ends. */
 const SPINDLE_GAP = 0.2;
 
-/** The spindles, twitches and heartbeats of a rat's day. */
+/** The spindles, twitches, heartbeats and breaths of a rat's day. */
 export function ratEvents(day: RatDay): RatEvents {
-  return { spindles: spindlesOf(day), twitches: twitchesOf(day), beats: beatsOf(day) };
+  return { spindles: spindlesOf(day), twitches: twitchesOf(day), beats: beatsOf(day), breaths: breathsOf(day) };
 }
 
 /**
@@ -101,6 +106,35 @@ function beatsOf(day: RatDay): Float64Array {
 
 function rateIn(state: number, light: boolean): number {
   return state === NREM ? hp.nrem : state === REM ? hp.rem : light ? hp.wakeLight : hp.wakeDark;
+}
+
+/** How long the wandering of the breath's rate takes to change, seconds: a few breaths. */
+const WANDERS_OVER = 3;
+
+/**
+ * The breaths are counted as the heartbeats are, the rate settling at each state's. It wanders from
+ * second to second as well, a little in NREM sleep, more in wake and most in REM.
+ */
+function breathsOf(day: RatDay): Float64Array {
+  const s = stream(day.seed, STREAM.ratEvents, 3);
+  const breaths = new Float64Array(day.seconds + 1);
+  const settle = 1 - exp(-1 / bp.settle);
+  const keep = exp(-1 / WANDERS_OVER);
+  const fresh = Math.sqrt(1 - keep * keep);
+  let rate = breathRateIn(day.hidden[0]!);
+  let wander = 0;
+  for (let t = 0; t < day.seconds; t += 1) {
+    const state = day.hidden[t]!;
+    rate += (breathRateIn(state) - rate) * settle;
+    wander = wander * keep + normal(s, t) * fresh;
+    const spread = state === NREM ? bp.wanderNrem : state === REM ? bp.wanderRem : bp.wanderWake;
+    breaths[t + 1] = breaths[t]! + (rate * clamp(1 + spread * wander, 0.5, 1.5)) / 60;
+  }
+  return breaths;
+}
+
+function breathRateIn(state: number): number {
+  return state === NREM ? bp.nrem : state === REM ? bp.rem : bp.wake;
 }
 
 /**
