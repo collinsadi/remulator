@@ -25,6 +25,7 @@ import {
   type SubstanceId,
   type UserEvent
 } from '@remulator/engine';
+import { fromLinkText, toLinkText } from '../lib/link-text.ts';
 import { ORDINARY_NIGHT, type Setup, fitWithin } from './setup.ts';
 
 const FORM = 1;
@@ -101,13 +102,6 @@ function known<T extends object>(given: unknown, like: T): Partial<T> {
   return out;
 }
 
-const toText = (bytes: Uint8Array): string =>
-  btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-const fromText = (text: string): Uint8Array => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
-
 /** The part of an address, from the # on, that opens this night, looked at this way. */
 export function linkOf(setup: Setup, view: Partial<View> = {}): string {
   const packed: Packed = { m: MODEL_VERSION, s: setup.sleeperId, k: setup.seed, d: setup.deviceId };
@@ -135,7 +129,7 @@ export function linkOf(setup: Setup, view: Partial<View> = {}): string {
   }
   if (view.time !== undefined && view.time > 0) packed.t = Math.round(view.time);
   if (view.compare) packed.c = 1;
-  return PREFIX + toText(new TextEncoder().encode(JSON.stringify(packed)));
+  return PREFIX + toLinkText(packed);
 }
 
 export interface Opened {
@@ -149,7 +143,7 @@ export interface Opened {
 export function openLink(fragment: string): Opened | null {
   if (!fragment.startsWith(PREFIX)) return null;
   try {
-    const packed = JSON.parse(new TextDecoder().decode(fromText(fragment.slice(PREFIX.length)))) as Packed;
+    const packed = fromLinkText(fragment.slice(PREFIX.length)) as Packed;
     const member = castMember(packed.s);
     if (!Number.isInteger(packed.k) || packed.k < 0 || packed.k > 0xffffffff) return null;
     if (!CATALOGUE.some((device) => device.id === packed.d)) return null;
