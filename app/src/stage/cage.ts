@@ -387,13 +387,15 @@ export function buildCage(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine): 
       new THREE.Vector2(HOPPER.to - slope, lidY - HOPPER.deep),
       new THREE.Vector2(HOPPER.from + slope, lidY - HOPPER.deep)
     ]);
+    const sheet = made(new THREE.MeshStandardNodeMaterial({ color: 0xb4b9be, roughness: 0.42, metalness: 0.55, side: THREE.DoubleSide }));
     const ends = [-1, 1].map((side) => {
-      const plate = mesh(new THREE.ShapeGeometry(end), wire);
+      const plate = mesh(new THREE.ShapeGeometry(end), sheet);
       plate.position.z = (side * width) / 2;
       return plate;
     });
-    const food = made(new THREE.MeshStandardNodeMaterial({ color: 0x8a6a45, roughness: 0.9, metalness: 0 }));
-    food.colorNode = materialColor.mul(float(0.85).add(mx_noise_float(positionWorld.mul(400)).mul(0.15)));
+    // Pellets of chow: pressed meal, dull, rough and a pale greyish brown.
+    const food = made(new THREE.MeshStandardNodeMaterial({ color: 0x9c8b6e, roughness: 1, metalness: 0 }));
+    food.colorNode = materialColor.mul(float(0.82).add(mx_noise_float(positionWorld.mul(520)).mul(0.22)));
     const count = 130;
     const pellets = many(new THREE.CapsuleGeometry(0.0065, 0.014, 3, 8), food, count);
     for (let at = 0; at < count; at += 1) {
