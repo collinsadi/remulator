@@ -10,7 +10,8 @@ import { sceneLooked } from './activity';
 import type { Stage } from './stage';
 
 export interface SceneCopyOptions {
-  stage: Stage;
+  /** Whatever draws the scene, and says when it has drawn a frame: the people's stage, or the rat's. */
+  stage: Pick<Stage, 'onFrame'>;
   source: HTMLCanvasElement;
   copy: HTMLCanvasElement;
   /** Copy pixels for each CSS pixel. The glass softens what it shows, so one is enough. */
