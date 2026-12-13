@@ -34,8 +34,11 @@ try {
     };
     await collect();
     // A sheet brings controls of its own, and their styles with them: each is opened in turn.
-    if (path === '/') {
-      // A first visit goes through its three steps, which bring controls of their own.
+    if (path === '/studio/') {
+      // A first visit is asked its level, then goes through its three steps, which bring controls of their own. (An
+      // expert's night is not guided, so nothing stands over the dock.)
+      await page.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
+      await page.locator('button[data-level="expert"]').click();
       await page.locator('[data-first-night="sleeper"]').waitFor({ timeout: 30_000 });
       await page.locator('button[data-sleeper="sam"]').click();
       await page.locator('[data-go-on]').click();
