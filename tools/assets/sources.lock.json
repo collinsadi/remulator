@@ -72,6 +72,30 @@
       "licence": "Apache-2.0",
       "role": "tool",
       "via": "fetch"
+    },
+    {
+      "name": "rodent",
+      "what": "The rat of DeepMind's dm_control, as MuJoCo's MJCF: its 65 bodies, and the joints between them with their axes and how far each turns",
+      "version": "21a9dec6f27944d357ac10dd67188de049e6ac70",
+      "url": "https://raw.githubusercontent.com/google-deepmind/dm_control/21a9dec6f27944d357ac10dd67188de049e6ac70/dm_control/locomotion/walkers/assets/rodent.xml",
+      "file": "rodent.xml",
+      "bytes": 67589,
+      "sha256": "91e3e89292ef01b49f385512a1bda7684c78cb1e23b6f4dcec438d61fafff512",
+      "licence": "Apache-2.0",
+      "role": "input",
+      "via": "fetch"
+    },
+    {
+      "name": "rodent-skin",
+      "what": "The skin of that rat, in MuJoCo's own binary form: 6,880 points, the faces between them, and how much each of the 65 bodies holds each point",
+      "version": "21a9dec6f27944d357ac10dd67188de049e6ac70",
+      "url": "https://raw.githubusercontent.com/google-deepmind/dm_control/21a9dec6f27944d357ac10dd67188de049e6ac70/dm_control/locomotion/walkers/assets/rodent_walker_skin.skn",
+      "file": "rodent_walker_skin.skn",
+      "bytes": 472672,
+      "sha256": "aeba2035e0344a91d6061e20fb84838b3ba27f2b71c92db352cbd272f004dd3e",
+      "licence": "Apache-2.0",
+      "role": "input",
+      "via": "fetch"
     }
   ]
 }

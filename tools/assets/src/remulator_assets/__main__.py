@@ -11,6 +11,7 @@
     python -m remulator_assets poses NAME               work the sleeper's poses out again, and write them beside its file
     python -m remulator_assets bed NAME                 work the sleeper's bed out again: a mattress, a pillow and a duvet for each way of lying
     python -m remulator_assets candidates 1-18          the heads of a run of seeds, side by side in one file, to choose from
+    python -m remulator_assets rat                      build the laboratory rat from dm_control's rodent: its skin, its joints, its poses
     python -m remulator_assets keep NAME --seed N --circumference 0.58 --skin 0.13,0.05,0.025 --hair 0.012,0.008,0.006
                                                         write a sleeper's recipe: the numbers a seed gives, the head's size,
                                                         and what its skin and its hair reflect of red, green and blue
@@ -74,6 +75,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     sheet.add_argument("seeds", help="the seeds: 7, 1-18 or 3,9,40-42")
     sheet.add_argument("--spread", type=float, default=1.0, help="how far from the middle of its kind a head may fall (1: as heads are)")
     sheet.add_argument("--name", default="sheet", help="the file is out/candidates/NAME.glb")
+    commands.add_parser("rat", help="build the laboratory rat from dm_control's rodent, and write it as a sleeper")
     args = parser.parse_args(arguments)
 
     try:
@@ -129,6 +131,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
             skin, hair = (tuple(float(one) for one in text.split(",")) for text in (args.skin, args.hair))
             return heads.keep(args.name, args.seed, args.circumference, skin, hair)
+        if args.command == "rat":
+            from .paths import OUT_DIR
+            from .rodent import build
+
+            written = build(fetch("rodent", sources), fetch("rodent-skin", sources), OUT_DIR / "sleepers" / "rat")
+            for path in written:
+                print(f"{path.relative_to(TOOL_DIR)}: {path.stat().st_size} bytes")
+            return EXIT_OK
         if args.command == "candidates":
             from .candidates import run, seeds_of
 

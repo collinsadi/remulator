@@ -1,7 +1,8 @@
 # remulator-assets
 
-Builds the 3D assets of Remulator, a sleep-EEG simulator: the sleepers, their hair, the rooms and
-the bands. Every model is made by script from a recipe, so there is no hand-made file to keep.
+Builds the 3D assets of Remulator, a sleep-EEG simulator: the sleepers, their hair, the rooms, the
+bands and a laboratory rat. Every model is made by script from a recipe, so there is no hand-made
+file to keep.
 
 ## What is here, and what is not
 
@@ -193,13 +194,37 @@ each centimetre of its top, and its corners have the corners of the tile.
 reads the file back and checks every point of every shape against what was worked out.
 `npm run assets -- bed sam` builds the bed again without building anything else.
 
+## A laboratory rat
+
+```sh
+uv run --project tools/assets python -m remulator_assets rat
+```
+
+builds the rat into `out/sleepers/rat/` from the two files of dm_control's virtual rodent that the
+lock file names, `rodent` and `rodent-skin`: its skeleton as MJCF and its skin in MuJoCo's binary
+form. No MuJoCo and no Blender is needed. `rodent.py` reads both and says at its top how the one
+is fitted to the other. Three files are written:
+
+- `sleeper.gltf` and `sleeper.bin`: the skin, bound to the skeleton's 65 joints at rest, with no
+  picture. Each point carries the way its hair lies, as its tangent, and how long its hair is, as
+  `_FUR`, in metres. The mesh's node has in its `extras` the places on the head the stage draws
+  on, in the skull joint's own space: each eye and the way it faces, each pad of whiskers, the crown
+  where an implant's cap sits, and the tip of the nose.
+- `poses.json`: the rat crouched awake, curled up in NREM sleep and slack in REM, each as what it
+  is, each joint's turn from rest (an axis times an angle in radians, in its parent's axes) and the
+  move that sets the rat on Y = 0. A sleeping rat's tail is laid along the floor around it.
+
+The rat faces +Z with its left toward +X, in metres. `npm run pack` packs it with the sleepers.
+
 ## Licences
 
 The scripts here are under the repository's licence. They import `bpy`, which is under the GNU
 General Public License, version 3 or later: Blender is run by them, and none of its code is copied
 into this repository. What Blender produces is not under its licence.
 
-The six sleepers in `out/packed` are in the repository as the site is sent them. Their heads are built
-from GNM Head 3.0, Copyright 2026 Google LLC, under the Apache License 2.0, whose text is kept in
-`app/licences/apache-2.0.txt`; their bodies and what they wear are built from data under CC0. What was
-changed of each, and the credit each is owed, is in `docs/assets-ledger.md`.
+The six sleepers and the rat in `out/packed` are in the repository as the site is sent them. The
+sleepers' heads are built from GNM Head 3.0, Copyright 2026 Google LLC, under the Apache License 2.0,
+whose text is kept in `app/licences/apache-2.0.txt`; their bodies and what they wear are built from data
+under CC0. The rat is built from dm_control's virtual rodent, Copyright 2020 The dm_control Authors,
+under the Apache License 2.0. What was changed of each, and the credit each is owed, is in
+`docs/assets-ledger.md`.
