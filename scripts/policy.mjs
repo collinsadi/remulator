@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
+import * as prettier from 'prettier';
 import { preview } from 'vite';
 
 /** The pages that carry the glass kit: the Studio, and the page that measures the glass where it is built. */
@@ -81,7 +82,12 @@ try {
 
 const hashes = [...blocks].map((text) => `sha256-${createHash('sha256').update(text, 'utf8').digest('base64')}`).sort();
 const about = 'Hashes of the style blocks the glass kit adds to the page. Written by `npm run policy`; never edited by hand.';
-await writeFile('app/policy.style-hashes.json', `${JSON.stringify({ about, hashes }, null, 2)}\n`);
+// As the formatter writes it, which the check holds it to: one hash fits on one line.
+const where = 'app/policy.style-hashes.json';
+await writeFile(
+  where,
+  await prettier.format(JSON.stringify({ about, hashes }), { ...(await prettier.resolveConfig(where)), filepath: where })
+);
 
 // Read the policy only now, so it carries the hashes just written.
 const { hostConfiguration } = await import(`../app/policy.ts?now=${Date.now()}`);
