@@ -5066,6 +5066,261 @@ try {
     await asked.context().close();
   });
 
+  // A laboratory rat: one page of its own, carried through the steps named for it.
+  /** Keeps what a page says that is wrong, to be asked for at the end of a step. */
+  const listened = (target, said) => {
+    target.on('console', (message) => ['error', 'warning'].includes(message.type()) && said.push(`${message.type()}: ${message.text()}`));
+    target.on('pageerror', (error) => said.push(String(error)));
+    return target;
+  };
+  const ratSaid = [];
+  let rat = null;
+  const ratSlider = () => rat.locator('[data-transport] [role="slider"]');
+  const ratTraces = () => rat.locator('[data-trace-deck] canvas').getAttribute('aria-label');
+
+  await step('A laboratory rat is offered below the six, and its day comes on a bench of its own, in a plain room', async () => {
+    const theirs = await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, acceptDownloads: true }, 'expert');
+    rat = listened(await theirs.newPage(), ratSaid);
+    await rat.goto(studio);
+    await rat.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 60_000 });
+    await rat.locator('[data-dock] [data-action="sleeper"]').click();
+    const sheet = rat.getByRole('dialog', { name: 'Sleeper' });
+    await sheet.waitFor();
+    // Set apart: below the six, outside the group the arrow keys move through.
+    assert.equal(await sheet.locator('button[data-sleeper]').count(), 6);
+    assert.equal(await sheet.locator('[data-rat-card]').count(), 1);
+    assert.equal(await sheet.locator('[role="radiogroup"] [data-rat-card]').count(), 0);
+    await sheet.locator('[data-rat-card]').click();
+    const bench = rat.locator('[data-rat-bench]');
+    await bench.waitFor({ timeout: 30_000 });
+    await rat.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    assert.equal(await bench.getAttribute('data-seed'), '1');
+    assert.equal(await bench.getAttribute('data-implant'), 'rat-tethered');
+    // No bedroom is set out for it, and the room says why; the address no longer names the night.
+    assert.equal(await rat.locator('[data-stage]').count(), 0);
+    assert.match(await rat.locator('[data-rat-room]').textContent(), /cage are not drawn yet/);
+    assert.equal(await rat.getByRole('heading', { level: 1 }).textContent(), 'A laboratory rat’s day');
+    assert.equal(new URL(rat.url()).hash, '');
+    // From lights-on, with the lights on: a page of four seconds of three channels.
+    assert.match(await ratTraces(), /^Traces of the 3 channels of a tethered implant, from 07:00:00 to 07:00:04$/);
+    assert.equal(await ratSlider().getAttribute('aria-valuenow'), '0');
+    assert.match(await ratSlider().getAttribute('aria-valuetext'), /^07:00:00, (Awake|NREM sleep|REM sleep), lights on$/);
+    // The line over the traces gives the epoch by the number the day's tables give it, and the rule that scored it.
+    assert.match(await rat.locator('[data-epoch-line]').textContent(), /^Epoch 1 of 21,600 · (W|NREM|REM): .+$/);
+    // The EEG is drawn smaller and larger, as on a person's bench, and its scale bar says so.
+    const scale = rat.locator('[data-deck] [data-scale]');
+    const page = () =>
+      rat
+        .locator('[data-trace-deck] canvas')
+        .first()
+        .evaluate((canvas) => canvas.toDataURL());
+    assert.equal(await scale.textContent(), '200 µV');
+    const drawn = await page();
+    await rat.getByRole('button', { name: 'Draw the traces smaller' }).click();
+    assert.equal(await scale.textContent(), '500 µV');
+    assert.equal(
+      await rat.getByRole('button', { name: 'Draw the traces smaller' }).getAttribute('aria-disabled'),
+      'true',
+      'no smaller than half'
+    );
+    await rat.waitForTimeout(200);
+    assert.notEqual(await page(), drawn, 'the traces are drawn again');
+    await rat.getByRole('button', { name: 'Draw the traces larger' }).click();
+    await rat.getByRole('button', { name: 'Draw the traces larger' }).click();
+    assert.equal(await scale.textContent(), '100 µV');
+    await rat.getByRole('button', { name: 'Draw the traces smaller' }).click();
+    assert.equal(await scale.textContent(), '200 µV');
+    if (shots) {
+      await rat.screenshot({ path: `${shots}/rat-bench.png` });
+      // And at the other two sizes the Studio is looked at.
+      for (const [width, height] of SIZES.slice(1)) {
+        await rat.setViewportSize({ width, height });
+        await rat.waitForTimeout(500);
+        await rat.screenshot({ path: `${shots}/rat-bench-${width}.png` });
+      }
+      await rat.setViewportSize({ width: 1440, height: 900 });
+    }
+    assert.deepEqual(ratSaid, []);
+  });
+
+  await step(
+    'A laboratory rat’s day plays, goes to its next REM period, marks what a reader would, and turns its lights off at twelve hours',
+    async () => {
+      await rat.getByRole('button', { name: 'Play' }).click();
+      await rat.waitForTimeout(1500);
+      await rat.getByRole('button', { name: 'Pause' }).click();
+      assert.ok(Number(await ratSlider().getAttribute('aria-valuenow')) > 0, 'the day moved on');
+      await rat.locator('[data-action="next-rem"]').click();
+      assert.match(await ratSlider().getAttribute('aria-valuetext'), /, REM sleep, lights (on|off)$/);
+      const rem = Number(await ratSlider().getAttribute('aria-valuenow'));
+      assert.equal(rem % 4, 0, 'a REM period begins with an epoch');
+      // Back through the NREM before it, an epoch at a time, a spindle is marked; on through the REM, a twitch of the neck.
+      const found = async (kind, key) => {
+        await ratSlider().focus();
+        for (let tries = 0; tries < 60; tries += 1) {
+          // Each page is asked of the rat's engine as the playhead comes to it: it is given a moment to come.
+          const mark = rat.locator(`[data-trace-marks] li[title="${kind}"]`);
+          if (
+            await mark
+              .first()
+              .waitFor({ timeout: 250 })
+              .then(
+                () => true,
+                () => false
+              )
+          )
+            return true;
+          await rat.keyboard.press(key);
+        }
+        return false;
+      };
+      await rat.keyboard.press('ArrowLeft');
+      assert.ok(await found('Spindle', 'ArrowLeft'), 'a spindle in the NREM before REM');
+      await rat.locator('[data-action="next-rem"]').click();
+      assert.ok(await found('Twitch', 'ArrowRight'), 'a twitch in REM');
+      // Twelve hours from lights-on, by the keys: the clock says 19:00 and the lights are off.
+      await ratSlider().focus();
+      await rat.keyboard.press('Home');
+      for (let hour = 0; hour < 12; hour += 1) await rat.keyboard.press('PageDown');
+      assert.equal(await ratSlider().getAttribute('aria-valuenow'), '43200');
+      assert.match(await ratSlider().getAttribute('aria-valuetext'), /^19:00:00, .+, lights off$/);
+      assert.match(await rat.locator('[data-epoch-line]').textContent(), /^Epoch 10,801 of 21,600 · (W|NREM|REM): /);
+      if (shots) await rat.screenshot({ path: `${shots}/rat-bench-dark.png` });
+      assert.deepEqual(ratSaid, []);
+    }
+  );
+
+  await step('A laboratory rat’s day is linked, and its link opens the same day at the same moment for anyone', async () => {
+    await rat.locator('[data-action="link"]').click();
+    assert.match(new URL(rat.url()).hash, /^#day=1\./);
+    const said = [];
+    const other = listened(
+      await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage(),
+      said
+    );
+    await other.goto(rat.url());
+    await other.locator('[data-rat-bench][data-seed="1"][data-implant="rat-tethered"]').waitFor({ timeout: 30_000 });
+    await other.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    assert.equal(await other.locator('[data-transport] [role="slider"]').getAttribute('aria-valuenow'), '43200');
+    await other.waitForTimeout(600);
+    await rat.waitForTimeout(600);
+    const picture = (target) =>
+      Promise.all(
+        ['[data-day-ribbon] canvas', '[data-trace-deck] canvas'].map((selector) =>
+          target.locator(selector).evaluate((canvas) => canvas.toDataURL())
+        )
+      );
+    const [[theirRibbon, theirTraces], [ribbon, traces]] = await Promise.all([picture(other), picture(rat)]);
+    assert.ok(theirRibbon === ribbon, 'the ribbon is the same');
+    assert.ok(theirTraces === traces, 'the page of traces is the same');
+    await other.context().close();
+    assert.deepEqual(said, []);
+  });
+
+  await step('A laboratory rat’s day is set up in its own sheets: another day, the other implant, and a table saved', async () => {
+    await rat.locator('[data-dock] [data-action="day"]').click();
+    const day = rat.getByRole('dialog', { name: 'Day' });
+    await day.waitFor();
+    assert.deepEqual(await onTwoLines(day), []);
+    await day.locator('[data-action="another-day"]').click();
+    await rat.locator('[data-rat-bench][data-seed="2"]').waitFor();
+    await rat.keyboard.press('Escape');
+    await day.waitFor({ state: 'detached' });
+
+    // Through a transmitter: two channels, the one between the screws and the neck's.
+    await rat.locator('[data-dock] [data-action="implant"]').click();
+    const implant = rat.getByRole('dialog', { name: 'Implant' });
+    await implant.waitFor();
+    assert.deepEqual(await onTwoLines(implant), []);
+    assert.equal(await implant.locator('[data-implant-channels] li').count(), 3);
+    await implant.getByRole('radio', { name: 'A telemetered implant' }).click();
+    await rat.locator('[data-rat-bench][data-implant="rat-telemetered"]').waitFor();
+    assert.equal(await implant.locator('[data-implant-channels] li').count(), 2);
+    assert.deepEqual(await onTwoLines(implant), []);
+    if (shots) await implant.screenshot({ path: `${shots}/rat-implant.png` });
+    await rat.keyboard.press('Escape');
+    await implant.waitFor({ state: 'detached' });
+    await rat.waitForFunction(() =>
+      /^Traces of the 2 channels of a telemetered implant/.test(
+        document.querySelector('[data-trace-deck] canvas')?.getAttribute('aria-label') ?? ''
+      )
+    );
+
+    // Its size said before it is made, and a table saved: a row an epoch, with the time of day and the light.
+    await rat.locator('[data-dock] [data-action="files"]').click();
+    const files = rat.getByRole('dialog', { name: 'Files' });
+    await files.waitFor();
+    assert.deepEqual(await onTwoLines(files), []);
+    assert.match(await files.locator('[data-rat-files-size]').textContent(), /^About 91 MB, made here\./);
+    const [download] = await Promise.all([
+      rat.waitForEvent('download', { timeout: 60_000 }),
+      files.locator('[data-files-save="stages"]').click()
+    ]);
+    assert.equal(download.suggestedFilename(), 'remulator-rat-2-stages.csv');
+    const rows = readFileSync(await download.path(), 'utf8')
+      .trim()
+      .split('\n');
+    assert.equal(rows[0], 'epoch,start_s,clock,stage,long_wake,intermediate,light');
+    assert.equal(rows.length, 1 + 86_400 / 4);
+    assert.match(rows[1], /^1,0,07:00:00,(W|NREM|REM),[01],[01],1$/);
+    await rat.keyboard.press('Escape');
+    assert.deepEqual(ratSaid, []);
+  });
+
+  await step('A laboratory rat’s day is kept for the next visit, and a person chosen on its bench brings a night back', async () => {
+    await rat.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    const said = [];
+    const again = listened(await rat.context().newPage(), said);
+    await again.goto(studio);
+    await again.locator('[data-rat-bench][data-seed="2"][data-implant="rat-telemetered"]').waitFor({ timeout: 30_000 });
+    await again.locator('[data-dock] [data-action="sleeper"]').click();
+    const sheet = again.getByRole('dialog', { name: 'Sleeper' });
+    await sheet.waitFor();
+    assert.equal(await sheet.locator('[data-rat-card]').getAttribute('aria-current'), 'true');
+    assert.equal(await sheet.locator('button[data-sleeper][aria-checked="true"]').count(), 0);
+    await sheet.locator('button[data-sleeper="kai"]').click();
+    await again.locator('[data-workbench][data-sleeper="kai"]').waitFor({ timeout: 60_000 });
+    await again.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 60_000 });
+    await again.locator('[data-stage]').waitFor();
+    // And the next visit opens on a person's night.
+    await again.reload();
+    await again.locator('[data-workbench]').waitFor({ timeout: 60_000 });
+    assert.equal(await again.locator('[data-rat-bench]').count(), 0);
+    await rat.context().close();
+    assert.deepEqual([...ratSaid, ...said], []);
+  });
+
+  await step('A laboratory rat’s day is forgotten with everything else, and not kept again as the page is left', async () => {
+    const said = [];
+    const forgetful = listened(
+      await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage(),
+      said
+    );
+    await forgetful.goto(studio);
+    await forgetful.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 60_000 });
+    await forgetful.locator('[data-dock] [data-action="sleeper"]').click();
+    await forgetful.getByRole('dialog', { name: 'Sleeper' }).locator('[data-rat-card]').click();
+    await forgetful.locator('[data-rat-bench]').waitFor({ timeout: 30_000 });
+    const kept = () => forgetful.evaluate(() => [localStorage.getItem('remulator:day'), localStorage.getItem('remulator:showing')]);
+    const [day, showing] = await kept();
+    assert.match(day, /^#day=1\./);
+    assert.equal(showing, 'rat');
+    await forgetful.getByRole('button', { name: 'Settings', exact: true }).click();
+    const settings = forgetful.getByRole('dialog', { name: 'Settings' });
+    await settings.waitFor();
+    await unfolded(settings);
+    await settings.getByRole('button', { name: 'Forget it all' }).click();
+    const question = forgetful.getByRole('alertdialog', { name: 'Forget it all?' });
+    await question.getByRole('button', { name: 'Forget it all' }).click();
+    await question.waitFor({ state: 'detached' });
+    await settings.getByRole('status').filter({ hasText: 'The next visit starts from the first steps.' }).waitFor();
+    // Leaving the page does not keep the day again.
+    await forgetful.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    assert.deepEqual(await kept(), [null, null]);
+    await forgetful.context().close();
+    assert.deepEqual(said, []);
+  });
+
   await step('The first load is the shell alone: the workbench, the glass, the 3D and the engine come after it', async () => {
     const manifest = JSON.parse(readFileSync('app/dist/.vite/manifest.json', 'utf8'));
     // The entry script and all that loads with it at once.
@@ -5081,7 +5336,7 @@ try {
     const later = Object.values(manifest)
       .map((chunk) => chunk.file)
       .filter((file) => file.endsWith('.js') && !shell.has(file));
-    for (const part of ['Workbench', 'stage', 'worker', 'Panel', 'anthropic'])
+    for (const part of ['Workbench', 'stage', 'worker', 'Panel', 'anthropic', 'RatBench', 'rat-worker'])
       assert.ok(
         later.some((file) => file.includes(`/${part}-`)),
         `${part} loads later`

@@ -480,6 +480,28 @@ async function everyScreen(page, label) {
   await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 30_000 });
   await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
 
+  // A laboratory rat, chosen on the Sleeper sheet: its day on a bench of its own, each of its sheets, and back to a person.
+  sheet = await open('Sleeper');
+  await sheet.locator('[data-rat-card]').click();
+  await page.locator('[data-rat-bench]').waitFor({ timeout: 30_000 });
+  await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+  await check(page, at('a rat’s day'));
+  for (const name of ['Sleeper', 'Day', 'Implant', 'Files', 'Settings']) {
+    await open(name);
+    await check(page, at(`a rat’s ${name} sheet`));
+    await shut();
+  }
+  sheet = await open('Implant');
+  await sheet.getByRole('radio', { name: 'A telemetered implant' }).click();
+  await page.locator('[data-rat-bench][data-implant="rat-telemetered"]').waitFor();
+  await page.waitForTimeout(600);
+  await check(page, at('a rat’s Implant sheet, telemetered'));
+  await shut();
+  sheet = await open('Sleeper');
+  await sheet.locator('button[data-sleeper="sam"]').click();
+  await page.locator('[data-workbench][data-sleeper="sam"]').waitFor({ timeout: 30_000 });
+  await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+
   // A mystery sleeper: met in the Score sheet, asked what they have as their night is graded, and told. Last, since their
   // night is the visitor's from then on.
   sheet = await scoreSheet();
@@ -714,8 +736,76 @@ try {
   await tabTo('[role="slider"][aria-label="Slide to go back to the night"]');
   await page.keyboard.press('End');
   await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 30_000 });
+  // A laboratory rat's day, chosen from the Sleeper sheet, followed and set up with the keys; then a person again.
+  await tabTo('[data-dock] button[data-action="sleeper"]');
+  await page.keyboard.press('Enter');
+  await page.getByRole('dialog', { name: 'Sleeper' }).waitFor();
+  await tabTo('[data-rat-card]');
+  assert.ok(await focusShows(), 'what has the focus is outlined');
+  await page.keyboard.press('Enter');
+  const bench = page.locator('[data-rat-bench]');
+  await bench.waitFor({ timeout: 30_000 });
+  await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+  await tabTo('[data-deck] button[data-action="larger"]');
+  assert.ok(await focusShows(), 'what has the focus is outlined');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('[data-deck] [data-scale]').textContent(), '100 µV');
+  // At its limit the button says it is unavailable, and keeps the focus.
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('[data-deck] [data-scale]').textContent(), '50 µV');
+  assert.ok(
+    await page.evaluate(() => document.activeElement?.matches('[data-deck] button[data-action="larger"][aria-disabled="true"]') ?? false),
+    'the focus stays on a button at its limit'
+  );
+  await tabTo('[data-action="play"]');
+  await page.keyboard.press('Enter');
+  await page.locator('button[data-action="play"][aria-label="Pause"]').waitFor();
+  await page.keyboard.press('Enter');
+  await page.locator('button[data-action="play"][aria-label="Play"]').waitFor();
+  const day = page.locator('[role="slider"][data-day-ribbon]');
+  await tabTo('[role="slider"][data-day-ribbon]');
+  assert.ok(await focusShows(), 'what has the focus is outlined');
+  const at = Number(await day.getAttribute('aria-valuenow'));
+  await page.keyboard.press('Shift+ArrowRight');
+  assert.ok(Number(await day.getAttribute('aria-valuenow')) > at, 'the arrows move through the day');
+  await tabTo('[data-action="next-rem"]');
+  await page.keyboard.press('Enter');
+  assert.match(await day.getAttribute('aria-valuetext'), /, REM sleep, lights (on|off)$/);
+  await tabTo('[data-dock] button[data-action="day"]');
+  await page.keyboard.press('Enter');
+  await page.getByRole('dialog', { name: 'Day' }).waitFor();
+  await tabTo('[data-action="another-day"]');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-rat-bench][data-seed="2"]').waitFor({ timeout: 30_000 });
+  // A question mark the Tab key passed keeps its words a moment, and an Escape in that moment puts them away first.
+  await page.waitForFunction(() => ![...document.querySelectorAll('[data-hint-words]')].some((words) => words.matches(':popover-open')));
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog', { name: 'Day' }).waitFor({ state: 'detached' });
+  assert.ok(
+    await page.evaluate(() => document.activeElement?.matches('[data-dock] button[data-action="day"]') ?? false),
+    'focus returns to the dock'
+  );
+  // The dock's Sleeper is the one before its Day.
+  await page.keyboard.press('Shift+Tab');
+  assert.ok(
+    await page.evaluate(() => document.activeElement?.matches('[data-dock] button[data-action="sleeper"]') ?? false),
+    'Shift and Tab go back along the dock'
+  );
+  await page.keyboard.press('Enter');
+  await page.getByRole('dialog', { name: 'Sleeper' }).waitFor();
+  // While the rat is chosen none of the six is: the Tab key stops at the first, and the arrows go along without choosing.
+  await tabTo('[role="radio"][data-sleeper="maya"]');
+  await page.keyboard.press('ArrowRight');
+  assert.ok(
+    await page.evaluate(() => document.activeElement?.matches('[role="radio"][data-sleeper="sam"]') ?? false),
+    'the arrows go along'
+  );
+  assert.ok(await page.getByRole('dialog', { name: 'Sleeper' }).isVisible(), 'and choose no one');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-workbench][data-sleeper="sam"]').waitFor({ timeout: 30_000 });
   await context.close();
-  console.log('With a keyboard and nothing else: a night was reached, moved in and set up, at both levels.');
+  console.log('With a keyboard and nothing else: a night was reached, moved in and set up, at both levels; and a rat’s day.');
 
   if (found.length > 0) {
     console.log(`\n${found.length} findings:`);
