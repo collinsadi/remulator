@@ -85,9 +85,13 @@ async function check(page, name) {
       help: `Anything pressed is ${least} px or more`,
       nodes: small.map((target) => ({ target, html: '', why: '' }))
     });
+  // A level-one heading says what the page is. The checker lets a page without one pass while a dialog seems open on
+  // it, and the Studio's scene, which fills the window, seems one to it: so it is asked here of every screen.
+  const headed = await page.evaluate(() => document.querySelector('h1, [role="heading"][aria-level="1"]') !== null);
+  if (!headed) found.push({ name, id: 'heading-one', impact: 'project rule', help: 'The page has a level-one heading', nodes: [] });
   process.stdout.write(
-    violations.length || small.length
-      ? `\n  ${name}: ${[...violations.map((violation) => violation.id), ...(small.length ? [`${small.length} small targets`] : [])].join(', ')}`
+    violations.length || small.length || !headed
+      ? `\n  ${name}: ${[...violations.map((violation) => violation.id), ...(small.length ? [`${small.length} small targets`] : []), ...(headed ? [] : ['no level-one heading'])].join(', ')}`
       : '.'
   );
 }

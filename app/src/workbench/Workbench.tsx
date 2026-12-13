@@ -906,6 +906,11 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
         </SceneGlassButton>
       </div>
 
+      {/* What the page is, for whoever reads it by its headings: whose night, once someone is chosen to sleep. */}
+      <h1 className="sr-only">
+        {phase === 'level' || phase === 'sleeper' ? 'A first night' : `${castMember(setup.sleeperId).name}’s night`}
+      </h1>
+
       <section
         aria-label="The night"
         // On a phone held upright the bottom of the screen belongs to the system: the dock stays clear of it.
