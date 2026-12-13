@@ -3,7 +3,7 @@
 // engine: from the event itself, or from the night it belongs to. The guided night's captions and
 // the summary of a page of traces are both built from these.
 
-import { APNEA, CAUSE, HEARD, type EventKind, type SleepEvent, type Stage } from '@remulator/engine';
+import { APNEA, CAUSE, HEARD, PEOPLE, type EventKind, type SleepEvent, type Stage } from '@remulator/engine';
 
 /** The kinds of event a night can hold. */
 export type MadeKind = Exclude<EventKind, 'alpha'>;
@@ -132,7 +132,7 @@ export const EVENT_NOTES: Readonly<Record<MadeKind, EventNote>> = {
   heartbeat: {
     name: 'Heartbeat',
     what: 'One beat of the heart. It beats slowest in deep sleep and quickens with every arousal.',
-    says: ({ values }) => `${whole(60 / Math.max(values.rr ?? 1, 0.3))} beats a minute at this beat.`
+    says: ({ values }) => `${whole(60 / Math.max(values.rr ?? 1, PEOPLE.shortestBeat))} beats a minute at this beat.`
   },
   movement: {
     name: 'Movement',

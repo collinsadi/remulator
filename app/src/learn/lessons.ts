@@ -809,7 +809,7 @@ const microvolts = (value: number): string => `${value.toFixed(1)} µV`;
 function heartSpan(view: NightView, from: number, to: number): [number, number] | null {
   const beats = view.events({ from, to }, ['heartbeat']);
   if (beats.length < 4) return null;
-  const rates = beats.map((beat) => 60 / Math.max(beat.values.rr ?? 1, 0.3));
+  const rates = beats.map((beat) => 60 / Math.max(beat.values.rr ?? 1, PEOPLE.shortestBeat));
   return [Math.round(Math.min(...rates)), Math.round(Math.max(...rates))];
 }
 
