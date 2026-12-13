@@ -1,5 +1,6 @@
 // Everything on the page that can be asked about, and what is said of each: a kind of event, a
-// stage, a channel, an electrode's contact, a device, a unit, a control.
+// stage, a channel, an electrode's contact, a device, a unit, a control; and on a rat's bench, its
+// stages, its implant's channels, what is marked over its traces and its controls, in its own words.
 //
 // An answer has two parts. What the thing is: fixed words, for someone who has never read a
 // sleep recording, with the laboratory's term beside the plain one. And what is true of this one,
@@ -23,6 +24,19 @@ import { ACTIONS, type ActionId } from '../actions/actions';
 import { ELECTRODES } from '../explain/electrodes';
 import { EVENT_NOTES, STAGE_NOTES, type MadeKind } from '../explain/notes';
 import { PLAIN_STAGES } from '../explain/plain';
+import {
+  RAT_CHANNEL_NOTES,
+  RAT_CONTROLS,
+  RAT_MARK_KINDS,
+  RAT_MARK_NOTES,
+  RAT_STAGE_NOTES,
+  RAT_STAGES,
+  RAT_WHY,
+  lengthOf,
+  type RatControl,
+  type RatMarkKind,
+  type RatStage
+} from './rat';
 import { placeInWords, regionOf, type Region } from './sites';
 
 /** The units the page writes a number in. */
@@ -37,7 +51,12 @@ export type Asked =
   | { about: 'contact'; state: ContactState; place?: string }
   | { about: 'device'; id: string }
   | { about: 'unit'; unit: Unit }
-  | { about: 'control'; id: ActionId };
+  | { about: 'control'; id: ActionId }
+  | { about: 'rat-stage'; stage: RatStage }
+  | { about: 'rat-channel'; implant: string; label: string }
+  // A mark of a rat's day: its kind alone, or one of them, by when it starts and how long it lasts, in seconds.
+  | { about: 'rat-mark'; kind: RatMarkKind; start?: number; duration?: number }
+  | { about: 'rat-control'; id: RatControl };
 
 export interface Answer {
   /** What it is called, in plain words. */
@@ -58,6 +77,8 @@ export interface AskedAt {
   contact?: ElectrodeContact;
   /** How the electrodes of the channel asked about touch the head. */
   contacts?: readonly ElectrodeContact[];
+  /** How a second of a rat's day is written as a time of day, for one of its marks. */
+  clock?: (second: number) => string;
 }
 
 // ---------------------------------------------------------------- how a thing says what it is
@@ -82,6 +103,16 @@ export function askText(asked: Asked): string {
       return `unit:${asked.unit}`;
     case 'control':
       return `control:${asked.id}`;
+    case 'rat-stage':
+      return `rat-stage:${asked.stage}`;
+    case 'rat-channel':
+      return `rat-channel:${asked.implant}:${asked.label}`;
+    case 'rat-mark':
+      return asked.start === undefined || asked.duration === undefined
+        ? `rat-mark:${asked.kind}`
+        : `rat-mark:${asked.kind}:${asked.start}:${asked.duration}`;
+    case 'rat-control':
+      return `rat-control:${asked.id}`;
   }
 }
 
@@ -117,6 +148,24 @@ export function askedOf(text: string): Asked | null {
       return UNITS.includes(rest as Unit) ? { about, unit: rest as Unit } : null;
     case 'control':
       return ACTIONS.some((action) => action.id === rest) ? { about, id: rest as ActionId } : null;
+    case 'rat-stage':
+      return RAT_STAGES.includes(rest as RatStage) ? { about, stage: rest as RatStage } : null;
+    case 'rat-channel': {
+      // An implant's id holds no colon; a channel's label might.
+      const cut = rest.indexOf(':');
+      const [implant, label] = [rest.slice(0, cut), rest.slice(cut + 1)];
+      return cut > 0 && RAT_CHANNEL_NOTES[implant]?.[label] !== undefined ? { about, implant, label } : null;
+    }
+    case 'rat-mark': {
+      const [kind, ...numbers] = rest.split(':');
+      if (!RAT_MARK_KINDS.includes(kind as RatMarkKind)) return null;
+      if (numbers.length === 0) return { about, kind: kind as RatMarkKind };
+      const [start, duration] = numbers.map(Number);
+      if (numbers.length !== 2 || !(start! >= 0) || !(duration! >= 0)) return null;
+      return { about, kind: kind as RatMarkKind, start: start!, duration: duration! };
+    }
+    case 'rat-control':
+      return RAT_CONTROLS.includes(rest as RatControl) ? { about, id: rest as RatControl } : null;
     default:
       return null;
   }
@@ -401,6 +450,23 @@ export function answerTo(asked: Asked, at: AskedAt = {}): Answer {
       return { title: UNIT[asked.unit].name, what: UNIT[asked.unit].what };
     case 'control':
       return { title: ACTIONS.find((action) => action.id === asked.id)!.title, what: WHY[asked.id] };
+    case 'rat-stage': {
+      const note = RAT_STAGE_NOTES[asked.stage];
+      return { title: note.plain, ...(note.term ? { term: note.term } : {}), what: note.what };
+    }
+    case 'rat-channel':
+      return { title: asked.label, what: RAT_CHANNEL_NOTES[asked.implant]?.[asked.label] ?? 'A channel of a rat’s recording.' };
+    case 'rat-mark': {
+      const note = RAT_MARK_NOTES[asked.kind];
+      // One of them is said by when it is, on the day's clock, and how long it lasts.
+      const here =
+        asked.start !== undefined && asked.duration !== undefined && at.clock
+          ? `At ${at.clock(asked.start)}, ${lengthOf(asked.duration)} long.`
+          : undefined;
+      return { title: note.name, what: note.what, ...(here ? { here } : {}) };
+    }
+    case 'rat-control':
+      return RAT_WHY[asked.id];
   }
 }
 
@@ -415,6 +481,12 @@ export function everything(): Asked[] {
     ...CONTACTS.map((state): Asked => ({ about: 'contact', state })),
     ...Object.values(DEVICES).map((device): Asked => ({ about: 'device', id: device.id })),
     ...UNITS.map((unit): Asked => ({ about: 'unit', unit })),
-    ...ACTIONS.map((action): Asked => ({ about: 'control', id: action.id }))
+    ...ACTIONS.map((action): Asked => ({ about: 'control', id: action.id })),
+    ...RAT_STAGES.map((stage): Asked => ({ about: 'rat-stage', stage })),
+    ...Object.entries(RAT_CHANNEL_NOTES).flatMap(([implant, channels]) =>
+      Object.keys(channels).map((label): Asked => ({ about: 'rat-channel', implant, label }))
+    ),
+    ...RAT_MARK_KINDS.map((kind): Asked => ({ about: 'rat-mark', kind })),
+    ...RAT_CONTROLS.map((id): Asked => ({ about: 'rat-control', id }))
   ];
 }
