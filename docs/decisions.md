@@ -4826,13 +4826,14 @@ the slow waves' band (0.5 to 4 Hz) and in theta's (6 to 9 Hz), and the spindles.
 seconds, by the first rule that holds:
 
 - wake where the neck's tone is raised for more than half the epoch;
-- NREM where the slow waves outweigh theta;
-- NREM still, the stage before REM, where theta outweighs them but spindles come;
-- REM where theta outweighs them and the neck is slack for more than half the epoch;
+- NREM where theta is weak beside the slow waves;
+- NREM still, the stage before REM, where theta runs but spindles come;
+- REM where theta runs and the neck is slack for more than half the epoch;
 - wake otherwise.
 
 Raised is over 1.5 times the neck's tone in NREM sleep and slack under 0.6 times it, the lines a scorer draws for each
-animal; theta outweighs the slow waves where its power is the greater. Each epoch keeps the number of its rule.
+animal; theta runs where its power is over 0.7 times the slow waves' (see "A rat held against recorded days"). Each
+epoch keeps the number of its rule.
 
 **Why.** The people's nights are scored by rules from what a scorer sees, and kept beside their truth. A rat's day held
 the same way lets a program that scores rats be tried against both.
@@ -4864,3 +4865,56 @@ evidence within a few per cent of the signals' power and tone. Python tests on h
 line. The `rat` suite scores twenty days: the second reading gives every epoch the engine's stage and rule, and the
 rules agree with the truth at a kappa of 0.99, against a floor of 0.91, the kappa at which Wei and others' rule-based
 scorer agrees with two experts on wake, NREM and REM.
+
+## A rat held against recorded days
+
+12 December 2026.
+
+**Decided.** The size of the rat's signals is set against three recorded days of real laboratory rats, and held there.
+The days are from an open dataset of adult male Sprague-Dawley rats with two screws over the cortex and two wires in the
+neck, scored by hand in epochs of four seconds (Ellen and Dash 2021, on Zenodo under CC BY 4.0). Each was downloaded,
+measured and deleted; only the numbers are kept, in `tools/validate/reference/rats/`. A real day and a simulated one are
+measured by the same code: each epoch sorted into a long wake, a brief wake, NREM or REM by its stage alone, broken
+epochs left out, then each screw's power in four bands, how alike the two screws are, the spread of the neck's EMG, and
+in REM the heartbeat and the twitches. Nineteen of these are rows of the `rat` suite: the median of the rat's three
+recorded days must lie between the least and the greatest of the real three.
+
+Set from them, and marked as tuned on the parameters page: the background of wake and of sleep, each a level and a knee
+fitted to the days' median spectra; the power of the slow waves, of theta and of the spindles; how alike the screws are;
+the neck's tone in each state and how much an active rat's swells; the heartbeat's height; and the twitches' rate and
+size. The scoring rules' line for theta moved with them, from 1 to 0.7 times the slow waves' power. In a long wake theta
+has about three-quarters of their power, in the real days (0.40 to 0.81, at the screw where theta is greater) as in the
+rat, and with the line at 1 no epoch would be scored wake by its rule for theta.
+
+**Why.** The sizes were stand-ins: no paper read gives a rat's EEG at a skull screw, or its EMG at a neck wire, state by
+state. A recording gives both, and one code measuring both kinds of day leaves no difference of method between them.
+
+**What is kept, and why.**
+
+- Which screw holds more of each rhythm. The rat has theta larger at the parietal screw, and the slow waves and spindles
+  at the frontal. The files do not say where their screws and their reference were, and in two of the three days theta
+  is larger at the channel named frontal. The rows read each rhythm at the screw where it is greater.
+- The heart's rate. The real hearts beat 294 to 319 a minute in REM, found in the neck's EMG by the suite's own
+  detector. The rat keeps the rates read for female Wistar rats (Va and others 2025), 340 in REM, which the row
+  `rat.heart.rem` holds.
+- NREM at the parietal channel, which in two of the days holds as much power at 6 to 9 Hz as at 1 to 4 Hz. The rat's
+  NREM has no such hump.
+
+**Also considered.**
+
+- Fitting the rat's spectrum to the days', frequency by frequency, as the people's spectra are. With three days whose
+  channels may sit differently, the bands a scorer reads made a firmer target than a shape; the shape went only into
+  each background's level and knee.
+- More days. Three rats, each day its rat's nearest the middle of the forty by its shares, already spread over a factor
+  of two or three in several measures. More days would widen the ranges more than they would move the middle.
+- Holding each measure near the days' median instead of inside their range. The days differ from each other more than
+  the rat's days do, and the rat lies near the median in most measures anyway.
+- Holding a twitch's length. The count of twitches depends on where the line is drawn, so the count is held at two lines
+  and the size at the lower, which holds their spread of sizes. Their length above the line, 40 to 48 ms in the real
+  days, is 43 ms in the rat and is not held.
+
+**How it is held.** Unit tests of the measuring code on signals with known answers: spectra against Welch's, the band
+power of white noise, a sine's theta, coherency, the EMG's spread, broken epochs, a heartbeat, and twitches at both
+lines. The `rat` suite's nineteen rows `rat.recorded.*`, each between the least and the greatest of the days. The
+engine's tests of the rat's signals ask for the contrasts the days show: NREM's slow waves at least twice those of wake,
+and REM's theta at least 1.5 times NREM's.
