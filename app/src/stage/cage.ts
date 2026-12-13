@@ -12,7 +12,7 @@
 // Its axes: the floor of the tub at Y = 0 with its middle over the origin, its length along X, and
 // its front toward +Z, where the camera stands. Metres.
 import * as THREE from 'three/webgpu';
-import { float, materialColor, mix, mx_noise_float, normalView, positionWorld, smoothstep, vec3 } from 'three/tsl';
+import { dFdx, dFdy, float, materialColor, mix, mx_noise_float, normalView, positionWorld, smoothstep, vec3 } from 'three/tsl';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { softEdged } from './shade';
 import { TIERS } from './tiers';
@@ -309,6 +309,15 @@ export function buildCage(tier: Pick<Tier, 'shadows' | 'relief'> = TIERS.fine): 
 
   // The lid: a frame of thick wire round the top, and thin wires along it, too close together for a rat to get through.
   const wire = made(new THREE.MeshStandardNodeMaterial({ color: 0xc4c8cc, roughness: 0.28, metalness: 0.9, side: THREE.DoubleSide }));
+  {
+    // From afar a wire is a pixel wide or less, and its highlight would come and go across the lid in bands: so a
+    // highlight is spread by how far the wire's surface turns within a pixel, as a camera's would be blurred.
+    const across = dFdx(normalView);
+    const down = dFdy(normalView);
+    wire.roughnessNode = float(0.28 * 0.28)
+      .add(across.dot(across).add(down.dot(down)).mul(2).min(0.5))
+      .sqrt();
+  }
   const lidY = TUB.high + 0.004;
   const framePath = new THREE.CatmullRomCurve3(
     roundedRing(halfLong + TUB.flare, halfWide + TUB.flare, TUB.corner + TUB.flare).map(
