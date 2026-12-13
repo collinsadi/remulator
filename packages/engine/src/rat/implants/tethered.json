@@ -90,6 +90,14 @@
       "source": "Ellen JG and Dash MB. 2021. EEG/LFP/EMG data from freely-behaving rats across the sleep/wake cycle. Zenodo. The record's readme",
       "url": "https://doi.org/10.5281/zenodo.5227351",
       "status": "read"
+    },
+    {
+      "about": "What the cable does",
+      "covers": ["link"],
+      "says": "Head movement and passing faults in a connection give large transients of voltage, normally a few seconds long, which a laboratory leaves out. Their size and how often they come are not published: here they are tugs in a long wake, on the parameters page.",
+      "source": "Kalinichev M, Gruner JA, Flik G, and others. 2026. Int J Neuropsychopharmacol 29(6):pyag025. Materials and methods, “Analysis of EEG frequency changes”",
+      "url": "https://doi.org/10.1093/ijnp/pyag025",
+      "status": "read"
     }
   ]
 }
