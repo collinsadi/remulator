@@ -1,3 +1,6 @@
+/* The UI library's styles come as constructed style sheets, after this one; a layer named first is the weakest, so
+   naming its layer here keeps them under the page's own, as when they were the first styles in the page. */
+@layer ui-sdk;
 @import 'tailwindcss';
 
 /* Dark only for now. The dark variant follows a class the root always carries, so a light theme

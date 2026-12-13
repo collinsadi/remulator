@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <!-- content-security-policy -->
+    <!-- With no nonce given, the UI library adds its styles as constructed style sheets, which the policy has no say over. -->
+    <meta property="csp-nonce" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <title>Glass bench</title>
