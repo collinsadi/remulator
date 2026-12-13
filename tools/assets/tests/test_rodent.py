@@ -163,6 +163,14 @@ def test_each_pose_sets_the_rat_on_the_floor(rat, poses):
         assert lowest == pytest.approx(0.0, abs=1e-9), name
 
 
+def test_a_sleeping_rat_lies_low_on_the_floor_and_not_up_on_its_legs(rat, poses):
+    # An adult rat curled asleep is some 6 to 8 cm high; crouched awake, with its head up, half as high again.
+    high = {name: float((rodent.pose_points(rat, turns) + rodent.set_down(rat, turns))[:, 1].max()) for name, turns in poses.items()}
+    for name in ("curled", "slack"):
+        assert high[name] < 0.085, (name, high[name])
+        assert high[name] < 0.7 * high["awake"], (name, high)
+
+
 def test_a_sleeping_rat_s_tail_lies_on_the_floor_around_it_clear_of_its_body(rat, poses):
     tail = [place for place, name in enumerate(rat.joints) if name.startswith("vertebra_C")]
     owner = rat.holds.argmax(axis=1)
