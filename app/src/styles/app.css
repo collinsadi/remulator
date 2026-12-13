@@ -89,9 +89,6 @@
   --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-@layer base {
-  html {
-    -webkit-text-size-adjust: 100%;
 /* The stages' colours are also read by name, from code that draws them (the hypnogram's ribbon).
    Tailwind puts a theme colour in the page only where the source names it whole; `static` puts
    these in always. */
@@ -105,6 +102,9 @@
   --color-stage-n3: #5e5e64;
 }
 
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
     background: var(--color-screen);
     color-scheme: dark;
   }
