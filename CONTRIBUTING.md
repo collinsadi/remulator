@@ -122,8 +122,11 @@ read it in `packages/engine/src/devices.ts` beside the others, run `npm run devi
 `docs/science/devices.md`, and run `npm run check`. A band is drawn on the head by rule, from the kind of electrode it holds.
 
 A rat's implant is a file of the same kind, in `packages/engine/src/rat/implants/`: its channels, where each screw is in
-millimetres from bregma or which muscle the wires are in, their filters, and a fact for each part. To record a day
-through one that is not in the engine: `npm run rat -- --seed 7 --edf day.edf --implant-file mine.json`.
+millimetres from bregma or which muscle the wires are in, their filters, and a fact for each part. A screw is read
+against the reference unless its channel names another screw to be read `against`. To record a day through one that is
+not in the engine: `npm run rat -- --seed 7 --edf day.edf --implant-file mine.json`. To add it to the engine: put the
+file beside the others, read it in `packages/engine/src/rat/implant.ts` with them, run `npm run devices`, and run
+`npm run check`.
 
 ### A lesson
 

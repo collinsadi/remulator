@@ -1,8 +1,8 @@
 # A laboratory rat
 
 Remulator has a sleeper of another kind: a laboratory rat, an adult male Sprague-Dawley, kept on 12 hours of light and 12
-of dark. It is made from the command line: its day, its stages, and its recording through a tethered implant. The rat in
-the Studio is still to come.
+of dark. It is made from the command line: its day, its stages, and its recording through a tethered implant or a
+telemetered one. The rat in the Studio is still to come.
 
 A rat is not a small person. It is nocturnal, and sleeps about half of the day in hundreds of short bouts, most of them in
 the light. There is no one sleep period to call a night, so a rat's recording is a day, counted from lights-on.
@@ -54,12 +54,13 @@ How large each of these is, state by state, is set against three recorded days o
 
 ## The implant and its file
 
-The implant's amplifier filters the EEG from 0.1 to 40 Hz and the EMG from 10 to 100 Hz, and samples both 256 times a
-second. The screws are 2 mm ahead of bregma and 2 mm behind it, each 2 mm from the midline. The implant is a file of
-data, as a person's device is (`packages/engine/src/rat/implants/tethered.json`), and
-[devices.md](devices.md#implants-for-a-rat) lists it with where each of its figures was found. A day is written as
-EDF+, in records of a second: the three signals, and the lights going on and off as annotations. A day is 135 MB. Any
-four seconds can be made on their own, and agree with the day played through.
+The tethered implant's amplifier filters the EEG from 0.1 to 40 Hz and the EMG from 10 to 100 Hz, and samples both 256
+times a second. The screws are 2 mm ahead of bregma and 2 mm behind it, each 2 mm from the midline. An implant is a file
+of data, as a person's device is (`packages/engine/src/rat/implants/`), and [devices.md](devices.md#implants-for-a-rat)
+lists each with where each of its figures was found. A day is written as EDF+, in records of a second: the implant's
+signals, and the lights going on and off as annotations. A day is 135 MB through the tethered implant, with its three
+signals, and 91 MB through the telemetered one, with two. Any four seconds can be made on their own, and agree with the
+day played through.
 
 A rat on a tether pulls on it at times while it is up and about, and the screws see a slow swing: a tug. Tugs come in a
 long wake only, about 53 an hour of it, likelier in a second in which the neck is busier. Each lasts one to three
@@ -67,6 +68,12 @@ seconds, as the transients of a tethered rat do (Kalinichev and others 2026), an
 most go past the amplifier's range of ±1000 µV and are cut off there. Their size and how often they come are not
 published: their rate is set so that the share of epochs a detector leaves out as broken falls among the recorded
 days'. The neck's wires are left alone, and an implant that is not tethered has no tugs.
+
+A rat can be recorded by radio instead (`--implant rat-telemetered`): a transmitter under the skin, with no cable to
+tug (Lundt and others 2016). Its one EEG channel reads a screw over the frontal cortex against one over the parietal
+cortex, 1.1 mm ahead of bregma and 3 mm behind it (Gradwohl and others 2015), so it holds what differs between the two.
+The transmitter passes 1 to 50 Hz within ±1.25 mV, and the laboratory's filters leave the EEG from 1 to 40 Hz and the
+neck's EMG from 10 to 50 Hz.
 
 ## How it is scored
 
