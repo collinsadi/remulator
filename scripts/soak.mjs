@@ -12,6 +12,7 @@
 //   npm run soak -- --long    ten minutes of one
 //   npm run soak -- --plain   with plain controls, and no glass: what the glass costs is the difference
 //   npm run soak -- --fitting the fitting room in place of a night: the sitter awake, breathing, the traces running
+//   npm run soak -- --rat     a laboratory rat's day in place of a night: its cage, the rat in it breathing as its day goes
 //   npm run soak -- --speed 30   the night played at thirty times the speed of a clock
 //   npm run soak -- --sleeper maya   another of the six sleepers in the bed: hair worn long costs more to draw than a crop
 //   npm run soak -- --size 2560x1440   in a window of another size. The frame's budget is for 1440 × 900:
@@ -44,6 +45,7 @@ const { values } = parseArgs({
     long: { type: 'boolean', default: false },
     plain: { type: 'boolean', default: false },
     fitting: { type: 'boolean', default: false },
+    rat: { type: 'boolean', default: false },
     speed: { type: 'string', default: '1' },
     size: { type: 'string', default: '1440x900' },
     sleeper: { type: 'string', default: 'sam' }
@@ -55,13 +57,20 @@ if (!/^[a-z]+$/.test(values.sleeper)) {
   console.error('A sleeper is named as the cast names them: sam, maya.');
   process.exit(2);
 }
+if (values.rat && (values.fitting || values.speed !== '1')) {
+  console.error('A rat’s day is played at the speed of a clock, on its own bench: not with --fitting or --speed.');
+  process.exit(2);
+}
 if (!(width >= 320 && height >= 320)) {
   console.error('A size is written as 2560x1440.');
   process.exit(2);
 }
 /** The window the frame's budget is for. In another, how frames come is told and not judged. */
 const judged = width === 1440 && height === 900;
-const FLOOR = values.fitting ? FLOORS.studio : FLOORS.bedroom;
+// The rat's cage is drawn as the Studio's room is, with as few pixels at the least.
+const FLOOR = values.fitting || values.rat ? FLOORS.studio : FLOORS.bedroom;
+/** What holds the scene that is played: the people's stage, or the rat's cage. */
+const SCENE = values.rat ? '[data-cage]' : '[data-stage]';
 
 const server = await preview({ root: 'app', preview: { port: 0, strictPort: false }, logLevel: 'silent' });
 const origin = server.resolvedUrls.local[0].replace(/\/$/, '');
@@ -80,7 +89,7 @@ try {
   if (values.plain) await page.addInitScript(() => localStorage.setItem('remulator:plain-controls', 'on'));
   await page.goto(studio);
   await page.locator('[data-stage="live"]').waitFor({ timeout: 30_000 });
-  const drawn = () => page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.framesDrawn);
+  const drawn = () => page.evaluate((holder) => document.querySelector(`${holder} canvas[data-own-context]`).stage.framesDrawn, SCENE);
 
   // Into a night, which plays from its first minute at the speed of a clock.
   // A first visit is asked one question before anything else: it is answered as someone new to sleep recordings would.
@@ -105,6 +114,18 @@ try {
     await guide.getByRole('button', { name: 'Skip the guide' }).click();
     await guide.waitFor({ state: 'detached' });
     await page.getByRole('button', { name: 'Pause' }).waitFor();
+  }
+  if (values.rat) {
+    // The rat, chosen below the six as a visitor chooses it, once a night is under way: its day on its own bench, under
+    // its cage, played from lights-on.
+    await page.locator('[data-dock] [data-action="sleeper"]').click();
+    await page.getByRole('dialog', { name: 'Sleeper' }).locator('[data-rat-card]').click();
+    await page.locator('[data-rat-bench]').waitFor({ timeout: 30_000 });
+    await page.locator('[data-cage="live"]').waitFor({ timeout: 30_000 });
+    await page.waitForFunction(() => document.querySelector('[data-cage] canvas[data-own-context]')?.stage?.showing.rat);
+    await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Play' }).click();
+  } else if (!values.fitting) {
     const speed = page.getByRole('button', { name: /^Speed/ });
     for (let turn = 0; turn < 8 && !new RegExp(`^Speed: ${values.speed} times`).test(await speed.getAttribute('aria-label')); turn += 1)
       await speed.click();
@@ -116,9 +137,14 @@ try {
   // The room has come up out of the dark and the lamp has gone out; or the band has settled on the sitter's head.
   await page.waitForTimeout(4000);
 
-  const backend = await page.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.backend);
+  const backend = await page.evaluate((holder) => document.querySelector(`${holder} canvas[data-own-context]`).stage.backend, SCENE);
+  const what = values.rat
+    ? 'a laboratory rat’s day, played,'
+    : values.fitting
+      ? 'the fitting room, the sitter awake,'
+      : `a night, played${values.speed === '1' ? '' : ` at ${values.speed} times`}`;
   console.log(
-    `Drawn with ${backend}. ${seconds} seconds of ${values.fitting ? 'the fitting room, the sitter awake,' : `a night, played${values.speed === '1' ? '' : ` at ${values.speed} times`}`} with the traces open${values.plain ? ', and plain controls' : ''}, in a window of ${width} × ${height}.`
+    `Drawn with ${backend}. ${seconds} seconds of ${what} with the traces open${values.plain ? ', and plain controls' : ''}, in a window of ${width} × ${height}.`
   );
   // What the page's own thread spends, by the browser's count of it: on everything, and on script alone.
   const browserCounts = await page.context().newCDPSession(page);
@@ -130,9 +156,9 @@ try {
   };
   const before = await spent();
   const played = await page.evaluate(
-    (seconds) =>
+    ([seconds, holder]) =>
       new Promise((done) => {
-        const stage = document.querySelector('[data-stage] canvas[data-own-context]').stage;
+        const stage = document.querySelector(`${holder} canvas[data-own-context]`).stage;
         const [gaps, tasks] = [[], []];
         const watch = new PerformanceObserver((list) => {
           for (const entry of list.getEntries()) tasks.push(entry.duration);
@@ -166,12 +192,13 @@ try {
         };
         requestAnimationFrame(tick);
       }),
-    seconds
+    [seconds, SCENE]
   );
 
   const after = await spent();
 
   // Paused, and left to come to rest: what is drawn after that is drawn for nothing. One who sits awake is never still.
+  // A rat's day paused holds the rat as it is at the playhead, mid-breath.
   let still = null;
   if (!values.fitting) {
     await page.getByRole('button', { name: 'Pause' }).click();
