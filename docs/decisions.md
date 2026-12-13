@@ -5162,9 +5162,8 @@ and engine are as they were.
 - **The link.** A day's link has a form of its own, `#day=1.`, so a person's links are read as they were. The day on
   show is kept between visits as its link, and so is which bench was out; both are forgotten with everything else, and
   a day forgotten is not kept again as the page is left.
-- **What it does not do yet.** The rat's things are not asked about: its labels and marks are drawn and listed, and
-  pressing them does nothing, rather than answering in a person's words. The Copilot is not offered on the rat's bench;
-  its reference says where the rat is.
+- **What it does not do yet.** The Copilot is not offered on the rat's bench; its reference says where the rat is. Its
+  things say what they are in a rat's words (below).
 
 **Also considered.**
 
@@ -5187,3 +5186,37 @@ its next REM period, a spindle and a twitch marked, the lights off at twelve hou
 pixel, another day and the other implant, a table saved, the day kept for the next visit, a person chosen back, and the
 day forgotten. The accessibility checker on the bench and each of its sheets, at both sizes and in both looks, and the
 day reached, followed and set up with the keys alone.
+
+## A rat's things say what they are, in a rat's words
+
+13 December 2026.
+
+**Decided.** On a rat's bench, its stage, the label of each channel and each mark over its traces say what they are when
+pressed, as a person's do, and its controls say what they do to a day when held or asked about with a question mark. The
+words are a rat's own: three stages scored by its rules, screws in the skull and wires in the neck, spindles, twitches
+and tugs. A mark says when it is on the day's clock and how long it lasts. They are in the same list of things that can
+be asked about as a person's (`app/src/learn/askable.ts`), under names of their own (`rat-stage`, `rat-channel`,
+`rat-mark`, `rat-control`), so that nothing of a person's answers for a rat's thing: a rat's REM is not a person's R,
+and its Play runs a day, not a night. The same layer shows the answers on both benches, and the same tests hold every
+answer to being a sentence that names no single cell.
+
+- **What it does not do.** A rat's mark has no "See another": the bench holds the marks of the page on show, not the
+  day's, and the next of a kind would be a question for the rat's engine that it is not yet asked. A rat's channel says
+  nothing of how its screws touch: the engine gives a screw no contact to lose.
+
+**Also considered.**
+
+- The person's words for the controls the two benches share by name: Play, the next REM period, a link. They speak of a
+  night, a sleeper and a band, and of REM coming ninety minutes after sleep begins; a rat's comes about every ten minutes
+  of sleep.
+- A layer of answers of the rat's own. One layer, and one list of what can be asked, keep the two benches alike for
+  whoever has learned one of them.
+- Words for each channel made from its implant's file. A channel there carries its filters but not where its screws are,
+  and saying them would bring the rat's implant code to a person's bench. The five channels' words are written out, and
+  a test holds each to the filters in its implant's file.
+
+**How it is held.** Unit tests: each stage's names, every channel of both implants named with its filters, a mark's time
+and length, texts read back as the same thing and nothing else taken for one, and no word of a night or of a person's
+head in what a rat's stage, channel or mark is said to be. End to end: the stage, the neck's label and a twitch pressed,
+and Play asked about with the question mark, the focus given back. The accessibility checker with a rat's stage and a
+channel answered, and the keyboard run asking about the stage from the keys.
