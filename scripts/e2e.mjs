@@ -1258,6 +1258,20 @@ try {
     const label = await page.locator('[data-trace-deck] canvas').getAttribute('aria-label');
     // (By now the visitor reads sleep recordings: the stage is given by its letter.)
     assert.match(label, /the 4 channels of the device \(Forehead band, 4 channels\).*Epoch 1: W\./);
+    // The ribbon draws each stage in its own colour: the five are in the page where it stands, and
+    // the night it shows holds most of them.
+    const shown = await page.evaluate(() => {
+      const canvas = document.querySelector('[data-transport] [role="slider"] canvas');
+      const style = getComputedStyle(canvas);
+      const tokens = ['wake', 'rem', 'n1', 'n2', 'n3'].map((name) => style.getPropertyValue(`--color-stage-${name}`).trim().toLowerCase());
+      const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+      const seen = new Set();
+      for (let i = 0; i < data.length; i += 4)
+        seen.add(`#${[data[i], data[i + 1], data[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`);
+      return { tokens, drawn: tokens.filter((token) => seen.has(token)).length };
+    });
+    assert.equal(new Set(shown.tokens.filter(Boolean)).size, 5, `five stage colours in the page: ${shown.tokens.join(' ')}`);
+    assert.ok(shown.drawn >= 4, `the ribbon draws the night's stages in their colours: ${shown.drawn} of 5`);
   });
 
   await step('Playing moves through the night, and pausing stops it', async () => {

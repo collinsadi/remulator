@@ -51,14 +51,6 @@
   --blur-frost: 28px;
   --shadow-glass: 0 8px 20px rgb(0 0 0 / 0.4), inset 0.5px 1px 1px rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.12);
 
-  /* Sleep stages: amber for wake, clay for REM, three neutral steps for the depth of NREM.
-     A stage is always carried by position or a label as well. */
-  --color-stage-wake: #ffc892;
-  --color-stage-rem: #db8058;
-  --color-stage-n1: #c9c9ce;
-  --color-stage-n2: #8e8e93;
-  --color-stage-n3: #5e5e64;
-
   /* Traces. */
   --color-trace: rgb(255 255 255 / 0.92);
   --color-trace-ref: rgb(255 255 255 / 0.45);
@@ -97,6 +89,19 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+/* The stages' colours are also read by name, from code that draws them (the hypnogram's ribbon).
+   Tailwind puts a theme colour in the page only where the source names it whole; `static` puts
+   these in always. */
+@theme static {
+  /* Sleep stages: amber for wake, clay for REM, three neutral steps for the depth of NREM.
+     A stage is always carried by position or a label as well. */
+  --color-stage-wake: #ffc892;
+  --color-stage-rem: #db8058;
+  --color-stage-n1: #c9c9ce;
+  --color-stage-n2: #8e8e93;
+  --color-stage-n3: #5e5e64;
+}
+
     background: var(--color-screen);
     color-scheme: dark;
   }
