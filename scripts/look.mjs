@@ -8,7 +8,8 @@
 //   npm run look -- --out folder --webgl              the same, drawn with WebGL 2
 //   npm run look -- --out folder --at 'asset=heads/middle.gltf&view=90,0,0.4' --name ear
 //                                                     one picture of an address given here
-//   npm run look -- --out folder --cage               the shots of the rat's cage: lit, dark, on its receiver, nearer
+//   npm run look -- --out folder --cage               the shots of the rat's cage: lit, dark, on its receiver, nearer, empty;
+//                                                     and of the rat in it near, in each of its poses and at its face
 //   HEADLESS=1 npm run look -- --out folder
 //
 // The pictures are for judging the assets and are kept wherever --out says: they are not part of
@@ -49,14 +50,23 @@ const SHOTS = {
   'sites-head-turned': 'sites=1&view=20,10,0.8&turn=40,-10'
 };
 
-/** The rat's cage, by name: each is what follows `cage` in an address of the look page. The camera is turned from where the bench puts it. */
+/**
+ * The rat's cage, by name: each is what follows `cage` in an address of the look page. The camera is turned from where
+ * the bench puts it. The rat is curled up asleep in each but where a shot says otherwise.
+ */
 const CAGE_SHOTS = {
   'cage-lit': '',
   'cage-dark': '&light=0',
   'cage-receiver': '&tether=0',
   'cage-near': '&turn=-12,14,1.9',
   'cage-side': '&turn=58,-10,1',
-  'cage-above': '&turn=0,40,1.25'
+  'cage-above': '&turn=0,40,1.25',
+  'cage-empty': '&rat=none',
+  'rat-curled': '&turn=-14,10,2.4',
+  'rat-awake': '&rat=awake&turn=-14,10,2.4',
+  'rat-slack': '&rat=slack&turn=-14,10,2.4',
+  'rat-face': '&rat=awake&turn=-40,4,3',
+  'rat-dark': '&light=0&rat=slack&turn=-14,10,2.4'
 };
 
 const { values } = parseArgs({
