@@ -5371,3 +5371,32 @@ breaths' rate in each state and how far it wanders, a chest that moves smoothly,
 made (`app/tests/rat-shown.test.ts`). End to end: the rat in its cage when a day opens, breathing while the day plays,
 and slack with its eyes shut in REM. The look page draws it in six more shots (`npm run look -- --cage`), the cost of a
 frame of the cage is measured with the rat in it, and `npm run soak -- --rat` plays a minute of its day.
+
+## The Copilot knows where things are, and where the visitor is
+
+14 December 2026.
+
+**Decided.** Each thing the visitor says goes with one more line, at the head of the facts in view: the room they are
+in, what the camera looks at, the sheet open, and any lesson or scoring under way. The reference gains a list of
+everything a visitor can do, made from the palette's own list: where on the page each is done, at a press, and its key.
+With both, a question about the app ("how do I see the face?") is answered with the way to do it by hand, step by step
+from where the visitor is. The instructions gain that as a sixth job. The line under the input names the new part: "your
+words, the current settings, where you are in the app, and the facts for the stretch in view".
+
+The palette's list now says where each action is done more exactly: the eight that happen at the playhead are on the
+plus at the end of the transport; another night, side by side and files are in the Night sheet; the live stream is in
+the Files sheet; the fitting room is in the Band sheet.
+
+**Why.** A visitor who asks how to do something is helped most by the way they can do it again themselves, from where
+they are. A reference made from the palette's list stays true as the list changes, and is the same text for every visit
+to one build, so it stays in the provider's cache.
+
+**Also considered.**
+
+- The list alone, without where the visitor is. It answers how, but not from here: "close the Band sheet first".
+- Where the visitor is, written into the instructions. They would change from one turn to the next, and the cache would
+  be lost at each.
+
+**How it is held.** Unit tests: the line for where the visitor is, at each room, view, sheet, lesson and scoring; each
+turn sent with where the visitor was when they said it; every action in the reference with its place and key; the line
+under the input. The end-to-end run reads that line in the panel.
