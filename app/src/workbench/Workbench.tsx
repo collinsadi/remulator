@@ -498,6 +498,22 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
     if (lessonLinked(location.hash)) history.replaceState(null, '', location.pathname + location.search);
   };
   const guide = atNight && state.status === 'ready' && !guided && !scoring ? () => take(lessonById(GUIDE)!, false) : undefined;
+  /** Good night, said in the fitting room: whoever came here from a night goes back to it; anyone else begins one. */
+  const goodNight = (): void => {
+    markVisited();
+    setAsked([]);
+    if (left !== null) {
+      // The night is where it was left, and at rest.
+      setStartAt(left);
+      setLeft(null);
+      setFirst(false);
+    } else {
+      // A first night is guided, once, for whoever a guide is for. After that a first night runs by itself, fast.
+      if (guideFirst && !hasBeenGuided()) setLesson(lessonById(GUIDE)!);
+      setFirst(hasBeenGuided());
+    }
+    setPhase('night');
+  };
   // Where the camera stands in each room, and where it goes next in the room on show when it is asked to move.
   const [places, setPlaces] = useState<Record<Room, View>>({ studio: VIEWS.studio[0], bedroom: VIEWS.bedroom[0] });
   const setPlace = useCallback((view: View): void => setPlaces((now) => ({ ...now, [roomOf(view)]: view })), []);
@@ -1056,21 +1072,7 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
                     onAsk: (kind, at) => setAsked((now) => [...now, { kind, at }]),
                     // Whoever came here from a night goes back to it; whoever is on the way to a first one says good night.
                     back: left !== null,
-                    onGoodNight: () => {
-                      markVisited();
-                      setAsked([]);
-                      if (left !== null) {
-                        // The night is where it was left, and at rest.
-                        setStartAt(left);
-                        setLeft(null);
-                        setFirst(false);
-                      } else {
-                        // A first night is guided, once, for whoever a guide is for. After that a first night runs by itself, fast.
-                        if (guideFirst && !hasBeenGuided()) setLesson(lessonById(GUIDE)!);
-                        setFirst(hasBeenGuided());
-                      }
-                      setPhase('night');
-                    }
+                    onGoodNight: goodNight
                   }
                 : null
             }
