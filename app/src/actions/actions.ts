@@ -176,10 +176,10 @@ export function keyName(key: string): string {
  * The actions that answer to what was typed, best first. Every word typed has to be found in an
  * action's title or its other words; one that begins a word of the title counts for more.
  */
-export function matching(typed: string, among: readonly ActionInfo[]): ActionInfo[] {
+export function matching<Action extends ActionInfo>(typed: string, among: readonly Action[]): Action[] {
   const wanted = typed.toLowerCase().split(/\s+/).filter(Boolean);
   if (wanted.length === 0) return [...among];
-  const scored: { action: ActionInfo; score: number; place: number }[] = [];
+  const scored: { action: Action; score: number; place: number }[] = [];
   among.forEach((action, place) => {
     const title = action.title.toLowerCase();
     const all = `${title} ${action.words ?? ''}`;
