@@ -3,8 +3,7 @@
 
 import { Check, CornerUpLeft, Dot, X } from 'lucide-react';
 import { Icon } from '@/components/Icon';
-import type { Plan, StepState } from './plans.ts';
-import type { PlanStep } from './session.ts';
+import type { Plan, PlanStep, StepState } from './plans.ts';
 
 /** What a reader hears after each step's words: how far it is. */
 const HEARD: Record<StepState, string> = {

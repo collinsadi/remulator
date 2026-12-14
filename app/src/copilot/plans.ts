@@ -1,7 +1,7 @@
 // A plan the Copilot proposes: several steps taken in one tap, each named in the app's own words and in nothing of the
 // model's. Done, each step lights the control a visitor would use for it, is done through the page's own hands, and is
 // waited on until the page shows it. Each can then be taken back. The model is told what was done, and where it
-// stopped.
+// stopped. Without a key, the same plans are proposed for what would begin the night, and done and taken back alike.
 
 import { ACTIONS, type ActionId } from '../actions/actions.ts';
 import { nextSeed, withEvent, withSeed, type Setup } from '../session/setup.ts';
@@ -233,4 +233,79 @@ export function ranText(plan: Plan, ran: Ran): string {
   if (!ran.stopped) return `The visitor accepted the plan, and every step was done: ${listed(done)}.`;
   const { index, why } = ran.stopped;
   return `The visitor accepted the plan. ${done.length ? `Done: ${listed(done)}. ` : ''}Step ${index + 1}, ${plan.steps[index]!.title}, could not be done: ${why} Nothing after it was done.`;
+}
+
+/** A step of a plan as its card shows it: how far it is, why it could not be done or taken back, and whether it can be now. */
+export interface PlanStep {
+  state: StepState;
+  why: string | null;
+  undoable: boolean;
+}
+
+/** A plan in a conversation: waiting to be decided on, being carried out, carried out as far as it went, or declined. */
+export interface PlanEntry {
+  kind: 'plan';
+  id: number;
+  plan: Plan;
+  state: 'waiting' | 'running' | 'ran' | 'declined';
+  steps: readonly PlanStep[];
+}
+
+/** A plan as it is first shown: waiting, with every step still to do. */
+export const planEntry = (id: number, plan: Plan): PlanEntry => ({
+  kind: 'plan',
+  id,
+  plan,
+  state: 'waiting',
+  steps: plan.steps.map(() => ({ state: 'to do', why: null, undoable: false }))
+});
+
+/** Which steps can be taken back: each one done, whose part of the page no step done after it has changed since. */
+function withUndoable(plan: Plan, steps: readonly PlanStep[]): PlanStep[] {
+  return steps.map((step, index) => {
+    const key = undoKey(plan.steps[index]!);
+    const since = steps.some((one, after) => after > index && one.state === 'done' && undoKey(plan.steps[after]!) === key);
+    return { ...step, undoable: step.state === 'done' && key !== null && !since };
+  });
+}
+
+/** The plans of one conversation, as they are carried out and taken back. */
+export interface Plans {
+  /** Carries out a plan the visitor accepted, each step shown as it goes; gives what was done, as the model is told it. */
+  carryOut(entry: PlanEntry, signal: AbortSignal): Promise<string>;
+  /** Takes back a step carried out: the part of the page it changed is put as it was. Gives the step's title, where it was. */
+  undo(entry: PlanEntry, index: number): string | null;
+}
+
+/** The plans of a conversation, done with the page's hands; `show` changes a plan where the conversation keeps it. */
+export function createPlans(hands: () => Hands, show: (id: number, change: (entry: PlanEntry) => Partial<PlanEntry>) => void): Plans {
+  // What each step carried out changed, kept to take it back: by plan, then by step.
+  const befores = new Map<number, Map<number, unknown>>();
+  return {
+    async carryOut({ id, plan }, signal) {
+      show(id, () => ({ state: 'running' }));
+      const ran = await runPlan(
+        plan,
+        hands(),
+        (index, state, why) =>
+          show(id, (now) => ({ steps: now.steps.map((step, at) => (at === index ? { ...step, state, why: why ?? null } : step)) })),
+        signal
+      );
+      befores.set(id, new Map(ran.done.map(({ index, before }) => [index, before])));
+      show(id, (now) => ({ state: 'ran', steps: withUndoable(plan, now.steps) }));
+      return ranText(plan, ran);
+    },
+    undo(entry, index) {
+      if (entry.state !== 'ran' || !entry.steps[index]?.undoable) return null;
+      const step = entry.plan.steps[index]!;
+      const why = undoStep(step, befores.get(entry.id)?.get(index), hands());
+      show(entry.id, (now) => ({
+        steps: withUndoable(
+          now.plan,
+          now.steps.map((one, at) => (at !== index ? one : why ? { ...one, why } : { ...one, state: 'undone', why: null }))
+        )
+      }));
+      return why ? null : step.title;
+    }
+  };
 }
