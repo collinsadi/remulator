@@ -1,0 +1,225 @@
+// A plan the Copilot proposes: several steps taken in one tap, each named in the app's own words and in nothing of the
+// model's. Done, each step lights the control a visitor would use for it, is done through the page's own hands, and is
+// waited on until the page shows it. Each can then be taken back. The model is told what was done, and where it
+// stopped.
+
+import { ACTIONS, type ActionId } from '../actions/actions.ts';
+import { nextSeed, withEvent, withSeed, type Setup } from '../session/setup.ts';
+import { UNTURNED, roomOf, type View } from '../stage/framing.ts';
+import { eventOf, happeningsAt } from '../transport/happenings.ts';
+import { applied, type Changed } from './changes.ts';
+import { LOOKING } from './context.ts';
+import { PROPOSED } from './tools/act.ts';
+import { SCORING_WHY } from './tools/change.ts';
+import type { World } from './tutor.ts';
+
+export type Step =
+  | { kind: 'action'; id: ActionId; title: string }
+  | { kind: 'camera'; view: View; title: string }
+  | { kind: 'go'; at_s: number; title: string }
+  | { kind: 'change'; changes: readonly { path: string; value: string }[]; rows: readonly Changed[]; title: string };
+
+export interface Plan {
+  kind: 'plan';
+  steps: readonly Step[];
+}
+
+export const isPlan = (change: unknown): change is Plan =>
+  typeof change === 'object' && change !== null && (change as { kind?: unknown }).kind === 'plan';
+
+/** The titles of the steps, as the card shows them and the model is told them. */
+export const actionTitle = (id: ActionId): string => ACTIONS.find((action) => action.id === id)!.title;
+export const cameraTitle = (view: View): string => `Look ${LOOKING[view]}`;
+export const changeTitle = (rows: readonly Changed[]): string =>
+  `Change ${rows.map((row) => `${row.label.toLowerCase()} to ${row.after}`).join(', ')}`;
+
+/** What a step changes, and so what taking it back puts as it was. */
+export type Part = 'setup' | 'at' | 'view' | 'sheet' | 'speed' | 'room' | 'level';
+
+/** How a step is taken back: a part of the page put as it was, or an action done (again, or its opposite). */
+export type Undo = { put: Part } | { again: ActionId } | null;
+
+const SHEETS: ReadonlySet<ActionId> = new Set<ActionId>([
+  'sleeper',
+  'band',
+  'night',
+  'neurons',
+  'dreams',
+  'learn',
+  'score',
+  'settings',
+  'beside',
+  'files',
+  'stream'
+]);
+/** What turns something on or off: done again, it is as it was. */
+const TOGGLES: ReadonlySet<ActionId> = new Set<ActionId>([
+  'play',
+  'marks',
+  'polarity',
+  'why',
+  'tools',
+  'page',
+  'compare',
+  'sites',
+  'inside',
+  'listen'
+]);
+const OPPOSITES: Partial<Record<ActionId, ActionId>> = { larger: 'smaller', smaller: 'larger' };
+const PUTS: Partial<Record<ActionId, Part>> = {
+  speed: 'speed',
+  'next-rem': 'at',
+  back: 'at',
+  forward: 'at',
+  look: 'view',
+  'fitting-room': 'room',
+  'level-beginner': 'level',
+  'level-expert': 'level'
+};
+
+export function undoOf(step: Step): Undo {
+  if (step.kind === 'camera') return { put: 'view' };
+  if (step.kind === 'go') return { put: 'at' };
+  if (step.kind === 'change') return { put: 'setup' };
+  const { id } = step;
+  if (SHEETS.has(id)) return { put: 'sheet' };
+  if (PROPOSED.has(id)) return { put: 'setup' };
+  if (TOGGLES.has(id)) return { again: id };
+  const opposite = OPPOSITES[id];
+  if (opposite) return { again: opposite };
+  const part = PUTS[id];
+  return part ? { put: part } : null;
+}
+
+/** What taking a step back puts as it was: of two steps done with the same, only the later can be taken back. */
+export function undoKey(step: Step): string | null {
+  const undo = undoOf(step);
+  if (!undo) return null;
+  if ('put' in undo) return undo.put;
+  return undo.again === 'larger' || undo.again === 'smaller' ? 'size' : undo.again;
+}
+
+/** The sheet that holds a setting, by its path: the dock's button for it is what a hand would press. */
+const sheetOf = (path: string): ActionId =>
+  path === 'sleeper' || path.startsWith('sleeper.')
+    ? 'sleeper'
+    : path.startsWith('band.')
+      ? 'band'
+      : path.startsWith('protocol.') && path !== 'protocol.mask'
+        ? 'dreams'
+        : 'night';
+
+/** Where the control a step uses is on the page: the button of its action, the look button, the place in the night, or the sheet's. */
+export function selectorOf(step: Step): string {
+  if (step.kind === 'action') return `[data-action="${step.id}"]`;
+  if (step.kind === 'camera') return '[data-action="look"]';
+  if (step.kind === 'go') return '[role="slider"][aria-label="Place in the night"]';
+  return `[data-action="${sheetOf(step.changes[0]?.path ?? '')}"]`;
+}
+
+/** The page's own hands, as a plan is done with them. */
+export interface Hands {
+  world: World;
+  /** Makes the night from a setup, as an accepted change does. */
+  apply(setup: Setup): void;
+  /** What the page shows now, kept to put back a part of it. */
+  snapshot(): unknown;
+  restore(snapshot: unknown, part: Part): void;
+  /** Lights the control a step uses while it is done, as a hand on it would; gives back how to put it out. */
+  light(step: Step): () => void;
+  /** Waits until the page shows what was done, and the night is made again where it was changed; or says why not. */
+  settled(): Promise<string | void>;
+  /** A moment before each step, long enough to see its control lit. */
+  pause(): Promise<void>;
+}
+
+const NOT_NOW = 'It is not offered at this moment.';
+
+/** Does one step through the page's hands: says why not, where it cannot be done now. */
+export function doStep(step: Step, hands: Hands): string | void {
+  const { world } = hands;
+  if (step.kind === 'camera')
+    return roomOf(step.view) === world.camera().room
+      ? world.frame(step.view, UNTURNED)
+      : 'That place is in the other room, which is not on show.';
+  if (step.kind === 'go') return world.seek(step.at_s);
+  if (step.kind === 'change') {
+    if (world.hidden().size > 0) return SCORING_WHY;
+    const made = applied(world.setup(), step.changes);
+    if (typeof made === 'string') return made;
+    hands.apply(made.setup);
+    return;
+  }
+  if (!PROPOSED.has(step.id)) return world.act(step.id) ? undefined : NOT_NOW;
+  // What changes the night is done as its accepted proposal would be: the plan was accepted.
+  if (world.hidden().size > 0) return SCORING_WHY;
+  if (!world.night()) return 'No night is on show.';
+  const setup = world.setup();
+  if (step.id === 'another') return hands.apply(withSeed(setup, nextSeed(setup.seed)));
+  const at = world.playhead();
+  const happening = happeningsAt(setup.events, at).find((one) => one.id === step.id);
+  if (!happening) return NOT_NOW;
+  hands.apply(withEvent(setup, eventOf(happening, at)));
+}
+
+/** Takes a step back: the part of the page it changed, as it was before it; or says why not. */
+export function undoStep(step: Step, before: unknown, hands: Hands): string | void {
+  const undo = undoOf(step);
+  if (!undo) return 'There is nothing to take back.';
+  if ('again' in undo) return hands.world.act(undo.again) ? undefined : NOT_NOW;
+  hands.restore(before, undo.put);
+}
+
+export type StepState = 'to do' | 'doing' | 'done' | 'failed' | 'undone';
+
+/** How a plan went: each step done, with what the page showed before it, and the step it stopped at, if it did. */
+export interface Ran {
+  done: { index: number; before: unknown }[];
+  stopped: { index: number; why: string } | null;
+}
+
+export const STOPPED = 'Stopped by the visitor.';
+
+/** Does the steps in order, each lit while it is done, and stops at the first that cannot be done, or where it is stopped. */
+export async function runPlan(
+  plan: Plan,
+  hands: Hands,
+  report: (index: number, state: StepState, why?: string) => void,
+  signal?: AbortSignal
+): Promise<Ran> {
+  const done: Ran['done'] = [];
+  for (const [index, step] of plan.steps.entries()) {
+    if (signal?.aborted) {
+      report(index, 'failed', STOPPED);
+      return { done, stopped: { index, why: STOPPED } };
+    }
+    report(index, 'doing');
+    const out = hands.light(step);
+    await hands.pause();
+    const before = hands.snapshot();
+    let why: string | void;
+    try {
+      why = doStep(step, hands);
+      if (!why) why = await hands.settled();
+    } catch {
+      why = 'The page could not do it.';
+    }
+    out();
+    if (why) {
+      report(index, 'failed', why);
+      return { done, stopped: { index, why } };
+    }
+    done.push({ index, before });
+    report(index, 'done');
+  }
+  return { done, stopped: null };
+}
+
+/** What the model is told of a plan the visitor accepted: what was done, and where it stopped, and why. */
+export function ranText(plan: Plan, ran: Ran): string {
+  const listed = (indexes: readonly number[]): string => indexes.map((index) => `${index + 1}. ${plan.steps[index]!.title}`).join('; ');
+  const done = ran.done.map((one) => one.index);
+  if (!ran.stopped) return `The visitor accepted the plan, and every step was done: ${listed(done)}.`;
+  const { index, why } = ran.stopped;
+  return `The visitor accepted the plan. ${done.length ? `Done: ${listed(done)}. ` : ''}Step ${index + 1}, ${plan.steps[index]!.title}, could not be done: ${why} Nothing after it was done.`;
+}

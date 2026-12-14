@@ -26,6 +26,7 @@ import { ENDING_WORDS, GIVEN_AWAY, failureWords, setAsideFor, type SetAside } fr
 import { createConversation, type Conversation, type Ending, type LoopEvent, type ToolHandler } from './loop.ts';
 import type { Model } from './models.ts';
 import { createGate, type Gate } from './numbers.ts';
+import { isPlan, ranText, runPlan, undoKey, undoStep, type Hands, type Plan, type StepState } from './plans.ts';
 import { accepted, type Change } from './proposals.ts';
 import { CopilotError, type Provider, type ProviderId } from './providers/types.ts';
 import { givenAway, sightOf, type StillHidden, type World } from './tutor.ts';
@@ -56,7 +57,16 @@ export type Entry =
       /** The request as it left, for "See what was sent". */
       sent: Disclosure | null;
     }
-  | { kind: 'proposal'; id: number; change: Change; state: 'waiting' | 'accepted' | 'declined' | 'stale' };
+  | { kind: 'proposal'; id: number; change: Change; state: 'waiting' | 'accepted' | 'declined' | 'stale' }
+  /** A plan: waiting to be decided on, being carried out, carried out as far as it went, or declined. */
+  | { kind: 'plan'; id: number; plan: Plan; state: 'waiting' | 'running' | 'ran' | 'declined'; steps: readonly PlanStep[] };
+
+/** A step of a plan as the card shows it: how far it is, why it could not be done or taken back, and whether it can be now. */
+export interface PlanStep {
+  state: StepState;
+  why: string | null;
+  undoable: boolean;
+}
 
 export interface CopilotState {
   entries: readonly Entry[];
@@ -95,11 +105,16 @@ export interface CopilotOptions {
   stillHidden(): StillHidden;
   /** Takes the visitor's yes to a change: to the night proposed, or a what-if night beside it. */
   apply(change: { kind: 'go'; setup: Change['to'] } | { kind: 'beside'; name: string; setup: Change['to'] }): void;
+  /** The page's hands, as a plan the visitor accepted is carried out with them. */
+  hands: Omit<Hands, 'world' | 'apply'>;
   tools: ToolHandler[];
 }
 
 /** What the app gives the Copilot: the night, the visitor's level and selection, its own words, and the way to make a change. */
-export type Bridge = Pick<CopilotOptions, 'world' | 'level' | 'selection' | 'device' | 'place' | 'builtIn' | 'stillHidden' | 'apply'>;
+export type Bridge = Pick<
+  CopilotOptions,
+  'world' | 'level' | 'selection' | 'device' | 'place' | 'builtIn' | 'stillHidden' | 'apply' | 'hands'
+>;
 
 export interface Copilot {
   state(): CopilotState;
@@ -108,8 +123,10 @@ export interface Copilot {
   ask(words: string, job: Job): Promise<void>;
   /** Stops the answer on its way. What was shown of it stays, marked as stopped. */
   stop(): void;
-  /** The visitor's decision on the proposal that waits. */
+  /** The visitor's decision on the proposal that waits: a plan accepted is carried out before the model is told. */
   decide(id: number, yes: boolean): Promise<void>;
+  /** Takes back a step of a plan carried out: the part of the page it changed is put as it was before it. */
+  undo(id: number, index: number): void;
   setCap(cap: number): void;
 }
 
@@ -212,7 +229,19 @@ export function createCopilot(options: CopilotOptions): Copilot {
           answerUpdate(answer, { usd, tokens });
         } else if (event.type === 'proposal') {
           const id = next++;
-          entries = [...entries, { kind: 'proposal', id, change: event.proposal.change as Change, state: 'waiting' }];
+          const change = event.proposal.change;
+          entries = [
+            ...entries,
+            isPlan(change)
+              ? {
+                  kind: 'plan',
+                  id,
+                  plan: change,
+                  state: 'waiting',
+                  steps: change.steps.map(() => ({ state: 'to do', why: null, undoable: false }))
+                }
+              : { kind: 'proposal', id, change: change as Change, state: 'waiting' }
+          ];
           waiting = { talk, answer, job };
           emit();
         } else if (event.type === 'end') {
@@ -268,6 +297,41 @@ export function createCopilot(options: CopilotOptions): Copilot {
     }
   }
 
+  // What each step of a plan carried out changed, kept to take it back: by plan, then by step.
+  const befores = new Map<number, Map<number, unknown>>();
+  // The steps the visitor took back since the model last heard: it is told them with the next question.
+  let takenBack: string[] = [];
+  const hands = (): Hands => ({ ...options.hands, world: options.world, apply: (setup) => options.apply({ kind: 'go', setup }) });
+  type PlanEntry = Extract<Entry, { kind: 'plan' }>;
+  const planUpdate = (id: number, change: (entry: PlanEntry) => Partial<PlanEntry>): void =>
+    update(id, (entry) => (entry.kind === 'plan' ? { ...entry, ...change(entry) } : entry));
+  /** Which steps can be taken back: each one done, whose part of the page no step done after it has changed since. */
+  const withUndoable = (plan: Plan, steps: readonly PlanStep[]): PlanStep[] =>
+    steps.map((step, index) => {
+      const key = undoKey(plan.steps[index]!);
+      const since = steps.some((one, after) => after > index && one.state === 'done' && undoKey(plan.steps[after]!) === key);
+      return { ...step, undoable: step.state === 'done' && key !== null && !since };
+    });
+  /** Carries out a plan the visitor accepted, each step shown as it goes; gives what the model is to be told of it. */
+  async function carryOut(id: number, plan: Plan): Promise<string> {
+    busy = true;
+    // Stop stops it between steps, as it stops an answer.
+    const controller = new AbortController();
+    running = controller;
+    planUpdate(id, () => ({ state: 'running' }));
+    const ran = await runPlan(
+      plan,
+      hands(),
+      (index, state, why) =>
+        planUpdate(id, (entry) => ({ steps: entry.steps.map((step, at) => (at === index ? { ...step, state, why: why ?? null } : step)) })),
+      controller.signal
+    );
+    running = null;
+    befores.set(id, new Map(ran.done.map(({ index, before }) => [index, before])));
+    planUpdate(id, (entry) => ({ state: 'ran', steps: withUndoable(plan, entry.steps) }));
+    return ranText(plan, ran);
+  }
+
   return {
     state: () => snapshot,
     subscribe(listener) {
@@ -279,7 +343,9 @@ export function createCopilot(options: CopilotOptions): Copilot {
       if (!said || busy || waiting) return;
       const sight = sightOf(options.world);
       const setup = options.world.setup();
-      const where = placeText(options.place());
+      const back = takenBack.length ? `\ntaken back by the visitor since the last answer: ${takenBack.join('; ')}` : '';
+      takenBack = [];
+      const where = `${placeText(options.place())}${back}`;
       const inView = sight
         ? `${where}\n${inViewText(sight, {
             playhead: options.world.playhead(),
@@ -299,9 +365,15 @@ export function createCopilot(options: CopilotOptions): Copilot {
     },
     async decide(id, yes) {
       const entry = entries.find((one) => one.id === id);
-      if (!entry || entry.kind !== 'proposal' || entry.state !== 'waiting' || !waiting) return;
+      if (!entry || (entry.kind !== 'proposal' && entry.kind !== 'plan') || entry.state !== 'waiting' || !waiting) return;
       const { talk, job } = waiting;
       waiting = null;
+      if (entry.kind === 'plan') {
+        if (!yes) planUpdate(id, () => ({ state: 'declined' }));
+        const said = yes ? await carryOut(id, entry.plan) : null;
+        await run(talk, (signal) => talk.decide(said === null ? 'declined' : { said }, signal), job);
+        return;
+      }
       let outcome: 'accepted' | 'declined' | 'stale' = yes ? 'accepted' : 'declined';
       if (yes) {
         const made = accepted(entry.change, options.world.setup());
@@ -310,6 +382,19 @@ export function createCopilot(options: CopilotOptions): Copilot {
       }
       update(id, (one) => (one.kind === 'proposal' ? { ...one, state: outcome } : one));
       await run(talk, (signal) => talk.decide(outcome, signal), job);
+    },
+    undo(id, index) {
+      const entry = entries.find((one) => one.id === id);
+      if (!entry || entry.kind !== 'plan' || entry.state !== 'ran' || !entry.steps[index]?.undoable) return;
+      const step = entry.plan.steps[index]!;
+      const why = undoStep(step, befores.get(id)?.get(index), hands());
+      if (!why) takenBack.push(step.title);
+      planUpdate(id, (now) => ({
+        steps: withUndoable(
+          now.plan,
+          now.steps.map((one, at) => (at !== index ? one : why ? { ...one, why } : { ...one, state: 'undone', why: null }))
+        )
+      }));
     },
     setCap(cap) {
       budget.setCap(cap);

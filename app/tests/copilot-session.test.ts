@@ -49,6 +49,13 @@ function rig(turns: Step[][], change: Partial<CopilotOptions> = {}) {
     builtIn: (job: Job) => `The simulator’s own words for ${job}.`,
     stillHidden: () => still,
     apply: (made) => void applied.push(made),
+    hands: {
+      snapshot: () => null,
+      restore: () => undefined,
+      light: () => () => undefined,
+      settled: () => Promise.resolve(),
+      pause: () => Promise.resolve()
+    },
     tools: [...readTools(world), ...changeTools(world)],
     ...change
   });

@@ -5,6 +5,7 @@
 import { PEOPLE } from '@remulator/engine';
 import { act } from '../actions/handlers.ts';
 import type { Place } from './context.ts';
+import { selectorOf, type Part, type Step } from './plans.ts';
 import type { Bridge, Job } from './session.ts';
 import type { StillHidden, World } from './tutor.ts';
 import type { EngineClient, OpenNight } from '../engine/client.ts';
@@ -23,6 +24,8 @@ const EPOCH = PEOPLE.epoch;
 
 /** How the Copilot, or a live stream, moves the night on show: the deck does it, or says why it does not. */
 export interface Steer {
+  /** How fast the night plays now. */
+  speedNow: number;
   seek(seconds: number): string | void;
   speed(speed: number): string | void;
   play(): string | void;
@@ -50,10 +53,32 @@ export interface Live {
   /** Puts the camera at a place of the room on show and turns it from there, while someone is there to be looked at. */
   frame: ((view: View, by: Orbit) => void) | null;
   apply: Bridge['apply'];
+  /** The night on show is not yet the one for the setup: a newer one is being made. */
+  making: boolean;
+  /** The engine could not make the night. */
+  failed: boolean;
+  /** What the page shows now, kept to put a part of it back after a step of a plan. */
+  snapshot(): unknown;
+  restore(kept: unknown, part: Part): void;
 }
 
 const NOT_ON_SHOW = 'The night is not on show yet: wait for it to be made, then ask again.';
 const NO_ONE = 'No one is on show to be looked at yet: the camera is free once the sleeper is chosen.';
+/** How long a step of a plan waits for the night to be made again, and how long its control is seen lit first. */
+const MAKING_MS = 60_000;
+const LIT_MS = 450;
+
+const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+
+/** Lights the control a step of a plan uses, where it is on show and not a line of the palette; gives back how to put it out. */
+export function light(step: Step): () => void {
+  const control = [...document.querySelectorAll<HTMLElement>(selectorOf(step))].find(
+    (element) => !element.closest('[data-palette]') && element.getClientRects().length > 0
+  );
+  if (!control) return () => undefined;
+  control.setAttribute('data-lit', '');
+  return () => control.removeAttribute('data-lit');
+}
 
 /** The pages whose stage and events the Copilot is not told: all of a mystery's, and those of a stretch being scored. */
 export function hiddenOf({ night, scoring, solving }: Live): ReadonlySet<number> {
@@ -139,6 +164,23 @@ export function bridgeOf(live: () => Live): Bridge {
     place: () => live().place,
     builtIn: (job) => builtInWords(live(), job),
     stillHidden: () => stillHiddenOf(live()),
-    apply: (made) => live().apply(made)
+    apply: (made) => live().apply(made),
+    hands: {
+      snapshot: () => live().snapshot(),
+      restore: (kept, part) => live().restore(kept, part),
+      light,
+      // Once what was done is drawn, and read afresh through `live`: then, where the night is made again, until it is.
+      settled: async () => {
+        await wait(100);
+        for (let waited = 0; waited < MAKING_MS; waited += 100) {
+          const now = live();
+          if (now.failed) return 'The night could not be made.';
+          if (!now.making) return;
+          await wait(100);
+        }
+        return 'The night took too long to make.';
+      },
+      pause: () => wait(LIT_MS)
+    }
   };
 }

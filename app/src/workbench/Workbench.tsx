@@ -129,7 +129,7 @@ import {
   turnBy,
   wearBand
 } from '@/stage/asked';
-import { VIEWS, roomOf, type Orbit, type Room, type View } from '@/stage/framing';
+import { UNTURNED, VIEWS, roomOf, type Orbit, type Room, type View } from '@/stage/framing';
 import { WaitingFor, WaitingPlace } from '@/stage/WaitingLine';
 import { nextStart } from '@/transport/ribbon';
 import { eventOf, happeningsAt } from '@/transport/happenings';
@@ -138,6 +138,7 @@ import { Dock, type DockItem } from '@/ui/Dock';
 import { Palette } from '@/ui/Palette';
 import { radioKeys } from '@/ui/radio-keys';
 import type { Live, Steer } from '@/copilot/bridge';
+import type { Part } from '@/copilot/plans';
 import { PANEL_PLACE, PANEL_ROOM } from '@/copilot/place';
 import { DeckSkeleton, ErrorBox } from '@/ui/States';
 import { Arriving } from './Arriving';
@@ -161,6 +162,16 @@ const HEIGHT_BUTTON =
   'grid size-11 place-items-center rounded-full text-fg hover:bg-track-raised aria-disabled:cursor-default aria-disabled:bg-transparent aria-disabled:opacity-40 sm:size-10';
 
 type SheetId = 'sleeper' | 'band' | 'night' | 'neurons' | 'dreams' | 'learn' | 'score' | 'settings' | 'beside' | 'files' | 'stream';
+/** What the page showed before a step of a plan the Copilot carried out: what taking the step back puts as it was. */
+interface Kept {
+  setup: Setup;
+  at: number;
+  places: Record<Room, View>;
+  sheet: SheetId | null;
+  level: Level;
+  speed: number | null;
+  phase: Phase;
+}
 /** The Copilot's panel, fetched with the rest of the Copilot the first time it is opened. */
 const CopilotPanel = lazy(() => import('@/copilot/Panel'));
 /** What the button that moves the camera says it will do, by where the camera will then stand. */
@@ -535,6 +546,25 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
     turnBy(null);
     if (by.round !== 0 || by.high !== 0 || by.near !== 1) turnBy(by);
   }, [framed]);
+  // A step of a plan the Copilot carried out, taken back: the part of the page it changed, put as it was before it.
+  const restore = (kept: Kept, part: Part): void => {
+    if (part === 'setup') {
+      change(kept.setup);
+      setStartAt(kept.at);
+    } else if (part === 'at') steer.current?.seek(kept.at);
+    else if (part === 'view') {
+      setPlaces(kept.places);
+      turnAsked.current = UNTURNED;
+      setFramed((count) => count + 1);
+    } else if (part === 'sheet') {
+      if (kept.sheet) openSheet(kept.sheet);
+      else setSheet(null);
+    } else if (part === 'speed') {
+      if (kept.speed !== null) steer.current?.speed(kept.speed);
+    } else if (part === 'room') {
+      if (kept.phase === 'night' && phase === 'fitting') goodNight();
+    } else changeLevel(kept.level);
+  };
   // One who sits is in the fitting room: the sleeper of a night lies in the bedroom.
   const room: Room = phase === 'night' ? 'bedroom' : 'studio';
   const place = places[room];
@@ -858,7 +888,19 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
           setWhatIf({ name: accepted.name, setup: accepted.setup });
           openBeside('what-if');
         }
-      }
+      },
+      making: state.status === 'loading' || (state.status === 'ready' && (!state.settled || state.config !== config)),
+      failed: state.status === 'failed',
+      snapshot: (): Kept => ({
+        setup,
+        at: moment.current,
+        places,
+        sheet,
+        level: keptLevel() ?? 'beginner',
+        speed: steer.current?.speedNow ?? null,
+        phase
+      }),
+      restore: (kept, part) => restore(kept as Kept, part)
     };
   });
   const readLive = useCallback((): Live => live.current!, []);
@@ -1777,6 +1819,7 @@ function NightDeck({
   useEffect(() => {
     if (!steer) return;
     steer.current = {
+      speedNow: speed,
       seek: (to) => {
         if (fitting) return 'The night has not begun: the band is being tried on.';
         if (score) return 'While a stretch is scored by hand, its pages are turned by hand.';

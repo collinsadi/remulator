@@ -17,9 +17,10 @@ export const MOST_EVENTS = 6;
 /** What can be dropped on a night, as the transport's plus offers it. */
 const KINDS = ['sound', 'awakening', 'apnea', 'leg-kick', 'teeth-grinding', 'sleep-talking', 'roll-over', 'cpap-on', 'cpap-off'] as const;
 
-export const SCORING = refuse('The night cannot be changed while the visitor scores it: their scoring would be lost.');
+export const SCORING_WHY = 'The night cannot be changed while the visitor scores it: their scoring would be lost.';
+export const SCORING = refuse(SCORING_WHY);
 
-const changesShape = {
+export const changesShape = {
   type: 'array',
   items: closed({
     path: { type: 'string', enum: PATHS, description: 'The setting.' },
@@ -33,7 +34,7 @@ const eventShape = closed({
 });
 
 /** A list of changes as the model gave it, or why it is not one. */
-function changesOf(input: unknown, least: number): { path: string; value: string }[] | string {
+export function changesOf(input: unknown, least: number): { path: string; value: string }[] | string {
   if (!Array.isArray(input) || input.length < least || input.length > MOST_CHANGES)
     return `changes must list ${least ? 'from 1' : 'up'} to ${MOST_CHANGES} changes.`;
   if (!input.every((one) => isRecord(one) && typeof one.path === 'string' && typeof one.value === 'string'))

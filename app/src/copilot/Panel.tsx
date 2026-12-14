@@ -19,12 +19,14 @@ import { keys } from './key/keys.ts';
 import { onThisComputer } from './local.ts';
 import { CHECKED, MAIN_MODELS, QUICK, modelById } from './models.ts';
 import { PANEL_PLACE } from './place.ts';
+import { PlanCard } from './PlanCard.tsx';
 import { ProposalCard } from './ProposalCard.tsx';
 import { chatProvider, OPENROUTER } from './providers/chat.ts';
 import type { Provider } from './providers/types.ts';
 import { createCopilot, type Bridge, type Copilot, type CopilotState, type Entry, type Served } from './session.ts';
 import { actTool } from './tools/act.ts';
 import { cameraTool } from './tools/camera.ts';
+import { planTool } from './tools/plan.ts';
 import { changeTools } from './tools/change.ts';
 import { compareTool } from './tools/compare.ts';
 import { gradingTool } from './tools/grading.ts';
@@ -106,7 +108,8 @@ function conversationFor(live: () => Live, chosen: Choices): Promise<Held> {
         gradingTool(world),
         ...changeTools(world),
         actTool(world),
-        cameraTool(world)
+        cameraTool(world),
+        planTool(world)
       ];
       return {
         copilot: createCopilot({ ...bridge, ...made, budget: visit, cap: chosen.cap, tools }),
@@ -180,7 +183,7 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
   useEffect(() => copilot?.copilot.setCap(chosen.cap), [copilot, chosen.cap]);
 
   const state = useSyncExternalStore(copilot?.copilot.subscribe ?? still, copilot?.copilot.state ?? (() => NOTHING));
-  const waiting = state.entries.some((entry) => entry.kind === 'proposal' && entry.state === 'waiting');
+  const waiting = state.entries.find((entry) => (entry.kind === 'proposal' || entry.kind === 'plan') && entry.state === 'waiting');
   const idle = copilot !== null && !state.busy && !waiting;
   const [words, setWords] = useState('');
 
@@ -306,7 +309,12 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
               </div>
             )}
             {state.entries.map((entry) => (
-              <EntryView key={entry.id} entry={entry} onDecide={(yes) => void copilot?.copilot.decide(entry.id, yes)} />
+              <EntryView
+                key={entry.id}
+                entry={entry}
+                onDecide={(yes) => void copilot?.copilot.decide(entry.id, yes)}
+                onUndo={(index) => copilot?.copilot.undo(entry.id, index)}
+              />
             ))}
           </div>
           <form
@@ -344,7 +352,7 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
                 value={words}
                 onChange={(event) => setWords(event.target.value)}
                 onKeyDown={onKey}
-                disabled={!copilot || waiting}
+                disabled={!copilot || waiting !== undefined}
                 className="min-h-11 w-full resize-none rounded-2xl border border-line bg-track px-4 py-2.5 text-body text-fg"
               />
               {state.busy ? (
@@ -357,7 +365,9 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
                 </button>
               )}
             </div>
-            {waiting && <p className="mt-2 text-label text-fg-2">A change waits for your answer above.</p>}
+            {waiting && (
+              <p className="mt-2 text-label text-fg-2">{waiting.kind === 'plan' ? 'A plan' : 'A change'} waits for your answer above.</p>
+            )}
             <p className="mt-2 text-label text-fg-2" data-sent-line="">
               {SENT_LINE(copilot?.providerName ?? 'the provider')}
             </p>
@@ -368,7 +378,7 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
   );
 }
 
-function EntryView({ entry, onDecide }: { entry: Entry; onDecide(yes: boolean): void }) {
+function EntryView({ entry, onDecide, onUndo }: { entry: Entry; onDecide(yes: boolean): void; onUndo(index: number): void }) {
   if (entry.kind === 'asked')
     return (
       <p className="justify-self-end rounded-2xl bg-track px-4 py-2.5 text-body text-fg" data-asked="">
@@ -376,6 +386,8 @@ function EntryView({ entry, onDecide }: { entry: Entry; onDecide(yes: boolean): 
       </p>
     );
   if (entry.kind === 'proposal') return <ProposalCard change={entry.change} state={entry.state} onDecide={onDecide} />;
+  if (entry.kind === 'plan')
+    return <PlanCard plan={entry.plan} state={entry.state} steps={entry.steps} onDecide={onDecide} onUndo={onUndo} />;
   // An answer set aside is not shown at all, even the part that had passed: the simulator's own words stand in its place.
   const shown = entry.state !== 'set-aside' && entry.state !== 'failed' && entry.text !== '';
   return (
