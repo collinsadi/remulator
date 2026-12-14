@@ -283,7 +283,8 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
               const element = event.currentTarget;
               atEnd.current = element.scrollHeight - element.scrollTop - element.clientHeight < 24;
             }}
-            className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-5 pb-4"
+            // One column, never wider than the panel: what was sent, or a line of code, scrolls or wraps within it.
+            className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto px-5 pb-4"
           >
             {failed && <p className="text-small text-amber-text">{failed}</p>}
             {state.entries.length === 0 && (
@@ -419,7 +420,7 @@ function SentView({ sent }: { sent: Disclosure }) {
   return (
     <details className="text-label text-fg-2">
       <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2">See what was sent</summary>
-      <pre className="mt-1 max-h-72 overflow-auto rounded-xl bg-night p-3 font-mono text-caption whitespace-pre-wrap text-fg-soft">
+      <pre className="mt-1 max-h-72 overflow-auto rounded-xl bg-night p-3 font-mono text-caption whitespace-pre-wrap text-fg-soft [overflow-wrap:anywhere]">
         {text}
       </pre>
     </details>

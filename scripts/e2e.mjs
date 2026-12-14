@@ -4995,6 +4995,12 @@ try {
         const first = panel.locator('[data-answer="done"]').first();
         await first.getByText('See what was sent').click();
         assert.match(await first.locator('pre').textContent(), /You:\nGo to an hour after lights out\.\n\n<settings>/);
+        // Open, it stays within the panel, as does all the rest: the tools' answers have no spaces to wrap at.
+        const conversation = panel.getByRole('log', { name: 'The conversation' });
+        assert.ok(
+          await conversation.evaluate((element) => element.scrollWidth <= element.clientWidth),
+          'nothing in the conversation is wider than the panel'
+        );
         // Each request carried what may be sent, and none of what current models refuse.
         assert.ok(standIn.bodies.length >= 5);
         for (const body of standIn.bodies) {
