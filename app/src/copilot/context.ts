@@ -50,7 +50,7 @@ export interface Place {
 }
 
 /** What the camera looks at from each of its places. */
-const LOOKING: Record<View, string> = {
+export const LOOKING: Readonly<Record<View, string>> = {
   seated: 'at the head and shoulders',
   eyes: 'at the eyes',
   side: 'at the side of the head',

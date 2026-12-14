@@ -17,6 +17,7 @@ import { pastGrades, type Stretch } from '../score/kept.ts';
 import { MARKABLE } from '../score/marks.ts';
 import type { Level } from '../session/levels.ts';
 import type { Setup } from '../session/setup.ts';
+import type { Orbit, View } from '../stage/framing.ts';
 
 const EPOCH = PEOPLE.epoch;
 
@@ -46,10 +47,13 @@ export interface Live {
   device: string;
   /** Where the visitor is in the app: the room, the camera's place, the sheet open, and a lesson or scoring under way. */
   place: Place;
+  /** Puts the camera at a place of the room on show and turns it from there, while someone is there to be looked at. */
+  frame: ((view: View, by: Orbit) => void) | null;
   apply: Bridge['apply'];
 }
 
 const NOT_ON_SHOW = 'The night is not on show yet: wait for it to be made, then ask again.';
+const NO_ONE = 'No one is on show to be looked at yet: the camera is free once the sleeper is chosen.';
 
 /** The pages whose stage and events the Copilot is not told: all of a mystery's, and those of a stretch being scored. */
 export function hiddenOf({ night, scoring, solving }: Live): ReadonlySet<number> {
@@ -108,6 +112,15 @@ export function bridgeOf(live: () => Live): Bridge {
       return steer ? steer.speed(speed) : NOT_ON_SHOW;
     },
     act: (id) => act(id),
+    camera: () => {
+      const { room, view } = live().place;
+      return { room: room === 'bedroom' ? 'bedroom' : 'studio', view };
+    },
+    frame: (view, by) => {
+      const frame = live().frame;
+      if (!frame) return NO_ONE;
+      frame(view, by);
+    },
     hidden: () => hiddenOf(live()),
     mystery: () => live().solving,
     graded: () => live().graded,

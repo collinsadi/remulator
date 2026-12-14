@@ -21,6 +21,7 @@ import type { ActionId } from '../actions/actions.ts';
 import type { PastGrade } from '../score/kept.ts';
 import type { Grade } from '../score/grade.ts';
 import type { Setup } from '../session/setup.ts';
+import type { Orbit, Room, View } from '../stage/framing.ts';
 import { CONDITION_WORDS } from '../sheets/given.ts';
 
 const EPOCH = PEOPLE.epoch;
@@ -38,6 +39,10 @@ export interface World {
   setSpeed(speed: number): string | void;
   /** Does an action of the page as the palette does it, if it is offered at this moment; says whether it was. */
   act(id: ActionId): boolean;
+  /** The room on show, and the camera's place in it. */
+  camera(): { room: Room; view: View };
+  /** Puts the camera at a place of the room on show, as the place frames it, and turns it from there; or says why not now. */
+  frame(view: View, by: Orbit): string | void;
   /** The pages whose stage the visitor has yet to find: those not yet scored in Score, and every page of a mystery sleeper's night until it is named. */
   hidden(): ReadonlySet<number>;
   /** True while a mystery sleeper's condition is unnamed. */

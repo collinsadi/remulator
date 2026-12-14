@@ -99,7 +99,8 @@ async function step(name, run) {
 /**
  * A stand-in for a model served on this computer: it answers as the OpenAI chat form does, from a
  * script, and keeps every request it was sent. Asked to go somewhere it calls jump_to; asked to move
- * the camera or to be taken to the fitting room it calls do_action; asked where the visitor is it
+ * the camera on or to be taken to the fitting room it calls do_action; asked to be shown the bed it
+ * calls move_camera; asked where the visitor is it
  * says; asked for an older sleeper it proposes the change; told what a tool answered it says so; asked
  * what it can do
  * it answers with a long numbered list, a few characters at a time; asked anything else it brings a
@@ -144,12 +145,15 @@ async function chatStandIn() {
           ? 'The sleeper is older now.'
           : asked.startsWith('Move')
             ? 'The camera has moved.'
-            : asked.startsWith('Take me')
-              ? 'Here is the fitting room.'
-              : 'This is the night an hour after lights out.'
+            : asked.startsWith('Show me')
+              ? 'Here is the whole bed, a little nearer.'
+              : asked.startsWith('Take me')
+                ? 'Here is the fitting room.'
+                : 'This is the night an hour after lights out.'
       );
     else if (asked.startsWith('Go to')) call('jump_to', { t_s: 3600 });
     else if (asked.startsWith('Move')) call('do_action', { action: 'look' });
+    else if (asked.startsWith('Show me')) call('move_camera', { place: 'bed', round_deg: 0, up_deg: 0, nearer: 1.25 });
     else if (asked.startsWith('Take me')) call('do_action', { action: 'fitting-room' });
     else if (asked.startsWith('Where am I')) say('In the fitting room, at the checks.');
     else if (asked.startsWith('Make')) call('propose_changes', { changes: [{ path: 'sleeper.age', value: '70' }] });
@@ -170,7 +174,11 @@ async function chatStandIn() {
     } else say('There were 4321 spindles in this night.');
     pieces.push({
       choices: [
-        { index: 0, delta: {}, finish_reason: last.role !== 'tool' && /^(Go to|Make|Move|Take me)/.test(asked) ? 'tool_calls' : 'stop' }
+        {
+          index: 0,
+          delta: {},
+          finish_reason: last.role !== 'tool' && /^(Go to|Make|Move|Show me|Take me)/.test(asked) ? 'tool_calls' : 'stop'
+        }
       ]
     });
     pieces.push({ choices: [], usage: { prompt_tokens: 1200, completion_tokens: 40 } });
@@ -4973,6 +4981,12 @@ try {
         await ask('Move the camera on.');
         await panel.locator('[data-answer="done"]').getByText('The camera has moved.').waitFor();
         assert.notEqual(await mine.locator('[data-action="look"]').getAttribute('data-looking'), looking);
+        // And puts it at a place it names, turned from there as a hand would turn it: the stage is told the turn.
+        await ask('Show me the whole bed, a little nearer.');
+        await panel.locator('[data-answer="done"]').getByText('Here is the whole bed, a little nearer.').waitFor();
+        await mine.locator('[data-action="look"][data-looking="bed"]').waitFor();
+        const turned = await mine.evaluate(() => document.querySelector('[data-stage] canvas[data-own-context]').stage.showing.turned);
+        assert.deepEqual(turned, { round: 0, high: 0, near: 1.25 });
         // A change is a card the app draws, and nothing changes until it is accepted.
         await ask('Make the sleeper seventy.');
         const card = panel.locator('[data-proposal="waiting"]');

@@ -126,9 +126,10 @@ import {
   showBrain,
   showClock,
   tellContact,
+  turnBy,
   wearBand
 } from '@/stage/asked';
-import { VIEWS, roomOf, type Room, type View } from '@/stage/framing';
+import { VIEWS, roomOf, type Orbit, type Room, type View } from '@/stage/framing';
 import { WaitingFor, WaitingPlace } from '@/stage/WaitingLine';
 import { nextStart } from '@/transport/ribbon';
 import { eventOf, happeningsAt } from '@/transport/happenings';
@@ -502,6 +503,22 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
   const setPlace = useCallback((view: View): void => setPlaces((now) => ({ ...now, [roomOf(view)]: view })), []);
   useEffect(() => lookFrom(places.studio), [places.studio]);
   useEffect(() => lookFrom(places.bedroom), [places.bedroom]);
+  // The camera put at a place as the place frames it, whatever a hand had done, and turned from there: the turn is
+  // asked once the place is, since a new place undoes any turn.
+  const turnAsked = useRef<Orbit | null>(null);
+  const [framed, setFramed] = useState(0);
+  const frame = (view: View, by: Orbit): void => {
+    setPlace(view);
+    turnAsked.current = by;
+    setFramed((count) => count + 1);
+  };
+  useEffect(() => {
+    const by = turnAsked.current;
+    if (!by) return;
+    turnAsked.current = null;
+    turnBy(null);
+    if (by.round !== 0 || by.high !== 0 || by.near !== 1) turnBy(by);
+  }, [framed]);
   // One who sits is in the fitting room: the sleeper of a night lies in the bedroom.
   const room: Room = phase === 'night' ? 'bedroom' : 'studio';
   const place = places[room];
@@ -817,6 +834,8 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
         lesson: lesson?.title ?? null,
         scoring: stretch !== null
       },
+      // The camera moves as the look button moves it: once someone is there to be looked at.
+      frame: chosen ? frame : null,
       apply: (accepted) => {
         if (accepted.kind === 'go') change(accepted.setup);
         else {
