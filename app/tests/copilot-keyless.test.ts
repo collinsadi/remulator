@@ -78,6 +78,8 @@ describe('a command typed without a key', () => {
     expect(commandFor('make a sound', night())).toEqual({ kind: 'propose', id: 'sound' });
     expect(commandFor('change the sleeper', night())).toEqual({ kind: 'act', id: 'sleeper' });
     expect(commandFor('open the band sheet', night())).toEqual({ kind: 'act', id: 'band' });
+    expect(commandFor('take me to the fitting room', night())).toEqual({ kind: 'act', id: 'fitting-room' });
+    expect(commandFor('take a lesson', night())).toEqual({ kind: 'act', id: 'learn' });
     expect(commandFor('next REM', checks())).toEqual({
       kind: 'say',
       said: 'Go to the next REM period is not offered at this moment. By hand: the transport under the traces.'

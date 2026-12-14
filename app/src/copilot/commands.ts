@@ -64,7 +64,7 @@ const ASKS = new Set('what whats why who whose when which is are does do did was
 const HOW =
   /^(how (do|can|could|should|would|does) (i|we|you|one|someone)|how to|where (is|are|do i|can i|do you|does one)|where's|wheres)\s+/;
 /** Words that say only what is to be done with a thing: set aside where the rest names it in a title. */
-const LOOSE = new Set('change choose open pick select switch set show see make turn sheet panel on off'.split(' '));
+const LOOSE = new Set('change choose open pick select switch set show see make turn take bring get sheet panel on off'.split(' '));
 
 /** The camera's places by the words for them, in each room: the face, where the sleeper sits up, is the eyes' place. */
 const PLACES: Readonly<Record<string, Readonly<Record<Room, View>>>> = {
