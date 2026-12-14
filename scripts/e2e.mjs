@@ -101,7 +101,8 @@ async function step(name, run) {
  * script, and keeps every request it was sent. Asked to go somewhere it calls jump_to; asked to move
  * the camera on or to be taken to the fitting room it calls do_action; asked to be shown the bed it
  * calls move_camera; asked to take the sleeper to a dream and show her face it proposes a plan of three steps; asked
- * where the visitor is it says; asked for an older sleeper it proposes the change; told what a tool answered it says so; asked
+ * to set up a first night it proposes the way there as a plan, from who sleeps to good night; asked where the visitor
+ * is it says; asked for an older sleeper it proposes the change; told what a tool answered it says so; asked
  * what it can do
  * it answers with a long numbered list, a few characters at a time; asked anything else it brings a
  * number of its own.
@@ -151,7 +152,9 @@ async function chatStandIn() {
                 ? 'Here is the fitting room.'
                 : asked.startsWith('Take her')
                   ? 'Here she is, in her first dream.'
-                  : 'This is the night an hour after lights out.'
+                  : asked.startsWith('Set up')
+                    ? 'Kai is asleep.'
+                    : 'This is the night an hour after lights out.'
       );
     else if (asked.startsWith('Go to')) call('jump_to', { t_s: 3600 });
     else if (asked.startsWith('Move')) call('do_action', { action: 'look' });
@@ -164,6 +167,16 @@ async function chatStandIn() {
           { ...step, do: 'go', t_s: 1800 },
           { ...step, action: 'next-rem' },
           { ...step, do: 'camera', place: 'face' }
+        ]
+      });
+    } else if (asked.startsWith('Set up')) {
+      const step = { do: 'action', action: 'none', place: 'none', t_s: 0, changes: [] };
+      call('propose_plan', {
+        steps: [
+          { ...step, do: 'change', changes: [{ path: 'sleeper', value: 'kai' }] },
+          { ...step, action: 'go-on' },
+          { ...step, action: 'fit' },
+          { ...step, action: 'good-night' }
         ]
       });
     } else if (asked.startsWith('Where am I')) say('In the fitting room, at the checks.');
@@ -188,7 +201,7 @@ async function chatStandIn() {
         {
           index: 0,
           delta: {},
-          finish_reason: last.role !== 'tool' && /^(Go to|Make|Move|Show me|Take me|Take her)/.test(asked) ? 'tool_calls' : 'stop'
+          finish_reason: last.role !== 'tool' && /^(Go to|Make|Move|Show me|Take me|Take her|Set up)/.test(asked) ? 'tool_calls' : 'stop'
         }
       ]
     });
@@ -5116,6 +5129,80 @@ try {
       }
     }
   );
+
+  await step('The Copilot on the way to a first night: one plan chooses who sleeps, fits the band and says good night', async () => {
+    const standIn = await chatStandIn();
+    const theirs = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    try {
+      const first = await theirs.newPage();
+      first.on(
+        'console',
+        (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+      );
+      first.on('pageerror', (error) => problems.push(String(error)));
+      await first.goto(studio);
+      await first.locator('[data-first-night="level"]').waitFor({ timeout: 30_000 });
+      await first.locator('button[data-level="expert"]').click();
+      const picker = first.locator('[data-first-night="sleeper"]');
+      await picker.waitFor({ timeout: 30_000 });
+      // It is there from the first step, set up here for the model on this computer.
+      await first.getByRole('button', { name: 'Copilot', exact: true }).click();
+      const panel = first.getByRole('complementary', { name: 'Copilot' });
+      await panel.locator('[data-copilot-setup]').waitFor({ timeout: 30_000 });
+      await panel.getByRole('radio', { name: 'This computer' }).click();
+      await panel.getByRole('textbox', { name: 'Address' }).fill(`${standIn.origin}/v1`);
+      await panel.getByRole('button', { name: 'Check' }).click();
+      await panel.getByRole('radio', { name: 'stand-in', checked: true }).waitFor();
+      await panel.getByRole('button', { name: 'Done' }).click();
+      await panel.getByRole('textbox', { name: 'Ask about this night' }).fill('Set up Kai with the band, and begin the night.');
+      await panel.getByRole('button', { name: 'Send' }).click();
+      // The way to the night is one plan, in the app's words; nothing is done before the visitor's yes.
+      const plan = panel.locator('[data-plan="waiting"]');
+      await plan.waitFor();
+      assert.deepEqual(
+        (await plan.locator('li').allInnerTexts()).map((line) => line.replace(/^\d\s*/, '').trim()),
+        [
+          'Sleeper becomes Kai',
+          'Go on with the sleeper chosen, to put a band on',
+          'Fit the band',
+          'Say good night: the night begins, or goes on'
+        ]
+      );
+      assert.equal(await picker.locator('button[data-sleeper="kai"]').getAttribute('aria-checked'), 'false');
+      // Each control is written down as it is lit, so that none is missed however briefly it is lit on a busy page.
+      await first.evaluate(() => {
+        window.lit = [];
+        new MutationObserver((changes) => {
+          for (const { target } of changes)
+            if (target.hasAttribute('data-lit')) window.lit.push(target.getAttribute('data-action') ?? target.getAttribute('data-sleeper'));
+        }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-lit'] });
+      });
+      await plan.getByRole('button', { name: 'Do it' }).click();
+      await panel
+        .locator('[data-plan="ran"]')
+        .waitFor({ timeout: 90_000 })
+        .catch(async (error) => {
+          throw new Error(`${error.message}\n${await panel.locator('[data-plan]').innerText()}`);
+        });
+      assert.match(await panel.locator('[data-plan="ran"]').innerText(), /Done: all 4 steps\./);
+      // Each step was taken with the control a visitor would use: Kai's card, and each step's own button.
+      assert.deepEqual(await first.evaluate(() => window.lit), ['kai', 'go-on', 'fit', 'good-night']);
+      await first.locator('[data-workbench][data-phase="night"]').waitFor();
+      await panel.getByText('Kai is asleep.').waitFor();
+      assert.match(
+        JSON.stringify(standIn.bodies.at(-1).messages.at(-1)),
+        /every step was done: 1\. Sleeper becomes Kai; 2\. Go on with the sleeper chosen, to put a band on; 3\. Fit the band; 4\. Say good night/
+      );
+      if (shots) await panel.screenshot({ path: `${shots}/copilot-first-night.png` });
+      // Good night taken back: the checks again, with the night not yet begun.
+      await panel.getByRole('button', { name: 'Take back: Say good night: the night begins, or goes on' }).click();
+      await first.locator('[data-workbench][data-phase="fitting"]').waitFor();
+      assert.match(await first.locator('[data-first-night="checks"]').textContent(), /Slide to say good night/);
+    } finally {
+      await theirs.close();
+      await standIn.close();
+    }
+  });
 
   await step('Forgetting is asked first: Escape and Cancel keep everything, and the answer that agrees forgets it', async () => {
     const asked = await (await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert')).newPage();
