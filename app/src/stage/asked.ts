@@ -2,7 +2,7 @@
 // there: the two load apart from the page and from each other, so neither can hand it to the other.
 import type { BodyState, BrainState } from '@remulator/engine';
 import { VIEWS, roomOf } from './framing';
-import type { Free, Room, View } from './framing';
+import type { Free, Orbit, Room, View } from './framing';
 import type { Hair } from './hair';
 import { SITE } from '../lib/site';
 import type { StageClock } from './stage';
@@ -140,6 +140,23 @@ export function onView(looker: (view: View) => void): () => void {
   looker(views.studio);
   looker(views.bedroom);
   return () => lookers.delete(looker);
+}
+
+const turners = new Set<(by: Partial<Orbit> | null) => void>();
+
+/**
+ * Asks the stage to turn the camera from where it stands, as a hand on the scene does: so many degrees round and up,
+ * and so many times nearer, within the limits of its place. With nothing, it goes back to where its place puts it. A
+ * turn is a moment, not a state: a stage that is not there yet does not hear it.
+ */
+export function turnBy(by: Partial<Orbit> | null): void {
+  for (const turner of turners) turner(by);
+}
+
+/** Hears each turn asked of the camera. Gives back how to stop hearing. */
+export function onTurn(turner: (by: Partial<Orbit> | null) => void): () => void {
+  turners.add(turner);
+  return () => turners.delete(turner);
 }
 
 let band: AskedBand | null = null;

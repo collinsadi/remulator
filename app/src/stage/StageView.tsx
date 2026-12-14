@@ -16,6 +16,7 @@ import {
   letArrive,
   onLetArrive,
   onThrough,
+  onTurn,
   onView,
   pullBand,
   tellArrival
@@ -92,6 +93,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
     let stopBody: (() => void) | undefined;
     let stopClock: (() => void) | undefined;
     let stopView: (() => void) | undefined;
+    let stopTurn: (() => void) | undefined;
     let stopBand: (() => void) | undefined;
     let stopContact: (() => void) | undefined;
     let stopThrough: (() => void) | undefined;
@@ -222,6 +224,8 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
         // bedroom that is lit as the clock has it then.
         stopClock = onClock((clock) => made.setClock(clock));
         stopView = onView((view) => made.setView(view));
+        // What is asked of the camera other than by a hand on the scene: the Copilot's turns.
+        stopTurn = onTurn((by) => made.turn(by));
         stopBand = onBand((band) => made.setBand(band));
         // Each of the band's electrodes is marked by how it touches the head, and named where there is room.
         stopContact = onContact((touching) => made.setContact(touching));
@@ -280,6 +284,7 @@ export function StageView({ motion = false, populate, seated = false }: StageVie
       stopBody?.();
       stopClock?.();
       stopView?.();
+      stopTurn?.();
       stopBand?.();
       stopContact?.();
       stopThrough?.();
