@@ -4956,8 +4956,8 @@ try {
         const button = mine.getByRole('button', { name: 'Copilot', exact: true });
         await button.click();
         const panel = mine.getByRole('complementary', { name: 'Copilot' });
-        // Without a key, it says what one would add, once, and is set up where it stands. Opened, it has the focus, and
-        // Escape closes it.
+        // Without a key, it says what one would add, once, and is a conversation all the same; the set-up is a press away.
+        // Opened, it has the focus, and Escape closes it.
         const note = panel.locator('[data-copilot-first-note]');
         await note.waitFor({ timeout: 30_000 });
         assert.match(
@@ -4968,6 +4968,7 @@ try {
         await mine.keyboard.press('Escape');
         await panel.waitFor({ state: 'detached' });
         await button.click();
+        await panel.getByRole('button', { name: 'Set up' }).click();
         await panel.locator('[data-copilot-setup]').waitFor();
         assert.equal(await note.count(), 0);
         // Set up, every note stands on one line, and what more there is to say is behind a question mark. The rule for a
@@ -5148,7 +5149,8 @@ try {
       // It is there from the first step, set up here for the model on this computer.
       await first.getByRole('button', { name: 'Copilot', exact: true }).click();
       const panel = first.getByRole('complementary', { name: 'Copilot' });
-      await panel.locator('[data-copilot-setup]').waitFor({ timeout: 30_000 });
+      await panel.getByRole('button', { name: 'Set up' }).click({ timeout: 30_000 });
+      await panel.locator('[data-copilot-setup]').waitFor();
       await panel.getByRole('radio', { name: 'This computer' }).click();
       await panel.getByRole('textbox', { name: 'Address' }).fill(`${standIn.origin}/v1`);
       await panel.getByRole('button', { name: 'Check' }).click();
@@ -5201,6 +5203,81 @@ try {
     } finally {
       await theirs.close();
       await standIn.close();
+    }
+  });
+
+  await step('The Copilot without a key does what the palette does: the face, faster, the next REM, another night proposed', async () => {
+    const theirs = await visitor({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, 'expert');
+    try {
+      const mine = await theirs.newPage();
+      const reached = new Set();
+      mine.on('request', (request) => reached.add(new URL(request.url()).origin));
+      mine.on(
+        'console',
+        (message) => ['error', 'warning'].includes(message.type()) && problems.push(`${message.type()}: ${message.text()}`)
+      );
+      mine.on('pageerror', (error) => problems.push(String(error)));
+      await mine.goto(studio);
+      const bench = mine.locator('[data-workbench][data-phase="night"]');
+      await bench.waitFor({ timeout: 60_000 });
+      await mine.getByRole('button', { name: 'Play' }).waitFor({ timeout: 60_000 });
+      await mine.getByRole('button', { name: 'Copilot', exact: true }).click();
+      const panel = mine.getByRole('complementary', { name: 'Copilot' });
+      // Without a key it opens on a conversation, and says that nothing is sent.
+      const words = panel.getByRole('textbox', { name: 'Say what to do' });
+      await words.waitFor({ timeout: 30_000 });
+      await mine.waitForFunction(() => document.activeElement?.id === 'copilot-words');
+      assert.equal(
+        await panel.locator('[data-sent-line]').textContent(),
+        'Nothing is sent: without a key, what you type is found and done on this page.'
+      );
+      const answers = panel.locator('[data-answer]');
+      const say = async (text) => {
+        const before = await answers.count();
+        await words.fill(text);
+        await words.press('Enter');
+        await answers.nth(before).waitFor();
+        return (await answers.nth(before).innerText()).trim();
+      };
+      // The face, as the camera's own button would frame it.
+      assert.equal(await say('Show the face'), 'Done: Look at the face. By hand: the buttons at the top of the page.');
+      await mine.locator('[data-action="look"][data-looking="face"]').waitFor();
+      // Faster, from the speed it plays at; and the next REM period.
+      const speed = mine.locator('[data-transport] [data-action="speed"]');
+      const was = Number((await speed.innerText()).replace('×', ''));
+      const faster = await say('faster');
+      const now = Number(faster.match(/plays at ([0-9]+)×/)?.[1]);
+      assert.ok(now > was, faster);
+      assert.equal((await speed.innerText()).trim(), `${now}×`);
+      const slider = mine.locator('[data-transport] [role="slider"]');
+      const at = Number(await slider.getAttribute('aria-valuenow'));
+      assert.equal(await say('next REM'), 'Done: Go to the next REM period. By hand: the transport under the traces.');
+      await mine.waitForFunction(
+        (was) => Number(document.querySelector('[data-transport] [role="slider"]')?.getAttribute('aria-valuenow')) > was,
+        at
+      );
+      // How a thing is done is said, not done; another question is for a key.
+      assert.equal(await say('How do I score?'), 'Score the night yourself. By hand: the dock along the foot of the page.');
+      assert.match(await say('What is a spindle?'), /^Without a key, questions are not answered here/);
+      // Another night is a card the app draws, and nothing changes until it is accepted.
+      const seed = await bench.getAttribute('data-seed');
+      await words.fill('another night');
+      await words.press('Enter');
+      const card = panel.locator('[data-proposal="waiting"]');
+      await card.waitFor();
+      assert.equal(await words.isDisabled(), true);
+      assert.equal(await bench.getAttribute('data-seed'), seed);
+      if (shots) await panel.screenshot({ path: `${shots}/copilot-keyless.png` });
+      await card.getByRole('button', { name: 'Accept' }).click();
+      await panel.locator('[data-proposal="accepted"]').waitFor();
+      await mine.waitForFunction((seed) => document.querySelector('[data-workbench]')?.getAttribute('data-seed') !== seed, seed);
+      // It went nowhere but the page's own origin.
+      assert.deepEqual(
+        [...reached].filter((one) => one !== origin && one !== 'null'),
+        []
+      );
+    } finally {
+      await theirs.close();
     }
   });
 
