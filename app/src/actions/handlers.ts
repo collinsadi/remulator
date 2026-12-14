@@ -35,6 +35,11 @@ export function act(id: ActionId): boolean {
   return true;
 }
 
+/** Whether an action can be done now. */
+export function offers(id: ActionId): boolean {
+  return handlers.has(id);
+}
+
 /** The actions that can be done now. */
 export function useOffered(): readonly ActionId[] {
   return useSyncExternalStore(

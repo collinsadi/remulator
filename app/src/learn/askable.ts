@@ -350,6 +350,16 @@ const WHY: Readonly<Record<ActionId, string>> = {
     'Scoring is how a sleep record is read: each thirty seconds is given a stage by its waves, the eyes and the chin. Here an hour of the night is scored by hand, then graded against the stages the engine’s own rules gave it. A mystery sleeper’s night hides what the matter is as well, until it is named.',
   'fitting-room':
     'The sleeper sits up, awake, with the band on, and does what a laboratory asks before every study. It is where a band is seen on the head, and where closing the eyes shows at the back of the head.',
+  'go-on': 'Whoever is chosen sits down to be seen. Going on puts a band on them.',
+  'back-to-sleepers': 'Anyone else can still be chosen: whoever was chosen stays chosen until then.',
+  fit: 'The band goes on the head as it is set to be worn, and the sleeper sits awake with it, for the checks.',
+  'ask-eyes-closed': 'With the eyes closed, an awake brain shows its alpha rhythm, strongest at the back of the head.',
+  'ask-eyes-open': 'Opening the eyes stops the alpha rhythm: what was there with them closed goes.',
+  'ask-look-left': 'The eyes move, and the channels by them swing one way: it shows they are picked up, and which way round.',
+  'ask-look-right': 'The other way: the channels by the eyes swing back the other way.',
+  'ask-blink': 'A blink is a sharp wave at the front of the head: what a blink looks like here, before the night has any.',
+  'ask-clench': 'Clenching the jaw is a burst of muscle: how a tensed chin shows, before sleep loosens it.',
+  'good-night': 'The sleeper lies down, the lights go out, and the night begins; or the night left for the fitting room goes on.',
   play: 'The night runs like a recording: the sleeper, the traces and the clock move together.',
   speed: 'How fast the night runs: from the speed of a clock up to 600 times it. Played fast, a page of traces holds minutes.',
   'next-rem':

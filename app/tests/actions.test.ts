@@ -17,7 +17,15 @@ describe('the actions of the page', () => {
     // So is moving the camera, which has a key of its own.
     expect(ACTIONS.find((action) => action.id === 'look')).toMatchObject({ key: 'v', where: 'top' });
     expect(matching('camera', ACTIONS).map((action) => action.id)).toEqual(['look']);
-    for (const word of ['face', 'eyes', 'shoulder']) expect(matching(word, ACTIONS)[0]!.id).toBe('look');
+    for (const word of ['face', 'shoulder']) expect(matching(word, ACTIONS)[0]!.id).toBe('look');
+    // At night the eyes are the camera's. In the fitting room they are also what the sleeper is asked to close and open.
+    expect(
+      matching(
+        'eyes',
+        ACTIONS.filter((action) => action.where !== 'steps')
+      )[0]!.id
+    ).toBe('look');
+    expect(matching('eyes', ACTIONS).map((action) => action.id)).toEqual(['ask-eyes-closed', 'ask-eyes-open', 'look']);
     // And looking through the head, to where the electrodes are.
     expect(ACTIONS.find((action) => action.id === 'sites')).toMatchObject({ key: 'x', where: 'top' });
     for (const word of ['sites', 'skull', 'x-ray']) expect(matching(word, ACTIONS)[0]!.id).toBe('sites');

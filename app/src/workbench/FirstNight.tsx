@@ -78,6 +78,7 @@ export function WhoSleeps({ chosen, onChoose, onGoOn }: WhoSleepsProps) {
       <button
         type="button"
         data-go-on=""
+        data-action="go-on"
         onClick={onGoOn}
         className="mt-4 h-12 w-full rounded-full bg-accent text-body font-medium text-on-accent hover:bg-accent-hover"
       >
@@ -110,6 +111,7 @@ export function PutOnBand({ setup, onFit, onOtherBand, onBack }: PutOnBandProps)
           aria-label="Back to choosing who sleeps"
           title="Back to choosing who sleeps"
           data-back=""
+          data-action="back-to-sleepers"
           onClick={onBack}
           className="grid size-11 shrink-0 place-items-center rounded-full bg-track text-fg hover:bg-track-raised"
         >
@@ -134,6 +136,8 @@ export function PutOnBand({ setup, onFit, onOtherBand, onBack }: PutOnBandProps)
         </div>
         <button
           type="button"
+          // It opens the band sheet, as the dock's button does at night.
+          data-action="band"
           onClick={onOtherBand}
           className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium hover:bg-track-raised"
         >
@@ -142,6 +146,7 @@ export function PutOnBand({ setup, onFit, onOtherBand, onBack }: PutOnBandProps)
       </div>
       <button
         type="button"
+        data-action="fit"
         onClick={onFit}
         className="mt-4 h-12 w-full rounded-full bg-accent text-body font-medium text-on-accent hover:bg-accent-hover"
       >
@@ -192,6 +197,7 @@ export function Checks({ name, onAsk, onGoodNight, back = false }: ChecksProps) 
           <button
             key={check.kind}
             type="button"
+            data-action={`ask-${check.kind}`}
             onClick={() => onAsk(check.kind)}
             className="h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium whitespace-nowrap text-fg hover:bg-track-raised"
           >
@@ -199,7 +205,7 @@ export function Checks({ name, onAsk, onGoodNight, back = false }: ChecksProps) 
           </button>
         ))}
       </div>
-      <div className="ml-auto w-[min(320px,100%)]">
+      <div className="ml-auto w-[min(320px,100%)]" data-action="good-night">
         {/* The kit's label is dim under a band of light that keeps crossing it. Here it stands still, and plain to read. */}
         <GlassSlideToConfirm
           onConfirm={onGoodNight}

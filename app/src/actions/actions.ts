@@ -13,10 +13,10 @@ export interface ActionInfo {
   key?: string;
   /**
    * Where on the page the same thing is done at a press: the dock; the transport, or the plus at its end; the tools
-   * over the traces; the buttons at the top; Settings; or a sheet the dock opens (Night, Band), or that the Night sheet
-   * opens (Files).
+   * over the traces; the buttons at the top; Settings; a sheet the dock opens (Night, Band), or that the Night sheet
+   * opens (Files); or the fitting room's steps.
    */
-  where: 'dock' | 'transport' | 'plus' | 'deck' | 'top' | 'settings' | 'night' | 'band' | 'files';
+  where: 'dock' | 'transport' | 'plus' | 'deck' | 'top' | 'settings' | 'night' | 'band' | 'files' | 'steps';
   /**
    * True for one done only while a night is scored by hand. It may share its key with one that is
    * never done then: whichever of the two is offered does it.
@@ -73,6 +73,17 @@ export const ACTIONS = [
     words: 'awake sit up seated checks alpha clench jaw try on before sleep studio',
     where: 'band'
   },
+  // The fitting room's steps: who sleeps, the band, and the checks before the night.
+  { id: 'go-on', title: 'Go on with the sleeper chosen, to put a band on', words: 'next continue choose', where: 'steps' },
+  { id: 'back-to-sleepers', title: 'Back to choosing who sleeps', words: 'previous sleeper choose', where: 'steps' },
+  { id: 'fit', title: 'Fit the band', words: 'put on wear next checks', where: 'steps' },
+  { id: 'ask-eyes-closed', title: 'Ask the sleeper to close their eyes', words: 'check shut alpha', where: 'steps' },
+  { id: 'ask-eyes-open', title: 'Ask the sleeper to open their eyes', words: 'check', where: 'steps' },
+  { id: 'ask-look-left', title: 'Ask the sleeper to look left', words: 'check eye movement', where: 'steps' },
+  { id: 'ask-look-right', title: 'Ask the sleeper to look right', words: 'check eye movement', where: 'steps' },
+  { id: 'ask-blink', title: 'Ask the sleeper to blink', words: 'check', where: 'steps' },
+  { id: 'ask-clench', title: 'Ask the sleeper to clench their jaw', words: 'check teeth chin muscle', where: 'steps' },
+  { id: 'good-night', title: 'Say good night: the night begins, or goes on', words: 'start begin sleep slide back', where: 'steps' },
   { id: 'play', title: 'Play or pause the night', words: 'start stop', key: ' ', where: 'transport' },
   { id: 'speed', title: 'Change the speed', words: 'faster slower rate play', key: 's', where: 'transport' },
   { id: 'next-rem', title: 'Go to the next REM period', words: 'dream jump', key: 'r', where: 'transport' },

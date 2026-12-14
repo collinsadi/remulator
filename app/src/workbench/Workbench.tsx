@@ -647,6 +647,11 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
           }
         : undefined,
     'fitting-room': fittingRoom,
+    // The fitting room's steps, as their own buttons take them.
+    'go-on': phase === 'sleeper' ? () => setPhase('band') : undefined,
+    'back-to-sleepers': phase === 'band' ? () => setPhase('sleeper') : undefined,
+    fit: phase === 'band' ? () => setPhase('fitting') : undefined,
+    'good-night': fitting && state.status === 'ready' ? goodNight : undefined,
     look: chosen ? () => setPlace(nextPlace) : undefined,
     link: atNight && !lesson && !solving ? share : undefined,
     copilot: copilotHere ? () => (copilotOpen ? closeCopilot() : openCopilot(false)) : undefined,
@@ -1870,7 +1875,14 @@ function NightDeck({
     'mark-event': markHere,
     undo,
     grade: gradeNow,
-    'stop-scoring': score?.onStop
+    'stop-scoring': score?.onStop,
+    // In the fitting room, what the awake sleeper is asked to do, at the moment the room is at.
+    'ask-eyes-closed': fitting ? () => fitting.onAsk('eyes-closed', time) : undefined,
+    'ask-eyes-open': fitting ? () => fitting.onAsk('eyes-open', time) : undefined,
+    'ask-look-left': fitting ? () => fitting.onAsk('look-left', time) : undefined,
+    'ask-look-right': fitting ? () => fitting.onAsk('look-right', time) : undefined,
+    'ask-blink': fitting ? () => fitting.onAsk('blink', time) : undefined,
+    'ask-clench': fitting ? () => fitting.onAsk('clench', time) : undefined
   });
   // A recording ends when the device's battery does.
   const batteryEnds = device.batteryHours === undefined ? Infinity : device.batteryHours * 3600;

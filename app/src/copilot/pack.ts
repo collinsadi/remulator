@@ -34,7 +34,8 @@ const AT: Record<ActionInfo['where'], string> = {
   settings: 'Settings, the last of the buttons at the top',
   night: 'the Night sheet, from the dock',
   band: 'the Band sheet, from the dock',
-  files: 'the Files sheet, from the Night sheet'
+  files: 'the Files sheet, from the Night sheet',
+  steps: 'the fitting room, at its step: who sleeps, the band, then the checks and good night'
 };
 
 /** The reference, as one text. */
