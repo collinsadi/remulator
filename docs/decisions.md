@@ -5552,3 +5552,38 @@ and taken back by the step they left, and a choice written by its name. End to e
 on this computer proposes Kai, going on, the band and good night as one plan; on the visitor's yes the night begins,
 and each control is written down as it is lit (Kai's card, then each step's own button); good night taken back puts the
 visitor at the checks, with the night not yet begun.
+
+## The Copilot without a key does what the palette does
+
+14 December 2026.
+
+**Decided.** Without a key, the Copilot's panel opens on a conversation, not on its set-up, which is a press away. What
+is typed is found among what the page does: the camera's places and the player by their own words (the face, the bed,
+faster, slower, play, pause), and everything else by the palette's own matcher, once the words that only make a
+sentence of it are set aside ("please", "the", "her"). What is found is done at once, as a press would do it, and
+answered in a line saying what was done and where it is done by hand. Another night, what the transport's plus makes
+happen, and good night are proposed on the same cards as with a key, and wait for the visitor's yes. "How do I …" is
+answered with where the thing is done by hand; any other question is left for a key, and "Explain what's in view" and
+the last dream are told in the simulator's own words. Nothing is sent anywhere, and nothing is counted.
+
+**Why.** Everything works without a key, and the owner asked for a Copilot that does what a visitor can and teaches a
+beginner the page. Saying where each thing is done by hand teaches the page while it is done.
+
+**Also considered.**
+
+- A matcher that guesses, taking the action most of the words point to. It would do what was not asked for: "show me
+  the hypnogram" would begin scoring, which hides the stages. Every word must be found in the action; or, with the
+  words that only say what is to be done set aside ("open", "change", "show"), every word left must begin a word of its
+  title.
+- Lighting each control as it is used, as a plan does. It would hold the command back; the line says where the control
+  is instead.
+- A small model run in the browser. It would be a download of hundreds of megabytes for what a matcher does.
+
+**How it is held.** Unit tests for each kind of command (a place in each room, the speed at either end, play and pause
+only where they change something, start as good night at the checks, the rest by the palette's matcher, what is not
+offered said with where it is, how-to and other questions) and for the conversation (done at once with its line, what
+is in view in the simulator's words, another night only on a yes, good night planned, lit, done and taken back). End
+to end, without a key: "Show the face" frames the face, "faster" changes the speed the transport shows, "next REM"
+moves the playhead, a how-to and a question are answered, and another night waits for Accept and is made on it, with
+no request to any other origin. Accessibility: the conversation, a change to decide on, a plan to decide on and a plan
+carried out, at every window size.
