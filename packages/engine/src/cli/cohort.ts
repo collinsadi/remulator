@@ -221,11 +221,15 @@ for (const age of ages) {
         ...wakeTimes(seed, 8 * 3600).map((at): UserEvent => ({ kind: 'awakening', at }))
       ]
     };
+    // The night after a night of so many hours in bed: that night is made first, for what it leaves owing. It is not
+    // timed, and with no such night asked for none is made: the time is this night's own score.
+    let owing: NightConfig | null = null;
+    if (after !== undefined) {
+      const before: NightConfig = { ...config, night: { ...config.night, alarm: clockAfter(config.night.bedtime, after) } };
+      owing = nightAfter(before, buildScore(before));
+    }
     const began = performance.now();
-    // The night after a night of so many hours in bed: that night is made first, for what it leaves owing.
-    const before: NightConfig = { ...config, night: { ...config.night, alarm: clockAfter(config.night.bedtime, after ?? 0) } };
-    const owing = nightAfter(before, buildScore(before));
-    const scored = buildScore(after === undefined ? config : { ...owing, night: { ...owing.night, alarm: config.night.alarm } });
+    const scored = buildScore(owing === null ? config : { ...owing, night: { ...owing.night, alarm: config.night.alarm } });
     // Questions are put while a dream is lucid: where that is, is read from the night first. A question changes nothing of the night.
     const score =
       questions === undefined
