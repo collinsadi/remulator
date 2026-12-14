@@ -4940,7 +4940,7 @@ try {
         await panel.getByRole('button', { name: 'Done' }).click();
         assert.equal(
           await panel.locator('[data-sent-line]').textContent(),
-          'Sent to the server on this computer: your words, the current settings, and the facts for the stretch in view.'
+          'Sent to the server on this computer: your words, the current settings, where you are in the app, and the facts for the stretch in view.'
         );
         const words = panel.getByRole('textbox', { name: 'Ask about this night' });
         const ask = async (text) => {

@@ -1,12 +1,13 @@
 // The one place that builds what is sent to a model, and what the visitor is told was sent. A
 // request holds: the instructions and the reference, the same for every call of a visit; each thing
-// the visitor said, with the settings and the facts of the stretch in view as they were when they
-// said it; the answers; and the tools' results. Nothing else: no name, no identifier, nothing of
+// the visitor said, with the settings, where they were in the app and the facts of the stretch in
+// view as they were when they said it; the answers; and the tools' results. Nothing else: no name, no identifier, nothing of
 // the visitor's own but their words. "See what was sent" is drawn from the request itself.
 
 import { CATALOGUE, deviceById } from '@remulator/engine';
 import type { Level } from '../session/levels.ts';
 import type { Setup } from '../session/setup.ts';
+import type { View } from '../stage/framing.ts';
 import { clockText } from '../traces/layout.ts';
 import { SETTINGS } from './changes.ts';
 import { INSTRUCTIONS } from './instructions.ts';
@@ -23,9 +24,43 @@ export interface Turn {
   inView: string;
 }
 
-/** The parts of a request the interface names: "your words, the current settings, and the facts for the stretch in view". */
+/** The parts of a request the interface names: "your words, the current settings, where you are in the app, and the facts for the stretch in view". */
 export const SENT_LINE = (provider: string): string =>
-  `Sent to ${provider}: your words, the current settings, and the facts for the stretch in view.`;
+  `Sent to ${provider}: your words, the current settings, where you are in the app, and the facts for the stretch in view.`;
+
+/** Where the visitor is in the app as they ask: the room, where the camera stands in it, the sheet open, and a lesson or scoring under way. */
+export interface Place {
+  room: 'fitting room' | 'bedroom';
+  view: View;
+  /** The sheet open, by its title, if one is. */
+  sheet: string | null;
+  /** The lesson being taken, by its title, if one is. */
+  lesson: string | null;
+  /** True while a stretch of the night is scored by hand. */
+  scoring: boolean;
+}
+
+/** What the camera looks at from each of its places. */
+const LOOKING: Record<View, string> = {
+  seated: 'at the head and shoulders',
+  eyes: 'at the eyes',
+  side: 'at the side of the head',
+  bed: 'at the whole bed',
+  face: 'at the face',
+  shoulder: 'over the shoulder'
+};
+
+/** Where the visitor is, in a line: from it and the reference's list of what is done where, "how do I" is answered with the way by hand. */
+export function placeText(place: Place): string {
+  const parts = [
+    `in the ${place.room}`,
+    `the camera looking ${LOOKING[place.view]}`,
+    place.sheet ? `the ${place.sheet} sheet open` : 'no sheet open'
+  ];
+  if (place.lesson) parts.push(`taking the lesson “${place.lesson}”`);
+  if (place.scoring) parts.push('scoring a stretch of the night by hand');
+  return `where the visitor is: ${parts.join(', ')}`;
+}
 
 /** The instructions, then the reference: one prefix for every call of a visit, kept in the provider's cache. */
 export function systemParts(): SystemPart[] {

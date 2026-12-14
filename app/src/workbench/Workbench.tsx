@@ -179,6 +179,20 @@ const DOCK: readonly DockItem<SheetId>[] = [
   { id: 'learn', label: 'Learn', icon: GraduationCap },
   { id: 'score', label: 'Score', icon: ListChecks, wide: true }
 ];
+/** Each sheet by the title it shows, for the Copilot to be told which is open. */
+const SHEET_TITLES: Record<SheetId, string> = {
+  sleeper: 'Sleeper',
+  band: 'Band',
+  night: 'Night',
+  neurons: 'Neurons',
+  dreams: 'Dreams',
+  learn: 'Learn',
+  score: 'Score',
+  settings: 'Settings',
+  beside: 'Side by side',
+  files: 'Files',
+  stream: 'Live stream'
+};
 const NONE: readonly SheetId[] = [];
 /** While a lesson is taken the night is the lesson's: who sleeps, what with and when, and scoring it, wait until it is left. */
 const HELD_IN_A_LESSON: readonly SheetId[] = ['sleeper', 'band', 'night', 'neurons', 'dreams', 'score'];
@@ -760,7 +774,7 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
   };
   const shown = useMemo(() => (made ? { stages: made.view.timeline().stages, score: made.score } : null), [made]);
   // What the Copilot reads of the workbench, as it is at the moment it asks: the night on show, where the playhead is,
-  // what is being scored, and how a change it proposed is made once it is accepted.
+  // what is being scored, where the visitor is in the app, and how a change it proposed is made once it is accepted.
   const live = useRef<Live | null>(null);
   useEffect(() => {
     const stretch = scored?.stretch ?? null;
@@ -784,6 +798,13 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
         return keptLevel() ?? 'beginner';
       },
       device: deviceId,
+      place: {
+        room: room === 'bedroom' ? 'bedroom' : 'fitting room',
+        view: place,
+        sheet: sheet ? SHEET_TITLES[sheet] : null,
+        lesson: lesson?.title ?? null,
+        scoring: stretch !== null
+      },
       apply: (accepted) => {
         if (accepted.kind === 'go') change(accepted.setup);
         else {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNight } from '@remulator/engine';
+import type { Place } from '../src/copilot/context.ts';
 import { GIVEN_AWAY } from '../src/copilot/errors.ts';
 import { modelById } from '../src/copilot/models.ts';
 import { createCopilot, type CopilotOptions, type Entry, type Job } from '../src/copilot/session.ts';
@@ -15,6 +16,7 @@ const night = createNight(configOf(first));
 function rig(turns: Step[][], change: Partial<CopilotOptions> = {}) {
   let setup: Setup = first;
   let still: StillHidden = { page: null, mystery: false };
+  let where: Place = { room: 'bedroom', view: 'bed', sheet: null, lesson: null, scoring: false };
   const applied: unknown[] = [];
   const world: World = {
     night: () => ({ view: night, score: night.score }),
@@ -40,6 +42,7 @@ function rig(turns: Step[][], change: Partial<CopilotOptions> = {}) {
     level: () => 'beginner',
     selection: () => null,
     device: () => first.deviceId,
+    place: () => where,
     builtIn: (job: Job) => `The simulator’s own words for ${job}.`,
     stillHidden: () => still,
     apply: (made) => void applied.push(made),
@@ -51,7 +54,8 @@ function rig(turns: Step[][], change: Partial<CopilotOptions> = {}) {
     provider,
     applied,
     setSetup: (next: Setup) => void (setup = next),
-    hide: (next: StillHidden) => void (still = next)
+    hide: (next: StillHidden) => void (still = next),
+    go: (next: Place) => void (where = next)
   };
 }
 const answers = (entries: readonly Entry[]) =>
@@ -71,6 +75,25 @@ describe('the Copilot for a visit', () => {
     expect(answer!.sent!.messages[0]).toMatchObject({ role: 'user' });
     expect(provider.requests[0]!.messages[0]).toMatchObject({ role: 'user' });
     expect(copilot.state().busy).toBe(false);
+  });
+
+  it('tells the model where the visitor is in the app with what they say, as it is when they say it', async () => {
+    const { copilot, provider, go } = rig([
+      [say('Open the Night sheet from the dock.'), end()],
+      [say('The plus at the end of the transport.'), end()]
+    ]);
+    await copilot.ask('How do I set up the night?', 'ask');
+    go({ room: 'bedroom', view: 'face', sheet: 'Night', lesson: null, scoring: false });
+    await copilot.ask('And how do I make a sound?', 'ask');
+    const said = provider.requests.map((request) => request.messages.filter((message) => message.role === 'user').at(-1));
+    expect(said[0]).toMatchObject({
+      text: expect.stringContaining('<in_view>\nwhere the visitor is: in the bedroom, the camera looking at the whole bed, no sheet open\n')
+    });
+    expect(said[1]).toMatchObject({
+      text: expect.stringContaining(
+        '<in_view>\nwhere the visitor is: in the bedroom, the camera looking at the face, the Night sheet open\n'
+      )
+    });
   });
 
   it('gives the same state until something changes, as a screen that reads it as a store needs', async () => {

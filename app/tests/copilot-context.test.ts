@@ -7,6 +7,7 @@ import {
   allowedBy,
   disclosed,
   inViewText,
+  placeText,
   recorded,
   settingsText,
   systemParts,
@@ -89,7 +90,18 @@ describe('what is sent', () => {
     expect(turnText({ words: 'Why so many arousals?', settings: 'a: 1', inView: 'b: 2' })).toBe(
       'Why so many arousals?\n\n<settings>\na: 1\n</settings>\n\n<in_view>\nb: 2\n</in_view>'
     );
-    expect(SENT_LINE('Anthropic')).toBe('Sent to Anthropic: your words, the current settings, and the facts for the stretch in view.');
+    expect(SENT_LINE('Anthropic')).toBe(
+      'Sent to Anthropic: your words, the current settings, where you are in the app, and the facts for the stretch in view.'
+    );
+  });
+
+  it('says where the visitor is: the room, what the camera looks at, the sheet open, and a lesson or scoring', () => {
+    expect(placeText({ room: 'fitting room', view: 'eyes', sheet: null, lesson: null, scoring: false })).toBe(
+      'where the visitor is: in the fitting room, the camera looking at the eyes, no sheet open'
+    );
+    expect(placeText({ room: 'bedroom', view: 'shoulder', sheet: 'Side by side', lesson: 'The first spindle', scoring: true })).toBe(
+      'where the visitor is: in the bedroom, the camera looking over the shoulder, the Side by side sheet open, taking the lesson “The first spindle”, scoring a stretch of the night by hand'
+    );
   });
 
   it('allows the numbers of the instructions and the reference, of what was said and shown, and of the tools’ results, and no other', () => {

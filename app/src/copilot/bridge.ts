@@ -3,6 +3,7 @@
 // accepted is made. Each is read from the workbench at the moment it is asked, through `live`.
 
 import { PEOPLE } from '@remulator/engine';
+import type { Place } from './context.ts';
 import type { Bridge, Job } from './session.ts';
 import type { StillHidden, World } from './tutor.ts';
 import type { EngineClient, OpenNight } from '../engine/client.ts';
@@ -42,6 +43,8 @@ export interface Live {
   graded: Grade | null;
   level: Level;
   device: string;
+  /** Where the visitor is in the app: the room, the camera's place, the sheet open, and a lesson or scoring under way. */
+  place: Place;
   apply: Bridge['apply'];
 }
 
@@ -118,6 +121,7 @@ export function bridgeOf(live: () => Live): Bridge {
     // The traces have no selection of their own yet: what is in view is the stretch explained.
     selection: () => null,
     device: () => live().device,
+    place: () => live().place,
     builtIn: (job) => builtInWords(live(), job),
     stillHidden: () => stillHiddenOf(live()),
     apply: (made) => live().apply(made)

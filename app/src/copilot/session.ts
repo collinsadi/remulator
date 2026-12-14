@@ -9,7 +9,19 @@
 // answer that fails either is set aside, and the simulator's own words are shown in its place.
 
 import { createBudget, type Budget } from './budget.ts';
-import { NAMES, allowedBy, disclosed, inViewText, recorded, settingsText, systemParts, turnText, type Disclosure } from './context.ts';
+import {
+  NAMES,
+  allowedBy,
+  disclosed,
+  inViewText,
+  placeText,
+  recorded,
+  settingsText,
+  systemParts,
+  turnText,
+  type Disclosure,
+  type Place
+} from './context.ts';
 import { ENDING_WORDS, GIVEN_AWAY, failureWords, setAsideFor, type SetAside } from './errors.ts';
 import { createConversation, type Conversation, type Ending, type LoopEvent, type ToolHandler } from './loop.ts';
 import type { Model } from './models.ts';
@@ -75,6 +87,8 @@ export interface CopilotOptions {
   selection(): { from: number; to: number } | null;
   /** The device the night is listened to with. */
   device(): string;
+  /** Where the visitor is in the app: the room, the camera's place, the sheet open, and a lesson or scoring under way. */
+  place(): Place;
   /** The simulator's own words: of what is in view, of the dream last told, and the hint for the page being scored. */
   builtIn(job: Job): string;
   /** What is still to be found, for the scan: the page in view if it is unscored, with the marks on it, and a mystery. */
@@ -85,7 +99,7 @@ export interface CopilotOptions {
 }
 
 /** What the app gives the Copilot: the night, the visitor's level and selection, its own words, and the way to make a change. */
-export type Bridge = Pick<CopilotOptions, 'world' | 'level' | 'selection' | 'device' | 'builtIn' | 'stillHidden' | 'apply'>;
+export type Bridge = Pick<CopilotOptions, 'world' | 'level' | 'selection' | 'device' | 'place' | 'builtIn' | 'stillHidden' | 'apply'>;
 
 export interface Copilot {
   state(): CopilotState;
@@ -265,15 +279,16 @@ export function createCopilot(options: CopilotOptions): Copilot {
       if (!said || busy || waiting) return;
       const sight = sightOf(options.world);
       const setup = options.world.setup();
+      const where = placeText(options.place());
       const inView = sight
-        ? inViewText(sight, {
+        ? `${where}\n${inViewText(sight, {
             playhead: options.world.playhead(),
             selection: options.selection(),
             lightsOut: options.world.lightsOut(),
             level: options.level(),
             device: options.device()
-          })
-        : 'no night is open yet';
+          })}`
+        : `${where}\nno night is open yet`;
       entries = [...entries, { kind: 'asked', id: next++, words: said, job }];
       const talk = talkFor(job);
       const text = turnText({ words: said, settings: settingsText(setup, options.world.mystery()), inView });
