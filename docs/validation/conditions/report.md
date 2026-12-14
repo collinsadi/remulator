@@ -1,7 +1,7 @@
 # Validation report: conditions
 
 - Suite: conditions
-- Date: 2026-12-09
+- Date: 2026-12-14
 - Rows: 110 (110 passed, 0 failed, 0 not run)
 
 | Metric                                                                                                                            | Value     | Target         | Result |
@@ -34,7 +34,7 @@
 | The same on the night it is furthest off: how far the scored index is from the true one (share)                                   | 0.0522388 | <= 0.15        | PASS   |
 | From the breath that ends an apnea to the lowest oxygen at the fingertip, on the recordings (mean) (s)                            | 18.711    | 17.2 to 19.7   | PASS   |
 | Events an hour a rule scorer counts on a recording of severe apnea under the mask (per hour)                                      | 0         | <= 0.5         | PASS   |
-| Agreement of an automatic stager with the truth on nights of sleep apnea (Cohen's kappa, pooled) (Cohen's kappa)                  | 0.735925  | >= 0.65        | PASS   |
+| Agreement of an automatic stager with the truth on nights of sleep apnea (Cohen's kappa, pooled) (Cohen's kappa)                  | 0.748225  | >= 0.65        | PASS   |
 | Time to fall asleep in severe insomnia (mean) (min)                                                                               | 40.375    | >= 31          | PASS   |
 | Wake after sleep onset in severe insomnia, against without it (ratio)                                                             | 2.12034   | >= 1.3         | PASS   |
 | Minutes of N3 in severe insomnia, against without it (ratio)                                                                      | 0.774031  | <= 0.97        | PASS   |
@@ -69,7 +69,7 @@
 | Arousals of the body that begin in an epoch of N3 (share)                                                                         | 1         | >= 0.9         | PASS   |
 | Arousals of the body that begin in the first third of the night (share)                                                           | 0.730392  | >= 0.6         | PASS   |
 | Sleep efficiency with severe sleepwalking, against without it (ratio)                                                             | 0.998882  | 0.97 to 1.03   | PASS   |
-| Slow waves over the 20 s after the body rouses, against the 20 s before, on recordings (median) (ratio)                           | 0.930456  | >= 0.6         | PASS   |
+| Slow waves over the 20 s after the body rouses, against the 20 s before, on recordings (median) (ratio)                           | 0.931827  | >= 0.6         | PASS   |
 | Chin EMG over the 15 s after the body rouses, against the 15 s before, on recordings (median) (ratio)                             | 22.0239   | >= 3           | PASS   |
 | Total sleep time after four cups of coffee six hours before bed, against without (ratio)                                          | 0.964202  | <= 0.98        | PASS   |
 | Time to fall asleep after two cups at nine in the evening, against without (ratio)                                                | 1.37203   | >= 1.15        | PASS   |
