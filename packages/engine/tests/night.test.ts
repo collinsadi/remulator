@@ -184,26 +184,7 @@ describe('a sound in the night', () => {
     expect(middle).toBeLessThan(0.65);
   });
 
-  it('is heard less in deep sleep than in light sleep', () => {
-    const woken = (from: [number, number], loudnessDb: number): number => {
-      let count = 0;
-      let tried = 0;
-      const run = night.score.drivers;
-      for (let t = 1800; t < run.seconds - 600 && tried < 150; t += 13) {
-        if (run.hidden[t] !== NREM || run.depth[t]! < from[0] || run.depth[t]! > from[1] || run.aroused[t]) continue;
-        tried += 1;
-        const result = outcome(night.branch(sound(t + 0.5, loudnessDb)));
-        if (result === HEARD.arousal || result === HEARD.awakening) count += 1;
-      }
-      expect(tried).toBe(150);
-      return count / tried;
-    };
-    // Deep sleep about halves the odds: a sound of 80 dB arouses most light sleepers and under half the deep ones.
-    const [lightly, deeply] = [woken([0.25, 0.45], 80), woken([0.8, 1], 80)];
-    expect(lightly).toBeGreaterThan(0.5);
-    expect(deeply).toBeLessThan(lightly - 0.08);
-    expect(deeply).toBeGreaterThan(0.2);
-  });
+  // Whether it is heard less in deep sleep than in light sleep is in hearing.test.ts.
 
   it('is only noted while the sleeper is awake', () => {
     const awake = night.branch(sound(30, 80));
