@@ -17,6 +17,7 @@ import {
   type Stage,
   type TimeRange
 } from '@remulator/engine';
+import type { ActionId } from '../actions/actions.ts';
 import type { PastGrade } from '../score/kept.ts';
 import type { Grade } from '../score/grade.ts';
 import type { Setup } from '../session/setup.ts';
@@ -35,6 +36,8 @@ export interface World {
   seek(seconds: number): string | void;
   /** Sets how fast the night plays; or says why it is not set now. */
   setSpeed(speed: number): string | void;
+  /** Does an action of the page as the palette does it, if it is offered at this moment; says whether it was. */
+  act(id: ActionId): boolean;
   /** The pages whose stage the visitor has yet to find: those not yet scored in Score, and every page of a mystery sleeper's night until it is named. */
   hidden(): ReadonlySet<number>;
   /** True while a mystery sleeper's condition is unnamed. */

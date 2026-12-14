@@ -3,6 +3,7 @@
 // accepted is made. Each is read from the workbench at the moment it is asked, through `live`.
 
 import { PEOPLE } from '@remulator/engine';
+import { act } from '../actions/handlers.ts';
 import type { Place } from './context.ts';
 import type { Bridge, Job } from './session.ts';
 import type { StillHidden, World } from './tutor.ts';
@@ -106,6 +107,7 @@ export function bridgeOf(live: () => Live): Bridge {
       const steer = live().steer;
       return steer ? steer.speed(speed) : NOT_ON_SHOW;
     },
+    act: (id) => act(id),
     hidden: () => hiddenOf(live()),
     mystery: () => live().solving,
     graded: () => live().graded,

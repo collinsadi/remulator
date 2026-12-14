@@ -19,6 +19,7 @@ const world: World = {
   playhead: () => 0,
   seek: () => undefined,
   setSpeed: () => undefined,
+  act: () => false,
   hidden: () => hidden,
   mystery: () => false,
   graded: () => null,

@@ -23,6 +23,7 @@ import { ProposalCard } from './ProposalCard.tsx';
 import { chatProvider, OPENROUTER } from './providers/chat.ts';
 import type { Provider } from './providers/types.ts';
 import { createCopilot, type Bridge, type Copilot, type CopilotState, type Entry, type Served } from './session.ts';
+import { actTool } from './tools/act.ts';
 import { changeTools } from './tools/change.ts';
 import { compareTool } from './tools/compare.ts';
 import { gradingTool } from './tools/grading.ts';
@@ -97,7 +98,7 @@ function conversationFor(live: () => Live, chosen: Choices): Promise<Held> {
     making = connect(chosen).then((made) => {
       visit ??= createBudget(chosen.cap);
       const { world } = bridge;
-      const tools = [...readTools(world), windowTool(world), compareTool(world), gradingTool(world), ...changeTools(world)];
+      const tools = [...readTools(world), windowTool(world), compareTool(world), gradingTool(world), ...changeTools(world), actTool(world)];
       return {
         copilot: createCopilot({ ...bridge, ...made, budget: visit, cap: chosen.cap, tools }),
         providerName: made.providerName,

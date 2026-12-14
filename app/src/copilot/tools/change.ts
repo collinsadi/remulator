@@ -17,7 +17,7 @@ export const MOST_EVENTS = 6;
 /** What can be dropped on a night, as the transport's plus offers it. */
 const KINDS = ['sound', 'awakening', 'apnea', 'leg-kick', 'teeth-grinding', 'sleep-talking', 'roll-over', 'cpap-on', 'cpap-off'] as const;
 
-const SCORING = refuse('The night cannot be changed while the visitor scores it: their scoring would be lost.');
+export const SCORING = refuse('The night cannot be changed while the visitor scores it: their scoring would be lost.');
 
 const changesShape = {
   type: 'array',
@@ -64,7 +64,7 @@ function dropped(setup: Setup, input: unknown, duration: number): { setup: Setup
 }
 
 /** A proposal, once the engine has taken the setup it makes. */
-function proposal(world: World, change: Change): ToolOutcome {
+export function proposal(world: World, change: Change): ToolOutcome {
   try {
     configOf(change.to);
   } catch {

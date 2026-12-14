@@ -29,6 +29,7 @@ const world: World = {
   playhead: () => at,
   seek: (seconds) => held ?? void (at = seconds),
   setSpeed: (value) => held ?? void (speed = value),
+  act: () => false,
   hidden: () => hidden,
   mystery: () => mystery,
   graded: () => graded,

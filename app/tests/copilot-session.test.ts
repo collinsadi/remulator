@@ -25,6 +25,7 @@ function rig(turns: Step[][], change: Partial<CopilotOptions> = {}) {
     playhead: () => 3600,
     seek: () => undefined,
     setSpeed: () => undefined,
+    act: () => false,
     hidden: () => new Set(),
     mystery: () => false,
     graded: () => null,

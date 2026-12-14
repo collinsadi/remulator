@@ -98,8 +98,9 @@ async function step(name, run) {
 
 /**
  * A stand-in for a model served on this computer: it answers as the OpenAI chat form does, from a
- * script, and keeps every request it was sent. Asked to go somewhere it calls jump_to; asked for an
- * older sleeper it proposes the change; told what a tool answered it says so; asked what it can do
+ * script, and keeps every request it was sent. Asked to go somewhere it calls jump_to; asked to move
+ * the camera it calls do_action; asked for an older sleeper it proposes the change; told what a tool
+ * answered it says so; asked what it can do
  * it answers with a long numbered list, a few characters at a time; asked anything else it brings a
  * number of its own.
  */
@@ -136,8 +137,16 @@ async function chatStandIn() {
           }
         ]
       });
-    if (last.role === 'tool') say(asked.startsWith('Make') ? 'The sleeper is older now.' : 'This is the night an hour after lights out.');
+    if (last.role === 'tool')
+      say(
+        asked.startsWith('Make')
+          ? 'The sleeper is older now.'
+          : asked.startsWith('Move')
+            ? 'The camera has moved.'
+            : 'This is the night an hour after lights out.'
+      );
     else if (asked.startsWith('Go to')) call('jump_to', { t_s: 3600 });
+    else if (asked.startsWith('Move')) call('do_action', { action: 'look' });
     else if (asked.startsWith('Make')) call('propose_changes', { changes: [{ path: 'sleeper.age', value: '70' }] });
     else if (asked.startsWith('What can you do')) {
       const things = [
@@ -155,7 +164,7 @@ async function chatStandIn() {
       for (const bit of list.match(/[\s\S]{1,4}/g)) say(bit);
     } else say('There were 4321 spindles in this night.');
     pieces.push({
-      choices: [{ index: 0, delta: {}, finish_reason: last.role !== 'tool' && /^(Go to|Make)/.test(asked) ? 'tool_calls' : 'stop' }]
+      choices: [{ index: 0, delta: {}, finish_reason: last.role !== 'tool' && /^(Go to|Make|Move)/.test(asked) ? 'tool_calls' : 'stop' }]
     });
     pieces.push({ choices: [], usage: { prompt_tokens: 1200, completion_tokens: 40 } });
     response.writeHead(200, { ...allow, 'content-type': 'text/event-stream' });
@@ -4952,6 +4961,11 @@ try {
         await panel.locator('[data-answer="done"]').getByText('This is the night an hour after lights out.').waitFor();
         const at = Number(await mine.locator('[data-transport] [role="slider"]').getAttribute('aria-valuenow'));
         assert.ok(at >= 3600 && at < 3700, `the playhead is at ${at}`);
+        // It does what a visitor can, through the page's own controls: the camera goes on to its next place.
+        const looking = await mine.locator('[data-action="look"]').getAttribute('data-looking');
+        await ask('Move the camera on.');
+        await panel.locator('[data-answer="done"]').getByText('The camera has moved.').waitFor();
+        assert.notEqual(await mine.locator('[data-action="look"]').getAttribute('data-looking'), looking);
         // A change is a card the app draws, and nothing changes until it is accepted.
         await ask('Make the sleeper seventy.');
         const card = panel.locator('[data-proposal="waiting"]');
