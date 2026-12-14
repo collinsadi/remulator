@@ -64,8 +64,8 @@ export interface Conversation {
   pending(): Proposal | null;
   /** Says the visitor's words, and runs the turn they set going. */
   ask(text: string, signal: AbortSignal): AsyncGenerator<LoopEvent>;
-  /** Gives the visitor's decision on the pending proposal, and runs on from it. */
-  decide(decision: 'accepted' | 'declined' | 'stale', signal: AbortSignal): AsyncGenerator<LoopEvent>;
+  /** Gives the visitor's decision on the pending proposal, or what came of a plan they took, and runs on from it. */
+  decide(decision: 'accepted' | 'declined' | 'stale' | { said: string }, signal: AbortSignal): AsyncGenerator<LoopEvent>;
   /** Drops a proposal left undecided, answering it so the conversation stays whole. */
   cancel(): void;
 }
@@ -229,7 +229,7 @@ export function createConversation(options: ConversationOptions): Conversation {
     },
     async *decide(decision, signal) {
       if (!waiting) return;
-      answerWaiting(ANSWERS[decision]);
+      answerWaiting(typeof decision === 'string' ? ANSWERS[decision] : decision.said);
       yield* run(signal);
     },
     cancel() {
