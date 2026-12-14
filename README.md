@@ -69,8 +69,9 @@ with your own key: nothing goes through a server of the site's.
 
 - **Where it goes.** To Anthropic or to OpenRouter, with a key of yours, or to a model served on your own computer by
   Ollama or LM Studio, with none. The page may reach those and nothing else new.
-- **What is sent.** Your words, the night's settings, and the facts of the stretch in view, with the Copilot's
-  instructions and the app's own reference on stages, rules, devices and conditions. Nothing else: no name, no
+- **What is sent.** Your words, the night's settings, where you are in the app, and the facts of the stretch in view,
+  with the Copilot's instructions and the app's own reference on stages, rules, devices, conditions and where each
+  thing is done. Nothing else: no name, no
   identifier. Under each answer, "See what was sent" shows the request as it went. What each provider keeps of it is
   linked where the key is given.
 - **How a key is kept.** In the page's memory for the visit, and gone when the page is closed. Kept in this browser
