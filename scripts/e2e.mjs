@@ -677,11 +677,11 @@ try {
     assert.equal(await page.locator('[data-ask-hint]').textContent(), 'What is this?');
     await page.mouse.move(700, 200);
     await page.locator('[data-ask-hint]').waitFor({ state: 'detached' });
-    // A beginner's fitting room: the band's own rows with nothing beside them, and four buttons along the top.
+    // A beginner's fitting room: the band's own rows with nothing beside them, and four buttons along the top, and the Copilot's.
     const rows = await page.locator('[data-trace-deck] canvas').getAttribute('aria-label');
     assert.match(rows, /the 4 channels of the device \(Forehead band, 4 channels\)/);
     assert.doesNotMatch(rows, /for comparison/);
-    assert.deepEqual(await barOf(), ['look', 'inside', 'search', 'settings']);
+    assert.deepEqual(await barOf(), ['look', 'inside', 'copilot', 'search', 'settings']);
     // A letter pressed by mistake does nothing: a beginner's single keys are off.
     await page.keyboard.press('x');
     assert.equal((await stageInfo()).showing.through, false);
@@ -715,7 +715,7 @@ try {
     );
     await page.locator('[data-trace-deck][data-ready]').waitFor();
     assert.doesNotMatch(await beside(), /for comparison/);
-    assert.deepEqual(await barOf(), ['compare', 'look', 'sites', 'inside', 'search', 'settings']);
+    assert.deepEqual(await barOf(), ['compare', 'look', 'sites', 'inside', 'copilot', 'search', 'settings']);
     await look.click();
     await look.click();
     await page.locator('[data-action="look"][data-looking="seated"]').waitFor();
@@ -3415,7 +3415,7 @@ try {
     );
     // An expert's fitting room has the laboratory's rows beside the band's: the back of the head is where closing the eyes shows.
     assert.match(await rows(), /Under them for comparison, 6 channels of a sleep laborator/);
-    assert.deepEqual(await barOf(theirs), ['compare', 'look', 'sites', 'inside', 'search', 'settings']);
+    assert.deepEqual(await barOf(theirs), ['compare', 'look', 'sites', 'inside', 'copilot', 'search', 'settings']);
     // They can be put away there, and brought back: the button says which.
     const beside = theirs.locator('[data-bar] [data-action="compare"]');
     assert.equal(await beside.getAttribute('aria-pressed'), 'true');
