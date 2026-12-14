@@ -1,6 +1,7 @@
-// The fast check: types, lint and formatting, one after the other, then the unit tests and the
-// tests of the two Python tools side by side, since none of the three waits on another. Each one's
-// output is printed whole once it is done, in a fixed order, and the check fails if any part does.
+// The fast check: types, lint and formatting, one after the other, then the unit tests. The tests of
+// the two Python tools run beside all of it from the start: they wait on none of it, and the
+// longest of them would otherwise be the last thing running. Each test run's output is printed
+// whole once it is done, in a fixed order, and the check fails if any part does.
 //
 // Whatever stops the check stops its parts with it: each part runs in a group of its own, and the
 // group is ended when the check is. A part left running would slow every check after it.
@@ -52,9 +53,10 @@ function beside(script) {
   });
 }
 
+const python = ['test:validate', 'test:assets'].map(beside);
 for (const script of ['typecheck', 'lint', 'format:check']) inTurn(script);
 
-const done = await Promise.all(['test', 'test:validate', 'test:assets'].map(beside));
+const done = await Promise.all([beside('test'), ...python]);
 for (const { script, said } of done) process.stdout.write(`\n> ${script}\n${said}`);
 const failed = done.filter(({ code }) => code !== 0).map(({ script }) => script);
 if (failed.length > 0) {
