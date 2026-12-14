@@ -24,8 +24,9 @@ const EPOCH = PEOPLE.epoch;
 
 /** How the Copilot, or a live stream, moves the night on show: the deck does it, or says why it does not. */
 export interface Steer {
-  /** How fast the night plays now. */
+  /** How fast the night plays now, and whether it plays. */
   speedNow: number;
+  playing: boolean;
   seek(seconds: number): string | void;
   speed(speed: number): string | void;
   play(): string | void;

@@ -25,7 +25,7 @@ const PALETTE =
   'Every one of these is also found by typing a few of its words in the palette, which Cmd K or Ctrl K opens, or the button at the top that finds an action by typing. Some are offered only at some moments: with a night on show, or while a stretch is scored by hand.';
 
 /** Where on the page each action is done at a press, as the reference says it. */
-const AT: Record<ActionInfo['where'], string> = {
+export const AT: Record<ActionInfo['where'], string> = {
   dock: 'the dock along the foot of the page',
   transport: 'the transport under the traces',
   plus: 'the plus at the end of the transport, at the moment the playhead is at',

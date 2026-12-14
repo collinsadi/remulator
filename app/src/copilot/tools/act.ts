@@ -45,9 +45,9 @@ const notNow = (id: ActionId): ToolOutcome => result({ action: titleOf(id), done
 
 /**
  * What changes the night, as a proposal: another night of the same sleeper, or something made to happen at the playhead;
- * or what begins it, good night said in the fitting room, as a plan of that one step.
+ * or what begins it, good night said in the fitting room, as a plan of that one step. Without a key, the same.
  */
-function proposed(world: World, id: ActionId): ToolOutcome {
+export function proposed(world: World, id: ActionId): ToolOutcome {
   if (id === 'good-night') {
     if (!world.offers(id)) return notNow(id);
     const plan: Plan = { kind: 'plan', steps: [{ kind: 'action', id, title: titleOf(id) }] };

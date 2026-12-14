@@ -1836,6 +1836,7 @@ function NightDeck({
     if (!steer) return;
     steer.current = {
       speedNow: speed,
+      playing,
       seek: (to) => {
         if (fitting) return 'The night has not begun: the band is being tried on.';
         if (score) return 'While a stretch is scored by hand, its pages are turned by hand.';
