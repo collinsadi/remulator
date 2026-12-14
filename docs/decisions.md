@@ -5428,3 +5428,28 @@ for every call.
 done at once passed through the page, nothing done that the page does not offer, another night and each thing at the
 playhead as proposals, nothing changed while a night is scored, and no scoring done. End to end: a model on this
 computer moves the camera to its next place.
+
+## The Copilot in the fitting room
+
+14 December 2026.
+
+**Decided.** The Copilot's button, its line in the palette and its row in Settings are there in each step of the
+fitting room (choosing who sleeps, putting on the band, and the checks before the night) as they are at night, and its
+panel lies beside what is on show there, the steps making room for it as the traces do. A conversation carries on from
+one room to the other, the panel open. It is told which step the visitor is at, and outside the night it is given no
+night: the few minutes of the sleeper sitting awake are not one, so the tools that read or move a night say that none is
+on show. It is still not there in a lesson, which is taken without it.
+
+**Why.** The fitting room is where most of what a visitor asks about the sleeper, the band and its fit is decided, and
+where a first visitor is most likely to need help. Reading the fitting room's recording as if it were the night would
+send the tools a night of a few minutes, with a playhead from another.
+
+**Also considered.**
+
+- The fitting room's recording as the night in view. The tools would find nothing in it, and one that changes the night
+  would change the night that waits, at a moment of the recording.
+- The Copilot in a lesson too. The lesson has its own words for every step, and two voices at once would teach neither.
+
+**How it is held.** Unit tests: the line for where the visitor is, at each step. End to end: a model on this computer
+takes the visitor from a night to the fitting room, the panel stays open beside the checks, and the next question is
+sent with the step and with no night on show.
