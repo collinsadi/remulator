@@ -10,7 +10,7 @@ import { SETTINGS, PATHS, applied } from '../changes.ts';
 import type { ToolHandler, ToolOutcome } from '../loop.ts';
 import type { Change } from '../proposals.ts';
 import type { World } from '../tutor.ts';
-import { closed, isRecord, refuse } from './shape.ts';
+import { NO_NIGHT, closed, isRecord, refuse } from './shape.ts';
 
 export const MOST_CHANGES = 12;
 export const MOST_EVENTS = 6;
@@ -110,7 +110,7 @@ export function changeTools(world: World): ToolHandler[] {
     run(input) {
       if (world.hidden().size > 0) return SCORING;
       const length = duration();
-      if (length === null) return refuse('No night is open yet. Wait for the night to be made, then ask again.');
+      if (length === null) return NO_NIGHT;
       const from = world.setup();
       const made = dropped(from, [input], length);
       if (typeof made === 'string') return refuse(made);
@@ -135,7 +135,7 @@ export function changeTools(world: World): ToolHandler[] {
     run(input) {
       if (world.hidden().size > 0) return SCORING;
       const length = duration();
-      if (length === null) return refuse('No night is open yet. Wait for the night to be made, then ask again.');
+      if (length === null) return NO_NIGHT;
       if (!isRecord(input)) return refuse('The input must be an object with changes and events.');
       const changes = changesOf(input.changes, 0);
       if (typeof changes === 'string') return refuse(changes);

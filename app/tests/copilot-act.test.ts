@@ -113,7 +113,7 @@ describe('the Copilot doing what a visitor can', () => {
 
   it('proposes nothing before a night is made, and refuses an id it does not know', async () => {
     open = false;
-    expect(await run('kick')).toEqual({ kind: 'invalid', reason: expect.stringMatching(/^No night is open yet/) });
+    expect(await run('kick')).toEqual({ kind: 'invalid', reason: expect.stringMatching(/^No night is on show/) });
     open = true;
     expect(await run('dance')).toEqual({ kind: 'invalid', reason: 'action must be one of the ids listed.' });
     expect(await tool.run('play')).toEqual({ kind: 'invalid', reason: 'action must be one of the ids listed.' });

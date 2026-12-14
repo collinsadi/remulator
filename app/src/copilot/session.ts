@@ -288,7 +288,7 @@ export function createCopilot(options: CopilotOptions): Copilot {
             level: options.level(),
             device: options.device()
           })}`
-        : `${where}\nno night is open yet`;
+        : `${where}\nno night is on show`;
       entries = [...entries, { kind: 'asked', id: next++, words: said, job }];
       const talk = talkFor(job);
       const text = turnText({ words: said, settings: settingsText(setup, options.world.mystery()), inView });

@@ -21,7 +21,9 @@ export function closed(properties: Record<string, unknown>): Record<string, unkn
 
 export const result = (value: unknown): ToolOutcome => ({ kind: 'result', content: JSON.stringify(value) });
 export const refuse = (reason: string): ToolOutcome => ({ kind: 'invalid', reason });
-export const NO_NIGHT: ToolOutcome = refuse('No night is open yet. Wait for the night to be made, then ask again.');
+export const NO_NIGHT: ToolOutcome = refuse(
+  'No night is on show: it is still being made, or the visitor is in the fitting room. Ask again once one is on show.'
+);
 
 export function isRecord(input: unknown): input is Record<string, unknown> {
   return typeof input === 'object' && input !== null && !Array.isArray(input);
