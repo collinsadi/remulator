@@ -100,8 +100,8 @@ async function step(name, run) {
  * A stand-in for a model served on this computer: it answers as the OpenAI chat form does, from a
  * script, and keeps every request it was sent. Asked to go somewhere it calls jump_to; asked to move
  * the camera on or to be taken to the fitting room it calls do_action; asked to be shown the bed it
- * calls move_camera; asked where the visitor is it
- * says; asked for an older sleeper it proposes the change; told what a tool answered it says so; asked
+ * calls move_camera; asked to take the sleeper to a dream and show her face it proposes a plan of three steps; asked
+ * where the visitor is it says; asked for an older sleeper it proposes the change; told what a tool answered it says so; asked
  * what it can do
  * it answers with a long numbered list, a few characters at a time; asked anything else it brings a
  * number of its own.
@@ -149,13 +149,24 @@ async function chatStandIn() {
               ? 'Here is the whole bed, a little nearer.'
               : asked.startsWith('Take me')
                 ? 'Here is the fitting room.'
-                : 'This is the night an hour after lights out.'
+                : asked.startsWith('Take her')
+                  ? 'Here she is, in her first dream.'
+                  : 'This is the night an hour after lights out.'
       );
     else if (asked.startsWith('Go to')) call('jump_to', { t_s: 3600 });
     else if (asked.startsWith('Move')) call('do_action', { action: 'look' });
     else if (asked.startsWith('Show me')) call('move_camera', { place: 'bed', round_deg: 0, up_deg: 0, nearer: 1.25 });
     else if (asked.startsWith('Take me')) call('do_action', { action: 'fitting-room' });
-    else if (asked.startsWith('Where am I')) say('In the fitting room, at the checks.');
+    else if (asked.startsWith('Take her')) {
+      const step = { do: 'action', action: 'none', place: 'none', t_s: 0, changes: [] };
+      call('propose_plan', {
+        steps: [
+          { ...step, do: 'go', t_s: 1800 },
+          { ...step, action: 'next-rem' },
+          { ...step, do: 'camera', place: 'face' }
+        ]
+      });
+    } else if (asked.startsWith('Where am I')) say('In the fitting room, at the checks.');
     else if (asked.startsWith('Make')) call('propose_changes', { changes: [{ path: 'sleeper.age', value: '70' }] });
     else if (asked.startsWith('What can you do')) {
       const things = [
@@ -177,7 +188,7 @@ async function chatStandIn() {
         {
           index: 0,
           delta: {},
-          finish_reason: last.role !== 'tool' && /^(Go to|Make|Move|Show me|Take me)/.test(asked) ? 'tool_calls' : 'stop'
+          finish_reason: last.role !== 'tool' && /^(Go to|Make|Move|Show me|Take me|Take her)/.test(asked) ? 'tool_calls' : 'stop'
         }
       ]
     });
@@ -5012,6 +5023,46 @@ try {
         await panel.locator('[data-answer="done"] li').getByText('Say what is beyond it.').waitFor();
         assert.equal(await panel.locator('[data-answer="done"] ol').last().locator('li').count(), 9);
         if (shots) await panel.screenshot({ path: `${shots}/copilot-set-aside.png` });
+        // Several steps are one plan, in the app's words, taken with one tap: each is done with the page's own control, lit
+        // while it is used, and each can then be taken back.
+        await ask('Take her to her first dream, and show me her face.');
+        const plan = panel.locator('[data-plan="waiting"]');
+        await plan.waitFor();
+        const lines = (await plan.locator('li').allInnerTexts()).map((line) => line.replace(/^\d\s*/, '').trim());
+        assert.equal(lines.length, 3);
+        assert.match(lines[0], /^Go to \d\d:\d\d:\d\d$/);
+        assert.deepEqual(lines.slice(1), ['Go to the next REM period', 'Look at the face']);
+        await plan.getByRole('button', { name: 'Do it' }).click();
+        await mine.locator('[data-action="next-rem"][data-lit]').waitFor({ timeout: 5000 });
+        await panel.locator('[data-plan="ran"]').waitFor({ timeout: 30000 });
+        await panel.getByText('Here she is, in her first dream.').waitFor();
+        assert.deepEqual(await panel.locator('[data-plan="ran"] li').evaluateAll((items) => items.map((item) => item.dataset.step)), [
+          'done',
+          'done',
+          'done'
+        ]);
+        assert.equal(await mine.locator('[data-lit]').count(), 0);
+        await mine.locator('[data-action="look"][data-looking="face"]').waitFor();
+        const slider = mine.locator('[data-transport] [role="slider"]');
+        const rem = Number(await slider.getAttribute('aria-valuenow'));
+        assert.ok(rem > 1800, `the first REM period after half an hour is at ${rem}`);
+        assert.match(
+          JSON.stringify(standIn.bodies.at(-1).messages.at(-1)),
+          /every step was done: 1\. Go to [\d:]+; 2\. Go to the next REM period; 3\. Look at the face\./
+        );
+        if (shots) await panel.screenshot({ path: `${shots}/copilot-plan.png` });
+        await panel.getByRole('button', { name: 'Take back: Look at the face' }).click();
+        await mine.locator('[data-action="look"][data-looking="bed"]').waitFor();
+        await panel.getByRole('button', { name: 'Take back: Go to the next REM period' }).click();
+        await mine.waitForFunction(
+          (before) => Number(document.querySelector('[data-transport] [role="slider"]').getAttribute('aria-valuenow')) < before,
+          rem
+        );
+        assert.deepEqual(await panel.locator('[data-plan="ran"] li').evaluateAll((items) => items.map((item) => item.dataset.step)), [
+          'done',
+          'undone',
+          'undone'
+        ]);
         // What was sent is there to read, as it was sent.
         const first = panel.locator('[data-answer="done"]').first();
         await first.getByText('See what was sent').click();
