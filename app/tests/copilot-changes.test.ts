@@ -91,7 +91,7 @@ describe('the settings a proposal may change', () => {
     expect(made.setup.conditions).toEqual([{ id: 'insomnia', severity: 1 }]);
     expect(made.setup.substances).toEqual([{ id: 'caffeine', dose: 2, takenAt: '22:00' }]);
     expect(made.changed.map((one) => [one.label, one.before, one.after])).toEqual([
-      ['Insomnia', 'none', 'severe'],
+      ['Insomnia', 'None', 'Severe'],
       ['Coffee', '0', '2'],
       ['Coffee: taken at', '21:00', '22:00'],
       ['Warmth', String(first.night.room.temperatureC), '26']

@@ -33,6 +33,8 @@ export interface Setting {
   may: string;
   /** Its value now, as a proposal writes it. */
   read(setup: Setup): string;
+  /** A value as the app writes it for the visitor, where that is not as a proposal writes it: a choice by its name. */
+  show?(value: string): string;
   /** The setup with it set to a value as a proposal writes it, or why the value is refused. */
   write(setup: Setup, value: string): Setup | string;
 }
@@ -74,6 +76,7 @@ function choice(
     label,
     may,
     read: get,
+    show: (value) => choices.find((one) => one.value === value)?.label ?? value,
     write: (setup, value) => (choices.some((one) => one.value === value) ? set(setup, value) : `${path} must be ${may}.`)
   };
 }
@@ -298,6 +301,7 @@ export const PATHS: readonly string[] = SETTINGS.map((setting) => setting.path);
 export const settingAt = (path: string): Setting | undefined => SETTINGS.find((setting) => setting.path === path);
 
 /** One change as the visitor is shown it: the setting's label, and its value before and after. */
+/** A setting changed, as the visitor is shown it: its label, and its values before and after as the app writes them. */
 export interface Changed {
   path: string;
   label: string;
@@ -321,7 +325,8 @@ export function applied(setup: Setup, changes: readonly { path: string; value: s
     if (typeof next === 'string') return next;
     const after = setting.read(next);
     if (after === before) return `${path} is ${before} already.`;
-    changed.push({ path, label: setting.label, before, after });
+    const show = setting.show ?? ((value: string) => value);
+    changed.push({ path, label: setting.label, before: show(before), after: show(after) });
     at = next;
   }
   return { setup: at, changed };
