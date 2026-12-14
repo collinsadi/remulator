@@ -1,7 +1,8 @@
 // The Copilot's panel: the conversation, the proposals, what each answer cost and what was sent,
 // and where the Copilot's answers come from. It lies beside the night and does not cover it: what
 // the Copilot finds, the night goes to. It loads, with the rest of the Copilot, the first time it is
-// opened.
+// opened. Without a key it is a conversation all the same: what is typed is done as the palette
+// does it, in the simulator's own words, until a key is set up.
 
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
@@ -14,6 +15,7 @@ import { bridgeOf, type Live } from './bridge.ts';
 import { CAPS, createBudget, dollars, type Budget } from './budget.ts';
 import { choices, type Choices } from './choices.ts';
 import { Connect } from './Connect.tsx';
+import { createKeyless } from './keyless.ts';
 import { SENT_LINE, type Disclosure } from './context.ts';
 import { keys } from './key/keys.ts';
 import { onThisComputer } from './local.ts';
@@ -38,6 +40,11 @@ import { Words } from './Words.tsx';
 const WHAT_A_KEY_ADDS =
   'With a key of your own, the Copilot sets up a night from a sentence, explains what is in view, takes you to what you ask for, tells a dream in the sleeper’s voice, and drafts a protocol or the start of a detector. Everything else in the app works without one.';
 const KEY_NOTE = 'copilot-key';
+/** What the conversation opens with without a key: in a line, and the rest behind its question mark. */
+const KEYLESS_START = 'Say what to do: “show the face”, “faster”, “next REM”, “another night”.';
+const KEYLESS_MORE =
+  'Without a key, what you type is found among what the page does, as the palette finds it, and done at once; what would change the night or begin it waits for your yes. “How do I …” says where a thing is done by hand.';
+const NOTHING_SENT = 'Nothing is sent: without a key, what you type is found and done on this page.';
 
 const BUTTON = 'h-11 shrink-0 rounded-full bg-track px-4 text-small font-medium text-fg hover:bg-track-raised disabled:opacity-40';
 
@@ -50,8 +57,26 @@ interface Held {
 
 /** The visit's spending, counted across every conversation. */
 let visit: Budget | null = null;
-/** The conversations of this visit, one for each way of reaching a model: closing the panel keeps them. */
-const conversations = new WeakMap<() => Live, { bridge: Bridge; held: Map<string, Promise<Held>> }>();
+/** The conversations of this visit, one for each way of reaching a model and one without a key: closing the panel keeps them. */
+const conversations = new WeakMap<() => Live, { bridge: Bridge; held: Map<string, Promise<Held>>; keyless?: Copilot }>();
+const keptFor = (live: () => Live): { bridge: Bridge; held: Map<string, Promise<Held>>; keyless?: Copilot } => {
+  let kept = conversations.get(live);
+  if (!kept) conversations.set(live, (kept = { bridge: bridgeOf(live), held: new Map() }));
+  return kept;
+};
+
+/** The conversation without a key, for this workbench. */
+function keylessFor(live: () => Live): Copilot {
+  const kept = keptFor(live);
+  kept.keyless ??= createKeyless({
+    ...kept.bridge,
+    player: () => {
+      const steer = live().steer;
+      return steer && { playing: steer.playing, speed: steer.speedNow };
+    }
+  });
+  return kept.keyless;
+}
 const signatureOf = ({ provider, main, endpoint, localModel, localTools }: Choices): string =>
   JSON.stringify([provider, main, endpoint, localModel, localTools]);
 
@@ -92,9 +117,7 @@ async function connect(chosen: Choices): Promise<{ provider: Provider; providerN
 
 /** The conversation for these choices: the one already held, or a new one. */
 function conversationFor(live: () => Live, chosen: Choices): Promise<Held> {
-  let kept = conversations.get(live);
-  if (!kept) conversations.set(live, (kept = { bridge: bridgeOf(live), held: new Map() }));
-  const { bridge, held } = kept;
+  const { bridge, held } = keptFor(live);
   const signature = signatureOf(chosen);
   let making = held.get(signature);
   if (!making) {
@@ -131,7 +154,7 @@ export interface PanelProps {
   /** The workbench as it is at the moment it is asked. */
   live: () => Live;
   onClose(): void;
-  /** Shows first how the Copilot is set up, as it does anyway until it is. */
+  /** Shows first how the Copilot is set up. */
   setupFirst?: boolean;
 }
 
@@ -139,9 +162,10 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
   const chosen = useSyncExternalStore(choices.subscribe, choices.get);
   const status = useSyncExternalStore(keys.subscribe, () => keys.status(chosen.provider));
   const ready = chosen.provider === 'local' ? onThisComputer(chosen.endpoint) && chosen.localModel !== '' : status === 'ready';
-  // How it is set up stays in view until the visitor is done with it, even once it is ready.
-  const [view, setView] = useState<'talk' | 'setup'>(() => (setupFirst || !ready ? 'setup' : 'talk'));
-  const setup = view === 'setup' || !ready;
+  // How it is set up stays in view until the visitor is done with it, even once it is ready. Without a key the
+  // conversation is the palette's.
+  const [view, setView] = useState<'talk' | 'setup'>(() => (setupFirst ? 'setup' : 'talk'));
+  const setup = view === 'setup';
   const [firstNote] = useState(() => !ready && !noteClosed(KEY_NOTE));
   useEffect(() => {
     if (firstNote) keepNoteClosed(KEY_NOTE, true);
@@ -178,11 +202,13 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
       left = true;
     };
   }, [ready, signature, live]);
-  // Only the conversation for the choices as they are now is shown.
-  const copilot = ready && made?.signature === signature ? made.held : null;
-  useEffect(() => copilot?.copilot.setCap(chosen.cap), [copilot, chosen.cap]);
+  // Only the conversation for the choices as they are now is shown; without a key, the one that needs none.
+  const held = ready && made?.signature === signature ? made.held : null;
+  const keyless = ready ? null : keylessFor(live);
+  const copilot = held?.copilot ?? keyless;
+  useEffect(() => held?.copilot.setCap(chosen.cap), [held, chosen.cap]);
 
-  const state = useSyncExternalStore(copilot?.copilot.subscribe ?? still, copilot?.copilot.state ?? (() => NOTHING));
+  const state = useSyncExternalStore(copilot?.subscribe ?? still, copilot?.state ?? (() => NOTHING));
   const waiting = state.entries.find((entry) => (entry.kind === 'proposal' || entry.kind === 'plan') && entry.state === 'waiting');
   const idle = copilot !== null && !state.busy && !waiting;
   const [words, setWords] = useState('');
@@ -199,7 +225,7 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
     const said = words.trim();
     if (!said || !idle || !copilot) return;
     setWords('');
-    void copilot.copilot.ask(said, 'ask');
+    void copilot.ask(said, 'ask');
   };
   const onKey = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -225,15 +251,13 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
         <div className="min-w-0 flex-1">
           <h2 className="text-title font-medium">Copilot</h2>
           <p className="text-small text-fg-2 tabular-nums">
-            {copilot ? `${copilot.model}, from ${copilot.providerName}` : ready ? 'Connecting' : 'Not set up yet'}
-            {copilot && chosen.provider !== 'local' && `. This visit: ${dollars(spent)} of ${dollars(chosen.cap)}`}
+            {held ? `${held.model}, from ${held.providerName}` : ready ? 'Connecting' : 'Without a key'}
+            {held && chosen.provider !== 'local' && `. This visit: ${dollars(spent)} of ${dollars(chosen.cap)}`}
           </p>
         </div>
-        {ready && (
-          <button type="button" className={BUTTON} onClick={() => setView(setup ? 'talk' : 'setup')}>
-            {setup ? 'Done' : 'Set up'}
-          </button>
-        )}
+        <button type="button" className={BUTTON} onClick={() => setView(setup ? 'talk' : 'setup')}>
+          {setup ? 'Done' : 'Set up'}
+        </button>
         <button
           type="button"
           aria-label="Close the Copilot"
@@ -299,7 +323,17 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
             className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto px-5 pb-4"
           >
             {failed && <p className="text-small text-amber-text">{failed}</p>}
-            {state.entries.length === 0 && (
+            {keyless && firstNote && (
+              <Aside more={WHAT_A_KEY_ADDS} about="About what a key adds" name="copilot-first-note">
+                With a key of your own, the Copilot does more.
+              </Aside>
+            )}
+            {state.entries.length === 0 && keyless && (
+              <Aside look="text-small text-fg-2" more={KEYLESS_MORE} about="About the Copilot without a key" name="copilot-keyless-note">
+                {KEYLESS_START}
+              </Aside>
+            )}
+            {state.entries.length === 0 && !keyless && (
               <div className="grid gap-2 text-small text-fg-2">
                 <p>
                   Ask about this night, or ask for another. The Copilot can explain what is in view, take you to what you ask for, and
@@ -312,8 +346,8 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
               <EntryView
                 key={entry.id}
                 entry={entry}
-                onDecide={(yes) => void copilot?.copilot.decide(entry.id, yes)}
-                onUndo={(index) => copilot?.copilot.undo(entry.id, index)}
+                onDecide={(yes) => void copilot?.decide(entry.id, yes)}
+                onUndo={(index) => copilot?.undo(entry.id, index)}
               />
             ))}
           </div>
@@ -329,7 +363,7 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
                 type="button"
                 className={BUTTON}
                 disabled={!idle}
-                onClick={() => void copilot?.copilot.ask('Explain what is in view.', 'explain')}
+                onClick={() => void copilot?.ask('Explain what is in view.', 'explain')}
               >
                 Explain what’s in view
               </button>
@@ -337,13 +371,13 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
                 type="button"
                 className={BUTTON}
                 disabled={!idle}
-                onClick={() => void copilot?.copilot.ask('Tell the last dream the sleeper was woken from, before this moment.', 'dream')}
+                onClick={() => void copilot?.ask('Tell the last dream the sleeper was woken from, before this moment.', 'dream')}
               >
                 Tell the last dream
               </button>
             </div>
             <label htmlFor="copilot-words" className="text-label text-fg-2">
-              Ask about this night
+              {keyless ? 'Say what to do' : 'Ask about this night'}
             </label>
             <div className="mt-1 flex items-end gap-2">
               <textarea
@@ -356,7 +390,7 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
                 className="min-h-11 w-full resize-none rounded-2xl border border-line bg-track px-4 py-2.5 text-body text-fg"
               />
               {state.busy ? (
-                <button type="button" className={BUTTON} onClick={() => copilot?.copilot.stop()}>
+                <button type="button" className={BUTTON} onClick={() => copilot?.stop()}>
                   Stop
                 </button>
               ) : (
@@ -369,7 +403,7 @@ export default function CopilotPanel({ live, onClose, setupFirst = false }: Pane
               <p className="mt-2 text-label text-fg-2">{waiting.kind === 'plan' ? 'A plan' : 'A change'} waits for your answer above.</p>
             )}
             <p className="mt-2 text-label text-fg-2" data-sent-line="">
-              {SENT_LINE(copilot?.providerName ?? 'the provider')}
+              {keyless ? NOTHING_SENT : SENT_LINE(held?.providerName ?? 'the provider')}
             </p>
           </form>
         </>
