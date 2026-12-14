@@ -98,6 +98,7 @@ import {
   withFit,
   withNight,
   withSeed,
+  nextSeed,
   withSleeper,
   WORN_AS,
   type Setup
@@ -618,16 +619,13 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  // Seeds for "another night": counted on from the one in use, so that asking twice gives two nights.
-  const freshSeed = (): number => (setup.seed + 1) % 0x100000000;
+  const freshSeed = (): number => nextSeed(setup.seed);
   // The visitor's own night as the engine made it, once it is made: not a lesson's night, and not the sleeper sat in the fitting room.
   const made = atNight && !lessonNight && state.status === 'ready' && state.settled ? state.night : null;
   // The night that follows it: the same sleeper and settings, the next number, and the sleep this night leaves owing.
   const after = useMemo(
     () =>
-      made
-        ? withNight(withSeed(own, (own.seed + 1) % 0x100000000), { sleepDebtHours: Math.round(debtAfter(made.score) * 10) / 10 })
-        : undefined,
+      made ? withNight(withSeed(own, nextSeed(own.seed)), { sleepDebtHours: Math.round(debtAfter(made.score) * 10) / 10 }) : undefined,
     [made, own]
   );
   // The night's name, under which what is scored of it is kept: the version of the model and all that makes the night.

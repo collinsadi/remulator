@@ -223,6 +223,9 @@ export function withSeed(setup: Setup, seed: number): Setup {
   return { ...setup, seed: Math.max(0, Math.min(0xffffffff, Math.round(seed))), events: [] };
 }
 
+/** The seed of "another night": counted on from the one in use, so that asking twice gives two nights. */
+export const nextSeed = (seed: number): number => (seed + 1) % 0x100000000;
+
 /** The same night through another device. The night itself is not made again: a device only listens. */
 export function withDevice(setup: Setup, deviceId: string): Setup {
   // Another device goes on as it was designed to sit.
