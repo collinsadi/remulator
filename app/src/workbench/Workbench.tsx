@@ -548,6 +548,9 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
   useEffect(() => seeInside(lookedInside), [lookedInside]);
   // Whether the night can be set up now: not while a lesson has set it, nor while it is scored.
   const setUp = atNight && !lesson && !scoring;
+  // The Copilot is there wherever someone has been chosen to sleep: in the fitting room's steps as at night. Not in a
+  // lesson, which is taken without it.
+  const copilotHere = phase !== 'level' && !lesson;
   // What can be done here, for the palette and the keyboard as for the buttons.
   useActions({
     sites: chosen
@@ -583,7 +586,7 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
     'fitting-room': fittingRoom,
     look: chosen ? () => setPlace(nextPlace) : undefined,
     link: atNight && !lesson && !solving ? share : undefined,
-    copilot: atNight && !lesson ? () => (copilotOpen ? closeCopilot() : openCopilot(false)) : undefined,
+    copilot: copilotHere ? () => (copilotOpen ? closeCopilot() : openCopilot(false)) : undefined,
     settings: () => openSheet('settings'),
     guide,
     // Before the first question has been answered there is no level to change.
@@ -777,14 +780,15 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
   useEffect(() => {
     const stretch = scored?.stretch ?? null;
     live.current = {
-      night: state.status === 'ready' ? state.night : null,
-      client: state.status === 'ready' ? state.client : null,
+      // Outside the night there is none to read or move: the fitting room's few minutes awake are not one.
+      night: state.status === 'ready' && atNight ? state.night : null,
+      client: state.status === 'ready' && atNight ? state.client : null,
       setup,
       get at() {
         return moment.current;
       },
       get steer() {
-        return steer.current;
+        return atNight ? steer.current : null;
       },
       scoring: stretch,
       solving,
@@ -798,6 +802,16 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
       device: deviceId,
       place: {
         room: room === 'bedroom' ? 'bedroom' : 'fitting room',
+        step:
+          phase === 'sleeper'
+            ? 'choosing who sleeps'
+            : phase === 'band'
+              ? 'putting a band on the sleeper'
+              : phase === 'fitting'
+                ? left === null
+                  ? 'at the checks before the night'
+                  : 'at the checks, with the night waiting where it was left'
+                : null,
         view: place,
         sheet: sheet ? SHEET_TITLES[sheet] : null,
         lesson: lesson?.title ?? null,
@@ -895,7 +909,7 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
             <Icon as={Link2} />
           </SceneGlassButton>
         )}
-        {phase === 'night' && !lesson && (
+        {copilotHere && (
           <SceneGlassButton
             aria-label="Copilot"
             title="Copilot"
@@ -938,7 +952,7 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
         // On a phone held upright the bottom of the screen belongs to the system: the dock stays clear of it.
         // What it holds takes a press; the room it leaves about them is the scene's, which a hand can turn.
         className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] *:pointer-events-auto ${PANEL_ROOM}`}
-        data-copilot-open={copilotOpen && atNight && !lesson ? '' : undefined}
+        data-copilot-open={copilotOpen && copilotHere ? '' : undefined}
         data-workbench=""
         data-sleeper={setup.sleeperId}
         data-age={setup.profile.age}
@@ -1165,7 +1179,7 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
         onGuide={guide}
         onLevel={changeLevel}
         onCopilot={
-          atNight && !lesson
+          copilotHere
             ? () => {
                 setSheet(null);
                 openCopilot(true);
@@ -1174,7 +1188,7 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
         }
       />
       <Palette open={palette} onClose={() => setPalette(false)} />
-      {copilotOpen && atNight && !lesson && (
+      {copilotOpen && copilotHere && (
         <Suspense fallback={<CopilotWaiting />}>
           <CopilotPanel key={copilotOpening.count} live={readLive} onClose={closeCopilot} setupFirst={copilotOpening.setup} />
         </Suspense>

@@ -96,11 +96,25 @@ describe('what is sent', () => {
     );
   });
 
-  it('says where the visitor is: the room, what the camera looks at, the sheet open, and a lesson or scoring', () => {
-    expect(placeText({ room: 'fitting room', view: 'eyes', sheet: null, lesson: null, scoring: false })).toBe(
-      'where the visitor is: in the fitting room, the camera looking at the eyes, no sheet open'
+  it('says where the visitor is: the room and its step, what the camera looks at, the sheet open, and a lesson or scoring', () => {
+    expect(
+      placeText({ room: 'fitting room', step: 'choosing who sleeps', view: 'seated', sheet: null, lesson: null, scoring: false })
+    ).toBe('where the visitor is: in the fitting room, choosing who sleeps, the camera looking at the head and shoulders, no sheet open');
+    expect(
+      placeText({
+        room: 'fitting room',
+        step: 'at the checks, with the night waiting where it was left',
+        view: 'eyes',
+        sheet: 'Band',
+        lesson: null,
+        scoring: false
+      })
+    ).toBe(
+      'where the visitor is: in the fitting room, at the checks, with the night waiting where it was left, the camera looking at the eyes, the Band sheet open'
     );
-    expect(placeText({ room: 'bedroom', view: 'shoulder', sheet: 'Side by side', lesson: 'The first spindle', scoring: true })).toBe(
+    expect(
+      placeText({ room: 'bedroom', step: null, view: 'shoulder', sheet: 'Side by side', lesson: 'The first spindle', scoring: true })
+    ).toBe(
       'where the visitor is: in the bedroom, the camera looking over the shoulder, the Side by side sheet open, taking the lesson “The first spindle”, scoring a stretch of the night by hand'
     );
   });

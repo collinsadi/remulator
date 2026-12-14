@@ -16,7 +16,7 @@ const night = createNight(configOf(first));
 function rig(turns: Step[][], change: Partial<CopilotOptions> = {}) {
   let setup: Setup = first;
   let still: StillHidden = { page: null, mystery: false };
-  let where: Place = { room: 'bedroom', view: 'bed', sheet: null, lesson: null, scoring: false };
+  let where: Place = { room: 'bedroom', step: null, view: 'bed', sheet: null, lesson: null, scoring: false };
   const applied: unknown[] = [];
   const world: World = {
     night: () => ({ view: night, score: night.score }),
@@ -84,7 +84,7 @@ describe('the Copilot for a visit', () => {
       [say('The plus at the end of the transport.'), end()]
     ]);
     await copilot.ask('How do I set up the night?', 'ask');
-    go({ room: 'bedroom', view: 'face', sheet: 'Night', lesson: null, scoring: false });
+    go({ room: 'bedroom', step: null, view: 'face', sheet: 'Night', lesson: null, scoring: false });
     await copilot.ask('And how do I make a sound?', 'ask');
     const said = provider.requests.map((request) => request.messages.filter((message) => message.role === 'user').at(-1));
     expect(said[0]).toMatchObject({

@@ -29,8 +29,17 @@ export const SENT_LINE = (provider: string): string =>
   `Sent to ${provider}: your words, the current settings, where you are in the app, and the facts for the stretch in view.`;
 
 /** Where the visitor is in the app as they ask: the room, where the camera stands in it, the sheet open, and a lesson or scoring under way. */
+/** The steps of the fitting room, as its own words name them. */
+export type Step =
+  | 'choosing who sleeps'
+  | 'putting a band on the sleeper'
+  | 'at the checks before the night'
+  | 'at the checks, with the night waiting where it was left';
+
 export interface Place {
   room: 'fitting room' | 'bedroom';
+  /** In the fitting room, the step the visitor is at. */
+  step: Step | null;
   view: View;
   /** The sheet open, by its title, if one is. */
   sheet: string | null;
@@ -54,6 +63,7 @@ const LOOKING: Record<View, string> = {
 export function placeText(place: Place): string {
   const parts = [
     `in the ${place.room}`,
+    ...(place.step ? [place.step] : []),
     `the camera looking ${LOOKING[place.view]}`,
     place.sheet ? `the ${place.sheet} sheet open` : 'no sheet open'
   ];

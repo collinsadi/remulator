@@ -99,8 +99,9 @@ async function step(name, run) {
 /**
  * A stand-in for a model served on this computer: it answers as the OpenAI chat form does, from a
  * script, and keeps every request it was sent. Asked to go somewhere it calls jump_to; asked to move
- * the camera it calls do_action; asked for an older sleeper it proposes the change; told what a tool
- * answered it says so; asked what it can do
+ * the camera or to be taken to the fitting room it calls do_action; asked where the visitor is it
+ * says; asked for an older sleeper it proposes the change; told what a tool answered it says so; asked
+ * what it can do
  * it answers with a long numbered list, a few characters at a time; asked anything else it brings a
  * number of its own.
  */
@@ -143,10 +144,14 @@ async function chatStandIn() {
           ? 'The sleeper is older now.'
           : asked.startsWith('Move')
             ? 'The camera has moved.'
-            : 'This is the night an hour after lights out.'
+            : asked.startsWith('Take me')
+              ? 'Here is the fitting room.'
+              : 'This is the night an hour after lights out.'
       );
     else if (asked.startsWith('Go to')) call('jump_to', { t_s: 3600 });
     else if (asked.startsWith('Move')) call('do_action', { action: 'look' });
+    else if (asked.startsWith('Take me')) call('do_action', { action: 'fitting-room' });
+    else if (asked.startsWith('Where am I')) say('In the fitting room, at the checks.');
     else if (asked.startsWith('Make')) call('propose_changes', { changes: [{ path: 'sleeper.age', value: '70' }] });
     else if (asked.startsWith('What can you do')) {
       const things = [
@@ -164,7 +169,9 @@ async function chatStandIn() {
       for (const bit of list.match(/[\s\S]{1,4}/g)) say(bit);
     } else say('There were 4321 spindles in this night.');
     pieces.push({
-      choices: [{ index: 0, delta: {}, finish_reason: last.role !== 'tool' && /^(Go to|Make|Move)/.test(asked) ? 'tool_calls' : 'stop' }]
+      choices: [
+        { index: 0, delta: {}, finish_reason: last.role !== 'tool' && /^(Go to|Make|Move|Take me)/.test(asked) ? 'tool_calls' : 'stop' }
+      ]
     });
     pieces.push({ choices: [], usage: { prompt_tokens: 1200, completion_tokens: 40 } });
     response.writeHead(200, { ...allow, 'content-type': 'text/event-stream' });
@@ -5001,6 +5008,26 @@ try {
           await conversation.evaluate((element) => element.scrollWidth <= element.clientWidth),
           'nothing in the conversation is wider than the panel'
         );
+        // It goes with the visitor to the fitting room, and stays open there, beside what is on show; it is told where it
+        // is, and that the night waits.
+        await ask('Take me to the fitting room.');
+        await panel.locator('[data-answer="done"]').getByText('Here is the fitting room.').waitFor();
+        await mine.locator('[data-workbench][data-phase="fitting"]').waitFor();
+        const checks = await mine.locator('[data-first-night="checks"]').boundingBox();
+        const aside = await panel.boundingBox();
+        assert.ok(checks.x + checks.width <= aside.x, `the checks beside the panel: ${checks.x + checks.width} ≤ ${aside.x}`);
+        if (shots) {
+          await mine.screenshot({ path: `${shots}/copilot-fitting-room-1440.png` });
+          await mine.setViewportSize({ width: 1280, height: 720 });
+          await mine.waitForTimeout(600);
+          await mine.screenshot({ path: `${shots}/copilot-fitting-room-1280.png` });
+          await mine.setViewportSize({ width: 1440, height: 900 });
+        }
+        await ask('Where am I?');
+        await panel.locator('[data-answer="done"]').getByText('In the fitting room, at the checks.').waitFor();
+        const told = standIn.bodies.at(-1).messages.findLast((message) => message.role === 'user').content;
+        assert.match(told, /\nwhere the visitor is: in the fitting room, at the checks, with the night waiting where it was left, /);
+        assert.match(told, /\nno night is on show\n/);
         // Each request carried what may be sent, and none of what current models refuse.
         assert.ok(standIn.bodies.length >= 5);
         for (const body of standIn.bodies) {
