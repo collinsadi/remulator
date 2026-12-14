@@ -5518,3 +5518,37 @@ be done and between steps when stopped, each kind of step taken back, and in the
 taking back, with what the model is told. End to end: a model on this computer proposes going to half an hour after
 lights out, then to the next REM period, then the face; all three are done with the transport and the look button lit in
 turn; the camera and the playhead are then taken back.
+
+## The Copilot takes the way to a night
+
+14 December 2026.
+
+**Decided.** The fitting room's steps are actions of the page like any other: going on with the sleeper chosen, back to
+choosing, fitting the band, the six things the awake sleeper is asked to do, and good night. Each is offered only at
+its own step, is found in the palette there as well, and is done by the step's own function, so the Copilot reaches
+them through `do_action` and a plan can hold them. Good night begins the night, so it is a proposal: on its own it comes
+as a plan of that one step, and the visitor's yes is the slide. The rest is done at once, as a press would do it. A plan
+follows the visitor along the way (who sleeps, the band, the checks, the night) and refuses a step meant for another
+moment of it, and taking a step back puts the visitor at the step they were at before it. A choice is written on a card
+and in a step by the name its sheet gives it (Kai, Cropped, Every 20 min), not by the value a proposal sends; a step
+that changes settings reads "Age becomes 70". Before the night, a step that changes who sleeps lights that sleeper's
+card at the first step, and a change of band lights the band step's "Another band", which opens the same sheet as the
+dock's Band button at night. A control that comes a moment late, as the page draws the step before, is lit when it comes.
+
+**Why.** The owner asked for the Copilot to do what a visitor can, the sleeper, the band, how it is worn and starting the
+night among it, with anything that begins or changes the night left for the visitor to accept. Making the steps actions
+gives the palette and the keyboard the same reach, and lets a plan light the very button a visitor would press.
+
+**Also considered.**
+
+- Good night at once, as a step of the way. The slide is there so that a night is begun on purpose; a proposal keeps
+  that.
+- A tool of its own for the fitting room. Two ways to do the same thing would drift apart; the palette's actions are
+  what the visitor has.
+
+**How it is held.** Unit tests: good night proposed as one step only where it is offered, a plan from choosing who sleeps
+through to the night with each step named, a step for another moment refused, the steps taken with the page's actions
+and taken back by the step they left, and a choice written by its name. End to end: on an expert's first visit, a model
+on this computer proposes Kai, going on, the band and good night as one plan; on the visitor's yes the night begins,
+and each control is written down as it is lit (Kai's card, then each step's own button); good night taken back puts the
+visitor at the checks, with the night not yet begun.
