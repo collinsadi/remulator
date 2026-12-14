@@ -4,7 +4,7 @@ import { patchesOf, tuningOf } from '../src/model/causes.ts';
 import * as structure from '../src/params/structure.ts';
 import { substances as what } from '../src/params/substances.ts';
 import { buildScore, type Score } from '../src/score/score.ts';
-import { summarize, summarizeSigns } from '../src/score/summary.ts';
+import { type NightSigns, type NightSummary, summarize, summarizeSigns } from '../src/score/summary.ts';
 import type { EventTable } from '../src/score/table.ts';
 import type { NightConfig, Substance, SubstanceId } from '../src/types.ts';
 import { ordinaryNight } from './fixtures.ts';
@@ -17,10 +17,34 @@ const nightAfter = (seed: number, ...taken: Substance[]): NightConfig => ({
 const took = (id: SubstanceId, dose: number, takenAt: string): Substance => ({ id, dose, takenAt });
 const SEEDS = [51, 52, 53, 54, 55, 56, 57, 58];
 const mean = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
-/** The mean of a figure over the eight sleepers' nights after what was taken. */
-function over<T>(figures: (score: Score) => T, pick: (figures: T) => number, ...taken: Substance[]): number {
-  return mean(SEEDS.map((seed) => pick(figures(buildScore(nightAfter(seed, ...taken))))));
+
+/** What a night shows that these tests read. */
+interface Shown {
+  readonly summary: NightSummary;
+  readonly signs: NightSigns;
+  readonly spindles: number;
 }
+const shownBy = new Map<string, Shown[]>();
+/**
+ * What the eight sleepers' nights show after what was taken. A night made again from the same settings is the same
+ * night, so each is made once, and only what is read of it is kept.
+ */
+function shownAfter(taken: Substance[]): Shown[] {
+  const key = JSON.stringify(taken);
+  let shown = shownBy.get(key);
+  if (shown === undefined) {
+    shown = SEEDS.map((seed) => {
+      const score = buildScore(nightAfter(seed, ...taken));
+      return { summary: summarize(score), signs: summarizeSigns(score), spindles: score.spindles.count };
+    });
+    shownBy.set(key, shown);
+  }
+  return shown;
+}
+/** The mean of a figure over the eight sleepers' nights after what was taken. */
+const over = (pick: (shown: Shown) => number, ...taken: Substance[]): number => mean(shownAfter(taken).map(pick));
+const report = (pick: (summary: NightSummary) => number, ...taken: Substance[]): number => over((shown) => pick(shown.summary), ...taken);
+const sign = (pick: (signs: NightSigns) => number, ...taken: Substance[]): number => over((shown) => pick(shown.signs), ...taken);
 
 /** One checksum of the course of a night, or of its first seconds. */
 function sumOf(score: Score, upTo = score.seconds): string {
@@ -63,7 +87,7 @@ describe('every substance', () => {
 
   it('does more for a second unit, and less than as much again', () => {
     const lost = (cups: number): number =>
-      over(summarize, (s) => s.totalSleepMinutes) - over(summarize, (s) => s.totalSleepMinutes, took('caffeine', cups, '21:00'));
+      report((s) => s.totalSleepMinutes) - report((s) => s.totalSleepMinutes, took('caffeine', cups, '21:00'));
     const [one, two, four] = [lost(1), lost(2), lost(4)];
     expect(one).toBeGreaterThan(1);
     expect(two).toBeGreaterThan(one);
@@ -127,11 +151,6 @@ describe('when it was taken', () => {
 });
 
 describe('what each does', () => {
-  const report = (pick: Parameters<typeof over<ReturnType<typeof summarize>>>[1], ...taken: Substance[]): number =>
-    over(summarize, pick, ...taken);
-  const sign = (pick: Parameters<typeof over<ReturnType<typeof summarizeSigns>>>[1], ...taken: Substance[]): number =>
-    over(summarizeSigns, pick, ...taken);
-
   it('coffee: sleep comes slower, is lighter and shorter', () => {
     const cups = took('caffeine', 2, '21:00');
     expect(report((s) => s.sleepOnsetLatencyMinutes, cups)).toBeGreaterThan(report((s) => s.sleepOnsetLatencyMinutes) * 1.1);
@@ -152,8 +171,7 @@ describe('what each does', () => {
     const pill = took('sleeping-pill', 1, '22:45');
     expect(report((s) => s.awakenings, pill)).toBeLessThan(report((s) => s.awakenings) * 0.9);
     expect(sign((s) => s.slowWaveMicrovoltsEarly, pill)).toBeLessThan(sign((s) => s.slowWaveMicrovoltsEarly) * 0.95);
-    const spindles = (score: Score): number => score.spindles.count;
-    expect(over(spindles, (count) => count, pill)).toBeGreaterThan(over(spindles, (count) => count) * 1.03);
+    expect(over((shown) => shown.spindles, pill)).toBeGreaterThan(over((shown) => shown.spindles) * 1.03);
   });
 
   it('an antidepressant: REM late and short, and eyes, chin and legs that move where they should not', () => {
