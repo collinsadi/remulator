@@ -11,8 +11,12 @@ export interface ActionInfo {
   words?: string;
   /** The key that does it from anywhere on the page, where it has one. */
   key?: string;
-  /** Where on the page the same thing is done at a press. */
-  where: 'dock' | 'transport' | 'deck' | 'top' | 'settings';
+  /**
+   * Where on the page the same thing is done at a press: the dock; the transport, or the plus at its end; the tools
+   * over the traces; the buttons at the top; Settings; or a sheet the dock opens (Night, Band), or that the Night sheet
+   * opens (Files).
+   */
+  where: 'dock' | 'transport' | 'plus' | 'deck' | 'top' | 'settings' | 'night' | 'band' | 'files';
   /**
    * True for one done only while a night is scored by hand. It may share its key with one that is
    * never done then: whichever of the two is offered does it.
@@ -37,24 +41,24 @@ export const ACTIONS = [
     words: 'dream dreaming wake ask report lucid signal question answer experience hot zone',
     where: 'dock'
   },
-  { id: 'another', title: 'Make another night of the same sleeper', words: 'new different seed number again dice', where: 'dock' },
+  { id: 'another', title: 'Make another night of the same sleeper', words: 'new different seed number again dice', where: 'night' },
   {
     id: 'beside',
     title: 'Put this night beside another',
     words: 'side by side what if branch compare mask cpap before after next healthy difference',
-    where: 'dock'
+    where: 'night'
   },
   {
     id: 'files',
     title: 'Save this night as files',
     words: 'export download save file files edf bdf csv json recording hypnogram events scenario mne',
-    where: 'dock'
+    where: 'night'
   },
   {
     id: 'stream',
     title: 'Stream this night live to a program on this computer',
     words: 'live stream lsl lab streaming layer bridge developer detector code cue closed loop websocket localhost real time',
-    where: 'dock'
+    where: 'files'
   },
   { id: 'learn', title: 'Take a lesson', words: 'learn lessons teach course study explain', where: 'dock' },
   {
@@ -67,19 +71,19 @@ export const ACTIONS = [
     id: 'fitting-room',
     title: 'Go to the fitting room',
     words: 'awake sit up seated checks alpha clench jaw try on before sleep studio',
-    where: 'dock'
+    where: 'band'
   },
   { id: 'play', title: 'Play or pause the night', words: 'start stop', key: ' ', where: 'transport' },
   { id: 'speed', title: 'Change the speed', words: 'faster slower rate play', key: 's', where: 'transport' },
   { id: 'next-rem', title: 'Go to the next REM period', words: 'dream jump', key: 'r', where: 'transport' },
-  { id: 'sound', title: 'Make a sound in the room, here', words: 'noise cue door', key: 'n', where: 'transport' },
-  { id: 'wake', title: 'Wake the sleeper, here', words: 'awakening call rouse get up', where: 'transport' },
-  { id: 'stop-breath', title: 'Stop a breath, here', words: 'apnea breathing throat closes obstructive choke', where: 'transport' },
-  { id: 'kick', title: 'Kick a leg, here', words: 'limb movement jerk twitch', where: 'transport' },
-  { id: 'grind', title: 'Grind the teeth, here', words: 'bruxism jaw clench', where: 'transport' },
-  { id: 'talk', title: 'Talk in sleep, here', words: 'sleep talking mutter speak', where: 'transport' },
-  { id: 'roll', title: 'Roll the sleeper over, here', words: 'turn position side back move', where: 'transport' },
-  { id: 'mask', title: 'Put the mask on or take it off, here', words: 'cpap pressure air apnea treatment', where: 'transport' },
+  { id: 'sound', title: 'Make a sound in the room, here', words: 'noise cue door', key: 'n', where: 'plus' },
+  { id: 'wake', title: 'Wake the sleeper, here', words: 'awakening call rouse get up', where: 'plus' },
+  { id: 'stop-breath', title: 'Stop a breath, here', words: 'apnea breathing throat closes obstructive choke', where: 'plus' },
+  { id: 'kick', title: 'Kick a leg, here', words: 'limb movement jerk twitch', where: 'plus' },
+  { id: 'grind', title: 'Grind the teeth, here', words: 'bruxism jaw clench', where: 'plus' },
+  { id: 'talk', title: 'Talk in sleep, here', words: 'sleep talking mutter speak', where: 'plus' },
+  { id: 'roll', title: 'Roll the sleeper over, here', words: 'turn position side back move', where: 'plus' },
+  { id: 'mask', title: 'Put the mask on or take it off, here', words: 'cpap pressure air apnea treatment', where: 'plus' },
   {
     id: 'listen',
     title: 'Listen to the room, or stop',
