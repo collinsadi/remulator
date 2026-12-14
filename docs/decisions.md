@@ -5453,3 +5453,29 @@ send the tools a night of a few minutes, with a playhead from another.
 **How it is held.** Unit tests: the line for where the visitor is, at each step. End to end: a model on this computer
 takes the visitor from a night to the fitting room, the panel stays open beside the checks, and the next question is
 sent with the step and with no night on show.
+
+## The Copilot moves the camera
+
+14 December 2026.
+
+**Decided.** A tool, `move_camera`, puts the camera at one of the places of the room on show (in the fitting room the
+head and shoulders, the eyes, or the side of the head; in the bedroom the whole bed, the face, or over the shoulder), as
+that place frames it, whatever a hand had done. From there it turns it as a hand on the scene does, so many degrees
+round and up and so many times nearer, and the stage holds the turn to the limits of the place, as it holds a hand's. It
+is done at once, since it changes only how the night is seen. A place in the other room is refused with the places of
+the room on show, and nothing is moved before someone has been chosen to look at. The stage hears a turn through the
+same kind of request as a place: the workbench asks, and the stage, when it is there, does it.
+
+**Why.** "Show me the face" is a place, not a number of degrees: naming the places lets the Copilot do what the visitor
+means without knowing how the room is laid out. A turn on top of a place covers the rest ("from a little higher") within
+the same limits a hand has, so the Copilot can never put the camera where a visitor could not.
+
+**Also considered.**
+
+- The look button's next place, through `do_action`. It goes round the places in turn, and cannot be asked for one.
+- A position and a target in metres. The model would have to know the room, and could put the camera inside a wall.
+
+**How it is held.** Unit tests: every place of both rooms by what it looks at, a place and a turn passed on as asked, a
+place of the other room refused with this room's places, turns kept to their ranges, and nothing moved when no one is
+on show. End to end: a model on this computer puts the camera at the whole bed and brings it nearer, and the stage
+shows the turn.
