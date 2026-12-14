@@ -416,17 +416,22 @@ async function everyScreen(page, label) {
   await page.keyboard.press('Escape');
   await page.locator('[data-palette]').waitFor({ state: 'detached' });
 
-  // The Copilot, as it is until it has a key: set up where it stands. In a window as narrow as a phone it is a search away.
+  // The Copilot, as it is until it has a key: a conversation that does what the palette does, with a change it proposes
+  // waiting for an answer; then set up where it stands. In a window as narrow as a phone it is a search away.
   const copilot = page.getByRole('button', { name: 'Copilot', exact: true });
-  if (await copilot.isVisible()) await copilot.click();
-  else {
-    await page.keyboard.press('ControlOrMeta+k');
-    await page.locator('[data-palette]').waitFor();
-    await page.locator('[data-palette] [role="option"][data-action="copilot"]').click();
-    await page.locator('[data-palette]').waitFor({ state: 'detached' });
-  }
+  const openCopilot = async () => {
+    if (await copilot.isVisible()) await copilot.click();
+    else {
+      await page.keyboard.press('ControlOrMeta+k');
+      await page.locator('[data-palette]').waitFor();
+      await page.locator('[data-palette] [role="option"][data-action="copilot"]').click();
+      await page.locator('[data-palette]').waitFor({ state: 'detached' });
+    }
+  };
+  await openCopilot();
   const panel = page.locator('[data-copilot]');
-  await panel.locator('[data-copilot-setup]').waitFor({ timeout: 30_000 });
+  const words = panel.getByRole('textbox', { name: 'Say what to do' });
+  await words.waitFor({ timeout: 30_000 });
   // A choice takes on its colours by degrees: the panel is looked at once nothing on the page is still on its way.
   const settle = async () => {
     await page.waitForTimeout(350);
@@ -441,6 +446,19 @@ async function everyScreen(page, label) {
       )
     );
   };
+  await settle();
+  await check(page, at('the Copilot, without a key'));
+  await words.fill('Show the face');
+  await words.press('Enter');
+  await panel.locator('[data-answer]').waitFor();
+  await words.fill('another night');
+  await words.press('Enter');
+  await panel.locator('[data-proposal="waiting"]').waitFor();
+  await settle();
+  await check(page, at('the Copilot, without a key, a change to decide on'));
+  await panel.locator('[data-proposal="waiting"]').getByRole('button', { name: 'Not now' }).click();
+  await panel.getByRole('button', { name: 'Set up' }).click();
+  await panel.locator('[data-copilot-setup]').waitFor();
   await settle();
   await check(page, at('the Copilot, to be set up'));
   await panel.getByRole('radio', { name: 'This computer' }).click();
@@ -479,6 +497,28 @@ async function everyScreen(page, label) {
   await page.locator('[data-first-night="checks"]').waitFor({ timeout: 30_000 });
   await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
   await check(page, at('the fitting room, come back to'));
+  // There, good night is a plan the Copilot proposes even without a key: decided on, carried out, and taken back.
+  await openCopilot();
+  const fitted = page.locator('[data-copilot]');
+  await fitted.getByRole('textbox', { name: 'Say what to do' }).fill('start');
+  await fitted.getByRole('textbox', { name: 'Say what to do' }).press('Enter');
+  await fitted.locator('[data-plan="waiting"]').waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(350);
+  await check(page, at('the Copilot in the fitting room, a plan to decide on'));
+  await fitted.locator('[data-plan="waiting"]').getByRole('button', { name: 'Do it' }).click();
+  await fitted.locator('[data-plan="ran"]').waitFor({ timeout: 60_000 });
+  await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(350);
+  await check(page, at('the Copilot, a plan carried out'));
+  await fitted
+    .locator('[data-plan="ran"]')
+    .getByRole('button', { name: /^Take back/ })
+    .click();
+  // The checks take the focus as they come back, so the panel is closed with its own button.
+  await page.locator('[data-first-night="checks"]').waitFor({ timeout: 30_000 });
+  await fitted.getByRole('button', { name: 'Close the Copilot' }).click();
+  await fitted.waitFor({ state: 'detached' });
+  await page.locator('[data-trace-deck][data-ready]').waitFor({ timeout: 30_000 });
   await page.getByRole('slider', { name: 'Slide to go back to the night' }).focus();
   await page.keyboard.press('End');
   await page.locator('[data-workbench][data-phase="night"]').waitFor({ timeout: 30_000 });
