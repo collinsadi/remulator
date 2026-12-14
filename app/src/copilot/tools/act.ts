@@ -11,12 +11,12 @@ import { eventOf, happeningsAt } from '../../transport/happenings.ts';
 import { applied } from '../changes.ts';
 import type { ToolHandler, ToolOutcome } from '../loop.ts';
 import type { World } from '../tutor.ts';
+import type { Plan } from '../plans.ts';
 import { SCORING, proposal } from './change.ts';
 import { NO_NIGHT, closed, isRecord, refuse, result } from './shape.ts';
 
-/** What changes the night: proposed, never done at once. */
-export const PROPOSED: ReadonlySet<ActionId> = new Set<ActionId>([
-  'another',
+/** What the transport's plus makes happen in the night, at the moment the playhead is at. */
+export const HAPPENINGS: ReadonlySet<ActionId> = new Set<ActionId>([
   'sound',
   'wake',
   'stop-breath',
@@ -26,6 +26,9 @@ export const PROPOSED: ReadonlySet<ActionId> = new Set<ActionId>([
   'roll',
   'mask'
 ]);
+
+/** What changes the night, or begins it: proposed, never done at once. */
+export const PROPOSED: ReadonlySet<ActionId> = new Set<ActionId>(['another', ...HAPPENINGS, 'good-night']);
 
 /** What the Copilot does not do, and why: the visitor's own scoring, and what would close the Copilot. */
 export const NOT_DONE: ReadonlyMap<ActionId, string> = new Map<ActionId, string>([
@@ -40,8 +43,16 @@ const IDS: readonly ActionId[] = ACTIONS.map((action) => action.id);
 const titleOf = (id: ActionId): string => ACTIONS.find((action) => action.id === id)!.title;
 const notNow = (id: ActionId): ToolOutcome => result({ action: titleOf(id), done: false, why: 'It is not offered at this moment.' });
 
-/** What changes the night, as a proposal: another night of the same sleeper, or something made to happen at the playhead. */
+/**
+ * What changes the night, as a proposal: another night of the same sleeper, or something made to happen at the playhead;
+ * or what begins it, good night said in the fitting room, as a plan of that one step.
+ */
 function proposed(world: World, id: ActionId): ToolOutcome {
+  if (id === 'good-night') {
+    if (!world.offers(id)) return notNow(id);
+    const plan: Plan = { kind: 'plan', steps: [{ kind: 'action', id, title: titleOf(id) }] };
+    return { kind: 'proposal', change: plan };
+  }
   if (world.hidden().size > 0) return SCORING;
   if (!world.night()) return NO_NIGHT;
   const from = world.setup();
@@ -69,7 +80,7 @@ export function actTool(world: World): ToolHandler {
     reads: false,
     spec: {
       name: 'do_action',
-      description: `Does one thing a visitor can do on the page, as the palette does it, if the page offers it at this moment. What only changes how the night is shown is done at once: a sheet opened, the night played or paused, its speed, the next REM period or page, how the traces are drawn, the camera moved to its next place, the head seen through or into, the room, the level. What changes the night (another night of the same sleeper, or something made to happen at the playhead) is a proposal the visitor decides on. Scoring a page is the visitor's own, and is not done for them. The answer says whether it was done. The ids: ${ACTIONS.map((action) => `${action.id} (${action.title})`).join('; ')}.`,
+      description: `Does one thing a visitor can do on the page, as the palette does it, if the page offers it at this moment. What only changes how the night is shown is done at once: a sheet opened, the night played or paused, its speed, the next REM period or page, how the traces are drawn, the camera moved to its next place, the head seen through or into, the room, the level. What changes the night (another night of the same sleeper, or something made to happen at the playhead), and good night, which begins it, are proposals the visitor decides on. Scoring a page is the visitor's own, and is not done for them. The answer says whether it was done. The ids: ${ACTIONS.map((action) => `${action.id} (${action.title})`).join('; ')}.`,
       input: closed({ action: { type: 'string', enum: IDS, description: 'Which, by its id.' } })
     },
     run(input) {

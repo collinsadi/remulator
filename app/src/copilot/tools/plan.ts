@@ -1,16 +1,16 @@
 // One proposal of several steps, for what the visitor asks to have done in more than one move: a sleeper set up, the
 // night begun, its first REM period gone to, and the face looked at. Each step is checked here, in the order it is to
-// be done, against the page as the steps before it will leave it: the room, and the setup. The visitor sees the steps
-// in the app's own words, and takes them all in one tap, or none.
+// be done, against the page as the steps before it will leave it: where the visitor is on the way to the night, and the
+// setup. The visitor sees the steps in the app's own words, and takes them all in one tap, or none.
 
 import { ACTIONS, type ActionId } from '../../actions/actions.ts';
-import { nextSeed, withSeed } from '../../session/setup.ts';
+import { hoursInBed, nextSeed, withSeed } from '../../session/setup.ts';
 import { VIEWS, roomOf, type Room, type View } from '../../stage/framing.ts';
 import { clockText } from '../../traces/layout.ts';
 import { applied } from '../changes.ts';
 import type { ToolHandler } from '../loop.ts';
 import { actionTitle, cameraTitle, changeTitle, type Plan, type Step } from '../plans.ts';
-import type { World } from '../tutor.ts';
+import type { Phase, World } from '../tutor.ts';
 import { NOT_DONE, PROPOSED } from './act.ts';
 import { SCORING_WHY, changesOf, changesShape } from './change.ts';
 import { closed, isRecord, refuse } from './shape.ts';
@@ -21,6 +21,22 @@ const KINDS = ['action', 'camera', 'go', 'change'] as const;
 const IDS: readonly ActionId[] = ACTIONS.map((action) => action.id).filter((id) => !NOT_DONE.has(id));
 const PLACES: readonly View[] = [...VIEWS.studio, ...VIEWS.bedroom];
 const ROOMS: Readonly<Record<Room, string>> = { studio: 'fitting room', bedroom: 'bedroom' };
+/** The way to the night, by the action that takes each step of it: where it is taken from, and where it leads. */
+const WAY: Partial<Record<ActionId, readonly [from: Phase, to: Phase]>> = {
+  'go-on': ['sleeper', 'band'],
+  'back-to-sleepers': ['band', 'sleeper'],
+  fit: ['band', 'fitting'],
+  'good-night': ['fitting', 'night'],
+  'fitting-room': ['night', 'fitting']
+};
+/** Where the visitor is, in the words a refusal says it in. */
+const AT: Readonly<Record<Phase, string>> = {
+  level: 'at the first question',
+  sleeper: 'choosing who sleeps',
+  band: 'putting a band on the sleeper',
+  fitting: 'at the checks in the fitting room',
+  night: 'at the night'
+};
 
 const stepShape = closed({
   do: {
@@ -44,7 +60,7 @@ export function planTool(world: World): ToolHandler {
     reads: false,
     spec: {
       name: 'propose_plan',
-      description: `Proposes several steps to be done one after the other, for a wish that takes more than one: settings changed, actions of the page, the camera put at a place, the playhead taken to a moment. The visitor sees every step in the app's words and takes them all in one tap; each is then done as a visitor would do it, its control lit, and each can be taken back. The answer says what was done, and where it stopped if a step could not be done. From 2 to ${MOST_STEPS} steps; for one, use its own tool.`,
+      description: `Proposes several steps to be done one after the other, for a wish that takes more than one: settings changed, actions of the page (the fitting room's steps among them, from who sleeps to good night), the camera put at a place, the playhead taken to a moment. The visitor sees every step in the app's words and takes them all in one tap; each is then done as a visitor would do it, its control lit, and each can be taken back. The answer says what was done, and where it stopped if a step could not be done. From 2 to ${MOST_STEPS} steps; for one, use its own tool.`,
       input: closed({ steps: { type: 'array', items: stepShape, description: `The steps, in the order they are to be done.` } })
     },
     run(input) {
@@ -54,8 +70,7 @@ export function planTool(world: World): ToolHandler {
       const scoring = world.hidden().size > 0;
       // The page as the steps before each will leave it.
       let setup = world.setup();
-      let room: Room = world.camera().room;
-      let night = world.night() !== null && room === 'bedroom';
+      let phase = world.phase();
       const steps: Step[] = [];
       for (const [index, one] of raw.entries()) {
         const at = `Step ${index + 1}: `;
@@ -66,20 +81,28 @@ export function planTool(world: World): ToolHandler {
               `${at}action must be the id of an action a plan may hold, as do_action lists them; not scoring, the guide or the Copilot.`
             );
           const id = one.action as ActionId;
-          if (PROPOSED.has(id)) {
+          const way = WAY[id];
+          if (way) {
+            if (phase !== way[0])
+              return refuse(
+                `${at}${actionTitle(id)} is for when the visitor is ${AT[way[0]]}; they will be ${AT[phase]} when this step comes.`
+              );
+            phase = way[1];
+          } else if (id.startsWith('ask-')) {
+            if (phase !== 'fitting') return refuse(`${at}the sleeper is asked that at the checks; the visitor will be ${AT[phase]}.`);
+          } else if (PROPOSED.has(id)) {
             if (scoring) return refuse(`${at}${SCORING_WHY}`);
-            if (!night) return refuse(`${at}no night is on show when this step comes.`);
+            if (phase !== 'night') return refuse(`${at}no night is on show when this step comes.`);
             if (id === 'another') setup = withSeed(setup, nextSeed(setup.seed));
-          }
-          if (id === 'fitting-room') {
-            room = 'studio';
-            night = false;
           }
           steps.push({ kind: 'action', id, title: actionTitle(id) });
         } else if (one.do === 'camera') {
           if (typeof one.place !== 'string' || !(PLACES as readonly string[]).includes(one.place))
             return refuse(`${at}place must be one of ${PLACES.join(', ')}.`);
           const view = one.place as View;
+          const room: Room = phase === 'night' ? 'bedroom' : 'studio';
+          if (phase === 'sleeper' || phase === 'level')
+            return refuse(`${at}no one is on show to be looked at until the visitor goes on from choosing who sleeps.`);
           if (roomOf(view) !== room)
             return refuse(
               `${at}${view} is a place in the ${ROOMS[roomOf(view)]}, and the ${ROOMS[room]} is on show when this step comes. Its places: ${VIEWS[room].join(', ')}.`
@@ -88,8 +111,9 @@ export function planTool(world: World): ToolHandler {
         } else if (one.do === 'go') {
           if (typeof one.t_s !== 'number' || !Number.isFinite(one.t_s) || one.t_s < 0)
             return refuse(`${at}t_s must be a number of seconds after lights out, from 0.`);
-          if (!night) return refuse(`${at}no night is on show when this step comes, so there is no playhead to move.`);
-          const length = world.night()?.view.duration ?? 0;
+          if (phase !== 'night') return refuse(`${at}no night is on show when this step comes, so there is no playhead to move.`);
+          // As long as the night set up by then will be: from lights out to the alarm.
+          const length = Math.round(hoursInBed(setup.night) * 3600);
           if (one.t_s > length) return refuse(`${at}t_s must be from 0 to ${length} seconds: the night is ${length} seconds long.`);
           steps.push({ kind: 'go', at_s: one.t_s, title: `Go to ${clockText(setup.night.bedtime, one.t_s)}` });
         } else {

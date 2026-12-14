@@ -24,6 +24,8 @@ const world: World = {
   seek: () => undefined,
   setSpeed: () => undefined,
   act: (id) => offered.has(id) && done.push(id) > 0,
+  offers: (id) => offered.has(id),
+  phase: () => 'night',
   camera: () => ({ room: 'bedroom', view: 'bed' }),
   frame: () => undefined,
   hidden: () => hidden,
@@ -46,6 +48,19 @@ async function proposed(action: string): Promise<Change> {
 }
 
 describe('the Copilot doing what a visitor can', () => {
+  it('proposes good night as a step of its own, which begins the night only on the visitor’s yes', async () => {
+    done.length = 0;
+    expect(await run('good-night')).toEqual({
+      kind: 'proposal',
+      change: { kind: 'plan', steps: [{ kind: 'action', id: 'good-night', title: 'Say good night: the night begins, or goes on' }] }
+    });
+    expect(done).toEqual([]);
+    // Where it is not offered, as at the night itself, nothing is proposed.
+    offered = new Set(ACTIONS.map((action) => action.id).filter((id) => id !== 'good-night'));
+    expect(await said('good-night')).toMatchObject({ done: false, why: 'It is not offered at this moment.' });
+    offered = new Set(ACTIONS.map((action) => action.id));
+  });
+
   it('reaches every action of the page by its id, and is the same text, byte for byte, each time it is made', () => {
     const ids = ACTIONS.map((action) => action.id);
     expect((tool.spec.input as { properties: { action: { enum: string[] } } }).properties.action.enum).toEqual(ids);

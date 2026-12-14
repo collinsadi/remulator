@@ -9,7 +9,7 @@ import { UNTURNED, roomOf, type View } from '../stage/framing.ts';
 import { eventOf, happeningsAt } from '../transport/happenings.ts';
 import { applied, type Changed } from './changes.ts';
 import { LOOKING } from './context.ts';
-import { PROPOSED } from './tools/act.ts';
+import { HAPPENINGS, PROPOSED } from './tools/act.ts';
 import { SCORING_WHY } from './tools/change.ts';
 import type { World } from './tutor.ts';
 
@@ -30,11 +30,10 @@ export const isPlan = (change: unknown): change is Plan =>
 /** The titles of the steps, as the card shows them and the model is told them. */
 export const actionTitle = (id: ActionId): string => ACTIONS.find((action) => action.id === id)!.title;
 export const cameraTitle = (view: View): string => `Look ${LOOKING[view]}`;
-export const changeTitle = (rows: readonly Changed[]): string =>
-  `Change ${rows.map((row) => `${row.label.toLowerCase()} to ${row.after}`).join(', ')}`;
+export const changeTitle = (rows: readonly Changed[]): string => rows.map((row) => `${row.label} becomes ${row.after}`).join('; ');
 
 /** What a step changes, and so what taking it back puts as it was. */
-export type Part = 'setup' | 'at' | 'view' | 'sheet' | 'speed' | 'room' | 'level';
+export type Part = 'setup' | 'at' | 'view' | 'sheet' | 'speed' | 'phase' | 'level';
 
 /** How a step is taken back: a part of the page put as it was, or an action done (again, or its opposite). */
 export type Undo = { put: Part } | { again: ActionId } | null;
@@ -72,7 +71,11 @@ const PUTS: Partial<Record<ActionId, Part>> = {
   back: 'at',
   forward: 'at',
   look: 'view',
-  'fitting-room': 'room',
+  'fitting-room': 'phase',
+  'go-on': 'phase',
+  'back-to-sleepers': 'phase',
+  fit: 'phase',
+  'good-night': 'phase',
   'level-beginner': 'level',
   'level-expert': 'level'
 };
@@ -83,12 +86,12 @@ export function undoOf(step: Step): Undo {
   if (step.kind === 'change') return { put: 'setup' };
   const { id } = step;
   if (SHEETS.has(id)) return { put: 'sheet' };
+  const part = PUTS[id];
+  if (part) return { put: part };
   if (PROPOSED.has(id)) return { put: 'setup' };
   if (TOGGLES.has(id)) return { again: id };
   const opposite = OPPOSITES[id];
-  if (opposite) return { again: opposite };
-  const part = PUTS[id];
-  return part ? { put: part } : null;
+  return opposite ? { again: opposite } : null;
 }
 
 /** What taking a step back puts as it was: of two steps done with the same, only the later can be taken back. */
@@ -109,12 +112,19 @@ const sheetOf = (path: string): ActionId =>
         ? 'dreams'
         : 'night';
 
-/** Where the control a step uses is on the page: the button of its action, the look button, the place in the night, or the sheet's. */
+/**
+ * Where the control a step uses is on the page: the button of its action, the look button, the place in the night, or
+ * the button of the sheet that holds the setting. Before the night, who sleeps is chosen on the first step's own cards.
+ */
 export function selectorOf(step: Step): string {
   if (step.kind === 'action') return `[data-action="${step.id}"]`;
   if (step.kind === 'camera') return '[data-action="look"]';
   if (step.kind === 'go') return '[role="slider"][aria-label="Place in the night"]';
-  return `[data-action="${sheetOf(step.changes[0]?.path ?? '')}"]`;
+  const [first] = step.changes;
+  const sheet = `[data-action="${sheetOf(first?.path ?? '')}"]`;
+  return first?.path === 'sleeper' && /^[a-z0-9-]+$/.test(first.value)
+    ? `${sheet}, [data-first-night="sleeper"] [data-sleeper="${first.value}"]`
+    : sheet;
 }
 
 /** The page's own hands, as a plan is done with them. */
@@ -124,7 +134,7 @@ export interface Hands {
   apply(setup: Setup): void;
   /** What the page shows now, kept to put back a part of it. */
   snapshot(): unknown;
-  restore(snapshot: unknown, part: Part): void;
+  restore(snapshot: unknown, part: Part): string | void;
   /** Lights the control a step uses while it is done, as a hand on it would; gives back how to put it out. */
   light(step: Step): () => void;
   /** Waits until the page shows what was done, and the night is made again where it was changed; or says why not. */
@@ -150,8 +160,9 @@ export function doStep(step: Step, hands: Hands): string | void {
     hands.apply(made.setup);
     return;
   }
-  if (!PROPOSED.has(step.id)) return world.act(step.id) ? undefined : NOT_NOW;
-  // What changes the night is done as its accepted proposal would be: the plan was accepted.
+  // Good night, and all else, is done as a hand does it; what changes the night is done as its accepted proposal would
+  // be: the plan was accepted.
+  if (step.id !== 'another' && !HAPPENINGS.has(step.id)) return world.act(step.id) ? undefined : NOT_NOW;
   if (world.hidden().size > 0) return SCORING_WHY;
   if (!world.night()) return 'No night is on show.';
   const setup = world.setup();
@@ -167,7 +178,7 @@ export function undoStep(step: Step, before: unknown, hands: Hands): string | vo
   const undo = undoOf(step);
   if (!undo) return 'There is nothing to take back.';
   if ('again' in undo) return hands.world.act(undo.again) ? undefined : NOT_NOW;
-  hands.restore(before, undo.put);
+  return hands.restore(before, undo.put);
 }
 
 export type StepState = 'to do' | 'doing' | 'done' | 'failed' | 'undone';

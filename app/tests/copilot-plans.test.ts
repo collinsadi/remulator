@@ -5,22 +5,30 @@ import { modelById } from '../src/copilot/models.ts';
 import { STOPPED, isPlan, ranText, runPlan, selectorOf, undoKey, undoOf, undoStep, type Hands, type Plan } from '../src/copilot/plans.ts';
 import { createCopilot, type Entry } from '../src/copilot/session.ts';
 import { planTool } from '../src/copilot/tools/plan.ts';
-import type { World } from '../src/copilot/tutor.ts';
+import type { Phase, World } from '../src/copilot/tutor.ts';
 import { configOf, firstSetup, type Setup } from '../src/session/setup.ts';
-import type { Room } from '../src/stage/framing.ts';
 import { clockText } from '../src/traces/layout.ts';
 import { call, end, say, scripted } from './scripted-provider.ts';
 
 const first = firstSetup();
 const night = createNight(configOf(first));
 
-/** A page as a plan sees it: a night in the bedroom, or the fitting room once it is gone to; and what was done to it. */
-function page(options: { scoring?: boolean; refuse?: string } = {}) {
+/** Where each step of the way to a night leads, as the page takes it. */
+const WAY: Record<string, [Phase, Phase]> = {
+  'go-on': ['sleeper', 'band'],
+  fit: ['band', 'fitting'],
+  'good-night': ['fitting', 'night'],
+  'fitting-room': ['night', 'fitting']
+};
+
+/** A page as a plan sees it: a night in the bedroom, or a step of the way to it in the fitting room; and what was done to it. */
+function page(options: { scoring?: boolean; refuse?: string; phase?: Phase } = {}) {
   let setup: Setup = first;
-  let room: Room = 'bedroom';
+  let phase: Phase = options.phase ?? 'night';
+  const room = () => (phase === 'night' ? 'bedroom' : 'studio');
   const did: string[] = [];
   const world: World = {
-    night: () => (room === 'bedroom' ? { view: night, score: night.score } : null),
+    night: () => (phase === 'night' ? { view: night, score: night.score } : null),
     setup: () => setup,
     lightsOut: () => first.night.bedtime,
     playhead: () => 3600,
@@ -28,11 +36,15 @@ function page(options: { scoring?: boolean; refuse?: string } = {}) {
     setSpeed: () => undefined,
     act: (id) => {
       if (id === options.refuse) return false;
+      const way = WAY[id];
+      if (way && way[0] !== phase) return false;
       did.push(`act ${id}`);
-      if (id === 'fitting-room') room = 'studio';
+      if (way) phase = way[1];
       return true;
     },
-    camera: () => ({ room, view: room === 'bedroom' ? 'bed' : 'seated' }),
+    offers: (id) => !WAY[id] || WAY[id][0] === phase,
+    phase: () => phase,
+    camera: () => ({ room: room(), view: phase === 'night' ? 'bed' : 'seated' }),
     frame: (view) => void did.push(`frame ${view}`),
     hidden: () => (options.scoring ? new Set([0]) : new Set()),
     mystery: () => false,
@@ -46,7 +58,7 @@ function page(options: { scoring?: boolean; refuse?: string } = {}) {
       setup = next;
       did.push('apply');
     },
-    snapshot: () => ({ setup, room }),
+    snapshot: () => ({ setup, phase }),
     restore: (_kept, part) => void did.push(`restore ${part}`),
     light: (step) => {
       did.push(`light ${step.title}`);
@@ -55,7 +67,7 @@ function page(options: { scoring?: boolean; refuse?: string } = {}) {
     settled: () => Promise.resolve(),
     pause: () => Promise.resolve()
   };
-  return { world, hands, did, setup: () => setup };
+  return { world, hands, did, setup: () => setup, phase: () => phase };
 }
 
 const step = (one: Partial<{ do: string; action: string; place: string; t_s: number; changes: unknown[] }>) => ({
@@ -83,7 +95,7 @@ describe('a plan the Copilot proposes', () => {
       step({ do: 'go', t_s: 5400 })
     ]);
     expect(plan.steps.map((one) => one.title)).toEqual([
-      'Change age to 70',
+      'Age becomes 70',
       'Go to the next REM period',
       'Look at the face',
       `Go to ${clockText(first.night.bedtime, 5400)}`
@@ -107,7 +119,7 @@ describe('a plan the Copilot proposes', () => {
       step({ do: 'change', changes: [{ path: 'sleeper.age', value: '70' }] }),
       step({ do: 'change', changes: [{ path: 'sleeper.age', value: '71' }] })
     ]);
-    expect(two.steps.map((one) => one.title)).toEqual(['Change age to 70', 'Change age to 71']);
+    expect(two.steps.map((one) => one.title)).toEqual(['Age becomes 70', 'Age becomes 71']);
   });
 
   it('refuses what a plan may not hold, and what is out of range', async () => {
@@ -142,6 +154,67 @@ describe('a plan the Copilot proposes', () => {
   });
 });
 
+describe('a plan on the way to a night', () => {
+  it('follows the visitor through the fitting room’s steps, each from where the one before leaves them', async () => {
+    const { world } = page({ phase: 'sleeper' });
+    const plan = await planned(world, [
+      step({ do: 'change', changes: [{ path: 'sleeper', value: 'kai' }] }),
+      step({ action: 'go-on' }),
+      step({ action: 'fit' }),
+      step({ action: 'ask-eyes-closed' }),
+      step({ do: 'camera', place: 'eyes' }),
+      step({ action: 'good-night' }),
+      step({ do: 'go', t_s: 3600 }),
+      step({ do: 'camera', place: 'face' })
+    ]);
+    expect(plan.steps.map((one) => one.title)).toEqual([
+      'Sleeper becomes Kai',
+      'Go on with the sleeper chosen, to put a band on',
+      'Fit the band',
+      'Ask the sleeper to close their eyes',
+      'Look at the eyes',
+      'Say good night: the night begins, or goes on',
+      `Go to ${clockText(first.night.bedtime, 3600)}`,
+      'Look at the face'
+    ]);
+  });
+
+  it('refuses a step for another moment of the way', async () => {
+    const refused = async (phase: Phase, steps: unknown[]) => planTool(page({ phase }).world).run({ steps });
+    expect(await refused('sleeper', [step({ action: 'fit' }), step({ action: 'good-night' })])).toMatchObject({
+      kind: 'invalid',
+      reason:
+        'Step 1: Fit the band is for when the visitor is putting a band on the sleeper; they will be choosing who sleeps when this step comes.'
+    });
+    expect(await refused('band', [step({ action: 'ask-blink' }), step({ action: 'fit' })])).toMatchObject({
+      kind: 'invalid',
+      reason: 'Step 1: the sleeper is asked that at the checks; the visitor will be putting a band on the sleeper.'
+    });
+    expect(await refused('sleeper', [step({ do: 'camera', place: 'eyes' }), step({ action: 'go-on' })])).toMatchObject({
+      kind: 'invalid',
+      reason: expect.stringMatching(/^Step 1: no one is on show to be looked at/)
+    });
+    expect(await refused('fitting', [step({ action: 'next-rem' }), step({ action: 'good-night' })])).toMatchObject({ kind: 'proposal' });
+    expect(await refused('fitting', [step({ action: 'another' }), step({ action: 'good-night' })])).toMatchObject({
+      kind: 'invalid',
+      reason: 'Step 1: no night is on show when this step comes.'
+    });
+  });
+
+  it('takes the steps with the page’s own actions, and takes each back by the step it left', async () => {
+    const { world, hands, did, phase } = page({ phase: 'band' });
+    const plan = await planned(world, [step({ action: 'fit' }), step({ action: 'good-night' })]);
+    const ran = await runPlan(plan, hands, () => undefined);
+    expect(ran.stopped).toBeNull();
+    expect(phase()).toBe('night');
+    expect(did.filter((line) => line.startsWith('act'))).toEqual(['act fit', 'act good-night']);
+    expect(plan.steps.map(undoOf)).toEqual([{ put: 'phase' }, { put: 'phase' }]);
+    did.length = 0;
+    expect(undoStep(plan.steps[1]!, ran.done[1]!.before, hands)).toBeUndefined();
+    expect(did).toEqual(['restore phase']);
+  });
+});
+
 describe('a plan carried out', () => {
   it('does each step with the page’s hands, its control lit while it is done', async () => {
     const { world, hands, did, setup } = page();
@@ -154,7 +227,7 @@ describe('a plan carried out', () => {
     const ran = await runPlan(plan, hands, (index, state) => states.push(`${index} ${state}`));
     expect(ran).toMatchObject({ done: [{ index: 0 }, { index: 1 }, { index: 2 }], stopped: null });
     expect(did).toEqual([
-      'light Change age to 70',
+      'light Age becomes 70',
       'apply',
       'out',
       'light Go to the next REM period',
@@ -167,7 +240,7 @@ describe('a plan carried out', () => {
     expect(states).toEqual(['0 doing', '0 done', '1 doing', '1 done', '2 doing', '2 done']);
     expect(setup().profile.age).toBe(70);
     expect(ranText(plan, ran)).toBe(
-      'The visitor accepted the plan, and every step was done: 1. Change age to 70; 2. Go to the next REM period; 3. Look at the face.'
+      'The visitor accepted the plan, and every step was done: 1. Age becomes 70; 2. Go to the next REM period; 3. Look at the face.'
     );
   });
 
@@ -215,14 +288,16 @@ describe('a plan carried out', () => {
       step({ do: 'camera', place: 'face' }),
       step({ do: 'go', t_s: 60 }),
       step({ do: 'change', changes: [{ path: 'protocol.wake_every_min', value: '20' }] }),
-      step({ do: 'change', changes: [{ path: 'band.height_mm', value: '5' }] })
+      step({ do: 'change', changes: [{ path: 'band.height_mm', value: '5' }] }),
+      step({ do: 'change', changes: [{ path: 'sleeper', value: 'kai' }] })
     ]);
     expect(plan.steps.map(selectorOf)).toEqual([
       '[data-action="next-rem"]',
       '[data-action="look"]',
       '[role="slider"][aria-label="Place in the night"]',
       '[data-action="dreams"]',
-      '[data-action="band"]'
+      '[data-action="band"]',
+      '[data-action="sleeper"], [data-first-night="sleeper"] [data-sleeper="kai"]'
     ]);
   });
 });
@@ -273,7 +348,7 @@ describe('a plan in the conversation', () => {
     });
     expect(setup().profile.age).toBe(70);
     expect(JSON.stringify(provider.requests.at(-1)!.messages.at(-1))).toMatch(
-      /every step was done: 1\. Change age to 70; 2\. Mark what happened/
+      /every step was done: 1\. Age becomes 70; 2\. Mark what happened/
     );
   });
 
@@ -294,7 +369,7 @@ describe('a plan in the conversation', () => {
     expect(did).toEqual(['restore setup']);
     await copilot.ask('What now?', 'ask');
     expect(JSON.stringify(provider.requests.at(-1)!.messages.at(-1))).toMatch(
-      /taken back by the visitor since the last answer: Change age to 70/
+      /taken back by the visitor since the last answer: Age becomes 70/
     );
   });
 

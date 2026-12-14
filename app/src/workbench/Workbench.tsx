@@ -139,6 +139,7 @@ import { Palette } from '@/ui/Palette';
 import { radioKeys } from '@/ui/radio-keys';
 import type { Live, Steer } from '@/copilot/bridge';
 import type { Part } from '@/copilot/plans';
+import type { Phase } from '@/copilot/tutor';
 import { PANEL_PLACE, PANEL_ROOM } from '@/copilot/place';
 import { DeckSkeleton, ErrorBox } from '@/ui/States';
 import { Arriving } from './Arriving';
@@ -171,6 +172,9 @@ interface Kept {
   level: Level;
   speed: number | null;
   phase: Phase;
+  /** Where the night was left for the fitting room, and whether the night is a first one, running by itself. */
+  left: number | null;
+  first: boolean;
 }
 /** The Copilot's panel, fetched with the rest of the Copilot the first time it is opened. */
 const CopilotPanel = lazy(() => import('@/copilot/Panel'));
@@ -239,13 +243,6 @@ const REFERENCE_CHANNELS = ['F4-M1', 'C4-M1', 'O2-M1', 'E1-M2', 'E2-M2', 'Chin']
 /** How many tools the row over the traces has in all: the length of a page, the height of the traces, the marks, and which way is up. */
 const ALL_TOOLS = 4;
 
-/**
- * Where a visit is. A first one is asked one question: how much to show at first. Then, at
- * either level, it goes through three steps: a sleeper, a band on their head (and the fitting
- * room, where they sit awake with it on), and good night. After that it is the night, which is
- * guided for a beginner and at rest for an expert.
- */
-type Phase = 'level' | 'sleeper' | 'band' | 'fitting' | 'night';
 /** How fast a first night starts running, in seconds of the night for each second. */
 const FIRST_SPEED = 30;
 /** Milliseconds the playhead takes along the ribbon from one moment of the guide to the next. */
@@ -547,23 +544,34 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
     if (by.round !== 0 || by.high !== 0 || by.near !== 1) turnBy(by);
   }, [framed]);
   // A step of a plan the Copilot carried out, taken back: the part of the page it changed, put as it was before it.
-  const restore = (kept: Kept, part: Part): void => {
+  const restore = (before: Kept, part: Part): string | void => {
     if (part === 'setup') {
-      change(kept.setup);
-      setStartAt(kept.at);
-    } else if (part === 'at') steer.current?.seek(kept.at);
+      change(before.setup);
+      setStartAt(before.at);
+    } else if (part === 'at') steer.current?.seek(before.at);
     else if (part === 'view') {
-      setPlaces(kept.places);
+      setPlaces(before.places);
       turnAsked.current = UNTURNED;
       setFramed((count) => count + 1);
     } else if (part === 'sheet') {
-      if (kept.sheet) openSheet(kept.sheet);
+      if (before.sheet) openSheet(before.sheet);
       else setSheet(null);
     } else if (part === 'speed') {
-      if (kept.speed !== null) steer.current?.speed(kept.speed);
-    } else if (part === 'room') {
-      if (kept.phase === 'night' && phase === 'fitting') goodNight();
-    } else changeLevel(kept.level);
+      if (before.speed !== null) steer.current?.speed(before.speed);
+    } else if (part === 'phase') {
+      if (before.phase === phase) return;
+      // Back to the night left for the fitting room, where it was left.
+      if (before.phase === 'night') return phase === 'fitting' ? goodNight() : 'The night is gone back to from the fitting room.';
+      if (phase === 'night') {
+        // Back to the fitting room from the night that good night began, or went back to.
+        if (lesson) return 'The guided night has begun: the fitting room is gone back to once it is left.';
+        kept.current();
+        setLeft(before.left === null ? null : moment.current);
+        setFirst(before.first);
+      }
+      setSheet(null);
+      setPhase(before.phase);
+    } else changeLevel(before.level);
   };
   // One who sits is in the fitting room: the sleeper of a night lies in the bedroom.
   const room: Room = phase === 'night' ? 'bedroom' : 'studio';
@@ -894,6 +902,7 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
           openBeside('what-if');
         }
       },
+      phase,
       making: state.status === 'loading' || (state.status === 'ready' && (!state.settled || state.config !== config)),
       failed: state.status === 'failed',
       snapshot: (): Kept => ({
@@ -903,7 +912,9 @@ export default function Workbench({ sleeper, onRat }: WorkbenchProps = {}) {
         sheet,
         level: keptLevel() ?? 'beginner',
         speed: steer.current?.speedNow ?? null,
-        phase
+        phase,
+        left,
+        first
       }),
       restore: (kept, part) => restore(kept as Kept, part)
     };

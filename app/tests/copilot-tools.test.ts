@@ -30,6 +30,8 @@ const world: World = {
   seek: (seconds) => held ?? void (at = seconds),
   setSpeed: (value) => held ?? void (speed = value),
   act: () => false,
+  offers: () => false,
+  phase: () => 'night',
   camera: () => ({ room: 'bedroom', view: 'bed' }),
   frame: () => undefined,
   hidden: () => hidden,

@@ -26,6 +26,14 @@ import { CONDITION_WORDS } from '../sheets/given.ts';
 
 const EPOCH = PEOPLE.epoch;
 
+/**
+ * Where a visit is. A first one is asked one question: how much to show at first. Then, at
+ * either level, it goes through three steps: a sleeper, a band on their head (and the fitting
+ * room, where they sit awake with it on), and good night. After that it is the night, which is
+ * guided for a beginner and at rest for an expert.
+ */
+export type Phase = 'level' | 'sleeper' | 'band' | 'fitting' | 'night';
+
 /** What the tools see of the app: the open night, where it is being looked at, and how fast it plays. */
 export interface World {
   night(): { view: NightView; score: Score } | null;
@@ -39,6 +47,10 @@ export interface World {
   setSpeed(speed: number): string | void;
   /** Does an action of the page as the palette does it, if it is offered at this moment; says whether it was. */
   act(id: ActionId): boolean;
+  /** Whether an action of the page is offered at this moment. */
+  offers(id: ActionId): boolean;
+  /** Where the visitor is on the way to the night, or at it. */
+  phase(): Phase;
   /** The room on show, and the camera's place in it. */
   camera(): { room: Room; view: View };
   /** Puts the camera at a place of the room on show, as the place frames it, and turns it from there; or says why not now. */

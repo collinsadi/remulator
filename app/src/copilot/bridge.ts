@@ -3,11 +3,11 @@
 // accepted is made. Each is read from the workbench at the moment it is asked, through `live`.
 
 import { PEOPLE } from '@remulator/engine';
-import { act } from '../actions/handlers.ts';
+import { act, offers } from '../actions/handlers.ts';
 import type { Place } from './context.ts';
 import { selectorOf, type Part, type Step } from './plans.ts';
 import type { Bridge, Job } from './session.ts';
-import type { StillHidden, World } from './tutor.ts';
+import type { Phase, StillHidden, World } from './tutor.ts';
 import type { EngineClient, OpenNight } from '../engine/client.ts';
 import { STAGE_NOTES, marksOn } from '../explain/notes.ts';
 import { PLAIN_STAGES, plainReason } from '../explain/plain.ts';
@@ -50,6 +50,8 @@ export interface Live {
   device: string;
   /** Where the visitor is in the app: the room, the camera's place, the sheet open, and a lesson or scoring under way. */
   place: Place;
+  /** Where the visitor is on the way to the night, or at it. */
+  phase: Phase;
   /** Puts the camera at a place of the room on show and turns it from there, while someone is there to be looked at. */
   frame: ((view: View, by: Orbit) => void) | null;
   apply: Bridge['apply'];
@@ -59,25 +61,39 @@ export interface Live {
   failed: boolean;
   /** What the page shows now, kept to put a part of it back after a step of a plan. */
   snapshot(): unknown;
-  restore(kept: unknown, part: Part): void;
+  restore(kept: unknown, part: Part): string | void;
 }
 
 const NOT_ON_SHOW = 'The night is not on show yet: wait for it to be made, then ask again.';
 const NO_ONE = 'No one is on show to be looked at yet: the camera is free once the sleeper is chosen.';
-/** How long a step of a plan waits for the night to be made again, and how long its control is seen lit first. */
+/**
+ * How long a step of a plan waits for the night to be made again, how long its control is seen lit first, and how
+ * often a control not on show yet is looked for.
+ */
 const MAKING_MS = 60_000;
 const LIT_MS = 450;
+const LOOK_MS = 50;
 
 const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
-/** Lights the control a step of a plan uses, where it is on show and not a line of the palette; gives back how to put it out. */
+/**
+ * Lights the control a step of a plan uses, where it is on show and not a line of the palette; gives back how to put it
+ * out. A control that comes a moment late, as the page shows what the step before did, is lit when it comes.
+ */
 export function light(step: Step): () => void {
-  const control = [...document.querySelectorAll<HTMLElement>(selectorOf(step))].find(
-    (element) => !element.closest('[data-palette]') && element.getClientRects().length > 0
-  );
-  if (!control) return () => undefined;
-  control.setAttribute('data-lit', '');
-  return () => control.removeAttribute('data-lit');
+  let control: HTMLElement | undefined;
+  const find = (): boolean => {
+    control = [...document.querySelectorAll<HTMLElement>(selectorOf(step))].find(
+      (element) => !element.closest('[data-palette]') && element.getClientRects().length > 0
+    );
+    control?.setAttribute('data-lit', '');
+    return control !== undefined;
+  };
+  const looking = find() ? undefined : window.setInterval(() => find() && window.clearInterval(looking), LOOK_MS);
+  return () => {
+    window.clearInterval(looking);
+    control?.removeAttribute('data-lit');
+  };
 }
 
 /** The pages whose stage and events the Copilot is not told: all of a mystery's, and those of a stretch being scored. */
@@ -137,6 +153,8 @@ export function bridgeOf(live: () => Live): Bridge {
       return steer ? steer.speed(speed) : NOT_ON_SHOW;
     },
     act: (id) => act(id),
+    offers: (id) => offers(id),
+    phase: () => live().phase,
     camera: () => {
       const { room, view } = live().place;
       return { room: room === 'bedroom' ? 'bedroom' : 'studio', view };

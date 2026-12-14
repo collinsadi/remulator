@@ -43,11 +43,17 @@ function Mark({ state, number }: { state: StepState; number: number }) {
 
 export function PlanCard({ plan, state, steps, onDecide, onUndo }: PlanCardProps) {
   const stopped = steps.findIndex((step) => step.state === 'failed');
-  // Every step is done once none stopped it: a plan has two at the least.
-  const ran = stopped >= 0 ? `Stopped at step ${stopped + 1}: nothing after it was done.` : `Done: all ${steps.length} steps.`;
+  // Every step is done once none stopped it.
+  const ran =
+    stopped >= 0
+      ? `Stopped at step ${stopped + 1}: nothing after it was done.`
+      : steps.length === 1
+        ? 'Done.'
+        : `Done: all ${steps.length} steps.`;
+  const heading = plan.steps.length === 1 ? 'One step' : `A plan of ${plan.steps.length} steps`;
   return (
-    <section className="rounded-2xl border border-line bg-sheet p-4" aria-label="A plan of several steps" data-plan={state}>
-      <h3 className="text-body font-medium text-fg">A plan of {plan.steps.length} steps</h3>
+    <section className="rounded-2xl border border-line bg-sheet p-4" aria-label={heading} data-plan={state}>
+      <h3 className="text-body font-medium text-fg">{heading}</h3>
       <ol className="mt-3 grid gap-2 text-small">
         {plan.steps.map((step, index) => {
           const now = steps[index]!;
