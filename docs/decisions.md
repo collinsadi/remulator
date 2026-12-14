@@ -5479,3 +5479,42 @@ the same limits a hand has, so the Copilot can never put the camera where a visi
 place of the other room refused with this room's places, turns kept to their ranges, and nothing moved when no one is
 on show. End to end: a model on this computer puts the camera at the whole bed and brings it nearer, and the stage
 shows the turn.
+
+## The Copilot proposes plans
+
+14 December 2026.
+
+**Decided.** A tool, `propose_plan`, puts from two to eight steps before the visitor as one proposal: actions of the
+page, the camera put at a place, the playhead taken to a moment, and settings changed. Each step is checked when it is
+proposed, in order, against the page as the steps before it will leave it (the room on show, the setup), and is named in
+the app's own words: the action's title, the look button's words, the clock time, each setting with its new value. One
+tap carries them all out. Each step is then done through the page's own hands, as `do_action`, `move_camera`,
+`jump_to` and an accepted change would do it, with the control a visitor would use for it ringed while it is used, and
+is waited on until the page shows it, the night made again where it was changed. The first step that cannot be done
+stops the plan, and the model is told what was done, where it stopped, and why. Stop stops it between steps. Each step
+done can then be taken back: the part of the page it changed is put as it was just before it (the setup, the playhead,
+the camera's places, the sheet open, the speed, the room, the level), or an action that turns something on or off is
+done again. Of two steps done that changed the same thing, only the later can be taken back. What the visitor took
+back is told with their next question.
+
+**Why.** "Make her seventy and take me to her first REM period" is one wish. Asked one proposal at a time, the visitor
+would accept each in turn while the conversation waited, and could not see the whole before saying yes. A plan shows it
+all first, in words the app owns, so nothing the model wrote is on the card. Doing each step with the page's own
+controls, lit, shows the visitor how to do it by hand next time. Each step is checked again when it is done, against the
+page as it then is, so a plan accepted late cannot do what no longer fits.
+
+**Also considered.**
+
+- One proposal after another. Several taps, and no view of the whole before the first.
+- Taking a step back by putting back everything the plan found. It would also undo what the visitor did by hand since.
+- Taking back any step in any order. Putting a part of the page back as it was before an earlier step would also undo
+  a later step that changed the same part; such a step waits until the later one is taken back.
+
+**How it is held.** Unit tests: the steps named in the app's words, each checked against the page the steps before it
+leave (the fitting room's places once it is gone to, no playhead there, a second change on the setup the first made),
+what a plan may not hold refused (scoring, a lesson, the Copilot itself, a moment past the night, a value out of range,
+a change while the night is scored), the steps done in order with their controls lit, the stop at the first that cannot
+be done and between steps when stopped, each kind of step taken back, and in the conversation the visitor's yes, no and
+taking back, with what the model is told. End to end: a model on this computer proposes going to half an hour after
+lights out, then to the next REM period, then the face; all three are done with the transport and the look button lit in
+turn; the camera and the playhead are then taken back.
