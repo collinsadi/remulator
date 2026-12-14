@@ -5400,3 +5400,31 @@ to one build, so it stays in the provider's cache.
 **How it is held.** Unit tests: the line for where the visitor is, at each room, view, sheet, lesson and scoring; each
 turn sent with where the visitor was when they said it; every action in the reference with its place and key; the line
 under the input. The end-to-end run reads that line in the panel.
+
+## The Copilot does what a visitor can
+
+14 December 2026.
+
+**Decided.** One more tool, `do_action`, reaches every action of the page by its id, through the same function the
+palette, the dock and the keys use, and only when the page offers it at that moment. What only changes how the night is
+shown (a sheet, playback, the traces, the camera, the head, the room, the level) is done at once, and the answer says
+so. What changes the night (another night of the same sleeper, and the eight things the transport's plus makes happen at
+the playhead) becomes a proposal, made as `propose_changes` and `add_event` make theirs, and waits for the visitor.
+Another night takes the next night number, by the same rule as the Night sheet's button. Scoring a page is not done for
+the visitor: the tool answers why, and the Copilot tutors. Nor is the guided night begun, since a lesson is taken
+without the Copilot.
+
+**Why.** A visitor who asks for something to be done wants it done, not described. Going through the page's own actions
+keeps the Copilot to what a visitor could do by hand at that moment, so it never reaches a control the page withholds,
+such as looking into the head while a night is scored. One tool with an id keeps the tool list short, and the same text
+for every call.
+
+**Also considered.**
+
+- A tool for each action. Fifty-four tools would go with every call, and most would never be used.
+- Doing at once what changes the night. The night on show would change without the visitor having said yes.
+
+**How it is held.** Unit tests: every action's id in the tool, the tool the same text each time it is made, all that is
+done at once passed through the page, nothing done that the page does not offer, another night and each thing at the
+playhead as proposals, nothing changed while a night is scored, and no scoring done. End to end: a model on this
+computer moves the camera to its next place.
